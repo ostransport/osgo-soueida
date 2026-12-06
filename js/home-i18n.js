@@ -114,3 +114,32 @@ HOME.en = {
   q4: 'How much does it cost a restaurant?', a4: 'Sign-up is free. Speed takes a small commission on the delivery.',
   endT: 'Ready to start?', foot: 'Speed · Sweida, Syria'
 };
+
+// ---- Page d'accueil simplifiée ----
+Object.assign(HOME.fr, {
+  heroT: 'Taxi, repas, livraisons et services à Soueïda.', heroS: 'Commandez en quelques secondes : une personne vérifiée, près de chez vous, s’en occupe.',
+  ctaC: 'Commander', ctaP: 'Devenir chauffeur', ctaR: 'Restaurant ou magasin', svcT: 'Nos services',
+  k1t: 'Clients', k1d: 'Taxi, repas, colis, déménagement, travaux. Le prix s’affiche avant de commander.',
+  k2t: 'Chauffeurs et prestataires', k2d: 'Inscription avec photos en direct, validation par Speed, puis les demandes arrivent sur votre téléphone.',
+  k3t: 'Restaurants, magasins, entreprises', k3d: 'Recevez des commandes ou faites livrer vos clients (meubles, électronique…) en camionnette jusqu’à 2 t.',
+  trT: 'Sûr et simple', tr1: 'Chaque chauffeur est vérifié : pièce d’identité, selfie, et selfie de contrôle avant de travailler.', tr2: 'Numéros cachés jusqu’à l’acceptation, messagerie intégrée, code de retrait pour chaque commande.', tr3: 'Paiement en espèces, en livres syriennes.',
+  a2: 'Non : ouvrez le lien dans le navigateur, ou téléchargez l’application Android (Huawei compris).'
+});
+Object.assign(HOME.ar, {
+  heroT: 'تكسي، طعام، توصيل وخدمات في السويداء.', heroS: 'اطلب بثوانٍ: شخص موثوق وقريب منك يتولى الأمر.',
+  ctaC: 'اطلب الآن', ctaP: 'كن سائقاً', ctaR: 'مطعم أو متجر', svcT: 'خدماتنا',
+  k1t: 'الزبائن', k1d: 'تكسي، طعام، طرود، نقل أثاث، أعمال. يظهر السعر قبل الطلب.',
+  k2t: 'السائقون ومقدمو الخدمات', k2d: 'تسجيل مع صور مباشرة، موافقة Speed، ثم تصلك الطلبات على هاتفك.',
+  k3t: 'مطاعم، متاجر، شركات', k3d: 'استقبل الطلبات أو وصّل لزبائنك (مفروشات، إلكترونيات…) بفان حتى 2 طن.',
+  trT: 'آمن وبسيط', tr1: 'كل سائق موثّق: هوية، سيلفي، وسيلفي تحقق قبل العمل.', tr2: 'الأرقام مخفية حتى القبول، رسائل داخلية، ورمز استلام لكل طلب.', tr3: 'الدفع نقداً بالليرة السورية.',
+  a2: 'لا: افتح الرابط في المتصفح، أو حمّل تطبيق أندرويد (بما فيها هواوي).'
+});
+Object.assign(HOME.en, {
+  heroT: 'Taxi, food, deliveries and services in Sweida.', heroS: 'Order in seconds: a verified person near you takes care of it.',
+  ctaC: 'Order now', ctaP: 'Become a driver', ctaR: 'Restaurant or shop', svcT: 'Our services',
+  k1t: 'Clients', k1d: 'Taxi, food, parcels, moving, jobs. The price shows before you order.',
+  k2t: 'Drivers and providers', k2d: 'Sign up with live photos, approval by Speed, then requests come to your phone.',
+  k3t: 'Restaurants, shops, companies', k3d: 'Receive orders or deliver to your customers (furniture, electronics…) by van up to 2 t.',
+  trT: 'Safe and simple', tr1: 'Every driver is verified: ID, selfie, and a check selfie before working.', tr2: 'Numbers hidden until acceptance, built-in messaging, a pick-up code for every order.', tr3: 'Cash payment, in Syrian pounds.',
+  a2: 'No: open the link in your browser, or download the Android app (Huawei included).'
+});

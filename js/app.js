@@ -34,9 +34,24 @@ T.en.svc.mech = 'Mechanic'; T.en.sk.mech = 'Mechanic'; T.en.hint.mech = 'Describ
 Object.assign(T.fr, { gpsNotif: 'En ligne : votre position est partagée avec les clients', dlApp: "Télécharger l'application", dlNote: 'Android (Huawei compris) · fichier APK, sans Google Play' });
 Object.assign(T.ar, { gpsNotif: 'متصل: يتم مشاركة موقعك مع الزبائن', dlApp: 'تحميل التطبيق', dlNote: 'أندرويد (بما فيها هواوي) · ملف APK بدون Google Play' });
 Object.assign(T.en, { gpsNotif: 'Online: your position is shared with clients', dlApp: 'Download the app', dlNote: 'Android (incl. Huawei) · APK file, no Google Play needed' });
+// --- Entreprise, véhicule nécessaire, selfie de contrôle, numéro et code de retrait ---
+Object.assign(T.fr, { bizName: "Nom de l'entreprise", bizSec: 'Secteur', bizSecs: ['Meubles', 'Électronique', 'Électroménager', 'Matériaux', 'Alimentation', 'Autre'], bizAcc: 'Compte entreprise (magasin, société)', bizNeed: "Indiquez le nom de l'entreprise.", nveh: 'Véhicule nécessaire', nvehs: ['Peu importe', 'Voiture', "Camionnette (jusqu'à 2 t)", 'Camion (plus de 2 t)'], weight: 'Poids approximatif (kg)',
+  orderNo: n => `Commande n° ${n}`, pcode: 'Code de retrait', pcodeGive: 'Donnez ce code au restaurant / magasin pour récupérer la commande.', pcodeAsk: 'Code donné par le livreur', handover: 'Remettre la commande', badCode: 'Code incorrect.', handed: 'Remise au livreur ✓', waitHand: 'En attente : donnez le code au restaurant / magasin.',
+  selfieT: 'Selfie de contrôle', selfieH: "Pour confirmer que c'est bien vous qui utilisez le compte, prenez un selfie avant de passer en ligne.", selfieNeed: 'Selfie obligatoire pour passer en ligne.', ph_check: 'Selfie de contrôle', lastCheck: d => `Dernier selfie de contrôle : ${d}` });
+Object.assign(T.ar, { bizName: 'اسم الشركة', bizSec: 'القطاع', bizSecs: ['مفروشات', 'إلكترونيات', 'أجهزة منزلية', 'مواد بناء', 'مواد غذائية', 'أخرى'], bizAcc: 'حساب شركة (متجر، شركة)', bizNeed: 'اكتب اسم الشركة.', nveh: 'المركبة المطلوبة', nvehs: ['أي مركبة', 'سيارة', 'فان (حتى 2 طن)', 'شاحنة (أكثر من 2 طن)'], weight: 'الوزن التقريبي (كغ)',
+  orderNo: n => `طلب رقم ${n}`, pcode: 'رمز الاستلام', pcodeGive: 'أعطِ هذا الرمز للمطعم / المتجر لاستلام الطلب.', pcodeAsk: 'الرمز الذي أعطاه السائق', handover: 'تسليم الطلب', badCode: 'الرمز غير صحيح.', handed: 'تم التسليم للسائق ✓', waitHand: 'بانتظار التسليم: أعطِ الرمز للمطعم / المتجر.',
+  selfieT: 'صورة سيلفي للتحقق', selfieH: 'لتأكيد أنك أنت من يستخدم الحساب، التقط صورة سيلفي قبل أن تصبح متصلاً.', selfieNeed: 'صورة السيلفي ضرورية لتصبح متصلاً.', ph_check: 'سيلفي التحقق', lastCheck: d => `آخر سيلفي للتحقق: ${d}` });
+Object.assign(T.en, { bizName: 'Company name', bizSec: 'Sector', bizSecs: ['Furniture', 'Electronics', 'Appliances', 'Materials', 'Food', 'Other'], bizAcc: 'Business account (shop, company)', bizNeed: 'Enter the company name.', nveh: 'Vehicle needed', nvehs: ['Any', 'Car', 'Van (up to 2 t)', 'Truck (over 2 t)'], weight: 'Approximate weight (kg)',
+  orderNo: n => `Order no. ${n}`, pcode: 'Pick-up code', pcodeGive: 'Give this code to the restaurant / shop to collect the order.', pcodeAsk: 'Code given by the courier', handover: 'Hand over the order', badCode: 'Wrong code.', handed: 'Handed to the courier ✓', waitHand: 'Waiting: give the code to the restaurant / shop.',
+  selfieT: 'Check selfie', selfieH: 'To confirm it is really you using the account, take a selfie before going online.', selfieNeed: 'A selfie is required to go online.', ph_check: 'Check selfie', lastCheck: d => `Last check selfie: ${d}` });
+T.fr.svc.biz = 'Entreprise'; T.ar.svc.biz = 'شركات'; T.en.svc.biz = 'Business';
+T.fr.hint.biz = 'Magasins et sociétés : faites livrer vos clients ou transporter vos marchandises. Choisissez le véhicule (camionnette jusqu’à 2 t).';
+T.ar.hint.biz = 'للمتاجر والشركات: وصّل طلبات زبائنك أو انقل بضائعك. اختر المركبة (فان حتى 2 طن).';
+T.en.hint.biz = 'Shops and companies: deliver to your customers or move your goods. Choose the vehicle (van up to 2 t).';
+T.fr.sv_biz = 'Magasins de meubles, électronique, sociétés : livraison de vos marchandises.'; T.ar.sv_biz = 'متاجر المفروشات والإلكترونيات والشركات: توصيل بضائعكم.'; T.en.sv_biz = 'Furniture and electronics shops, companies: delivery of your goods.';
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
-const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
+const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
 const sym = () => cfg.cur === 'SYP' ? (lang === 'ar' ? 'ل.س' : 'SYP') : '$';
@@ -56,9 +71,12 @@ const pt = (o, w) => { const g = o[w + 'Pos'], id = o[w]; if (g) return { lat: g
 const placeLabel = (o, w) => o[w + 'Pos'] ? t('myPosNear', nm(o[w])) : nm(o[w]);
 const gmap = p => p ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}` : '#';
 
-const ICO = { taxi: '<path d="M5 16h14l-2-6H7zM9 10V7h6v3"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>', food: '<path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/>', parcel: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', move: '<path d="M2 16h12V6H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', handy: '<path d="M14 6l4 4-9 9H5v-4zM13 7l4 4"/>', clean: '<path d="M12 3v8M7 21l2-10h6l2 10zM9 15h6"/>', garden: '<path d="M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>', mech: '<path d="M14 7a4 4 0 0 0-5 5l-6 6 2 2 6-6a4 4 0 0 0 5-5l-2 2-2-2z"/>', other: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>' };
-const SV = { taxi: { k: 'now', s: ['taxi'] }, food: { k: 'now', s: ['food'] }, parcel: { k: 'job', s: ['parcel', 'move'] }, move: { k: 'job', s: ['move'] }, handy: { k: 'job', s: ['handy'] }, clean: { k: 'job', s: ['clean'] }, garden: { k: 'job', s: ['garden'] }, mech: { k: 'job', s: ['mech'] }, other: { k: 'job', s: ['handy', 'clean', 'garden', 'move', 'mech'] } };
-const ROUTED = s => s === 'move' || s === 'parcel'; // demandes avec un départ et une arrivée
+const ICO = { taxi: '<path d="M5 16h14l-2-6H7zM9 10V7h6v3"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>', food: '<path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/>', parcel: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', move: '<path d="M2 16h12V6H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', handy: '<path d="M14 6l4 4-9 9H5v-4zM13 7l4 4"/>', clean: '<path d="M12 3v8M7 21l2-10h6l2 10zM9 15h6"/>', garden: '<path d="M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>', biz: '<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6M8 11h2M14 11h2"/>', mech: '<path d="M14 7a4 4 0 0 0-5 5l-6 6 2 2 6-6a4 4 0 0 0 5-5l-2 2-2-2z"/>', other: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>' };
+const SV = { taxi: { k: 'now', s: ['taxi'] }, food: { k: 'now', s: ['food'] }, parcel: { k: 'job', s: ['parcel', 'move'] }, move: { k: 'job', s: ['move'] }, handy: { k: 'job', s: ['handy'] }, clean: { k: 'job', s: ['clean'] }, garden: { k: 'job', s: ['garden'] }, biz: { k: 'job', s: ['parcel', 'move'] }, mech: { k: 'job', s: ['mech'] }, other: { k: 'job', s: ['handy', 'clean', 'garden', 'move', 'mech'] } };
+const ROUTED = s => s === 'move' || s === 'parcel' || s === 'biz';
+const VEHQ = s => ROUTED(s); // demandes où l'on choisit le véhicule (camionnette jusqu'à 2 t…)
+const VEH_OK = { 1: [0, 3, 4], 2: [3, 4], 3: [4] }; // véhicule demandé -> véhicules de chauffeur qui conviennent
+const vehOk = (p, o) => !o || !o.nveh || (VEH_OK[o.nveh] || []).includes(+p.veh); // demandes avec un départ et une arrivée
 const SKS = ['taxi', 'food', 'parcel', 'move', 'handy', 'clean', 'garden', 'mech'];
 // Restaurants d'exemple : affichés seulement tant qu'aucun vrai restaurant ne s'est inscrit dans l'appli Restaurant
 const SAMPLES = [
@@ -81,7 +99,7 @@ const short = id => nm(id).replace(/^(Soueïda|السويداء) – /, '');
 function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = l.map(r => `<option value="${esc(r.id)}">${esc(r.name)} · ${esc(short(r.at))}${r.sample ? ' (' + esc(t('exampleTag')) + ')' : ''}</option>`).join(''); if ($('#resto').dataset.h === html) return; $('#resto').dataset.h = html; $('#resto').innerHTML = html; if (rv && l.some(r => r.id === rv)) $('#resto').value = rv; }
 
 // ---------- état ----------
-let CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
+let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
 const W = { mine: [], open: [], pro: [], all: [], resto: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
@@ -108,12 +126,15 @@ function applyLang() {
   ['#from', '#to', '#pat'].forEach(s => { const v = $(s).value; $(s).innerHTML = opts; if (v) $(s).value = v; });
   fillRestoSel(); $('#rat').innerHTML = opts; $('#rat').value = rme.at;
   $('#pskills').innerHTML = SKS.map(k => `<label><input type="checkbox" value="${k}" ${me.skills.includes(k) ? 'checked' : ''}>${esc(T[lang].sk[k])}</label>`).join('');
+  { const bv = $('#bizs').value, nv = $('#nveh').value;
+    $('#bizs').innerHTML = t('bizSecs').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join(''); $('#nveh').innerHTML = t('nvehs').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('');
+    const bz = JSON.parse(ls.get('osgo-biz') || 'null'); $('#bizs').value = bv || (bz ? String(bz.sec) : '0'); $('#nveh').value = nv || '0'; if (bz && !$('#bizn').value) $('#bizn').value = bz.n || ''; }
   $('#pveh').innerHTML = T[lang].vehs.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join(''); $('#pveh').value = String(me.veh);
   $('#cgrid').innerHTML = Object.keys(SV).map(k => `<button data-s="${k}" aria-pressed="${k === svc}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${esc(T[lang].svc[k])}</button>`).join('');
   // page d'accueil : services, villages, captures dans la bonne langue
-  $('#hsvc').innerHTML = Object.keys(SV).map(k => `<div><svg viewBox="0 0 24 24">${ICO[k]}</svg><b>${esc(T[lang].svc[k])}</b><span>${esc(t('sv_' + k))}</span></div>`).join('');
-  $('#htowns').innerHTML = MAJ_TOWNS.map(id => `<span>${esc(nm(id))}</span>`).join('') + `<span>+ 160</span>`;
-  $$('img[data-shot]').forEach(i => { i.src = `img/shot-${i.dataset.shot}-${lang}.webp`; i.alt = t('appClient'); });
+  $('#hsvc').innerHTML = Object.keys(SV).map(k => `<a href="#client"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><b>${esc(T[lang].svc[k])}</b></a>`).join('');
+  if ($('#htowns')) $('#htowns').innerHTML = MAJ_TOWNS.map(id => `<span>${esc(nm(id))}</span>`).join('') + `<span>+ 160</span>`;
+  $$('img[data-img]').forEach(i => { i.src = `img/shot-${i.dataset.img}-${lang}.webp`; i.alt = t('appClient'); });
   syncTxt(); renderMenu(); render();
 }
 const MAJ_TOWNS = ['soueida-centre', 'shahba', 'salkhad', 'qanawat', 'al-kafr', 'al-qurayya', 'shaqqa', 'ariqah', 'al-mazraa', 'thaala', 'ira', 'ar-raha', 'atil', 'urman', 'dhibin', 'al-ghariyah'];
@@ -141,12 +162,13 @@ function renderClientForm() {
   $('#cfood').hidden = svc !== 'food'; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
   $('#lfromt').textContent = (job && !ROUTED(svc) ? t('place') : t('from')) + (myPos && svc !== 'food' ? ' · ' + t('myPos') : '');
   $('#jhint').textContent = T[lang].hint[svc] || '';
-  const np = nearPros(q.a, S.s), n = np.length;
+  $('#cbiz').hidden = svc !== 'biz'; $('#cveh').hidden = !VEHQ(svc);
+  const np = nearPros(q.a, S.s).filter(p => vehOk(p, { nveh: VEHQ(svc) ? +$('#nveh').value : 0 })), n = np.length;
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
   $('#pdist').textContent = q.rt.km ? `${nm(q.from)} → ${nm(q.to)} · ${t('eta', kmf(q.rt.km), q.rt.min)}` : nm(q.from);
   $('#pdet').textContent = q.det; $('#ptot').textContent = job && !q.sub ? t('quote') : eur(q.total);
   $('#csend').textContent = job ? t('publish') : t('send');
-  $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && q.from === q.to && !myPos) || (job && !$('#jtitle').value.trim());
+  $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && q.from === q.to && !myPos) || (job && !$('#jtitle').value.trim()) || (svc === 'biz' && !$('#bizn').value.trim());
   const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? t('myPos') : nm(id) });
   draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from ? lab(q.b, q.to) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'));
 }
@@ -156,7 +178,17 @@ const freeFor = o => { const A = pt(o, 'from'); return A ? nearPros(A, SV[o.serv
 function stHtml(o) { const k = SV[o.service]?.k || 'now'; return o.status === -1 ? `<span class="st s9">${esc(t('cancelled'))}</span>` : `<span class="st s${o.status}">${esc((k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '')}</span>`; }
 const steps = o => o.status >= 0 ? `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= o.status ? 'on' : ''}"></i>`).join('')}</div>` : '';
 const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
-function items(o) { if (!o.items || !o.items.length) return ''; return `<div class="note">${o.rname ? '<b>' + esc(o.rname) + '</b> · ' : ''}${o.items.map(i => { if (i.n != null) return esc(i.q + '× ' + i.n); const r = SAMPLES.find(r => r.id === i.r); if (!r) return ''; return i.m == null ? esc(L_(r.n)) : esc(i.q + '× ' + L_(r.m[i.m][0])); }).join(', ')}</div>`; }
+const isSample = rid => SAMPLES.some(r => r.id === rid);
+function info(o) {
+  const x = [];
+  if (o.no) x.push('<b>' + esc(t('orderNo', o.no)) + '</b>');
+  if (o.biz && o.biz.n) x.push('🏢 ' + esc(o.biz.n) + (o.biz.sec != null ? ' (' + esc(t('bizSecs')[o.biz.sec] || '') + ')' : ''));
+  if (o.nveh) x.push(esc(t('nvehs')[o.nveh] || ''));
+  if (o.kg) x.push(esc(o.kg + ' kg'));
+  return x.length ? `<div class="note">${x.join(' · ')}</div>` : '';
+}
+function items(o) { if (!o.items || !o.items.length) return info(o); return info(o) + _items(o); }
+function _items(o) { return `<div class="note">${o.rname ? '<b>' + esc(o.rname) + '</b> · ' : ''}${o.items.map(i => { if (i.n != null) return esc(i.q + '× ' + i.n); const r = SAMPLES.find(r => r.id === i.r); if (!r) return ''; return i.m == null ? esc(L_(r.n)) : esc(i.q + '× ' + L_(r.m[i.m][0])); }).join(', ')}</div>`; }
 const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.status < 2 ? `<div class="note"><b>${esc(T[lang].rst[o.rstatus] || '')}</b>${o.rstatus === 'accepted' && o.prep ? ' · ' + esc(t('prepIn', o.prep)) : ''}</div>` : '';
 const sname = o => T[lang].svc[o.service] || '';
 function renderClient() {
@@ -195,7 +227,7 @@ function setKeep(el, html) {
   for (const [k, x] of Object.entries(v)) { const i = el.querySelector('#' + CSS.escape(k)); if (i) { i.value = x; i.dataset.typed = 1; } }
   if (fid) { const i = el.querySelector('#' + CSS.escape(fid)); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
 }
-document.addEventListener('input', e => { if (e.target.closest('#psheet') && e.target.id) e.target.dataset.typed = 1; });
+document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait')) e.target.dataset.typed = 1; });
 function renderPro() {
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
@@ -210,7 +242,7 @@ function renderPro() {
   // course proposée automatiquement à ce chauffeur (taxi, repas)
   const inc = !cur.length && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now()) : null;
   if (inc && inc.id !== lastInc) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} } lastInc = inc ? inc.id : null;
-  const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
+  const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && vehOk(me, o) && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
   const done = orders.filter(o => o.pid === UID && o.status === 3);
   const today = new Date().toDateString(), dayE = done.filter(o => new Date(o.doneAt || 0).toDateString() === today).reduce((s, o) => s + net(o), 0);
   $('#ponl').textContent = me.online ? t('online') : t('offline');
@@ -230,7 +262,9 @@ function renderPro() {
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${(curCT && curCT.cphone) || o.cphone ? ` · <a href="tel:${esc((curCT && curCT.cphone) || o.cphone)}">${esc((curCT && curCT.cphone) || o.cphone)}</a>` : ''}</div>${chatBtn(o.id, UID)}</div>${steps(o)}
     <div class="row"><a class="lnk ${o.status === 1 ? 'pri' : ''}" href="${gmap(A)}" target="_blank" rel="noopener">${esc(t('navFrom'))}</a>${B ? `<a class="lnk ${o.status === 2 ? 'pri' : ''}" href="${gmap(B)}" target="_blank" rel="noopener">${esc(t('navTo'))}</a>` : ''}</div>
     ${o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : ''}${rstLine(o)}
-    ${o.service === 'food' && o.status === 1 && o.rstatus && o.rstatus !== 'ready' ? `<button disabled style="min-height:54px">${esc(t('waitReady'))}</button>` : `<button class="pri" style="min-height:54px;font-size:18px" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
+    ${o.status === 1 && o.rid && !isSample(o.rid) && curCT && curCT.pcode ? `<div class="pcode"><span>${esc(t('pcode'))}</span><b>${esc(curCT.pcode)}</b><small>${esc(t('pcodeGive'))}</small></div>` : ''}
+    ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled style="min-height:54px">${esc(t('waitReady'))}</button>`
+      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button disabled style="min-height:54px">${esc(t('waitHand'))}</button>` : `<button class="pri" style="min-height:54px;font-size:18px" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
     setKeep($('#psheet'), h);
     draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
   } else {
@@ -329,17 +363,18 @@ function renderResto() {
   $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
-  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div><div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="note">${esc(t('driverIs', o.pname))}${o.pphone ? ' · ' + esc(o.pphone) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}</div>`;
+  const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? `<div class="row hand"><label><span>${esc(t('pcodeAsk'))}</span><input id="hc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="pri" data-a="rhand" data-id="${esc(o.id)}">${esc(t('handover'))}</button></div><p class="err" id="he-${esc(o.id)}" role="alert"></p>` : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
+  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="note">${esc(t('driverIs', o.pname))}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
   const empty = `<div class="empty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
   $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="note">${esc(t('acceptQ'))}</div><div class="prep">${[10, 20, 30].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${esc(t('acceptPrep', m))}</button>`).join('')}</div><button data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button>`)).join('') : empty;
   const cu = mine.filter(o => o.rstatus === 'accepted' && o.status >= 0 && o.status < 2);
-  $('#rcur').innerHTML = cu.length ? cu.map(o => card(o, `<div class="note">${esc(t('prepIn', o.prep || 15))}</div><button class="pri" style="min-height:52px" data-a="rready" data-id="${esc(o.id)}">${esc(t('readyBtn'))}</button>`)).join('') : empty;
+  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `<div class="note">${esc(t('prepIn', o.prep || 15))}</div><button class="pri" style="min-height:52px" data-a="rready" data-id="${esc(o.id)}">${esc(t('readyBtn'))}</button>`)).join('') : empty);
   const wt = mine.filter(o => o.rstatus === 'ready' && o.status >= 0 && o.status < 2);
-  $('#rwait').innerHTML = wt.length ? wt.map(o => card(o)).join('') : empty;
-  const dn = mine.filter(o => o.status >= 2 && isToday(o));
+  setKeep($('#rwait'), wt.length ? wt.map(o => card(o)).join('') : empty);
+  const dn = mine.filter(o => (o.status >= 2 || o.rstatus === 'picked') && isToday(o));
   $('#rdone').innerHTML = dn.length ? dn.map(o => card(o)).join('') : empty;
-  $('#rsales').textContent = eur(mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready'].includes(o.rstatus)).reduce((s, o) => s + (+o.sub || 0), 0));
+  $('#rsales').textContent = eur(mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)).reduce((s, o) => s + (+o.sub || 0), 0));
   $('#rbadge').innerHTML = nw.length ? `<span class="tag">${nw.length}</span>` : '';
   if (nw.length > lastNew) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } lastNew = nw.length;
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}"><span>${esc(m.n)} · <b>${eur(m.p)}</b></span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
@@ -367,7 +402,7 @@ function renderSlots(box) {
 }
 document.addEventListener('change', e => { const b = e.target.closest('#reg-pro [data-r="sk"],#reg-pro [data-r="veh"]'); if (b) renderSlots(b.closest('.reg')); });
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-shot]'); if (!b) return;
+  const b = e.target.closest('button[data-shot]'); if (!b) return;
   const k = b.dataset.shot;
   const img = await takePhoto({ title: t('ph_' + k), hint: t('hint_' + k), facing: PHOTO_FACING[k] || 'environment', txt: { shot: t('takePhoto'), retake: t('retake'), use: t('usePhoto'), close: t('closeCam'), camErr: t('camErr') } });
   if (img) { regPhotos[k] = img; renderSlots($('#reg-pro')); }
@@ -453,6 +488,11 @@ document.addEventListener('click', async e => {
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
   if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price }, true); }
   if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '' }); } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
+  if (a === 'rhand') {
+    const v = ($('#hc-' + id).value || '').trim(), c = RC[id];
+    if (!c || !c.pcode || v !== String(c.pcode)) { $('#he-' + id).textContent = t('badCode'); $('#hc-' + id).focus(); return; }
+    put('orders', id, { rstatus: 'picked' }, true);
+  }
   if (a === 'refuse') { const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
   if (a === 'chat') { const o = orders.find(x => x.id === id); if (!o) return; const pid = b.dataset.p, f = offers.find(x => x.oid === id && x.pid === pid), isC = o.cid === UID;
@@ -494,12 +534,15 @@ $('#csend').addEventListener('click', () => {
   const o = { service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (myPos && svc !== 'food') o.fromPos = { lat: +myPos.lat.toFixed(6), lon: +myPos.lon.toFixed(6) };
+  o.no = String(Date.now() % 1e6).padStart(6, '0');
+  if (VEHQ(svc)) { o.nveh = +$('#nveh').value || 0; const kg = Math.round(+$('#kg').value || 0); if (kg > 0) o.kg = Math.min(kg, 99999); }
+  if (svc === 'biz') { o.biz = { n: $('#bizn').value.trim().slice(0, 60), sec: +$('#bizs').value }; ls.set('osgo-biz', JSON.stringify(o.biz)); }
   if (S.k === 'job') { o.title = $('#jtitle').value.trim().slice(0, 90); o.desc = $('#jdesc').value.trim().slice(0, 600); o.date = $('#jdate').value; $('#jtitle').value = ''; $('#jdesc').value = ''; $('#jbud').value = ''; }
   if (S.k === 'now') o.tried = [];
-  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph }); }); cart = {}; renderMenu();
+  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });
-['#to', '#resto', '#jbud', '#jtitle'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
+['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
 $('#from').addEventListener('input', () => { myPos = null; renderClientForm(); });
 $('#cname').addEventListener('input', () => ls.set('osgo-cn', $('#cname').value.trim()));
 $('#cphone').addEventListener('input', () => ls.set('osgo-cp', $('#cphone').value.trim()));
@@ -508,7 +551,16 @@ $('#psave').addEventListener('click', () => {
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
-$('#ptog').addEventListener('click', () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
+const CHECK_EVERY = 4 * 3600e3; // selfie de contrôle au plus toutes les 4 h
+async function selfieCheck() {
+  if (me.chkAt && Date.now() - me.chkAt < CHECK_EVERY) return true;
+  const img = await takePhoto({ title: t('selfieT'), hint: t('selfieH'), facing: 'user', txt: { shot: t('takePhoto'), retake: t('retake'), use: t('usePhoto'), close: t('closeCam'), camErr: t('camErr') } });
+  if (!img) { $('#ponl').textContent = t('selfieNeed'); return false; }
+  try { await store.put('ids/' + UID + '/photos', 'check', { img, at: Date.now() }); } catch (e) { console.warn(e); return false; }
+  me.chkAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); store.put('pros', UID, { chkAt: me.chkAt }, true).catch(() => {});
+  return true;
+}
+$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } if (!(await selfieCheck())) return; me.online = true; gps(true); saveMe(); renderPro(); });
 function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
@@ -530,6 +582,7 @@ route_();
     if (d && !d.av && !avTry) { avTry = true; store.get('ids/' + UID + '/photos', 'selfie').then(x => x && thumb(x.img)).then(a => { if (a) put('pros', UID, { av: a }, true); }).catch(() => {}); }
     render();
   });
+  store.watch('contacts', [['rid', '==', UID]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); });
   store.watch('contacts', [['cid', '==', UID]], d => { CT = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'client') renderClient(); });
   CHAT.watch();
   store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null; render(); });

@@ -44,7 +44,7 @@ export function initAdmin(ctx) {
   function orderTable(list, actions) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
     return `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th_date'))}</th><th>${esc(t('thS'))}</th><th>${esc(t('client'))}</th><th>${esc(t('provider'))}</th><th>${esc(t('th_route'))}</th><th>${esc(t('thSt'))}</th><th>${esc(t('thT'))}</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>${list.map(o => `<tr>
-      <td data-l="${esc(t('th_date'))}">${esc(fdt(o.createdAt))}</td><td data-l="${esc(t('thS'))}">${esc(T[lang()].svc[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}</td>
+      <td data-l="${esc(t('th_date'))}">${esc(fdt(o.createdAt))}${o.no ? '<br><b>n° ' + esc(o.no) + '</b>' : ''}</td><td data-l="${esc(t('thS'))}">${esc(T[lang()].svc[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}${o.biz && o.biz.n ? ' · ' + esc(o.biz.n) : ''}</td>
       <td data-l="${esc(t('client'))}">${esc(o.cname)}${cph(o) ? '<br><span class="note">' + esc(cph(o)) + '</span>' : ''}</td><td data-l="${esc(t('provider'))}">${esc(o.pname || '—')}</td>
       <td data-l="${esc(t('th_route'))}">${esc(nm(o.from))}${o.to && o.to !== o.from ? ' → ' + esc(nm(o.to)) : ''}</td><td data-l="${esc(t('thSt'))}">${esc(ordSt(o))}</td><td class="n" data-l="${esc(t('thT'))}">${o.total ? eur(o.total) : '—'}</td>
       ${actions ? `<td>${o.status >= 0 && o.status < 3 ? `<button data-aa="o-cancel" data-id="${esc(o.id)}">${esc(t('a_cancelOrder'))}</button> ` : ''}${del2('o', o.id)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
@@ -52,7 +52,7 @@ export function initAdmin(ctx) {
   function orders() {
     const f = S.f.orders, sv = S.f.svc;
     const list = ctx.orders().filter(o => (f === 'all' || (f === 'pending' && o.status === 0) || (f === 'live' && (o.status === 1 || o.status === 2)) || (f === 'done' && o.status === 3) || (f === 'cancel' && o.status === -1))
-      && (sv === 'all' || o.service === sv) && qmatch('orders', o.cname, cph(o), o.pname, o.rname));
+      && (sv === 'all' || o.service === sv) && qmatch('orders', o.no, o.cname, cph(o), o.pname, o.rname, o.biz && o.biz.n));
     return chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])
       + chips('svc', [['all', t('all')], ...Object.keys(SV).map(k => [k, T[lang()].svc[k]])]) + searchBox('orders') + orderTable(list, true);
   }
@@ -61,7 +61,7 @@ export function initAdmin(ctx) {
     if (!o) return '';
     const p = o.priv ? o.priv[kind === 'd' ? 'pro' : 'resto'] : null;
     let h = p ? `<div class="note">${esc(p.fn + ' ' + p.ln)} · ${esc(p.em)} · ${esc(p.ph)}${p.plate ? ' · ' + esc(p.plate) : ''}</div>` : '';
-    if (kind === 'd') h += `<div class="gal">${o.photos.map(([k, im]) => `<figure>${im && im.startsWith('data:image/') ? `<img src="${im}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}</figcaption></figure>`).join('')}</div>`;
+    if (kind === 'd') h += `<div class="gal">${o.photos.map(([k, im]) => `<figure>${im && im.startsWith('data:image/') ? `<img src="${im}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}${k === 'check' && o.chkAt ? '<br>' + esc(new Date(o.chkAt).toLocaleString()) : ''}</figcaption></figure>`).join('')}</div>`;
     if (kind === 'r') h += `<div class="note">${(x.menu || []).map(m => esc(m.n) + ' · ' + eur(m.p)).join('<br>')}</div>`;
     return h;
   }
@@ -174,9 +174,9 @@ export function initAdmin(ctx) {
     if (a === 'd-file' || a === 'r-file') {
       if (S.open && S.open.id === id) { S.open = null; render(); return; }
       const x = (a === 'd-file' ? S.allPros : ctx.restos()).find(y => y.id === id) || {};
-      const kinds = a === 'd-file' ? (x.docs && x.docs.length ? x.docs : ['id']) : [];
+      const kinds = a === 'd-file' ? [...(x.docs && x.docs.length ? x.docs : ['id']), ...(x.chkAt ? ['check'] : [])] : [];
       const [pv, ...ph] = await Promise.all([st.get('private', id).catch(() => null), ...kinds.map(k => st.get('ids/' + id + '/photos', k).catch(() => null))]);
-      S.open = { id, priv: pv, photos: kinds.map((k, i) => [k, ph[i] && ph[i].img]) }; render(); return;
+      S.open = { id, priv: pv, chkAt: x.chkAt, photos: kinds.map((k, i) => [k, ph[i] && ph[i].img]) }; render(); return;
     }
     if (a === 'd-del') { S.confirm = null; const x = S.allPros.find(y => y.id === id) || {}; await Promise.all([st.del('pros', id), ...(x.docs || ['id']).map(k => st.del('ids/' + id + '/photos', k))]).catch(() => {}); }
     if (a === 'r-del') { S.confirm = null; await st.del('restos', id).catch(() => {}); }

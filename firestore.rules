@@ -34,10 +34,10 @@ service cloud.firestore {
         || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt']) && request.resource.data.status in [2, 3]);
       allow delete: if can('orders');
     }
-    // Téléphones d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant concerné ; l'équipe « orders »
+    // Téléphones et code de retrait d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant / magasin concerné ; l'équipe « orders »
     match /contacts/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
-      allow read: if authed() && (resource.data.cid == me() || can('orders')
+      allow read: if authed() && (resource.data.cid == me() || resource.data.get('rid', '') == me() || can('orders')
                   || (ord().get('pid', '') == me() && ord().status in [1, 2, 3]) || ord().get('rid', '') == me());
       allow create: if authed() && request.resource.data.cid == me() && ord().cid == me();
       allow update: if authed() && ((resource.data.cid == me() && request.resource.data.cid == me())
@@ -80,7 +80,7 @@ service cloud.firestore {
     // Photos d'inscription (identité, selfie, véhicule, carte grise, permis) : la personne (envoi) et l'admin « drivers »
     match /ids/{uid}/photos/{kind} {
       allow read: if authed() && (uid == me() || can('drivers'));
-      allow create, update: if authed() && uid == me() && kind in ['id', 'selfie', 'car_out', 'car_in', 'reg', 'lic']
+      allow create, update: if authed() && uid == me() && kind in ['id', 'selfie', 'car_out', 'car_in', 'reg', 'lic', 'check']
                             && request.resource.data.img is string && request.resource.data.img.size() < 900000;
       allow delete: if can('drivers');
     }
