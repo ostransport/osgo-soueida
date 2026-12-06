@@ -18,7 +18,7 @@ if not sock:
 sh(f'adb forward tcp:9222 localabstract:{sock}')
 pages = json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
 page = [p for p in pages if p.get('type') == 'page'][0]
-ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60)
+ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
 n = [0]
 def ev(expr, wait=True):
     n[0] += 1
