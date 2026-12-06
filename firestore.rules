@@ -76,6 +76,9 @@ service cloud.firestore {
       allow read: if authed() && (resource.data.pid == me() || resource.data.cid == me() || can('orders'));
       allow create: if authed() && request.resource.data.pid == me();
       allow delete: if authed() && (resource.data.pid == me() || can('orders'));
+      // Négociation : le client propose un autre prix ; le prestataire accepte (nouveau prix) ou refuse
+      allow update: if authed() && ((resource.data.cid == me() && changes(['counter', 'cAt']))
+                    || (resource.data.pid == me() && changes(['price', 'counter', 'cAt', 'msg', 'nAt'])));
     }
     // Profil public du chauffeur. Il ne peut pas se valider lui-même : seul l'admin (droit « drivers ») change « status ».
     match /pros/{uid} {

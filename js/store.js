@@ -31,7 +31,17 @@ async function firebaseStore() {
   let admin = null;
   if (!user.isAnonymous) { try { const d = await F.getDoc(F.doc(db, 'admins', user.uid)); if (d.exists() && d.data().active !== false) admin = d.data(); } catch (e) {} }
   return {
-    mode: 'firebase', uid: user.uid, isAdmin: !!admin, admin, email: user.email || '',
+    mode: 'firebase', uid: user.uid, isAdmin: !!admin, admin, email: user.email || '', anon: !!user.isAnonymous,
+    // Comptes utilisateurs (client, chauffeur, restaurant) : e-mail ou téléphone + mot de passe.
+    // Depuis une session anonyme, on « relie » le mot de passe au même identifiant : rien n'est perdu.
+    async userRegister(email, pw) {
+      const u = auth.currentUser;
+      if (u && u.isAnonymous) await A.linkWithCredential(u, A.EmailAuthProvider.credential(email, pw));
+      else await A.createUserWithEmailAndPassword(auth, email, pw);
+      this.anon = false; this.email = email; return auth.currentUser.uid;
+    },
+    async userLogin(email, pw) { await A.signInWithEmailAndPassword(auth, email, pw); return auth.currentUser.uid; },
+    async userLogout() { await A.signOut(auth); },
     async signIn(email, pw) {
       const c = await A.signInWithEmailAndPassword(auth, email, pw);
       const d = await F.getDoc(F.doc(db, 'admins', c.user.uid)).catch(() => null);
@@ -77,6 +87,8 @@ async function firebaseStore() {
 }
 
 // ---- Mode démo : données dans localStorage, synchronisées entre onglets du même navigateur ----
+const sget = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+const sha = async pw => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw)))].map(b => b.toString(16).padStart(2, '0')).join('');
 function demoStore() {
   const K = 'osgo-demo-db';
   let data = {};
@@ -95,7 +107,19 @@ function demoStore() {
   window.addEventListener('storage', e => { if (e.key === K) { try { data = JSON.parse(e.newValue || '{}'); } catch (x) {} emit(); } });
   let adm = false; try { adm = sessionStorage.getItem('osgo-demo-admin') === '1'; } catch (e) {}
   return {
-    mode: 'demo', uid, isAdmin: adm, admin: adm ? { role: 'owner', name: 'Démo' } : null, email: adm ? DEMO_ADMIN.email : '',
+    mode: 'demo', uid, isAdmin: adm, admin: adm ? { role: 'owner', name: 'Démo' } : null, email: adm ? DEMO_ADMIN.email : (sget('osgo-demo-user') || ''), anon: !adm && !sget('osgo-demo-user'),
+    async userRegister(email, pw) {
+      const acc = JSON.parse(localStorage.getItem('osgo-demo-acc') || '{}');
+      if (acc[email]) throw Object.assign(new Error('exists'), { code: 'auth/email-already-in-use' });
+      acc[email] = { h: await sha(pw), uid }; localStorage.setItem('osgo-demo-acc', JSON.stringify(acc)); sessionStorage.setItem('osgo-demo-user', email);
+      this.anon = false; this.email = email; return uid;
+    },
+    async userLogin(email, pw) {
+      const a = JSON.parse(localStorage.getItem('osgo-demo-acc') || '{}')[email];
+      if (!a || a.h !== await sha(pw)) throw Object.assign(new Error('bad'), { code: 'auth/invalid-credential' });
+      sessionStorage.setItem('osgo-demo-uid', a.uid); sessionStorage.setItem('osgo-demo-user', email); return a.uid;
+    },
+    async userLogout() { sessionStorage.removeItem('osgo-demo-user'); sessionStorage.removeItem('osgo-demo-uid'); },
     async createUser() { return 'staff-' + Math.random().toString(36).slice(2, 10); },
     async changePassword() {},
     async signIn(email, pw) {

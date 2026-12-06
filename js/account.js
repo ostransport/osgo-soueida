@@ -91,18 +91,23 @@ export function regForm(role, { t, esc, placeOpts, values = {}, skills = [], veh
   const v = k => esc(values[k] || '');
   const f = (k, type = 'text', extra = '') => `<label><span>${esc(t(k))}</span><input data-r="${k}" type="${type}" value="${v(k)}" ${extra}></label>`;
   const title = { client: 'regC', pro: 'regP', resto: 'regR' }[role], intro = { client: 'introC', pro: 'introP', resto: 'introR' }[role];
+  const W = role === 'pro'; // chauffeur : inscription par étapes (comme Uber Driver)
   let h = `<h2 style="font-size:26px">${esc(t(title))}</h2><p class="note">${esc(t(intro))}</p>`;
+  if (W) h += `<div class="wz"><div class="wzbar"><i data-wzbar></i></div><b data-wzt></b><span class="note" data-wzn></span></div><section data-step="1">`;
   if (role === 'resto') h += f('rn', 'text', 'maxlength="60" autocomplete="organization"') + `<label><span>${esc(t('ra'))}</span><select data-r="ra">${placeOpts}</select></label><div class="note" style="font-weight:700">${esc(t('owner'))}</div>`;
   h += `<div class="row">${f('fn', 'text', 'maxlength="40" autocomplete="given-name"')}${f('ln', 'text', 'maxlength="40" autocomplete="family-name"')}</div>`;
   h += f('em', 'email', 'maxlength="80" autocomplete="email" inputmode="email"') + f('ph', 'tel', 'maxlength="25" autocomplete="tel" placeholder="09xx xxx xxx"');
   if (role === 'client') h += `<label><span>${esc(t('vil'))}</span><select data-r="vil">${placeOpts}</select></label>`;
   if (role === 'pro') {
+    h += `</section><section data-step="2" hidden>`;
     h += `<div><div style="font-weight:600;font-size:14px;margin-bottom:6px">${esc(t('actQ'))}</div><div class="chips">${skills.map(([k, l]) => `<label><input type="checkbox" data-r="sk" value="${k}">${esc(l)}</label>`).join('')}</div></div>`;
     h += `<div class="row"><label><span>${esc(t('vehQ'))}</span><select data-r="veh">${vehs.map((l, i) => `<option value="${i}">${esc(l)}</option>`).join('')}</select></label><label data-r="platew"><span>${esc(t('plate'))}</span><input data-r="plate" maxlength="20" value="${v('plate')}"></label></div>`;
-    h += `<div style="font-weight:700">${esc(t('photosT'))}</div><div class="slots" data-r="slots"></div>`;
-    h += `<label class="chk"><input data-r="ok" type="checkbox"><span>${esc(t('consent'))}</span></label>`;
+    h += `</section><section data-step="3" hidden><div style="font-weight:700">${esc(t('photosT'))}</div><div class="slots" data-r="slots"></div></section>`;
+    h += `<section data-step="4" hidden><div class="wzsum" data-wzsum></div><label class="chk"><input data-r="ok" type="checkbox"><span>${esc(t('consent'))}</span></label></section>`;
   }
-  h += `<p class="err" data-r="err" role="alert"></p><button class="pri" data-r="go" style="min-height:52px">${esc(t('register'))}</button>`;
+  h += `<p class="err" data-r="err" role="alert"></p>`;
+  h += W ? `<div class="wznav"><button type="button" data-wz="-1">${esc(t('wzPrev'))}</button><button type="button" class="pri" data-wz="1">${esc(t('wzNext'))}</button><button class="pri" data-r="go" style="min-height:52px">${esc(t('register'))}</button></div>`
+    : `<button class="pri" data-r="go" style="min-height:52px">${esc(t('register'))}</button>`;
   return h;
 }
 

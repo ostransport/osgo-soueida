@@ -75,6 +75,63 @@ Object.assign(T.en, { fHello: 'Feeling hungry? 😋', fDeliver: 'Deliver to', fS
 const GRADS = ['linear-gradient(135deg,#ffb347,#ff5f6d)', 'linear-gradient(135deg,#f7d046,#f0932b)', 'linear-gradient(135deg,#7bd389,#2f9e6e)', 'linear-gradient(135deg,#6ec6ff,#3a6ff7)', 'linear-gradient(135deg,#f78fb3,#c44569)', 'linear-gradient(135deg,#d4a72c,#8a5a00)', 'linear-gradient(135deg,#b993ff,#6c5ce7)'];
 const grad = s => GRADS[[...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % GRADS.length];
 let fstep = 'list', fcat = 'all', fq = '';
+// ---- Comptes (e-mail ou téléphone + mot de passe) et inscription chauffeur par étapes ----
+Object.assign(T.fr, { auTitle: 'Bienvenue sur Speed 👋', auSub: 'Un seul compte pour commander, conduire ou gérer votre restaurant.', auUp: 'Créer un compte', auIn: 'Se connecter', auId: 'E-mail ou numéro de téléphone', auPw: 'Mot de passe (6 caractères minimum)', auPw2: 'Confirmer le mot de passe', auGo: 'Continuer', auErrId: 'E-mail ou numéro de téléphone invalide.', auErrPw: 'Mot de passe trop court (6 caractères minimum).', auErrPw2: 'Les deux mots de passe sont différents.', auErrExists: 'Ce compte existe déjà : choisissez « Se connecter ».', auErrBad: 'Identifiant ou mot de passe incorrect.', auErrProv: 'Connexion par e-mail désactivée dans Firebase (Authentication → Sign-in method).', auErrNet: 'Connexion impossible, réessayez.', accT: 'Mon compte', accAs: e => `Connecté : ${e}`, accOut: 'Se déconnecter',
+  wzPrev: 'Retour', wzNext: 'Continuer', wzStep: (a, b) => `Étape ${a} sur ${b}`, wz1: 'Vos informations', wz2: 'Activités et véhicule', wz3: 'Photos obligatoires', wz4: 'Vérifier et envoyer',
+  pdTitle: 'Dossier en cours de vérification', pd1: 'Compte créé', pd2: 'Informations, activités et véhicule', pd3: 'Photos envoyées', pd4: "Vérification par l'équipe Speed", pdAuto: "Dès que votre dossier est validé, l'appli s'ouvre toute seule : passez en ligne et commencez à gagner de l'argent." });
+Object.assign(T.ar, { auTitle: 'أهلاً بك في Speed 👋', auSub: 'حساب واحد للطلب أو القيادة أو إدارة مطعمك.', auUp: 'إنشاء حساب', auIn: 'تسجيل الدخول', auId: 'البريد الإلكتروني أو رقم الهاتف', auPw: 'كلمة المرور (6 أحرف على الأقل)', auPw2: 'تأكيد كلمة المرور', auGo: 'متابعة', auErrId: 'بريد إلكتروني أو رقم هاتف غير صحيح.', auErrPw: 'كلمة المرور قصيرة جداً (6 أحرف على الأقل).', auErrPw2: 'كلمتا المرور غير متطابقتين.', auErrExists: 'الحساب موجود: اختر «تسجيل الدخول».', auErrBad: 'المعرّف أو كلمة المرور غير صحيحة.', auErrProv: 'تسجيل الدخول بالبريد معطّل في Firebase.', auErrNet: 'تعذّر الاتصال، أعد المحاولة.', accT: 'حسابي', accAs: e => `متصل: ${e}`, accOut: 'تسجيل الخروج',
+  wzPrev: 'رجوع', wzNext: 'متابعة', wzStep: (a, b) => `الخطوة ${a} من ${b}`, wz1: 'معلوماتك', wz2: 'النشاطات والمركبة', wz3: 'الصور المطلوبة', wz4: 'المراجعة والإرسال',
+  pdTitle: 'ملفك قيد التحقق', pd1: 'تم إنشاء الحساب', pd2: 'المعلومات والنشاطات والمركبة', pd3: 'تم إرسال الصور', pd4: 'التحقق من فريق Speed', pdAuto: 'عند الموافقة على ملفك يفتح التطبيق تلقائياً: ابدأ العمل واكسب المال.' });
+Object.assign(T.en, { auTitle: 'Welcome to Speed 👋', auSub: 'One account to order, drive or run your restaurant.', auUp: 'Create account', auIn: 'Sign in', auId: 'E-mail or phone number', auPw: 'Password (at least 6 characters)', auPw2: 'Confirm password', auGo: 'Continue', auErrId: 'Invalid e-mail or phone number.', auErrPw: 'Password too short (at least 6 characters).', auErrPw2: 'The two passwords differ.', auErrExists: 'This account already exists: choose "Sign in".', auErrBad: 'Wrong login or password.', auErrProv: 'E-mail sign-in is disabled in Firebase.', auErrNet: 'Connection failed, try again.', accT: 'My account', accAs: e => `Signed in: ${e}`, accOut: 'Sign out',
+  wzPrev: 'Back', wzNext: 'Continue', wzStep: (a, b) => `Step ${a} of ${b}`, wz1: 'Your details', wz2: 'Activities and vehicle', wz3: 'Required photos', wz4: 'Review and send',
+  pdTitle: 'Your file is being checked', pd1: 'Account created', pd2: 'Details, activities and vehicle', pd3: 'Photos sent', pd4: 'Check by the Speed team', pdAuto: 'As soon as your file is approved, the app opens by itself: go online and start earning.' });
+const TELDOM = '@tel.speed-sy.app';
+const telCanon = x => String(x).replace(/\D/g, '').replace(/^00/, '').replace(/^963/, '').replace(/^0/, '');
+function idToEmail(id) {
+  id = String(id || '').trim();
+  if (id.includes('@')) return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(id) ? id.toLowerCase() : null;
+  const c = telCanon(id); return c.length >= 8 && c.length <= 12 ? c + TELDOM : null;
+}
+const idShow = e => e && e.endsWith(TELDOM) ? '+963 ' + e.slice(0, -TELDOM.length) : (e || '');
+function authHtml(m) {
+  return `<div class="authbox"><div class="authlogo"><img src="icons/icon.svg" alt="" width="64" height="64"></div><h2>${esc(t('auTitle'))}</h2><p class="note">${esc(t('auSub'))}</p>
+  <div class="seg wide"><button type="button" data-am="up" aria-pressed="${m === 'up'}">${esc(t('auUp'))}</button><button type="button" data-am="in" aria-pressed="${m === 'in'}">${esc(t('auIn'))}</button></div>
+  <label><span>${esc(t('auId'))}</span><input data-au="id" autocomplete="username" inputmode="email" placeholder="exemple@mail.com / 09xx xxx xxx"></label>
+  <label><span>${esc(t('auPw'))}</span><input data-au="pw" type="password" minlength="6" autocomplete="${m === 'up' ? 'new-password' : 'current-password'}"></label>
+  ${m === 'up' ? `<label><span>${esc(t('auPw2'))}</span><input data-au="pw2" type="password" minlength="6" autocomplete="new-password"></label>` : ''}
+  <p class="err" data-au="err" role="alert"></p><button class="pri" data-au="go" style="min-height:54px">${esc(t('auGo'))}</button></div>`;
+}
+const AUERR = { 'auth/email-already-in-use': 'auErrExists', 'auth/credential-already-in-use': 'auErrExists', 'auth/invalid-credential': 'auErrBad', 'auth/invalid-login-credentials': 'auErrBad', 'auth/wrong-password': 'auErrBad', 'auth/user-not-found': 'auErrBad', 'auth/invalid-email': 'auErrId', 'auth/weak-password': 'auErrPw', 'auth/operation-not-allowed': 'auErrProv' };
+async function authGo(box, btn) {
+  const g = k => (box.querySelector(`[data-au="${k}"]`) || {}).value || '', err = box.querySelector('[data-au="err"]'), m = box.dataset.amode || 'up';
+  const em = idToEmail(g('id')), pw = g('pw');
+  if (!em) { err.textContent = t('auErrId'); return; }
+  if (pw.length < 6) { err.textContent = t('auErrPw'); return; }
+  if (m === 'up' && pw !== g('pw2')) { err.textContent = t('auErrPw2'); return; }
+  btn.disabled = true; err.textContent = '';
+  try {
+    if (m === 'up') { await store.userRegister(em, pw); box.dataset.k = ''; render(); }
+    else { await store.userLogin(em, pw); location.reload(); }
+  } catch (e) { console.warn(e); err.textContent = t(AUERR[e && e.code] || 'auErrNet'); }
+  btn.disabled = false;
+}
+function wzShow(box, n) {
+  n = Math.max(1, Math.min(4, n)); box.dataset.wz = n;
+  box.querySelectorAll('section[data-step]').forEach(sx => { sx.hidden = +sx.dataset.step !== n; });
+  const q = sel => box.querySelector(sel);
+  q('[data-wzbar]').style.width = (n * 25) + '%'; q('[data-wzt]').textContent = t('wz' + n); q('[data-wzn]').textContent = t('wzStep', n, 4);
+  q('[data-wz="-1"]').hidden = n === 1; q('[data-wz="1"]').hidden = n === 4; q('[data-r="go"]').hidden = n !== 4;
+  if (n === 4) { const d = k => (q(`[data-r="${k}"]`) || {}).value || ''; const sk = [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => T[lang].sk[i.value]).join(', ');
+    q('[data-wzsum]').innerHTML = `<div class="card"><b>${esc(d('fn') + ' ' + d('ln'))}</b><span class="note">${esc(d('em'))} · ${esc(d('ph'))}</span><span class="note">${esc(sk)} · ${esc(T[lang].vehs[+d('veh')] || '')}${d('plate') ? ' · ' + esc(d('plate')) : ''}</span><span class="note">📷 ${Object.keys(regPhotos).length}</span></div>`; }
+  window.scrollTo(0, 0);
+}
+function wzErrStep(msg) {
+  const m = { [t('errReq')]: 1, [t('errEm')]: 1, [t('errPh')]: 1, [t('errSk')]: 2, [t('errVehNeeded')]: 2, [t('errTaxiVeh')]: 2, [t('errPlate')]: 2, [t('errConsent')]: 4 };
+  return m[msg] || 3;
+}
+Object.assign(T.fr, { tJobs: 'Demandes', jobsT: 'Demandes à prix libre', jobsSub: 'Colis, déménagements, travaux… Envoyez votre prix : le client accepte ou négocie.', jobsGo: n => `📦 ${n} demande${n > 1 ? 's' : ''} à prix libre · voir`, jobsNone: 'Aucune demande pour vos activités dans votre zone pour le moment.', negoBtn: 'Proposer un autre prix', negoPh: 'Votre prix', negoSend: 'Envoyer', negoWait: p => `Vous proposez ${p} · en attente de réponse`, negoFrom: p => `Le client propose ${p}`, negoOk: p => `Accepter ${p}`, negoNo: 'Garder mon prix', negoNew: p => `Nouveau prix : ${p}` });
+Object.assign(T.ar, { tJobs: 'الطلبات', jobsT: 'طلبات بسعر مفتوح', jobsSub: 'طرود، نقل أثاث، أعمال… أرسل سعرك: الزبون يقبل أو يفاوض.', jobsGo: n => `📦 ${n} طلب بسعر مفتوح · عرض`, jobsNone: 'لا توجد طلبات لنشاطاتك في منطقتك حالياً.', negoBtn: 'اقتراح سعر آخر', negoPh: 'سعرك', negoSend: 'إرسال', negoWait: p => `اقترحت ${p} · بانتظار الرد`, negoFrom: p => `الزبون يقترح ${p}`, negoOk: p => `قبول ${p}`, negoNo: 'الإبقاء على سعري', negoNew: p => `السعر الجديد: ${p}` });
+Object.assign(T.en, { tJobs: 'Requests', jobsT: 'Open-price requests', jobsSub: 'Parcels, moving, jobs… Send your price: the client accepts or negotiates.', jobsGo: n => `📦 ${n} open-price request${n > 1 ? 's' : ''} · view`, jobsNone: 'No requests for your activities in your area right now.', negoBtn: 'Suggest another price', negoPh: 'Your price', negoSend: 'Send', negoWait: p => `You suggest ${p} · waiting for an answer`, negoFrom: p => `The client suggests ${p}`, negoOk: p => `Accept ${p}`, negoNo: 'Keep my price', negoNew: p => `New price: ${p}` });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -99,7 +156,7 @@ const placeLabel = (o, w) => o[w + 'Pos'] ? t('myPosNear', nm(o[w])) : nm(o[w]);
 const gmap = p => p ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}` : '#';
 
 const ICO = { taxi: '<path d="M5 16h14l-2-6H7zM9 10V7h6v3"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>', food: '<path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/>', parcel: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', move: '<path d="M2 16h12V6H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', handy: '<path d="M14 6l4 4-9 9H5v-4zM13 7l4 4"/>', clean: '<path d="M12 3v8M7 21l2-10h6l2 10zM9 15h6"/>', garden: '<path d="M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>', biz: '<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6M8 11h2M14 11h2"/>', mech: '<path d="M14 7a4 4 0 0 0-5 5l-6 6 2 2 6-6a4 4 0 0 0 5-5l-2 2-2-2z"/>', other: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>' };
-const SV = { taxi: { k: 'now', s: ['taxi'] }, food: { k: 'now', s: ['food'] }, parcel: { k: 'job', s: ['parcel', 'move'] }, move: { k: 'job', s: ['move'] }, handy: { k: 'job', s: ['handy'] }, clean: { k: 'job', s: ['clean'] }, garden: { k: 'job', s: ['garden'] }, biz: { k: 'job', s: ['parcel', 'move'] }, mech: { k: 'job', s: ['mech'] }, other: { k: 'job', s: ['handy', 'clean', 'garden', 'move', 'mech'] } };
+const SV = { taxi: { k: 'now', s: ['taxi'] }, food: { k: 'now', s: ['food'] }, parcel: { k: 'job', s: ['parcel', 'move', 'taxi'] }, move: { k: 'job', s: ['move'] }, handy: { k: 'job', s: ['handy'] }, clean: { k: 'job', s: ['clean'] }, garden: { k: 'job', s: ['garden'] }, biz: { k: 'job', s: ['parcel', 'move'] }, mech: { k: 'job', s: ['mech'] }, other: { k: 'job', s: ['handy', 'clean', 'garden', 'move', 'mech'] } };
 const ROUTED = s => s === 'move' || s === 'parcel' || s === 'biz';
 const VEHQ = s => ROUTED(s); // demandes où l'on choisit le véhicule (camionnette jusqu'à 2 t…)
 const VEH_OK = { 1: [0, 3, 4], 2: [3, 4], 3: [4] }; // véhicule demandé -> véhicules de chauffeur qui conviennent
@@ -166,7 +223,7 @@ function applyLang() {
     $('#bizs').innerHTML = t('bizSecs').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join(''); $('#nveh').innerHTML = t('nvehs').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('');
     const bz = JSON.parse(ls.get('osgo-biz') || 'null'); $('#bizs').value = bv || (bz ? String(bz.sec) : '0'); $('#nveh').value = nv || '0'; if (bz && !$('#bizn').value) $('#bizn').value = bz.n || ''; }
   $('#pveh').innerHTML = T[lang].vehs.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join(''); $('#pveh').value = String(me.veh);
-  $('#cgrid').innerHTML = Object.keys(SV).map(k => `<button data-s="${k}" aria-pressed="${k === svc}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${esc(T[lang].svc[k])}</button>`).join('');
+  renderHome();
   // page d'accueil : services, villages, captures dans la bonne langue
   $('#hsvc').innerHTML = Object.keys(SV).map(k => `<a href="#client"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><b>${esc(T[lang].svc[k])}</b></a>`).join('');
   if ($('#htowns')) $('#htowns').innerHTML = MAJ_TOWNS.map(id => `<span>${esc(nm(id))}</span>`).join('') + `<span>+ 160</span>`;
@@ -227,7 +284,12 @@ const steps = o => o.status >= 0 ? `<div class="steps">${[0, 1, 2, 3].map(i => `
 const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
 const isSample = rid => SAMPLES.some(r => r.id === rid);
 let SUP = {};
+function renderAcc() {
+  const h = store && !store.anon && store.email ? `<b>${esc(t('accT'))}</b><span class="note">${esc(t('accAs', idShow(store.email)))}</span><button type="button" data-acc-out>${esc(t('accOut'))}</button>` : '';
+  $$('[data-acc]').forEach(x => { x.innerHTML = h; x.hidden = !h; });
+}
 function renderSupport() {
+  renderAcc();
   const d = s => String(s || '').replace(/[^\d+]/g, ''), wa = d(SUP.wa).replace(/^\+/, '').replace(/^00/, '');
   const b = [SUP.ph ? `<a class="btn gold" href="tel:${esc(d(SUP.ph))}">📞 ${esc(t('supCall'))} · ${esc(SUP.ph)}</a>` : '',
     wa ? `<a class="btn light" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : '',
@@ -265,6 +327,22 @@ function renderFood(q) {
   }
   setKeep($('#fui'), h);
 }
+// ---- Accueil de l'appli client : coloré et joyeux ----
+const EMO = { taxi: '🚕', food: '🍔', parcel: '📦', move: '🚚', handy: '🔨', clean: '🧽', garden: '🌿', biz: '🏢', mech: '🔧', other: '✨' };
+const SVG_BG = { taxi: 'linear-gradient(135deg,#ffd54a,#f5a400)', food: 'linear-gradient(135deg,#ff8a65,#ff3d6e)', parcel: 'linear-gradient(135deg,#ffe0a3,#f7c46c)', move: 'linear-gradient(135deg,#a5d8ff,#4dabf7)', handy: 'linear-gradient(135deg,#ffc9c9,#ff8787)', clean: 'linear-gradient(135deg,#c3fae8,#38d9a9)', garden: 'linear-gradient(135deg,#d8f5a2,#82c91e)', biz: 'linear-gradient(135deg,#d0bfff,#845ef7)', mech: 'linear-gradient(135deg,#dee2e6,#868e96)', other: 'linear-gradient(135deg,#fcc2d7,#f06595)' };
+Object.assign(T.fr, { hHi: n => n ? `Salut ${n} 👋` : 'Salut 👋', hWhere: 'Où allez-vous ?', hTaxiS: 'Prix affiché avant de partir', hFoodS: 'Vos restos préférés, livrés chauds', hMore: 'Tout ce dont vous avez besoin', hPromo: '⚡ Rapide, local et sûr : des chauffeurs vérifiés partout à Soueïda.' });
+Object.assign(T.ar, { hHi: n => n ? `أهلاً ${n} 👋` : 'أهلاً 👋', hWhere: 'إلى أين؟', hTaxiS: 'السعر يظهر قبل الانطلاق', hFoodS: 'مطاعمك المفضّلة، توصيل ساخن', hMore: 'كل ما تحتاجه', hPromo: '⚡ سريع، محلي وآمن: سائقون موثّقون في كل السويداء.' });
+Object.assign(T.en, { hHi: n => n ? `Hi ${n} 👋` : 'Hi 👋', hWhere: 'Where to?', hTaxiS: 'Price shown before you go', hFoodS: 'Your favourite food, delivered hot', hMore: 'Everything you need', hPromo: '⚡ Fast, local and safe: verified drivers all over Sweida.' });
+function renderHome() {
+  const fn = acct && acct.client && acct.client.fn;
+  const tile = k => `<button data-s="${k}" class="st"><span class="se" style="background:${SVG_BG[k]}">${EMO[k]}</span><b>${esc(T[lang].svc[k])}</b></button>`;
+  $('#cgrid').innerHTML = `<div class="chi"><b>${esc(t('hHi', fn))}</b></div>
+  <button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
+  <div class="cbig"><button data-s="taxi" class="bt taxi"><b>${esc(T[lang].svc.taxi)}</b><span>${esc(t('hTaxiS'))}</span><i>🚕</i></button><button data-s="food" class="bt food"><b>${esc(T[lang].svc.food)}</b><span>${esc(t('hFoodS'))}</span><i>🍔</i></button></div>
+  <div class="cpromo">${esc(t('hPromo'))}</div>
+  <h3 class="fh3">${esc(t('hMore'))}</h3>
+  <div class="cmini">${Object.keys(SV).filter(k => k !== 'taxi' && k !== 'food').map(tile).join('')}</div>`;
+}
 function info(o) {
   const x = [];
   if (o.no) x.push('<b>' + esc(t('orderNo', o.no)) + '</b>');
@@ -281,16 +359,16 @@ const sname = o => T[lang].svc[o.service] || '';
 function renderClient() {
   fillRestoSel(); renderMenu(); renderClientForm();
   const mine = orders.filter(o => o.cid === UID);
-  $('#cmine').innerHTML = mine.length ? mine.map(o => {
+  setKeep($('#cmine'), mine.length ? mine.map(o => {
     const S = SV[o.service] || {}, offs = offers.filter(f => f.oid === o.id); let x = '';
-    if (S.k === 'job' && o.status === 0) x = offs.length ? `<div style="font-weight:700">${esc(t('offersN', offs.length))}</div>` + offs.map(f => `<div class="card" style="background:var(--bg)"><div class="who">${avImg(f.pav, f.pname)}<div><b>${esc(f.pname)}</b><div class="note">${f.plat != null ? esc(t('away', kmf(haversine({ lat: f.plat, lon: f.plon }, pt(o, 'from'))))) + ' · ' : ''}${esc(f.prate || t('newPro'))}</div></div><b>${eur(f.price)}</b></div>${f.msg ? `<div class="note">${esc(f.msg)}</div>` : ''}<div class="acts"><button class="pri" data-a="choose" data-id="${esc(o.id)}" data-f="${esc(f.id)}">${esc(t('choose', eur(f.price)))}</button>${chatBtn(o.id, f.pid)}</div></div>`).join('') : `<div class="note">${esc(t('waitingOffers'))}</div>`;
+    if (S.k === 'job' && o.status === 0) x = offs.length ? `<div style="font-weight:700">${esc(t('offersN', offs.length))}</div>` + offs.map(f => `<div class="card" style="background:var(--bg)"><div class="who">${avImg(f.pav, f.pname)}<div><b>${esc(f.pname)}</b><div class="note">${f.plat != null ? esc(t('away', kmf(haversine({ lat: f.plat, lon: f.plon }, pt(o, 'from'))))) + ' · ' : ''}${esc(f.prate || t('newPro'))}</div></div><b>${eur(f.price)}</b></div>${f.msg ? `<div class="note">${esc(f.msg)}</div>` : ''}<div class="acts"><button class="pri" data-a="choose" data-id="${esc(o.id)}" data-f="${esc(f.id)}">${esc(t('choose', eur(f.price)))}</button>${chatBtn(o.id, f.pid)}</div>${f.counter ? `<div class="note nego">${esc(t('negoWait', eur(f.counter)))}</div>` : `<details class="nego"><summary>${esc(t('negoBtn'))}</summary><div class="row"><input type="number" min="1" inputmode="decimal" id="nc-${esc(f.id)}" placeholder="${esc(t('negoPh'))} (${esc(sym())})"><button data-a="counter" data-f="${esc(f.id)}">${esc(t('negoSend'))}</button></div></details>`}</div>`).join('') : `<div class="note">${esc(t('waitingOffers'))}</div>`;
     if (S.k === 'now' && o.status === 0 && !(o.service === 'food' && o.rstatus && !['accepted', 'ready'].includes(o.rstatus))) x = (o.disp && o.disp.until > Date.now()) || freeFor(o) ? `<div class="note"><span class="dot on" style="display:inline-block"></span> ${esc(t('searching'))}</div>` : `<div class="note">${esc(t('noneFree'))}</div>${(o.tried || []).length ? `<button data-a="retry" data-id="${esc(o.id)}">${esc(t('retry'))}</button>` : ''}`;
     const live = o.pid && o.status >= 1 && o.status <= 2, pph = live ? (CT[o.id] && CT[o.id].pphone) || o.pphone : '';
     const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}${pph ? ` · <a href="tel:${esc(pph)}">${esc(pph)}</a>` : ''}</div></div>${live ? chatBtn(o.id, o.pid) : ''}</div>` : '';
     const rate = o.status === 3 ? `<div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>` : '';
     const can = o.status === 0 || (o.status === 1 && S.k === 'job') ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>` : '';
     return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${items(o)}${rstLine(o)}${pro}${steps(o)}${x}${rate}${can}</div>`;
-  }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`;
+  }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
   $('#ctrackw').hidden = !act;
@@ -314,7 +392,7 @@ function setKeep(el, html) {
   for (const [k, x] of Object.entries(v)) { const i = el.querySelector('#' + CSS.escape(k)); if (i) { i.value = x; i.dataset.typed = 1; } }
   if (fid) { const i = el.querySelector('#' + CSS.escape(fid)); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
 }
-document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
+document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
 function renderPro() {
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
@@ -384,27 +462,24 @@ function renderPro() {
       <button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button></div>`;
     }
     else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
-    else {
-      if (!av.some(x => x.o.id === sel)) sel = av[0].o.id;
-      h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><h3>${esc(t('jobsNear', av.length))}</h3>` + av.map(({ o, d }) => {
-        const S = SV[o.service], mine = offers.find(f => f.oid === o.id && f.pid === UID), isSel = o.id === sel; let act = '';
-        if (isSel) {
-          if (S.k === 'now') act = `<button class="pri" style="min-height:54px;font-size:17px" data-a="take" data-id="${esc(o.id)}">${esc(t('accept', eur(net(o))))}</button>`;
-          else act = mine ? `<div class="note">${esc(t('yourOffer', eur(mine.price)))}</div><div class="acts"><button data-a="unoffer" data-f="${esc(mine.id)}">${esc(t('withdraw'))}</button>${chatBtn(o.id, UID)}</div>` : `<div class="row"><label>${esc(t('yourPrice'))}<input type="number" min="1" id="op-${esc(o.id)}" value="${o.total ? dispV(o.total) : ''}" inputmode="decimal"></label><label>${esc(t('msg'))}<input id="om-${esc(o.id)}" placeholder="${esc(t('msgPh'))}"></label></div><button class="pri" data-a="offer" data-id="${esc(o.id)}">${esc(t('sendOffer'))}</button>`;
-        }
-        return `<div class="card mc ${isSel ? 'sel' : ''}" data-sel="${esc(o.id)}"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span><span>${o.total ? eur(o.total) : esc(t('quote'))}</span></div><div class="note">${where(o)} · ${esc(t('away', kmf(d)))}${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${isSel && o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${isSel ? items(o) : ''}${act}</div>`;
-      }).join('');
-    }
+    else h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button>`;
     setKeep($('#psheet'), h);
-    const so = inc || av.find(x => x.o.id === sel)?.o, A = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
+    const so = inc, A = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
     const rt = A && B ? route(A, B, renderPro) : null;
     draw(getMap('pmap'), {
       me: here, from: A, to: B, route: rt && rt.line,
       pins: me.online ? av.filter(x => x.o.id !== sel).map(({ o }) => ({ id: o.id, ...pt(o, 'from'), label: o.total ? eur(o.total) : t('quote') })) : [],
-      onPin: id => { sel = id; renderPro(); }, fitPad: [90, 30, sheetH() + 20, 30], zoom: 12
+      onPin: () => $$('#v-pro .tabs button')[1].click(), fitPad: [90, 30, sheetH() + 20, 30], zoom: 12
     }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real));
   }
   $('.drive').style.setProperty('--sheet', sheetH() + 'px');
+  $('#tjobsn').textContent = av.length ? String(av.length) : '';
+  setKeep($('#pjobs'), !okP ? stBanner(proSt) : av.length ? av.map(({ o, d }) => {
+    const mine = offers.find(f => f.oid === o.id && f.pid === UID);
+    const act = mine ? `<div class="note"><b>${esc(t('yourOffer', eur(mine.price)))}</b></div>${mine.counter ? `<div class="nego on"><b>${esc(t('negoFrom', eur(mine.counter)))}</b><div class="acts"><button class="pri" data-a="nego-ok" data-f="${esc(mine.id)}">${esc(t('negoOk', eur(mine.counter)))}</button><button data-a="nego-no" data-f="${esc(mine.id)}">${esc(t('negoNo'))}</button></div></div>` : ''}<div class="acts"><button data-a="unoffer" data-f="${esc(mine.id)}">${esc(t('withdraw'))}</button>${chatBtn(o.id, UID)}</div>`
+      : `<div class="row"><label>${esc(t('yourPrice'))}<input type="number" min="1" id="op-${esc(o.id)}" value="${o.total ? dispV(o.total) : ''}" inputmode="decimal"></label><label>${esc(t('msg'))}<input id="om-${esc(o.id)}" placeholder="${esc(t('msgPh'))}"></label></div><div class="acts"><button class="pri" data-a="offer" data-id="${esc(o.id)}">${esc(t('sendOffer'))}</button>${chatBtn(o.id, UID)}</div>`;
+    return `<div class="card jobc"><div class="oh"><span><span class="tag">${esc(sname(o))}</span> ${o.title ? esc(o.title) : ''}</span><b>${o.total ? eur(o.total) : esc(t('quote'))}</b></div><div class="note">${where(o)} · ${esc(t('away', kmf(d)))}${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}${act}</div>`;
+  }).join('') : `<div class="empty">${esc(t('jobsNone'))}</div>`);
   $('#pearn').textContent = eur(done.reduce((s, o) => s + net(o), 0)); $('#pcount').textContent = t('doneN', done.length);
   $('#prate').textContent = proRate() || t('noRate');
   $('#phist').innerHTML = done.slice(0, 20).map(o => `<div class="card price"><span>${esc(sname(o))} · ${where(o)}</span><b>${eur(net(o))}</b></div>`).join('');
@@ -513,25 +588,27 @@ document.addEventListener('click', async e => {
 });
 function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
-  const ready = !!store && acct !== null;
+  const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin;
   // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
-  const need = ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
+  const need = authNeed || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
   if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
-  const mode = role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '');
+  const mode = authNeed ? 'auth' : role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '');
   if (box.dataset.k !== k) {
-    if (mode === 'lock') {
+    if (mode === 'auth') box.innerHTML = authHtml(box.dataset.amode || 'up');
+    else if (mode === 'lock') {
       const pv = acct.pro, rej = proSt === 'rejected' || proSt === 'suspended';
-      box.innerHTML = `<div class="card" style="gap:14px;margin-top:20px"><h2 style="font-size:24px">${esc(t('lockTitle'))}</h2>
-        <div class="banner ${rej ? 'no' : ''}">${esc(t(proSt === 'suspended' ? 'lockSuspended' : rej ? 'lockRejected' : 'pending'))}</div>
-        ${rej ? '' : `<p class="note">${esc(t('lockInfo'))}</p>`}
-        <div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`;
+      box.innerHTML = rej ? `<div class="card" style="gap:14px;margin-top:20px"><h2 style="font-size:24px">${esc(t('lockTitle'))}</h2><div class="banner no">${esc(t(proSt === 'suspended' ? 'lockSuspended' : 'lockRejected'))}</div><div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`
+        : `<div class="pend"><div class="pendico">⏳</div><h2>${esc(t('pdTitle'))}</h2><ol class="pendl"><li class="ok">${esc(t('pd1'))}</li><li class="ok">${esc(t('pd2'))}</li><li class="ok">${esc(t('pd3'))}</li><li class="wait">${esc(t('pd4'))}</li></ol><p class="note">${esc(t('pdAuto'))}</p><div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)}</div></div>`;
     } else {
       const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
       const keep = role === 'pro' ? { sk: [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh: (box.querySelector('[data-r="veh"]') || {}).value } : null;
       box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals, skills: SKS.map(k => [k, T[lang].sk[k]]), vehs: T[lang].vehs })
         + (role === 'client' ? `<button data-r="cancel">${esc(t('cancel'))}</button>` : '');
       if (keep) { keep.sk.forEach(k => { const i = box.querySelector(`[data-r="sk"][value="${k}"]`); if (i) i.checked = true; }); if (keep.veh != null) box.querySelector('[data-r="veh"]').value = keep.veh; renderSlots(box); }
+      // identifiant du compte déjà connu : e-mail ou téléphone pré-remplis
+      if (store.email) { const em = box.querySelector('[data-r="em"]'), ph = box.querySelector('[data-r="ph"]'); if (store.email.endsWith(TELDOM)) { if (ph && !ph.value) ph.value = '0' + store.email.slice(0, -TELDOM.length); } else if (em && !em.value) em.value = store.email; }
+      if (role === 'pro') wzShow(box, +box.dataset.wz || 1);
       const sel = box.querySelector('[data-r="vil"],[data-r="ra"]'); if (sel) sel.value = vals.vil || vals.ra || (role === 'client' ? $('#from').value : 'soueida-centre') || 'soueida-centre';
     }
     box.dataset.k = k;
@@ -540,7 +617,7 @@ function renderReg(role) {
 }
 async function submitReg(role, box, btn) {
   const r = readForm(box, role, t, regPhotos), err = box.querySelector('[data-r="err"]');
-  if (!r.ok) { err.textContent = r.err; return; }
+  if (!r.ok) { if (role === 'pro') wzShow(box, wzErrStep(r.err)); err.textContent = r.err; return; }
   err.textContent = ''; btn.disabled = true; btn.textContent = t('sending');
   const d = r.data, now = Date.now();
   try {
@@ -558,6 +635,17 @@ async function submitReg(role, box, btn) {
   } catch (e) { console.warn(e); err.textContent = t('refused'); }
   finally { btn.disabled = false; btn.textContent = t('register'); }
 }
+document.addEventListener('click', e => {
+  const am = e.target.closest('button[data-am]'); if (am) { const box = am.closest('.reg'); box.dataset.amode = am.dataset.am; box.dataset.k = ''; render(); return; }
+  const ag = e.target.closest('[data-au="go"]'); if (ag) { authGo(ag.closest('.reg'), ag); return; }
+  const wz = e.target.closest('[data-wz]'); if (wz) { const box = wz.closest('.reg'), n = +box.dataset.wz || 1, dir = +wz.dataset.wz;
+    if (dir < 0) { wzShow(box, n - 1); return; }
+    const r = readForm(box, 'pro', t, regPhotos), err = box.querySelector('[data-r="err"]');
+    if (r.err && wzErrStep(r.err) <= n) { err.textContent = r.err; return; }
+    err.textContent = ''; wzShow(box, n + 1); return; }
+  const lo = e.target.closest('[data-acc-out]'); if (lo) { store.userLogout().then(() => { ls.set('osgo-pro', ''); location.reload(); }); return; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.authbox input')) { const b = e.target.closest('.reg').querySelector('[data-au="go"]'); if (b) b.click(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
 const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
 function render() { const v = view(); if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
@@ -581,6 +669,7 @@ document.addEventListener('click', async e => {
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
   if ('fa' in b.dataset) { openPicker('to'); return; }
+  if ('where' in b.dataset) { svc = 'taxi'; cstep = 'form'; toPin = null; myPos = null; pinFrozen = false; renderClientForm(); openPicker('to'); return; }
   if (b.dataset.fcat) { fcat = b.dataset.fcat; renderClientForm(); return; }
   if (b.dataset.fr) { $('#resto').value = b.dataset.fr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.fr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
   if ('fc' in b.dataset) { fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
@@ -611,6 +700,10 @@ document.addEventListener('click', async e => {
     CHAT.open({ o, pid, name: isC ? (o.pid === pid ? o.pname : f && f.pname) : o.cname, av: isC ? (o.pid === pid ? o.pav : f && f.pav) : '' }); }
   if (a === 'next') { const o = orders.find(x => x.id === id); if (o) put('orders', id, o.status === 1 ? { status: 2 } : { status: 3, doneAt: Date.now() }, true); }
   if (a === 'offer') { const p = (+$('#op-' + id).value) / R(); if (!(p > 0)) { $('#op-' + id).focus(); return; } const o = orders.find(x => x.id === id); const here = proPos(); put('offers', newId('f'), { oid: id, cid: o ? o.cid : '', pid: UID, pname: me.name, pav: myAv || '', pveh: me.veh, plat: here.lat, plon: here.lon, prate: proRate(), price: +p.toFixed(4), msg: $('#om-' + id).value.trim().slice(0, 140), createdAt: Date.now() }); }
+  if (a === 'counter') { const inp = $('#nc-' + b.dataset.f), p = (+(inp && inp.value)) / R(); if (!(p > 0)) { inp && inp.focus(); return; } put('offers', b.dataset.f, { counter: +p.toFixed(4), cAt: Date.now() }, true); return; }
+  if (a === 'nego-ok') { const f = offers.find(x => x.id === b.dataset.f); if (f && f.counter) put('offers', f.id, { price: f.counter, counter: null, nAt: Date.now() }, true); return; }
+  if (a === 'nego-no') { put('offers', b.dataset.f, { counter: null, nAt: Date.now() }, true); return; }
+  if (a === 'jobsTab') { $$('#v-pro .tabs button')[1].click(); return; }
   if (a === 'unoffer') { try { await store.del('offers', b.dataset.f); } catch (e) {} }
 });
 $('#mypos').addEventListener('click', () => {
@@ -721,7 +814,7 @@ $('#psave').addEventListener('click', () => {
   me = { ...me, name: $('#pname').value.trim().slice(0, 60), phone: $('#pphone').value.trim().slice(0, 30), at: $('#pat').value, rad: +$('#prad').value, veh: +$('#pveh').value, skills: $$('#pskills input:checked').map(i => i.value) };
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
-$('#pav').addEventListener('click', () => $$('#v-pro .tabs button')[2].click());
+$('#pav').addEventListener('click', () => $('#v-pro .tabs [data-t="p-me"]').click());
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
 // Selfie de contrôle SURPRISE : une fois par jour, juste après la 2e, 3e ou 4e commande acceptée (tirée au hasard chaque jour)
 const dayKey = () => new Date().toDateString();
@@ -747,7 +840,7 @@ async function runCheck() {
   } catch (e) { console.warn(e); }
   chkRunning = false; if (view() === 'pro') renderPro();
 }
-$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
+$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
 function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
@@ -764,9 +857,13 @@ fillCfg(); $('#comm').value = comm;
 route_();
 (async () => {
   store = await createStore(); UID = store.uid;
-  store.watchDoc('private', UID, d => { acct = d || {}; render(); });
+  store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
   store.watchDoc('pros', UID, d => {
     proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || '';
+    if (d) { let ch = false; if (!me.name && d.name) { me.name = d.name; ch = true; } if ((!me.skills || !me.skills.length) && d.skills && d.skills.length) { me.skills = d.skills; ch = true; }
+      if (d.veh != null && me.veh !== d.veh) { me.veh = d.veh; ch = true; } if (d.at && P[d.at] && me.at !== d.at && !me.atSet) { me.at = d.at; ch = true; } if (d.rad && !me.radSet) { me.rad = d.rad; }
+      if (!me.phone && acct && acct.pro && acct.pro.ph) { me.phone = acct.pro.ph; ch = true; }
+      if (ch) { ls.set('osgo-pro', JSON.stringify(me)); $('#pname').value = me.name; $$('#pskills input').forEach(i => i.checked = me.skills.includes(i.value)); } }
     if (d && !d.av && !avTry) { avTry = true; store.get('ids/' + UID + '/photos', 'selfie').then(x => x && thumb(x.img)).then(a => { if (a) put('pros', UID, { av: a }, true); }).catch(() => {}); }
     render();
   });

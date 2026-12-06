@@ -64,8 +64,7 @@
   <div class="body">
     <div class="reg" id="reg-client" hidden></div>
     <div class="pane on" id="c-new">
-      <div id="cpick"><h2 style="font-size:28px" data-i="need"></h2>
-      <div class="grid" id="cgrid"></div></div>
+      <div id="cpick"><div id="cgrid" class="chome"></div></div>
       <div id="cform" hidden>
       <div class="cfhead"><button type="button" class="back" id="cfback" aria-label="←">←</button><b id="cfsvc"></b></div>
       <div id="fui"></div>
@@ -102,6 +101,7 @@
       <label><span data-i="firstName"></span><input id="cname" autocomplete="given-name" data-ip="firstNamePh"></label>
       <label><span data-i="phone"></span><input id="cphone" type="tel" autocomplete="tel" placeholder="09xx xxx xxx"></label>
       <p class="note" data-i="phoneNote"></p>
+      <div class="card acccard" data-acc hidden></div>
       <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
     </div>
   </div>
@@ -121,6 +121,10 @@
         <div class="sheet" id="psheet"></div>
       </div>
     </div>
+    <div class="pane" id="p-jobs">
+      <h2 style="font-size:28px" data-i="jobsT"></h2><p class="note" data-i="jobsSub"></p>
+      <div id="pjobs" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
     <div class="pane" id="p-earn">
       <h2 style="font-size:28px" data-i="earnTitle"></h2>
       <div class="card price"><div><div class="note" data-i="net"></div><div class="note" id="pcount"></div></div><strong id="pearn"></strong></div>
@@ -135,11 +139,12 @@
       <div class="row"><label><span data-i="zone"></span><select id="pat"></select></label><label><span data-i="rad"></span><select id="prad"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label></div>
       <label><span data-i="veh"></span><select id="pveh"></select></label>
       <button class="pri" id="psave" data-i="save"></button>
+      <div class="card acccard" data-acc hidden></div>
       <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
       <p class="note" id="psaved"></p>
     </div>
   </div>
-  <nav class="tabs"><button data-t="p-map" aria-selected="true"><b></b><span data-i="tMap"></span></button><button data-t="p-earn" aria-selected="false"><b></b><span data-i="tEarn"></span></button><button data-t="p-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
+  <nav class="tabs"><button data-t="p-map" aria-selected="true"><b></b><span data-i="tMap"></span></button><button data-t="p-jobs" aria-selected="false"><b></b><span data-i="tJobs"></span><em class="tbadge" id="tjobsn"></em></button><button data-t="p-earn" aria-selected="false"><b></b><span data-i="tEarn"></span></button><button data-t="p-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
 </div>
 
 <!-- ============ APPLI RESTAURANT ============ -->
@@ -170,6 +175,7 @@
       <label><span data-i="rZone"></span><select id="rat"></select></label>
       <label><span data-i="rCui"></span><select id="rcui"></select></label>
       <button class="pri" id="rsave" data-i="save"></button><p class="note" id="rsaved"></p>
+      <div class="card acccard" data-acc hidden></div>
       <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
     </div>
   </div>
