@@ -27,13 +27,31 @@ service cloud.firestore {
       allow create: if authed() && request.resource.data.pid == me();
       allow delete: if authed() && (resource.data.pid == me() || isAdmin());
     }
+    // Profil public du chauffeur. Il ne peut pas se valider lui-même : seul l'admin change « status ».
     match /pros/{uid} {
       allow read: if authed();
+      allow create: if authed() && uid == me() && request.resource.data.status == 'pending';
+      allow update: if isAdmin() || (authed() && uid == me() && request.resource.data.status == resource.data.status);
+      allow delete: if isAdmin();
+    }
+    // Coordonnées privées (nom, e-mail, téléphone, village) : la personne elle-même et l'admin
+    match /private/{uid} {
+      allow read: if authed() && (uid == me() || isAdmin());
       allow write: if authed() && uid == me();
     }
+    // Pièce d'identité des chauffeurs : la personne elle-même (envoi) et l'admin (vérification)
+    match /ids/{uid} {
+      allow read: if authed() && (uid == me() || isAdmin());
+      allow create, update: if authed() && uid == me() && request.resource.data.img is string && request.resource.data.img.size() < 900000;
+      allow delete: if isAdmin();
+    }
+    // Restaurant : visible par tous, mais il n'apparaît aux clients qu'après validation (« status » changé par l'admin seulement)
     match /restos/{uid} {
       allow read: if true;
-      allow write: if authed() && uid == me();
+      allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && request.resource.data.open == false;
+      allow update: if isAdmin() || (authed() && uid == me() && request.resource.data.status == resource.data.status
+                        && (request.resource.data.open == false || resource.data.status == 'approved'));
+      allow delete: if isAdmin();
     }
     match /config/{id} {
       allow read: if true;

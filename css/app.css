@@ -121,3 +121,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 /* les cartes restent sous la barre du haut et les onglets */
 .map,.drive{isolation:isolate}
 .top,.tabs{z-index:1000}
+
+/* ---- inscriptions ---- */
+.reg{display:flex;flex-direction:column;gap:12px}
+.app.needreg .pane,.app.needreg .tabs{display:none!important}
+.err{color:#b42318;font-weight:600;margin:0;min-height:1em}
+.chk{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500}.chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:#d4a72c}
+.idprev{max-width:100%;max-height:240px;border-radius:12px;border:1px solid var(--line);object-fit:contain}
+.banner{background:#fff1c9;color:#6b4e00;border-radius:14px;padding:12px 14px;font-weight:600}
+.banner.no{background:#f3d6d6;color:#7a1010}

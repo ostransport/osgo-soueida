@@ -39,6 +39,7 @@ async function firebaseStore() {
     async put(c, id, data, merge) { const r = F.doc(db, c, id); merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
     async del(c, id) { await F.deleteDoc(F.doc(db, c, id)); },
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
+    watchDoc(c, id, cb) { return F.onSnapshot(F.doc(db, c, id), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => console.warn(c, e.code)); },
     async take(id, patch) {
       return F.runTransaction(db, async tx => {
         const r = F.doc(db, 'orders', id), s = await tx.get(r);
@@ -68,6 +69,7 @@ function demoStore() {
   return {
     mode: 'demo', uid, isAdmin: true,
     watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
+    watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     async put(c, id, d, merge) { data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
     async del(c, id) { if (data[c]) delete data[c][id]; save(); },
     async get(c, id) { const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },

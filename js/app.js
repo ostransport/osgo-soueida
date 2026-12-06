@@ -4,6 +4,7 @@ import { T } from './i18n.js';
 import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M } from './config.js';
 import { createStore } from './store.js';
 import { makeMap, draw, route, haversine } from './maps.js';
+import { TXT, regForm, readForm, compressImg } from './account.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,6 +14,7 @@ let lang = ls.get('osgo-lang') || 'fr';
 // Textes ajoutés pour la version publiée
 Object.assign(T.fr, { myPos: 'Ma position', myPosNear: p => `Ma position (près de ${p})`, gpsDenied: 'Position indisponible : autorisez la localisation.', track: 'Suivi du chauffeur', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS actif', gpsOff: 'GPS inactif : position de votre zone', recenter: 'Recentrer', yourUid: 'Votre identifiant (à ajouter dans « admins » pour gérer)', notAdmin: "Accès réservé à l'administrateur.", syncFb: 'En ligne' });
 Object.assign(T.ar, { myPos: 'موقعي', myPosNear: p => `موقعي (قرب ${p})`, gpsDenied: 'تعذّر تحديد الموقع: اسمح بالوصول إلى الموقع.', track: 'تتبّع السائق', eta: (k, m) => `${k} كم · ~${m} دقيقة`, gpsOn: 'GPS مفعّل', gpsOff: 'GPS غير مفعّل: موقع منطقتك', recenter: 'توسيط', yourUid: 'معرّفك (أضفه في « admins » للإدارة)', notAdmin: 'الدخول مخصص للمشرف.', syncFb: 'متصل' });
+Object.assign(T.fr, TXT.fr); Object.assign(T.ar, TXT.ar);
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k]; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
@@ -44,9 +46,12 @@ const SAMPLES = [
   { id: 'r4', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
+let acct = null, proSt = null, restoSt = null, pendP = [], pendR = [], openFile = null;
+const isReg = role => !!(acct && acct[role]);
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 function restoList() {
-  if (restos.length) return restos.filter(r => r.open && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, sample: false, menu: (r.menu || []).filter(m => m.av !== false) }));
+  const okR = restos.filter(r => r.status === 'approved');
+  if (okR.length) return okR.filter(r => r.open && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, sample: false, menu: (r.menu || []).filter(m => m.av !== false) }));
   return SAMPLES.map(r => ({ id: r.id, name: L_(r.n), at: r.at, sample: true, menu: r.m.map(([n, p], i) => ({ id: 'm' + i, n: L_(n), p })) }));
 }
 const curResto = () => { const l = restoList(); return l.find(r => r.id === $('#resto').value) || l[0] || null; };
@@ -98,7 +103,7 @@ function quote() {
   if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); det = t('detJob'); }
   return { from: f, to, a, b, rt, sub, total: sub + fee, det };
 }
-const nearPros = (at, skills) => pros.filter(p => p.online && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
+const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
 function renderMenu() { const r = curResto(); $('#menu').innerHTML = !r ? `<div class="empty">${esc(t('noResto'))}</div>` : r.menu.map(m => { const k = r.id + ':' + m.id; return `<div class="item"><span>${esc(m.n)} <span class="note">${eur(m.p)}</span></span><span class="qty"><button data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${cart[k] || 0}</b><button data-q="${esc(k)}" data-d="1" aria-label="+">+</button></span></div>`; }).join(''); $('#cfood .note').hidden = !(r && r.sample); }
 function renderClientForm() {
   if (view() !== 'client') return;
@@ -158,7 +163,8 @@ function renderPro() {
   $('#ponl').textContent = me.online ? t('online') : t('offline');
   $('#pzone').innerHTML = esc(ready ? `${live ? t('gpsOn') : nm(me.at)} · ${t('radius', me.rad)}` : t('completeProfile'));
   $('#pday').textContent = t('today', eur(dayE));
-  $('#ptog').textContent = t('go'); $('#ptog').hidden = !!cur.length || me.online; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
+  const okP = proSt === 'approved'; if (!okP && me.online) { me.online = false; gps(false); }
+  $('#ptog').textContent = t('go'); $('#ptog').hidden = !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
   if (cur.length) {
@@ -175,7 +181,8 @@ function renderPro() {
     $('#psheet').innerHTML = h;
     draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
   } else {
-    if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
+    if (!okP) h += stBanner(proSt);
+    else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
     else if (!me.online) h += `<div class="empty">${esc(t('offlineMsg'))}</div>`;
     else if (!av.length) h += `<h3>${esc(t('missionsNear', 0))}</h3><div class="empty">${esc(t('noMissions'))}</div>`;
     else {
@@ -225,6 +232,7 @@ function renderAdmin() {
   $('#myuid').textContent = UID || '';
   const okA = store && store.isAdmin; $('#notadmin').hidden = !!okA; $('#adminbody').hidden = !okA;
   if (!okA) return;
+  renderValid();
   const ok = orders.filter(o => o.status !== -1), ca = ok.filter(o => o.status === 3).reduce((s, o) => s + (+o.total || 0), 0);
   $('#k1').textContent = ok.length; $('#k2').textContent = eur(ca); $('#k3').textContent = eur(ca * comm / 100); $('#k3l').textContent = t('kComm', comm); $('#k4').textContent = pros.filter(p => p.online).length;
   $('#tb').innerHTML = orders.length ? orders.map(o => `<tr><td>${esc(sname(o))}</td><td>${esc(o.cname)}</td><td>${esc(o.pname || '—')}</td><td>${o.status === -1 ? esc(t('cancelled')) : esc(((SV[o.service]?.k === 'job') ? T[lang].stJob : T[lang].stNow)[o.status])}</td><td class="n">${o.total ? eur(o.total) : '—'}</td><td><button data-a="del" data-id="${esc(o.id)}" aria-label="${esc(t('del'))}">×</button></td></tr>`).join('') : `<tr><td colspan="6" class="empty">${esc(t('noDem'))}</td></tr>`;
@@ -233,8 +241,9 @@ function renderAdmin() {
 function renderResto() {
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
-  $('#rstate').textContent = rme.open ? t('rOpen') : t('rClosed'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
-  $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
+  const okRs = restoSt === 'approved'; if (!okRs) rme.open = false;
+  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t('restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
+  $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div><div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="note">${esc(t('driverIs', o.pname))}${o.pphone ? ' · ' + esc(o.pphone) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}</div>`;
   const empty = `<div class="empty">${esc(t('rNone'))}</div>`;
@@ -252,9 +261,69 @@ function renderResto() {
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}"><span>${esc(m.n)} · <b>${eur(m.p)}</b></span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
-function saveResto() { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store) put('restos', UID, { name: rme.name, phone: rme.phone, at: rme.at, open: rme.open, menu: rme.menu, updatedAt: Date.now() }); }
+function saveResto() { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { status: restoSt || 'pending', owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, open: restoSt === 'approved' ? rme.open : false, menu: rme.menu, updatedAt: Date.now() }); }
 const view = () => { const h = location.hash.slice(1); return ['client', 'pro', 'resto', 'admin'].includes(h) ? h : 'home'; };
-function render() { const v = view(); if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
+// ---------- inscriptions ----------
+const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
+function renderReg(role) {
+  const app = $('#v-' + role), box = $('#reg-' + role), need = !!store && acct !== null && !isReg(role);
+  app.classList.toggle('needreg', need); box.hidden = !need;
+  if (!need) { box.innerHTML = ''; return false; }
+  if (box.dataset.lang !== lang) {
+    const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
+    box.innerHTML = regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals }); box.dataset.lang = lang;
+    const sel = box.querySelector('[data-r="vil"],[data-r="ra"]'); if (sel) sel.value = vals.vil || vals.ra || 'soueida-centre';
+  }
+  return true;
+}
+async function submitReg(role, box, btn) {
+  const r = readForm(box, role, t), err = box.querySelector('[data-r="err"]');
+  if (!r.ok) { err.textContent = r.err; return; }
+  err.textContent = ''; btn.disabled = true; btn.textContent = t('sending');
+  const d = r.data, now = Date.now();
+  try {
+    if (role === 'pro') {
+      let img; try { img = await compressImg(d.file); } catch (e) { err.textContent = t('errImg'); return; }
+      await store.put('ids', UID, { img, at: now });
+    }
+    const priv = { ...(acct || {}) }; delete priv.id;
+    priv[role] = { fn: d.fn, ln: d.ln, em: d.em, ph: d.ph, ...(d.vil ? { vil: d.vil } : {}), ...(d.rn ? { rn: d.rn, ra: d.ra } : {}), at: now };
+    await store.put('private', UID, priv);
+    acct = priv;
+    if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); $('#from').value = d.vil; }
+    if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph }; proSt = 'pending'; saveMe(); $('#pname').value = me.name; $('#pphone').value = me.phone; }
+    if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
+    render();
+  } catch (e) { console.warn(e); err.textContent = t('refused'); }
+  finally { btn.disabled = false; btn.textContent = t('register'); }
+}
+document.addEventListener('change', async e => {
+  const inp = e.target.closest('[data-r="id"]'); if (!inp || !inp.files[0]) return;
+  const prev = inp.closest('.reg').querySelector('[data-r="prev"]');
+  try { prev.src = await compressImg(inp.files[0]); prev.hidden = false; } catch (x) { prev.hidden = true; }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
+const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
+// Validation par l'admin
+function renderValid() {
+  $('#avt').textContent = t('toValidate');
+  const items = [...pendP.map(p => ({ ...p, role: 'pros' })), ...pendR.map(r => ({ ...r, role: 'restos' }))];
+  $('#avalid').innerHTML = items.length ? items.map(x => {
+    const open = openFile && openFile.id === x.id ? openFile : null, pv = open && open.priv ? open.priv[x.role === 'pros' ? 'pro' : 'resto'] : null;
+    return `<div class="card" style="background:var(--bg)"><div class="oh"><span>${esc(x.name || '')}</span><span class="st s0">${esc(t(x.role === 'pros' ? 'roleP' : 'roleR'))}</span></div>
+    <div class="note">${esc(x.phone || '')}${x.at && P[x.at] ? ' · ' + esc(nm(x.at)) : ''}${x.owner ? ' · ' + esc(x.owner) : ''}</div>
+    ${open ? `${pv ? `<div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.em)} · ${esc(pv.ph)}</div>` : ''}${x.role === 'pros' ? (open.img && open.img.startsWith('data:image/') ? `<img class="idprev" src="${open.img}" alt="${esc(t('idcard'))}">` : `<div class="note">${esc(t('noId'))}</div>`) : ''}` : `<button data-v="file" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('seeFile'))}</button>`}
+    <div class="row"><button class="pri" data-v="ok" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('approve'))}</button><button data-v="no" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('refuse'))}</button></div></div>`;
+  }).join('') : `<div class="empty">${esc(t('noPending'))}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  const id = b.dataset.id, c = b.dataset.vc;
+  if (b.dataset.v === 'file') { const [priv, idd] = await Promise.all([store.get('private', id).catch(() => null), c === 'pros' ? store.get('ids', id).catch(() => null) : null]); openFile = { id, priv, img: idd && idd.img }; renderValid(); }
+  if (b.dataset.v === 'ok') put(c, id, { status: 'approved' }, true);
+  if (b.dataset.v === 'no') put(c, id, { status: 'rejected', online: false, open: false }, true);
+});
+function render() { const v = view(); if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
 function route_() { const v = view(); $$('body>[id^=v-]').forEach(e => e.hidden = e.id !== 'v-' + v); window.scrollTo(0, 0); render(); }
 window.addEventListener('hashchange', route_);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { Object.values(maps).forEach(m => m.m.invalidateSize()); render(); }, 150); });
@@ -264,7 +333,7 @@ let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
 async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
-function saveMe() { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store) put('pros', UID, { name: me.name, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }); }
+function saveMe() { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { status: proSt || 'pending', name: me.name, phone: me.phone, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }); }
 
 // ---------- événements ----------
 document.addEventListener('click', async e => {
@@ -301,7 +370,7 @@ function alertNote() { $('#cnear').textContent = t('gpsDenied'); }
 $('#precenter').addEventListener('click', () => { const m = maps.pmap; if (m) { m.key = ''; renderPro(); } });
 $('#iadd').addEventListener('click', () => { const n = $('#inm').value.trim(), p = (+$('#ipr').value) / R(); if (!n) { $('#inm').focus(); return; } if (!(p > 0)) { $('#ipr').focus(); return; } rme.menu.push({ id: newId('m'), n: n.slice(0, 60), p: +p.toFixed(4), av: true }); $('#inm').value = ''; $('#ipr').value = ''; saveResto(); renderResto(); });
 $('#rsave').addEventListener('click', () => { rme = { ...rme, name: $('#rnm').value.trim().slice(0, 60), phone: $('#rph').value.trim().slice(0, 30), at: $('#rat').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
-$('#ropen').addEventListener('click', () => { if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
+$('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
 $('#csend').addEventListener('click', () => {
   const n = $('#cname').value.trim();
   if (!n) { $$('#v-client .tabs button')[2].click(); $('#cname').focus(); $('#cname').placeholder = t('nameNeeded'); return; }
@@ -323,7 +392,7 @@ $('#psave').addEventListener('click', () => {
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
-$('#ptog').addEventListener('click', () => { if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
+$('#ptog').addEventListener('click', () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
 function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
@@ -338,6 +407,10 @@ fillCfg(); $('#comm').value = comm;
 route_();
 (async () => {
   store = await createStore(); UID = store.uid;
+  store.watchDoc('private', UID, d => { acct = d || {}; render(); });
+  store.watchDoc('pros', UID, d => { proSt = d ? d.status || 'pending' : null; render(); });
+  store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null; render(); });
+  if (store.isAdmin) { store.watch('pros', [['status', '==', 'pending']], d => { pendP = d; render(); }); store.watch('restos', [['status', '==', 'pending']], d => { pendR = d; render(); }); }
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
   store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); });

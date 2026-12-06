@@ -70,6 +70,17 @@ Les règles de sécurité Firestore se publient alors à part : copiez le conten
 - **Google Play** : allez sur https://www.pwabuilder.com, collez votre adresse, choisissez *Android* → vous obtenez un fichier `.aab` à envoyer dans la Google Play Console (compte développeur : 25 $ une seule fois).
   Conseil : publiez deux fiches, « OS Go » (client) avec l'adresse `#client` et « OS Go Pro » (chauffeur) avec l'adresse `#pro`, en changeant `start_url` dans `manifest.webmanifest` avant chaque génération.
 
+
+## Inscriptions et validation
+
+- **Client** : prénom, nom, e-mail, téléphone, village. Le compte est actif tout de suite.
+- **Chauffeur / prestataire** : prénom, nom, e-mail, téléphone et **photo de la carte d'identité** (réduite automatiquement à moins de 700 Ko). Le compte reste **en attente** : pas de bouton GO tant que l'admin ne l'a pas validé.
+- **Restaurant** : nom du restaurant, adresse, responsable (prénom, nom), e-mail, téléphone. Il peut préparer son menu, mais ne peut **ouvrir** et apparaître aux clients qu'après validation.
+- **Admin** (`#admin`) → « Inscriptions à valider » : « Voir le dossier » affiche les coordonnées et la pièce d'identité, puis **Valider** ou **Refuser**.
+
+Où sont les données : `private/{id}` (coordonnées) et `ids/{id}` (pièce d'identité) ne sont lisibles que par la personne elle-même et par l'admin. Un chauffeur ou un restaurant ne peut pas se valider lui-même (règles `firestore.rules`).
+Pensez à publier les nouvelles règles dans Firebase après chaque mise à jour.
+
 ## 6. Ce qu'il faut adapter
 
 | Fichier | Quoi |
