@@ -1,0 +1,47 @@
+rules_version = '2';
+// Règles de sécurité OS Go. Chaque téléphone est connecté de façon anonyme (un identifiant unique).
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function authed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isAdmin() { return authed() && exists(/databases/$(db)/documents/admins/$(me())); }
+    function changes(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /orders/{id} {
+      // Lisible : missions libres (pour les chauffeurs), ses propres commandes, ses missions, ou l'admin
+      allow read: if authed() && (resource.data.status == 0 || resource.data.cid == me() || resource.data.pid == me() || resource.data.rid == me() || isAdmin());
+      allow create: if authed() && request.resource.data.cid == me() && request.resource.data.status == 0;
+      allow update: if isAdmin()
+        // le client : annuler, choisir une offre, noter
+        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pphone','pveh','total','rating']))
+        // un chauffeur prend une mission libre
+        || (authed() && resource.data.status == 0 && request.resource.data.pid == me() && request.resource.data.status == 1 && changes(['status','pid','pname','pphone','pveh']))
+        // le restaurant accepte, refuse ou signale « prêt »
+        || (authed() && resource.data.rid == me() && changes(['rstatus','prep','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1))
+        // le chauffeur choisi fait avancer sa mission
+        || (authed() && resource.data.pid == me() && changes(['status','doneAt']) && request.resource.data.status in [2, 3]);
+      allow delete: if isAdmin();
+    }
+    match /offers/{id} {
+      allow read: if authed() && (resource.data.pid == me() || resource.data.cid == me() || isAdmin());
+      allow create: if authed() && request.resource.data.pid == me();
+      allow delete: if authed() && (resource.data.pid == me() || isAdmin());
+    }
+    match /pros/{uid} {
+      allow read: if authed();
+      allow write: if authed() && uid == me();
+    }
+    match /restos/{uid} {
+      allow read: if true;
+      allow write: if authed() && uid == me();
+    }
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /admins/{uid} {
+      allow read: if authed() && uid == me();
+      allow write: if false; // à remplir à la main dans la console Firebase
+    }
+  }
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>OS Go – Soueïda</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+
+<section class="home" id="v-home" hidden>
+  <div class="in">
+    <div class="hrow"><div class="logo">OS <b>Go</b></div><button class="lang" data-lang></button></div>
+    <h1 data-i="homeH"></h1>
+    <div class="pick">
+      <a href="#client"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><strong data-i="appClient"></strong><span data-i="homeC"></span></a>
+      <a href="#pro" class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16h13V7H3zM16 10h4l1 3v3h-5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><strong data-i="appPro"></strong><span data-i="homeP"></span></a>
+      <a href="#resto" class="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/></svg><strong data-i="appResto"></strong><span data-i="homeR"></span></a>
+    </div>
+    <p class="note"><span data-i="homeNote"></span> <a href="#admin" data-i="admin"></a></p>
+  </div>
+</section>
+
+
+<!-- ============ APPLI CLIENT ============ -->
+<div class="app" id="v-client" hidden>
+  <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px">OS <b>Go</b></span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
+  <div class="body">
+    <div class="pane on" id="c-new">
+      <h2 style="font-size:28px" data-i="need"></h2>
+      <div class="grid" id="cgrid"></div>
+      <div class="near" id="cnear"></div>
+      <div id="cfood" class="card" hidden>
+        <label><span data-i="resto"></span><select id="resto"></select></label>
+        <div id="menu" style="display:flex;flex-direction:column;gap:8px"></div>
+        <p class="note" data-i="sampleResto"></p>
+      </div>
+      <div id="cjob" hidden style="display:flex;flex-direction:column;gap:12px">
+        <label><span data-i="jtitle"></span><input id="jtitle" data-ip="jtitlePh"></label>
+        <label><span data-i="jdesc"></span><textarea id="jdesc" data-ip="jdescPh"></textarea></label>
+        <div class="row"><label><span data-i="jdate"></span><input id="jdate" type="date"></label><label><span data-i="jbud"></span><input id="jbud" type="number" min="0" inputmode="decimal" data-ip="jbudPh"></label></div>
+        <p class="note" id="jhint"></p>
+      </div>
+      <div class="row">
+        <label id="lfrom"><span id="lfromt"></span><select id="from"></select></label>
+        <label id="lto"><span data-i="to"></span><select id="to"></select></label>
+      </div>
+      <div class="map"><div id="cmap" class="lmap"></div><button class="mypos" id="mypos" data-i="myPos"></button></div>
+      <div class="card price"><div><div id="pdist" class="note"></div><div id="pdet" class="note"></div></div><strong id="ptot"></strong></div>
+      <button class="pri" id="csend"></button>
+    </div>
+    <div class="pane" id="c-list"><h2 style="font-size:28px" data-i="myReq"></h2><div id="ctrackw" hidden><div class="oh"><span data-i="track"></span><span class="note" id="ctrackinfo"></span></div><div class="map"><div id="ctrack" class="lmap"></div></div></div><div id="cmine" style="display:flex;flex-direction:column;gap:12px"></div></div>
+    <div class="pane" id="c-me">
+      <h2 style="font-size:28px" data-i="myProfile"></h2>
+      <label><span data-i="firstName"></span><input id="cname" autocomplete="given-name" data-ip="firstNamePh"></label>
+      <label><span data-i="phone"></span><input id="cphone" type="tel" autocomplete="tel" placeholder="09xx xxx xxx"></label>
+      <p class="note" data-i="phoneNote"></p>
+    </div>
+  </div>
+  <nav class="tabs"><button data-t="c-new" aria-selected="true"><b></b><span data-i="order"></span></button><button data-t="c-list" aria-selected="false"><b></b><span data-i="myReq"></span></button><button data-t="c-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
+</div>
+
+<!-- ============ APPLI CHAUFFEUR / PRESTATAIRE ============ -->
+<div class="app" id="v-pro" hidden>
+  <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px">OS <b>Go</b> Pro</span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
+  <div class="body">
+    <div class="pane on" id="p-map">
+      <div class="drive">
+        <div id="pmap" class="lmap"></div><button class="recenter" id="precenter" data-i="recenter"></button>
+        <div class="pill"><div><b id="ponl"></b><div class="note" id="pzone"></div></div><div class="tl"><span class="earnchip" id="pday"></span><button class="back" id="pstop" hidden></button></div></div>
+        <button class="go" id="ptog"></button>
+        <div class="sheet" id="psheet"></div>
+      </div>
+    </div>
+    <div class="pane" id="p-earn">
+      <h2 style="font-size:28px" data-i="earnTitle"></h2>
+      <div class="card price"><div><div class="note" data-i="net"></div><div class="note" id="pcount"></div></div><strong id="pearn"></strong></div>
+      <div class="card"><div class="note" data-i="avgRate"></div><b id="prate" style="font-size:24px"></b></div>
+      <div id="phist" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+    <div class="pane" id="p-me">
+      <h2 style="font-size:28px" data-i="proProfile"></h2>
+      <label><span data-i="pname"></span><input id="pname" data-ip="pnamePh"></label>
+      <label><span data-i="phone"></span><input id="pphone" type="tel" placeholder="09xx xxx xxx"></label>
+      <div><div style="font-weight:600;font-size:14px;margin-bottom:6px" data-i="activities"></div><div class="chips" id="pskills"></div></div>
+      <div class="row"><label><span data-i="zone"></span><select id="pat"></select></label><label><span data-i="rad"></span><select id="prad"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label></div>
+      <label><span data-i="veh"></span><select id="pveh"></select></label>
+      <button class="pri" id="psave" data-i="save"></button>
+      <p class="note" id="psaved"></p>
+    </div>
+  </div>
+  <nav class="tabs"><button data-t="p-map" aria-selected="true"><b></b><span data-i="tMap"></span></button><button data-t="p-earn" aria-selected="false"><b></b><span data-i="tEarn"></span></button><button data-t="p-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
+</div>
+
+<!-- ============ APPLI RESTAURANT ============ -->
+<div class="app" id="v-resto" hidden>
+  <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px">OS <b>Go</b> Resto</span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
+  <div class="body">
+    <div class="pane on" id="r-orders">
+      <div class="card price"><div><b id="rstate"></b><div class="note" id="rname2"></div></div><button id="ropen"></button></div>
+      <div class="card price"><div class="note" data-i="rSales"></div><strong id="rsales"></strong></div>
+      <div id="rneed" class="empty" hidden data-i="rNeedProfile"></div>
+      <h3 data-i="rNew"></h3><div id="rnew" style="display:flex;flex-direction:column;gap:10px"></div>
+      <h3 data-i="rCur"></h3><div id="rcur" style="display:flex;flex-direction:column;gap:10px"></div>
+      <h3 data-i="rWait"></h3><div id="rwait" style="display:flex;flex-direction:column;gap:10px"></div>
+      <h3 data-i="rDone"></h3><div id="rdone" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+    <div class="pane" id="r-menu">
+      <h2 style="font-size:28px" data-i="rMenu"></h2>
+      <div class="card"><b data-i="addItem"></b>
+        <div class="row"><label><span data-i="itemName"></span><input id="inm" data-ip="itemNamePh" maxlength="60"></label><label><span data-i="itemPrice"></span><input id="ipr" type="number" min="0" step="any" inputmode="decimal"></label></div>
+        <button class="pri" id="iadd" data-i="addItem"></button></div>
+      <div id="rmenu" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="pane" id="r-me">
+      <h2 style="font-size:28px" data-i="rProfile"></h2>
+      <label><span data-i="rName"></span><input id="rnm" data-ip="rNamePh" maxlength="60"></label>
+      <label><span data-i="phone"></span><input id="rph" type="tel" placeholder="09xx xxx xxx"></label>
+      <label><span data-i="rZone"></span><select id="rat"></select></label>
+      <button class="pri" id="rsave" data-i="save"></button><p class="note" id="rsaved"></p>
+    </div>
+  </div>
+  <nav class="tabs"><button data-t="r-orders" aria-selected="true"><b></b><span data-i="rOrders"></span><span id="rbadge"></span></button><button data-t="r-menu" aria-selected="false"><b></b><span data-i="rMenu"></span></button><button data-t="r-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
+</div>
+
+<!-- ============ ADMIN ============ -->
+<div class="app" id="v-admin" hidden>
+  <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px">OS <b>Go</b> Admin</span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
+  <div class="body">
+    <p class="empty" id="notadmin" hidden data-i="notAdmin"></p>
+    <div id="adminbody" style="display:flex;flex-direction:column;gap:16px"><div class="kpis">
+      <div class="card"><span class="note" data-i="kDem"></span><strong id="k1">0</strong></div>
+      <div class="card"><span class="note" data-i="kVol"></span><strong id="k2"></strong></div>
+      <div class="card"><span class="note" id="k3l"></span><strong id="k3"></strong></div>
+      <div class="card"><span class="note" data-i="kPros"></span><strong id="k4">0</strong></div>
+    </div>
+    <label><span data-i="commLabel"></span><input id="comm" type="number" min="0" max="50" value="15"></label>
+    <div class="card"><div class="row"><label><span data-i="curL"></span><select id="cur"><option value="SYP" data-i="syp"></option><option value="USD" data-i="usd"></option></select></label><label><span data-i="rateL"></span><input id="rate" type="number" min="1" step="0.5" inputmode="decimal"></label></div><p class="note" data-i="rateNote"></p></div>
+    <div class="card"><b data-i="tariffs"></b>
+      <div class="row"><label><span data-i="tb"></span><input data-c="tb" type="number" step="any" min="0"></label><label><span data-i="tk"></span><input data-c="tk" type="number" step="any" min="0"></label></div>
+      <div class="row"><label><span data-i="pb"></span><input data-c="pb" type="number" step="any" min="0"></label><label><span data-i="pk"></span><input data-c="pk" type="number" step="any" min="0"></label></div>
+      <div class="row"><label><span data-i="fb"></span><input data-c="fb" type="number" step="any" min="0"></label><label><span data-i="fk"></span><input data-c="fk" type="number" step="any" min="0"></label></div>
+      <p class="note" data-i="tariffNote"></p></div>
+    <div class="scroll"><table><thead><tr><th data-i="thS"></th><th data-i="client"></th><th data-i="provider"></th><th data-i="thSt"></th><th data-i="thT"></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    </div><p class="note" data-i="arNote"></p>
+    <p class="note"><span data-i="yourUid"></span> : <code id="myuid"></code></p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

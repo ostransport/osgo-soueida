@@ -1,0 +1,76 @@
+// Couche de données : Firebase (Firestore + connexion anonyme) ou mode démo local.
+// Interface commune :
+//   store.uid, store.mode ('firebase' | 'demo'), store.isAdmin
+//   store.watch(collection, filters, cb) -> stop()     filters: [[champ, op, valeur], ...]
+//   store.put(collection, id, data, merge) / store.del(collection, id) / store.get(collection, id)
+//   store.take(orderId, patch)  -> true si la mission était encore libre (transaction)
+import { FIREBASE } from './config.js';
+
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+
+export async function createStore() {
+  if (FIREBASE.apiKey) {
+    try { return await firebaseStore(); }
+    catch (e) { console.error('Firebase indisponible, passage en mode démo', e); }
+  }
+  return demoStore();
+}
+
+async function firebaseStore() {
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+  const app = initializeApp(FIREBASE);
+  const auth = A.getAuth(app);
+  const db = F.getFirestore(app);
+  const user = await new Promise((res, rej) => {
+    const stop = A.onAuthStateChanged(auth, u => { if (u) { stop(); res(u); } });
+    A.signInAnonymously(auth).catch(rej);
+  });
+  let isAdmin = false;
+  try { isAdmin = (await F.getDoc(F.doc(db, 'admins', user.uid))).exists(); } catch (e) {}
+  return {
+    mode: 'firebase', uid: user.uid, isAdmin,
+    watch(c, filters, cb) {
+      let q = F.collection(db, c);
+      if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(300));
+      else q = F.query(q, F.limit(300));
+      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(c, e.code));
+    },
+    async put(c, id, data, merge) { const r = F.doc(db, c, id); merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
+    async del(c, id) { await F.deleteDoc(F.doc(db, c, id)); },
+    async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
+    async take(id, patch) {
+      return F.runTransaction(db, async tx => {
+        const r = F.doc(db, 'orders', id), s = await tx.get(r);
+        if (!s.exists() || s.data().status !== 0) return false;
+        tx.update(r, patch); return true;
+      });
+    }
+  };
+}
+
+// ---- Mode démo : données dans localStorage, synchronisées entre onglets du même navigateur ----
+function demoStore() {
+  const K = 'osgo-demo-db';
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
+  // En démo, chaque onglet est un utilisateur différent : ouvrez un onglet client et un onglet chauffeur pour tester.
+  let uid = null;
+  try { uid = sessionStorage.getItem('osgo-demo-uid'); } catch (e) {}
+  if (!uid) { uid = 'demo-' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('osgo-demo-uid', uid); } catch (e) {} }
+  const subs = new Set();
+  let ch = null; try { ch = new BroadcastChannel('osgo'); } catch (e) {}
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} ch && ch.postMessage(1); emit(); };
+  const ok = (d, filters) => (filters || []).every(([f, op, v]) =>
+    op === '==' ? d[f] === v : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
+  const emit = () => subs.forEach(s => s.cb(Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f))));
+  if (ch) ch.onmessage = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} emit(); };
+  return {
+    mode: 'demo', uid, isAdmin: true,
+    watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
+    async put(c, id, d, merge) { data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
+    async del(c, id) { if (data[c]) delete data[c][id]; save(); },
+    async get(c, id) { const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
+    async take(id, patch) { const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
+  };
+}

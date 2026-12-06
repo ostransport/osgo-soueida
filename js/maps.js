@@ -1,0 +1,81 @@
+// Cartes réelles (Leaflet + OpenStreetMap) et calcul d'itinéraire (OSRM).
+import { TILES, ROUTER, START } from './config.js';
+/* global L */
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export function makeMap(el) {
+  const m = L.map(el, { zoomControl: false, attributionControl: true }).setView([START.lat, START.lon], START.zoom);
+  L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution }).addTo(m);
+  const layer = L.layerGroup().addTo(m);
+  return { m, layer, key: '' };
+}
+
+const icon = (cls, html, w = 0, h = 0) => L.divIcon({ className: 'mk ' + cls, html, iconSize: [w, h], iconAnchor: [w / 2, h] });
+export const meIcon = () => L.divIcon({ className: 'mk me', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
+export const carIcon = () => L.divIcon({ className: 'mk car', html: '<svg viewBox="0 0 24 24"><path d="M5 16h14l-2-6H7z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg>', iconSize: [34, 34], iconAnchor: [17, 17] });
+export const placeIcon = (label, kind) => icon('pl ' + kind, `<b>${esc(label)}</b><em></em>`, 0, 0);
+export const pinIcon = (label, sel) => icon('pin' + (sel ? ' sel' : ''), `<b>${esc(label)}</b><em></em>`, 0, 0);
+
+/**
+ * Dessine une scène sur une carte.
+ * s = { from:{lat,lon,label}, to:{...}, route:[[lat,lon]...], me:{lat,lon}, car:{lat,lon}, pins:[{id,lat,lon,label,sel}], dots:[{lat,lon}], fitPad:[t,r,b,l], onPin }
+ * key : si identique à l'appel précédent, la vue n'est pas recadrée (le chauffeur peut déplacer la carte).
+ */
+export function draw(map, s, key) {
+  const { m, layer } = map;
+  layer.clearLayers();
+  const pts = [];
+  if (s.route && s.route.length > 1) {
+    L.polyline(s.route, { color: '#0b0b0b', weight: 9, opacity: .55 }).addTo(layer);
+    L.polyline(s.route, { color: '#d4a72c', weight: 5 }).addTo(layer);
+    s.route.forEach(p => pts.push(p));
+  }
+  (s.dots || []).forEach(d => L.circleMarker([d.lat, d.lon], { radius: 6, color: '#0b0b0b', weight: 2, fillColor: '#d4a72c', fillOpacity: 1 }).addTo(layer));
+  if (s.from) { L.marker([s.from.lat, s.from.lon], { icon: placeIcon(s.from.label, 'a') }).addTo(layer); pts.push([s.from.lat, s.from.lon]); }
+  if (s.to) { L.marker([s.to.lat, s.to.lon], { icon: placeIcon(s.to.label, 'b') }).addTo(layer); pts.push([s.to.lat, s.to.lon]); }
+  (s.pins || []).forEach(p => {
+    const mk = L.marker([p.lat, p.lon], { icon: pinIcon(p.label, p.sel), zIndexOffset: p.sel ? 500 : 0 }).addTo(layer);
+    if (s.onPin) mk.on('click', () => s.onPin(p.id));
+    if (s.fitPins) pts.push([p.lat, p.lon]);
+  });
+  if (s.car) { L.marker([s.car.lat, s.car.lon], { icon: carIcon(), zIndexOffset: 800 }).addTo(layer); pts.push([s.car.lat, s.car.lon]); }
+  if (s.me) { L.marker([s.me.lat, s.me.lon], { icon: meIcon(), zIndexOffset: 900 }).addTo(layer); pts.push([s.me.lat, s.me.lon]); }
+  m.invalidateSize();
+  if (key !== map.key) {
+    map.key = key;
+    const [t, r, b, l] = s.fitPad || [40, 40, 40, 40];
+    if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [l, t], paddingBottomRight: [r, b], maxZoom: 15 });
+    else if (pts.length === 1) m.setView(pts[0], s.zoom || 13);
+  }
+  setTimeout(() => m.invalidateSize(), 0);
+}
+
+// ---- Itinéraire par la route (OSRM), avec cache ----
+const cache = new Map();
+export function haversine(a, b) {
+  const r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+/** Retourne tout de suite {km, min, line, real}; si la route réelle n'est pas encore connue, la demande et appelle onReady. */
+export function route(a, b, onReady) {
+  const k = [a.lat, a.lon, b.lat, b.lon].map(v => (+v).toFixed(4)).join(',');
+  const c = cache.get(k);
+  if (c && c.km != null) return c;
+  const est = haversine(a, b) * 1.3 + 0.3;
+  const guess = { km: est, min: Math.round(4 + est * 1.6), line: [[a.lat, a.lon], [b.lat, b.lon]], real: false };
+  if (!c) {
+    cache.set(k, { pending: true });
+    fetch(`${ROUTER}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`)
+      .then(r => r.json())
+      .then(j => {
+        const rt = j.routes && j.routes[0];
+        if (!rt) throw 0;
+        cache.set(k, { km: rt.distance / 1000, min: Math.round(rt.duration / 60), line: rt.geometry.coordinates.map(([x, y]) => [y, x]), real: true });
+        onReady && onReady();
+      })
+      .catch(() => cache.set(k, guess));
+  }
+  return guess;
+}

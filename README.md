@@ -1,0 +1,92 @@
+# OS Go – Soueïda
+
+Plateforme de services à la demande (3 applis : client, chauffeur, restaurant) pour Soueïda et ses villages : taxi, repas, colis, déménagement, bricolage, ménage, jardinage.
+
+- **Appli Client** (`#client`) : commander, publier une demande, choisir une offre, suivre le chauffeur sur la carte, noter.
+- **Appli Chauffeur / Prestataire** (`#pro`) : carte plein écran comme Uber, GPS en direct, missions proches avec leur prix, navigation Google Maps.
+- **Appli Restaurant** (`#resto`) : le restaurant crée son menu (plats, prix, épuisé/disponible), ouvre ou ferme, accepte les commandes avec un temps de préparation, puis signale « prêt ». Le livreur ne voit la commande qu'une fois acceptée, et ne peut la récupérer qu'une fois prête.
+- **Administration** (`#admin`) : demandes, chiffre d'affaires, commission, tarifs.
+- Français et arabe, avec un bouton pour changer de langue.
+- 182 villages et quartiers avec leurs coordonnées GPS.
+
+Tout est gratuit pour démarrer : hébergement Firebase, base de données Firebase (offre gratuite « Spark »), carte OpenStreetMap, itinéraires OSRM.
+
+---
+
+## 1. Tester tout de suite (sans rien installer en ligne)
+
+Sans configuration Firebase, l'appli tourne en **mode démo** : les données restent dans le navigateur.
+
+1. Installez Python (ou n'importe quel petit serveur web).
+2. Dans ce dossier : `python3 -m http.server 8000`
+3. Ouvrez `http://localhost:8000/#pro` dans un onglet (chauffeur) et `http://localhost:8000/#client` dans un autre onglet (client).
+   En démo, chaque onglet compte comme un utilisateur différent.
+
+> L'appli doit être ouverte par un serveur web (http/https), pas en double-cliquant sur `index.html`.
+
+## 2. Créer la base de données (Firebase, gratuit)
+
+1. Allez sur https://console.firebase.google.com et créez un projet (par exemple `osgo-soueida`). Google Analytics n'est pas nécessaire.
+2. **Authentication** → Commencer → onglet *Sign-in method* → activez **Anonyme**.
+3. **Firestore Database** → Créer une base de données → mode production → choisissez une région proche (par exemple `europe-west`).
+4. **Paramètres du projet** (roue dentée) → *Vos applications* → icône **Web `</>`** → donnez un nom → copiez l'objet `firebaseConfig`.
+5. Collez ces valeurs dans **`js/config.js`**, dans `FIREBASE` (apiKey, authDomain, projectId…).
+
+## 3. Mettre en ligne (Firebase Hosting, gratuit)
+
+1. Installez Node.js, puis : `npm install -g firebase-tools`
+2. `firebase login`
+3. Dans ce dossier : `firebase use --add` et choisissez votre projet.
+4. `firebase deploy`
+
+Vous obtenez une adresse du type `https://osgo-soueida.web.app`. Les deux applis sont :
+- `https://osgo-soueida.web.app/#client`
+- `https://osgo-soueida.web.app/#pro`
+- `https://osgo-soueida.web.app/#resto`
+
+`firebase deploy` envoie aussi les règles de sécurité (`firestore.rules`).
+
+
+## 3 bis. Ou mettre en ligne avec GitHub Pages (gratuit, automatique)
+
+Le dépôt contient `.github/workflows/pages.yml` : à chaque modification de la branche `main`, GitHub publie l'appli.
+
+1. Sur GitHub : **Settings → Pages → Source : GitHub Actions** (une seule fois).
+2. Poussez le code (ou modifiez un fichier directement sur github.com).
+3. L'adresse apparaît dans l'onglet **Actions**, du type `https://ostransport.github.io/osgo-soueida/`.
+4. Si vous utilisez Firebase, ajoutez ce domaine dans Firebase → Authentication → Settings → **Domaines autorisés** (`ostransport.github.io`).
+
+Les règles de sécurité Firestore se publient alors à part : copiez le contenu de `firestore.rules` dans Firebase → Firestore → **Règles** → Publier.
+
+## 4. Vous nommer administrateur
+
+1. Ouvrez `…/#admin` sur votre téléphone : l'écran affiche **votre identifiant**.
+2. Dans la console Firebase → Firestore → **Démarrer une collection** `admins` → ID du document = votre identifiant → ajoutez un champ quelconque (par exemple `nom` = `Karishi`).
+3. Rechargez `#admin` : vous voyez le tableau de bord et pouvez régler les tarifs et la commission.
+
+## 5. Installer sur les téléphones
+
+- **Android / iPhone, sans Play Store** : ouvrez l'adresse dans Chrome ou Safari, puis « Ajouter à l'écran d'accueil ». L'appli s'ouvre en plein écran avec son icône.
+- **Google Play** : allez sur https://www.pwabuilder.com, collez votre adresse, choisissez *Android* → vous obtenez un fichier `.aab` à envoyer dans la Google Play Console (compte développeur : 25 $ une seule fois).
+  Conseil : publiez deux fiches, « OS Go » (client) avec l'adresse `#client` et « OS Go Pro » (chauffeur) avec l'adresse `#pro`, en changeant `start_url` dans `manifest.webmanifest` avant chaque génération.
+
+## 6. Ce qu'il faut adapter
+
+| Fichier | Quoi |
+|---|---|
+| `js/config.js` | Firebase, tarifs de départ, commission, fréquence GPS |
+| Appli `#resto` | Chaque restaurant s'inscrit lui-même et saisit son menu. Les restaurants d'exemple (`SAMPLES` dans `js/app.js`) disparaissent dès qu'un vrai restaurant est inscrit |
+| `js/places.js` | Villages : ajouter ou corriger un nom (FR/AR) ou une position |
+| `js/i18n.js` | Tous les textes français et arabes |
+| `css/app.css` | Couleurs (noir, or, blanc) et mise en page |
+
+## 7. Limites à connaître avant d'avoir beaucoup d'utilisateurs
+
+- **Carte OpenStreetMap** : gratuite mais réservée à un usage modéré. Au-delà de quelques centaines d'utilisateurs, créez une clé gratuite sur https://www.maptiler.com et remplacez `TILES.url` dans `js/config.js`.
+- **Itinéraires OSRM** : serveur public de démonstration, sans garantie. S'il ne répond pas, l'appli estime la distance (vol d'oiseau × 1,3).
+- **Firebase gratuit** : 50 000 lectures et 20 000 écritures par jour. Largement assez pour démarrer.
+- **Comptes** : la connexion est anonyme (un identifiant par téléphone). Si quelqu'un vide les données de son navigateur, il obtient un nouvel identifiant. Étape suivante conseillée : connexion par numéro de téléphone (Firebase Phone Auth).
+- **Téléphone du client** : il est visible des chauffeurs dès que la demande est publiée. Pour le cacher jusqu'à l'acceptation, il faudra le déplacer dans un document séparé.
+- **Paiement** : pas de paiement en ligne. Le client paie le prestataire en espèces. Pour un repas, le livreur paie le restaurant au moment de récupérer la commande (montant affiché), puis encaisse le total auprès du client. La commission se règle hors appli.
+- **Monnaie** : livre syrienne (nouvelle livre) ou dollar, au choix dans l'Administration, avec le taux de change à mettre à jour.
+- **Noms arabes des villages** : transcrits automatiquement, à faire relire par quelqu'un de la région.
