@@ -64,8 +64,10 @@
   <div class="body">
     <div class="reg" id="reg-client" hidden></div>
     <div class="pane on" id="c-new">
-      <h2 style="font-size:28px" data-i="need"></h2>
-      <div class="grid" id="cgrid"></div>
+      <div id="cpick"><h2 style="font-size:28px" data-i="need"></h2>
+      <div class="grid" id="cgrid"></div></div>
+      <div id="cform" hidden>
+      <div class="cfhead"><button type="button" class="back" id="cfback" aria-label="←">←</button><b id="cfsvc"></b></div>
       <div class="near" id="cnear"></div>
       <div id="cfood" class="card" hidden>
         <label><span data-i="resto"></span><select id="resto"></select></label>
@@ -84,13 +86,13 @@
         <label id="lfrom"><span id="lfromt"></span><select id="from"></select></label>
         <label id="lto"><span data-i="to"></span><select id="to"></select></label>
       </div>
-      <div class="pinbar" id="pinbar"><span data-i="pinWhat"></span><div class="seg"><button type="button" data-pin="from" data-i="pinFrom"></button><button type="button" data-pin="to" data-i="pinTo"></button></div></div>
-      <div class="psearch"><input id="psq" type="search" autocomplete="off" data-ip="psq"><div id="psr" class="psr" role="listbox"></div></div>
+      <div class="pickbtns"><button type="button" class="pickb" data-pick="from"></button><button type="button" class="pickb" data-pick="to"></button></div>
       <div class="map"><div id="cmap" class="lmap"></div><button class="mypos" id="mypos" data-i="myPos"></button></div>
       <p class="note" data-i="pinHint"></p>
       <label><span data-i="pnote"></span><input id="pnote" maxlength="120" data-ip="pnotePh"></label>
       <div class="card price"><div><div id="pdist" class="note"></div><div id="pdet" class="note"></div></div><strong id="ptot"></strong></div>
       <button class="pri" id="csend"></button>
+      </div>
     </div>
     <div class="pane" id="c-list"><h2 style="font-size:28px" data-i="myReq"></h2><div id="ctrackw" hidden><div class="oh"><span data-i="track"></span><span class="note" id="ctrackinfo"></span></div><div class="map"><div id="ctrack" class="lmap"></div></div></div><div id="cmine" style="display:flex;flex-direction:column;gap:12px"></div></div>
     <div class="pane" id="c-me">
@@ -212,5 +214,12 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module" src="js/app.js?v=__V__"></script>
+<div class="mpick" id="mpick" hidden role="dialog" aria-modal="true">
+  <div id="mpmap" class="lmap"></div>
+  <div class="mpcenter" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff" stroke="none"/></svg></div>
+  <div class="mptop"><button type="button" class="back" id="mpx" aria-label="←">←</button><div class="psearch"><input id="mpq" type="search" autocomplete="off" data-ip="psq"><div id="mpr" class="psr" role="listbox"></div></div></div>
+  <button type="button" class="mpme" id="mpme" data-i="myPos"></button>
+  <div class="mpbot"><div class="note" id="mpt"></div><b id="mplab"></b><button type="button" class="pri" id="mpok" data-i="pickOk"></button></div>
+</div>
 </body>
 </html>

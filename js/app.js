@@ -58,12 +58,16 @@ Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is r
 Object.assign(T.fr, { pinWhat: 'Placer sur la carte :', pinFrom: 'Départ', pinTo: 'Arrivée', pinHint: "Touchez la carte à l'endroit exact (maison, magasin…). Le village se règle tout seul.", psq: 'Chercher un village, un quartier, un lieu…', pnote: "Repères pour trouver l'endroit", pnotePh: 'Ex. : à côté de la mosquée, portail vert', myPosNear: p => `📍 Point précis près de ${p}`, psNone: 'Aucun résultat.' });
 Object.assign(T.ar, { pinWhat: 'حدّد على الخريطة:', pinFrom: 'الانطلاق', pinTo: 'الوصول', pinHint: 'المس الخريطة في المكان الدقيق (بيت، متجر…). تُضبط القرية تلقائياً.', psq: 'ابحث عن قرية، حي، مكان…', pnote: 'علامات للوصول إلى المكان', pnotePh: 'مثلاً: بجانب الجامع، بوابة خضراء', myPosNear: p => `📍 نقطة دقيقة قرب ${p}`, psNone: 'لا نتائج.' });
 Object.assign(T.en, { pinWhat: 'Place on the map:', pinFrom: 'Pick-up', pinTo: 'Drop-off', pinHint: 'Tap the map at the exact spot (house, shop…). The village is set automatically.', psq: 'Search a village, district, place…', pnote: 'Landmarks to find the place', pnotePh: 'E.g. next to the mosque, green gate', myPosNear: p => `📍 Exact point near ${p}`, psNone: 'No results.' });
+Object.assign(T.fr, { pickFrom: '📍 Départ exact sur la carte', pickTo: '📍 Arrivée exacte sur la carte', pickPlace: '📍 Lieu exact sur la carte', pickSet: p => `✓ ${p} · modifier`, pickOk: 'Confirmer ce point', pickTF: 'Déplacez la carte : le repère montre le départ', pickTT: "Déplacez la carte : le repère montre l'arrivée", pickTP: 'Déplacez la carte : le repère montre le lieu', nearP: p => `Près de ${p}`, pinHint: "Il n'y a pas d'adresses : indiquez l'endroit exact avec « sur la carte » et ajoutez des repères." });
+Object.assign(T.ar, { pickFrom: '📍 نقطة الانطلاق على الخريطة', pickTo: '📍 نقطة الوصول على الخريطة', pickPlace: '📍 المكان على الخريطة', pickSet: p => `✓ ${p} · تعديل`, pickOk: 'تأكيد هذه النقطة', pickTF: 'حرّك الخريطة: العلامة تشير إلى الانطلاق', pickTT: 'حرّك الخريطة: العلامة تشير إلى الوصول', pickTP: 'حرّك الخريطة: العلامة تشير إلى المكان', nearP: p => `قرب ${p}`, pinHint: 'لا توجد عناوين: حدّد المكان الدقيق «على الخريطة» وأضف علامات.' });
+Object.assign(T.en, { pickFrom: '📍 Exact pick-up on the map', pickTo: '📍 Exact drop-off on the map', pickPlace: '📍 Exact place on the map', pickSet: p => `✓ ${p} · change`, pickOk: 'Confirm this point', pickTF: 'Move the map: the pin shows the pick-up', pickTT: 'Move the map: the pin shows the drop-off', pickTP: 'Move the map: the pin shows the place', nearP: p => `Near ${p}`, pinHint: 'There are no street addresses: set the exact spot "on the map" and add landmarks.' });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
 const sym = () => cfg.cur === 'SYP' ? (lang === 'ar' ? 'ل.س' : 'SYP') : '$';
+const eur2 = n => Math.round((+n || 0) * (+cfg.rate || 1)).toLocaleString('fr-FR') + ' ' + (lang === 'ar' ? 'ل.س' : 'SYP') + ' · $' + (Math.round((+n || 0) * 100) / 100).toFixed(2);
 const eur = n => cfg.cur === 'SYP' ? Math.round((+n || 0) * R()).toLocaleString('fr-FR') + ' ' + sym() : (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
 const dispV = n => +((+n || 0) * R()).toFixed(cfg.cur === 'SYP' ? 0 : 2);
 const fd = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(LOC[lang], { weekday: 'short', day: 'numeric', month: 'short' }); };
@@ -109,7 +113,7 @@ function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = 
 
 // ---------- état ----------
 let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
-let toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
+let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
 const W = { mine: [], open: [], pro: [], all: [], resto: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
@@ -173,15 +177,20 @@ function renderClientForm() {
   $('#cfood').hidden = svc !== 'food'; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
   $('#lfromt').textContent = (job && !ROUTED(svc) ? t('place') : t('from')) + (myPos && svc !== 'food' ? ' · ' + t('myPos') : '');
   $('#jhint').textContent = T[lang].hint[svc] || '';
+  $('#cpick').hidden = cstep !== 'pick'; $('#cform').hidden = cstep === 'pick';
+  $('#cfsvc').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[svc]}</svg>${esc(T[lang].svc[svc])}`;
   const onlyFrom = job && !ROUTED(svc), onlyTo = svc === 'food';
   if (onlyFrom) pinT = 'from'; else if (onlyTo) pinT = 'to';
-  $('#pinbar').hidden = onlyFrom || onlyTo; $$('#pinbar [data-pin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pin === pinT));
+  const pb = $$('.pickb'); pb[0].hidden = onlyTo; pb[1].hidden = onlyFrom;
+  pb[0].textContent = myPos ? t('pickSet', t('nearP', nm($('#from').value))) : onlyFrom ? t('pickPlace') : t('pickFrom');
+  pb[1].textContent = toPin ? t('pickSet', t('nearP', nm($('#to').value))) : t('pickTo');
+  pb[0].classList.toggle('set', !!myPos); pb[1].classList.toggle('set', !!toPin);
   if (!mapHooked) { mapHooked = true; getMap('cmap').m.on('click', e => setPin(e.latlng.lat, e.latlng.lng)); }
   $('#cbiz').hidden = svc !== 'biz'; $('#cveh').hidden = !VEHQ(svc);
   const np = nearPros(q.a, S.s).filter(p => vehOk(p, { nveh: VEHQ(svc) ? +$('#nveh').value : 0 })), n = np.length;
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
   $('#pdist').textContent = q.rt.km ? `${nm(q.from)} → ${nm(q.to)} · ${t('eta', kmf(q.rt.km), q.rt.min)}` : nm(q.from);
-  $('#pdet').textContent = q.det; $('#ptot').textContent = job && !q.sub ? t('quote') : eur(q.total);
+  $('#pdet').textContent = q.det; $('#ptot').textContent = job && !q.sub ? t('quote') : eur2(q.total);
   $('#csend').textContent = job ? t('publish') : t('send');
   $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && q.from === q.to && !myPos) || (job && !$('#jtitle').value.trim()) || (svc === 'biz' && !$('#bizn').value.trim());
   const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? '📍 ' + nm(id) : nm(id) });
@@ -504,9 +513,10 @@ document.addEventListener('click', async e => {
   const card = e.target.closest('[data-sel]'); if (card && !e.target.closest('button,input,a,label')) { sel = card.dataset.sel; renderPro(); return; }
   const b = e.target.closest('button'); if (!b) return;
   if ('lang' in b.dataset) { lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]; ls.set('osgo-lang', lang); applyLang(); return; }
+  if ('back' in b.dataset && view() === 'client' && cstep === 'form' && !$('#c-new').hidden && $('#c-new').classList.contains('on')) { cstep = 'pick'; renderClientForm(); return; }
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
-  if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; renderClientForm(); return; }
+  if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
   if (b.dataset.q) { cart[b.dataset.q] = Math.max(0, (cart[b.dataset.q] || 0) + +b.dataset.d); renderMenu(); renderClientForm(); return; }
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
   if (a === 'cancel') put('orders', id, { status: -1 }, true);
@@ -576,13 +586,13 @@ $('#csend').addEventListener('click', async () => {
   if (S.k === 'now') o.tried = [];
   let no; try { no = await store.nextNo(); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
+  cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false;
   const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });
 ['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
 $('#from').addEventListener('input', () => { myPos = null; pinFrozen = false; renderClientForm(); });
 $('#to').addEventListener('input', () => { toPin = null; pinFrozen = false; });
-$$('#pinbar [data-pin]').forEach(b => b.addEventListener('click', () => { pinT = b.dataset.pin; renderClientForm(); }));
 // Point exact touché sur la carte (ou choisi dans la recherche) ; le village le plus proche est choisi tout seul
 function setPin(lat, lon, center) {
   const id = nearest(lat, lon).id; pinFrozen = true;
@@ -590,16 +600,37 @@ function setPin(lat, lon, center) {
   renderClientForm();
   if (center) getMap('cmap').m.setView([lat, lon], 16);
 }
+$('#cfback').addEventListener('click', () => { cstep = 'pick'; renderClientForm(); });
+// ---- Sélecteur de point plein écran (comme Uber / Wolt) : on déplace la carte sous un repère fixe ----
+let mp = null, mpW = 'to';
+function mpLabel() { const c = mp.m.getCenter(); $('#mplab').textContent = t('nearP', nm(nearest(c.lat, c.lng).id)); }
+function openPicker(w) {
+  mpW = w; $('#mpick').hidden = false; $('#mpq').value = ''; $('#mpr').innerHTML = '';
+  const onlyFrom = SV[svc].k === 'job' && !ROUTED(svc);
+  $('#mpt').textContent = w === 'from' ? (onlyFrom ? t('pickTP') : t('pickTF')) : t('pickTT');
+  if (!mp) { mp = makeMap($('#mpmap')); mp.m.on('move', mpLabel); }
+  const q = quote(), c = w === 'from' ? q.a : (toPin || q.b);
+  setTimeout(() => { mp.m.invalidateSize(); mp.m.setView([c.lat, c.lon], toPin || myPos ? 17 : 15); mpLabel(); }, 30);
+}
+function closePicker() { $('#mpick').hidden = true; }
+$$('.pickb').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.pick)));
+$('#mpx').addEventListener('click', closePicker);
+$('#mpok').addEventListener('click', () => { const c = mp.m.getCenter(); pinT = mpW; setPin(c.lat, c.lng); pinFrozen = false; closePicker(); renderClientForm(); });
+$('#mpme').addEventListener('click', () => {
+  const go = (lat, lon) => mp.m.setView([lat, lon], 17);
+  if (SL) { SL.getCurrent({ timeout: 20000 }).then(p => go(p.lat, p.lon)).catch(alertNote); return; }
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude, p.coords.longitude), alertNote, { enableHighAccuracy: true, timeout: 20000 });
+});
 // Recherche : villages (FR / AR) + lieux OpenStreetMap dans la région de Soueïda
 const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ـ]/g, '');
 let psT = null, psSeq = 0, psItems = [];
 function psShow(list) {
   psItems = list;
-  $('#psr').innerHTML = list.length ? list.map((r, i) => `<button type="button" role="option" data-psi="${i}"><b>${esc(r.n)}</b>${r.d ? `<span class="note">${esc(r.d)}</span>` : ''}</button>`).join('') : `<div class="note">${esc(t('psNone'))}</div>`;
+  $('#mpr').innerHTML = list.length ? list.map((r, i) => `<button type="button" role="option" data-psi="${i}"><b>${esc(r.n)}</b>${r.d ? `<span class="note">${esc(r.d)}</span>` : ''}</button>`).join('') : `<div class="note">${esc(t('psNone'))}</div>`;
 }
-$('#psq').addEventListener('input', () => {
-  const q = $('#psq').value.trim(), nq = norm(q); clearTimeout(psT);
-  if (q.length < 2) { $('#psr').innerHTML = ''; return; }
+$('#mpq').addEventListener('input', () => {
+  const q = $('#mpq').value.trim(), nq = norm(q); clearTimeout(psT);
+  if (q.length < 2) { $('#mpr').innerHTML = ''; return; }
   const loc = PL.filter(p => norm(p.n).includes(nq) || norm(p.a).includes(nq)).slice(0, 6).map(p => ({ n: nm(p.id), lat: p.lat, lon: p.lon }));
   psShow(loc);
   if (q.length < 3) return;
@@ -614,7 +645,7 @@ $('#psq').addEventListener('input', () => {
     } catch (e) {}
   }, 650);
 });
-$('#psr').addEventListener('click', e => { const b = e.target.closest('[data-psi]'); if (!b) return; const r = psItems[+b.dataset.psi]; if (r) { setPin(r.lat, r.lon, true); $('#psr').innerHTML = ''; $('#psq').value = r.n; } });
+$('#mpr').addEventListener('click', e => { const b = e.target.closest('[data-psi]'); if (!b) return; const r = psItems[+b.dataset.psi]; if (r) { mp.m.setView([r.lat, r.lon], 16); $('#mpr').innerHTML = ''; $('#mpq').value = r.n; $('#mpq').blur(); } });
 $('#cname').addEventListener('input', () => ls.set('osgo-cn', $('#cname').value.trim()));
 $('#cphone').addEventListener('input', () => ls.set('osgo-cp', $('#cphone').value.trim()));
 $('#psave').addEventListener('click', () => {
