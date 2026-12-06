@@ -5,12 +5,12 @@
 //     les données restent dans le navigateur (utile pour tester).
 // =====================================================================
 export const FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyBj2JmKFIIzfe_ZdPNMHOGEJTPRWRQ5WJI",
+  authDomain: "osgo-soueida.firebaseapp.com",
+  projectId: "osgo-soueida",
+  storageBucket: "osgo-soueida.firebasestorage.app",
+  messagingSenderId: "463208514442",
+  appId: "1:463208514442:web:e8d051856ff81cdfc5be73"
 };
 
 // Fond de carte. OpenStreetMap est gratuit mais limité à un usage modéré :
