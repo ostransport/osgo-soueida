@@ -268,3 +268,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .supbox .btn{min-height:46px}.suphr{width:100%}
 .supcard{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 #lp-sup .supbox.big .btn{min-height:54px;font-size:17px}
+/* ---- point exact sur la carte + recherche ---- */
+.pinbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px;padding:0 16px;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#111}
+.psearch{position:relative}
+.psearch input{width:100%}
+.psr{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.psr button{text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:8px 12px}
+#cmap{cursor:crosshair}

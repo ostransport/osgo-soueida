@@ -55,6 +55,9 @@ Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an orde
 Object.assign(T.fr, { selfieH: "Contrôle surprise : prenez un selfie pour confirmer que c'est bien vous qui travaillez.", chkBanner: "Selfie de contrôle demandé. Vous ne recevrez pas de nouvelle demande avant de l'avoir pris (vous pouvez terminer la course en cours).", chkBtn: 'Prendre le selfie' });
 Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيلفي لتأكيد أنك أنت من يعمل.', chkBanner: 'مطلوب سيلفي للتحقق. لن تصلك طلبات جديدة قبل التقاطه (يمكنك إنهاء الرحلة الحالية).', chkBtn: 'التقط السيلفي' });
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
+Object.assign(T.fr, { pinWhat: 'Placer sur la carte :', pinFrom: 'Départ', pinTo: 'Arrivée', pinHint: "Touchez la carte à l'endroit exact (maison, magasin…). Le village se règle tout seul.", psq: 'Chercher un village, un quartier, un lieu…', pnote: "Repères pour trouver l'endroit", pnotePh: 'Ex. : à côté de la mosquée, portail vert', myPosNear: p => `📍 Point précis près de ${p}`, psNone: 'Aucun résultat.' });
+Object.assign(T.ar, { pinWhat: 'حدّد على الخريطة:', pinFrom: 'الانطلاق', pinTo: 'الوصول', pinHint: 'المس الخريطة في المكان الدقيق (بيت، متجر…). تُضبط القرية تلقائياً.', psq: 'ابحث عن قرية، حي، مكان…', pnote: 'علامات للوصول إلى المكان', pnotePh: 'مثلاً: بجانب الجامع، بوابة خضراء', myPosNear: p => `📍 نقطة دقيقة قرب ${p}`, psNone: 'لا نتائج.' });
+Object.assign(T.en, { pinWhat: 'Place on the map:', pinFrom: 'Pick-up', pinTo: 'Drop-off', pinHint: 'Tap the map at the exact spot (house, shop…). The village is set automatically.', psq: 'Search a village, district, place…', pnote: 'Landmarks to find the place', pnotePh: 'E.g. next to the mosque, green gate', myPosNear: p => `📍 Exact point near ${p}`, psNone: 'No results.' });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -106,6 +109,7 @@ function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = 
 
 // ---------- état ----------
 let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
+let toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
 const W = { mine: [], open: [], pro: [], all: [], resto: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
@@ -151,8 +155,8 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-goto
 function quote() {
   const S = SV[svc], r = curResto();
   const f = svc === 'food' ? (r ? r.at : 'soueida-centre') : $('#from').value, to = S.k === 'job' && !ROUTED(svc) ? f : $('#to').value;
-  const a = svc !== 'food' && myPos ? myPos : P[f], b = P[to];
-  const rt = (ROUTED(svc) || S.k === 'now') && f !== to ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
+  const a = svc !== 'food' && myPos ? myPos : P[f], b = toPin && to !== f || toPin && (ROUTED(svc) || S.k === 'now') ? toPin : P[to];
+  const rt = (ROUTED(svc) || S.k === 'now') && (f !== to || toPin || (myPos && svc !== 'food')) ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
   let sub = 0, fee = 0, det = '';
   if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)); }
   if (svc === 'food') { if (r) r.menu.forEach(m => sub += (cart[r.id + ':' + m.id] || 0) * m.p); fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
@@ -169,6 +173,10 @@ function renderClientForm() {
   $('#cfood').hidden = svc !== 'food'; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
   $('#lfromt').textContent = (job && !ROUTED(svc) ? t('place') : t('from')) + (myPos && svc !== 'food' ? ' · ' + t('myPos') : '');
   $('#jhint').textContent = T[lang].hint[svc] || '';
+  const onlyFrom = job && !ROUTED(svc), onlyTo = svc === 'food';
+  if (onlyFrom) pinT = 'from'; else if (onlyTo) pinT = 'to';
+  $('#pinbar').hidden = onlyFrom || onlyTo; $$('#pinbar [data-pin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pin === pinT));
+  if (!mapHooked) { mapHooked = true; getMap('cmap').m.on('click', e => setPin(e.latlng.lat, e.latlng.lng)); }
   $('#cbiz').hidden = svc !== 'biz'; $('#cveh').hidden = !VEHQ(svc);
   const np = nearPros(q.a, S.s).filter(p => vehOk(p, { nveh: VEHQ(svc) ? +$('#nveh').value : 0 })), n = np.length;
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
@@ -176,8 +184,8 @@ function renderClientForm() {
   $('#pdet').textContent = q.det; $('#ptot').textContent = job && !q.sub ? t('quote') : eur(q.total);
   $('#csend').textContent = job ? t('publish') : t('send');
   $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && q.from === q.to && !myPos) || (job && !$('#jtitle').value.trim()) || (svc === 'biz' && !$('#bizn').value.trim());
-  const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? t('myPos') : nm(id) });
-  draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from ? lab(q.b, q.to) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'));
+  const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? '📍 ' + nm(id) : nm(id) });
+  draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from || (toPin && q.b === toPin) ? lab(q.b, q.to, q.b === toPin) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, (pinFrozen ? viewKey : (viewKey = [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'))));
 }
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
 const chatBtn = (oid, pid, r, label) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}"${r ? ' data-r="1"' : ''}>${esc(label || t('chat'))}${CHAT.unread(oid, pid, r) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
@@ -202,6 +210,7 @@ function info(o) {
   if (o.biz && o.biz.n) x.push('🏢 ' + esc(o.biz.n) + (o.biz.sec != null ? ' (' + esc(t('bizSecs')[o.biz.sec] || '') + ')' : ''));
   if (o.nveh) x.push(esc(t('nvehs')[o.nveh] || ''));
   if (o.kg) x.push(esc(o.kg + ' kg'));
+  if (o.note) x.push('📍 ' + esc(o.note));
   return x.length ? `<div class="note">${x.join(' · ')}</div>` : '';
 }
 function items(o) { if (!o.items || !o.items.length) return info(o); return info(o) + _items(o); }
@@ -497,7 +506,7 @@ document.addEventListener('click', async e => {
   if ('lang' in b.dataset) { lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]; ls.set('osgo-lang', lang); applyLang(); return; }
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
-  if (b.dataset.s) { svc = b.dataset.s; renderClientForm(); return; }
+  if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; renderClientForm(); return; }
   if (b.dataset.q) { cart[b.dataset.q] = Math.max(0, (cart[b.dataset.q] || 0) + +b.dataset.d); renderMenu(); renderClientForm(); return; }
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
   if (a === 'cancel') put('orders', id, { status: -1 }, true);
@@ -557,6 +566,8 @@ $('#csend').addEventListener('click', async () => {
   const cph = $('#cphone').value.trim();
   const o = { service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
+  if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
+  { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }
   if (myPos && svc !== 'food') o.fromPos = { lat: +myPos.lat.toFixed(6), lon: +myPos.lon.toFixed(6) };
 
   if (VEHQ(svc)) { o.nveh = +$('#nveh').value || 0; const kg = Math.round(+$('#kg').value || 0); if (kg > 0) o.kg = Math.min(kg, 99999); }
@@ -569,7 +580,41 @@ $('#csend').addEventListener('click', async () => {
   $$('#v-client .tabs button')[1].click();
 });
 ['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
-$('#from').addEventListener('input', () => { myPos = null; renderClientForm(); });
+$('#from').addEventListener('input', () => { myPos = null; pinFrozen = false; renderClientForm(); });
+$('#to').addEventListener('input', () => { toPin = null; pinFrozen = false; });
+$$('#pinbar [data-pin]').forEach(b => b.addEventListener('click', () => { pinT = b.dataset.pin; renderClientForm(); }));
+// Point exact touché sur la carte (ou choisi dans la recherche) ; le village le plus proche est choisi tout seul
+function setPin(lat, lon, center) {
+  const id = nearest(lat, lon).id; pinFrozen = true;
+  if (pinT === 'from' && svc !== 'food') { myPos = { lat, lon }; $('#from').value = id; } else { toPin = { lat, lon }; $('#to').value = id; }
+  renderClientForm();
+  if (center) getMap('cmap').m.setView([lat, lon], 16);
+}
+// Recherche : villages (FR / AR) + lieux OpenStreetMap dans la région de Soueïda
+const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ـ]/g, '');
+let psT = null, psSeq = 0, psItems = [];
+function psShow(list) {
+  psItems = list;
+  $('#psr').innerHTML = list.length ? list.map((r, i) => `<button type="button" role="option" data-psi="${i}"><b>${esc(r.n)}</b>${r.d ? `<span class="note">${esc(r.d)}</span>` : ''}</button>`).join('') : `<div class="note">${esc(t('psNone'))}</div>`;
+}
+$('#psq').addEventListener('input', () => {
+  const q = $('#psq').value.trim(), nq = norm(q); clearTimeout(psT);
+  if (q.length < 2) { $('#psr').innerHTML = ''; return; }
+  const loc = PL.filter(p => norm(p.n).includes(nq) || norm(p.a).includes(nq)).slice(0, 6).map(p => ({ n: nm(p.id), lat: p.lat, lon: p.lon }));
+  psShow(loc);
+  if (q.length < 3) return;
+  const my = ++psSeq;
+  psT = setTimeout(async () => {
+    try {
+      const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&bounded=1&viewbox=36.25,33.10,37.10,32.30&accept-language=' + lang + '&q=' + encodeURIComponent(q);
+      const r = await (await fetch(u, { headers: { Accept: 'application/json' } })).json();
+      if (my !== psSeq) return;
+      const osm = r.map(x => ({ n: x.name || x.display_name.split(',')[0], d: x.display_name.split(',').slice(1, 3).join(',').trim(), lat: +x.lat, lon: +x.lon }));
+      psShow([...loc, ...osm.filter(o => !loc.some(l => Math.abs(l.lat - o.lat) < 1e-3 && Math.abs(l.lon - o.lon) < 1e-3))]);
+    } catch (e) {}
+  }, 650);
+});
+$('#psr').addEventListener('click', e => { const b = e.target.closest('[data-psi]'); if (!b) return; const r = psItems[+b.dataset.psi]; if (r) { setPin(r.lat, r.lon, true); $('#psr').innerHTML = ''; $('#psq').value = r.n; } });
 $('#cname').addEventListener('input', () => ls.set('osgo-cn', $('#cname').value.trim()));
 $('#cphone').addEventListener('input', () => ls.set('osgo-cp', $('#cphone').value.trim()));
 $('#psave').addEventListener('click', () => {
