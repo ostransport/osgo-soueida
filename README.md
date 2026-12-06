@@ -73,8 +73,8 @@ Les règles de sécurité Firestore se publient alors à part : copiez le conten
 
 ## Inscriptions et validation
 
-- **Client** : prénom, nom, e-mail, téléphone, village. Le compte est actif tout de suite.
-- **Chauffeur / prestataire** : prénom, nom, e-mail, téléphone et **photo de la carte d'identité** (réduite automatiquement à moins de 700 Ko). Le compte reste **en attente** : pas de bouton GO tant que l'admin ne l'a pas validé.
+- **Client** : il peut regarder les services et les prix sans compte. Dès qu'il appuie sur « Commander » ou « Publier », il doit s'inscrire (prénom, nom, e-mail, téléphone, village), puis sa commande part automatiquement.
+- **Chauffeur / prestataire** : prénom, nom, e-mail, téléphone et **photo de la carte d'identité** (réduite automatiquement à moins de 700 Ko). Tant que l'admin n'a pas activé le compte, le chauffeur ne voit qu'un écran d'attente : aucun accès à la carte, aux missions ni aux onglets.
 - **Restaurant** : nom du restaurant, adresse, responsable (prénom, nom), e-mail, téléphone. Il peut préparer son menu, mais ne peut **ouvrir** et apparaître aux clients qu'après validation.
 - **Admin** (`#admin`) → « Inscriptions à valider » : « Voir le dossier » affiche les coordonnées et la pièce d'identité, puis **Valider** ou **Refuser**.
 

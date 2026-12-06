@@ -265,14 +265,29 @@ function saveResto() { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name &
 const view = () => { const h = location.hash.slice(1); return ['client', 'pro', 'resto', 'admin'].includes(h) ? h : 'home'; };
 // ---------- inscriptions ----------
 const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
+let clientRegOpen = false;
 function renderReg(role) {
-  const app = $('#v-' + role), box = $('#reg-' + role), need = !!store && acct !== null && !isReg(role);
+  const app = $('#v-' + role), box = $('#reg-' + role);
+  const ready = !!store && acct !== null;
+  // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
+  const need = ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || proSt !== 'approved') : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
-  if (!need) { box.innerHTML = ''; return false; }
-  if (box.dataset.lang !== lang) {
-    const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
-    box.innerHTML = regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals }); box.dataset.lang = lang;
-    const sel = box.querySelector('[data-r="vil"],[data-r="ra"]'); if (sel) sel.value = vals.vil || vals.ra || 'soueida-centre';
+  if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
+  const mode = role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '');
+  if (box.dataset.k !== k) {
+    if (mode === 'lock') {
+      const pv = acct.pro, rej = proSt === 'rejected';
+      box.innerHTML = `<div class="card" style="gap:14px;margin-top:20px"><h2 style="font-size:24px">${esc(t('lockTitle'))}</h2>
+        <div class="banner ${rej ? 'no' : ''}">${esc(t(rej ? 'lockRejected' : 'pending'))}</div>
+        ${rej ? '' : `<p class="note">${esc(t('lockInfo'))}</p>`}
+        <div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`;
+    } else {
+      const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
+      box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals })
+        + (role === 'client' ? `<button data-r="cancel">${esc(t('cancel'))}</button>` : '');
+      const sel = box.querySelector('[data-r="vil"],[data-r="ra"]'); if (sel) sel.value = vals.vil || vals.ra || (role === 'client' ? $('#from').value : 'soueida-centre') || 'soueida-centre';
+    }
+    box.dataset.k = k;
   }
   return true;
 }
@@ -290,10 +305,12 @@ async function submitReg(role, box, btn) {
     priv[role] = { fn: d.fn, ln: d.ln, em: d.em, ph: d.ph, ...(d.vil ? { vil: d.vil } : {}), ...(d.rn ? { rn: d.rn, ra: d.ra } : {}), at: now };
     await store.put('private', UID, priv);
     acct = priv;
-    if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); $('#from').value = d.vil; }
+    if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
     if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph }; proSt = 'pending'; saveMe(); $('#pname').value = me.name; $('#pphone').value = me.phone; }
     if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
+    const resume = role === 'client' && clientRegOpen; clientRegOpen = false;
     render();
+    if (resume) setTimeout(() => $('#csend').click(), 0); // la commande commencée part automatiquement
   } catch (e) { console.warn(e); err.textContent = t('refused'); }
   finally { btn.disabled = false; btn.textContent = t('register'); }
 }
@@ -302,7 +319,7 @@ document.addEventListener('change', async e => {
   const prev = inp.closest('.reg').querySelector('[data-r="prev"]');
   try { prev.src = await compressImg(inp.files[0]); prev.hidden = false; } catch (x) { prev.hidden = true; }
 });
-document.addEventListener('click', e => { const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
 const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
 // Validation par l'admin
 function renderValid() {
@@ -372,8 +389,10 @@ $('#iadd').addEventListener('click', () => { const n = $('#inm').value.trim(), p
 $('#rsave').addEventListener('click', () => { rme = { ...rme, name: $('#rnm').value.trim().slice(0, 60), phone: $('#rph').value.trim().slice(0, 30), at: $('#rat').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
 $('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
 $('#csend').addEventListener('click', () => {
-  const n = $('#cname').value.trim();
-  if (!n) { $$('#v-client .tabs button')[2].click(); $('#cname').focus(); $('#cname').placeholder = t('nameNeeded'); return; }
+  if (!store) return;
+  if (!isReg('client')) { clientRegOpen = true; render(); window.scrollTo(0, 0); return; } // inscription obligatoire avant de commander
+  const n = $('#cname').value.trim() || acct.client.fn;
+  if (!$('#cphone').value.trim()) $('#cphone').value = acct.client.ph;
   const S = SV[svc], q = quote(), r = curResto(); if (svc === 'food' && !r) return;
   const its = svc === 'food' ? r.menu.filter(m => cart[r.id + ':' + m.id]).map(m => ({ n: m.n, p: m.p, q: cart[r.id + ':' + m.id] })) : [];
   const o = { service: svc, cid: UID, cname: n, cphone: $('#cphone').value.trim(), from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };

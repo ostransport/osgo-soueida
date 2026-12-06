@@ -18,6 +18,7 @@ export const TXT = {
     errId: "Ajoutez la photo de votre carte d'identité.", errConsent: "Cochez la case d'accord.", errImg: 'Photo illisible, essayez une autre image.', sending: 'Envoi…',
     pending: "Compte en cours de vérification. Vous aurez l'accès dès que OS Go l'aura validé.", rejected: 'Inscription refusée. Contactez OS Go.',
     toValidate: 'Inscriptions à valider', noPending: 'Aucune inscription en attente.', seeFile: 'Voir le dossier', approve: 'Valider', refuse: 'Refuser',
+    regNeeded: 'Pour commander ou publier une demande, créez votre compte (une seule fois).', lockTitle: 'Compte en attente d’activation', lockInfo: "L'administrateur d'OS Go vérifie votre pièce d'identité. Cette page s'ouvrira automatiquement dès que votre compte sera activé.", lockRejected: "Votre inscription a été refusée. Contactez OS Go pour en savoir plus.",
     roleP: 'Chauffeur / prestataire', roleR: 'Restaurant', noId: "Pas de pièce d'identité trouvée.", restoNotOk: 'Restaurant en attente de validation par OS Go.'
   },
   ar: {
@@ -33,6 +34,7 @@ export const TXT = {
     errId: 'أضف صورة هويتك.', errConsent: 'ضع إشارة على الموافقة.', errImg: 'الصورة غير صالحة، جرّب صورة أخرى.', sending: 'جارٍ الإرسال…',
     pending: 'حسابك قيد التحقق. ستحصل على الوصول بعد موافقة OS Go.', rejected: 'تم رفض التسجيل. تواصل مع OS Go.',
     toValidate: 'تسجيلات بانتظار التوثيق', noPending: 'لا توجد تسجيلات معلّقة.', seeFile: 'عرض الملف', approve: 'توثيق', refuse: 'رفض',
+    regNeeded: 'لتطلب أو تنشر طلبًا، أنشئ حسابك (مرة واحدة فقط).', lockTitle: 'الحساب بانتظار التفعيل', lockInfo: 'يتحقق مشرف OS Go من هويتك. ستُفتح هذه الصفحة تلقائيًا فور تفعيل حسابك.', lockRejected: 'تم رفض تسجيلك. تواصل مع OS Go لمعرفة المزيد.',
     roleP: 'سائق / مقدّم خدمة', roleR: 'مطعم', noId: 'لم يتم العثور على صورة الهوية.', restoNotOk: 'المطعم بانتظار توثيق OS Go.'
   }
 };
