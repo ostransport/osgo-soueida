@@ -68,6 +68,8 @@
       <div class="grid" id="cgrid"></div></div>
       <div id="cform" hidden>
       <div class="cfhead"><button type="button" class="back" id="cfback" aria-label="←">←</button><b id="cfsvc"></b></div>
+      <div id="fui"></div>
+      <div id="cgen" style="display:flex;flex-direction:column;gap:12px">
       <div class="near" id="cnear"></div>
       <div id="cfood" class="card" hidden>
         <label><span data-i="resto"></span><select id="resto"></select></label>
@@ -92,7 +94,7 @@
       <label><span data-i="pnote"></span><input id="pnote" maxlength="120" data-ip="pnotePh"></label>
       <div class="card price"><div><div id="pdist" class="note"></div><div id="pdet" class="note"></div></div><strong id="ptot"></strong></div>
       <button class="pri" id="csend"></button>
-      </div>
+      </div></div>
     </div>
     <div class="pane" id="c-list"><h2 style="font-size:28px" data-i="myReq"></h2><div id="ctrackw" hidden><div class="oh"><span data-i="track"></span><span class="note" id="ctrackinfo"></span></div><div class="map"><div id="ctrack" class="lmap"></div></div></div><div id="cmine" style="display:flex;flex-direction:column;gap:12px"></div></div>
     <div class="pane" id="c-me">
@@ -166,6 +168,7 @@
       <label><span data-i="rName"></span><input id="rnm" data-ip="rNamePh" maxlength="60"></label>
       <label><span data-i="phone"></span><input id="rph" type="tel" placeholder="09xx xxx xxx"></label>
       <label><span data-i="rZone"></span><select id="rat"></select></label>
+      <label><span data-i="rCui"></span><select id="rcui"></select></label>
       <button class="pri" id="rsave" data-i="save"></button><p class="note" id="rsaved"></p>
       <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
     </div>

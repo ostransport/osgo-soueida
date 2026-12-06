@@ -349,3 +349,39 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .rbtn svg{width:54px;height:54px;padding:14px;border-radius:50%;background:var(--card);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-sizing:border-box}
 .rbtn:first-child svg{background:var(--gold);stroke:#111}
 .drive .leaflet-bottom{bottom:var(--sheet,90px)}.drive .leaflet-control-attribution{font-size:10px}
+/* ================= Repas façon Wolt / Uber Eats ================= */
+#fui{display:flex;flex-direction:column;gap:14px}
+.fhero{display:flex;flex-direction:column;gap:6px}
+.fhero b{font-size:26px}
+.faddr{align-self:flex-start;min-height:42px;border-radius:99px;background:#fbf4de;color:#111;border:0;font-weight:700;padding:0 16px}
+.faddr u{text-decoration:none;color:#8a5a00}
+.fsearch{width:100%;min-height:50px;border-radius:99px;padding:0 20px}
+.fcats{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.fcats::-webkit-scrollbar{display:none}
+.fcats button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;padding:10px 8px;border-radius:18px;font-size:13px;font-weight:700;background:var(--card);border:2px solid transparent}
+.fcats button span{font-size:28px;line-height:1}
+.fcats button[aria-pressed="true"]{border-color:var(--gold);background:#fbf4de;color:#111}
+.fh3{font-size:20px;margin:4px 0 0}
+.rlist{display:flex;flex-direction:column;gap:16px}
+.rcard{display:flex;flex-direction:column;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--card);text-align:start;color:inherit;box-shadow:0 6px 18px rgba(0,0,0,.08);transition:transform .15s}
+.rcard:active{transform:scale(.98)}
+.rban{position:relative;height:120px;display:grid;place-items:center}
+.rban span{font-size:64px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.rban em{position:absolute;top:10px;inset-inline-start:10px;font-style:normal;font-weight:800;font-size:12px;background:#0b0b0b;color:#fff;border-radius:99px;padding:4px 10px}
+.rban em.ex{background:#fff;color:#111}
+.rinfo{display:flex;flex-direction:column;gap:3px;padding:12px 14px 14px}
+.rinfo b{font-size:18px}
+.rmeta{display:flex;gap:14px;font-size:14px;font-weight:600;margin-top:2px}
+.rcard.closed{opacity:.55;filter:grayscale(.6)}
+.rhero{height:150px;border-radius:22px;display:grid;place-items:center}
+.rhero span{font-size:84px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.25))}
+.rhead h2{font-size:26px;margin:0}
+.mlist{display:flex;flex-direction:column;gap:10px}
+.mitem{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--card)}
+.mitem>div:first-child{display:flex;flex-direction:column;gap:2px}
+.mp{font-weight:700;color:#8a5a00}
+.madd{width:44px;height:44px;min-height:0;border-radius:50%;padding:0;font-size:24px;font-weight:800;background:var(--gold);color:#111;border:0}
+.mitem .qty{display:flex;align-items:center;gap:10px}
+.mitem .qty button{width:40px;height:40px;min-height:0;border-radius:50%;padding:0;font-size:20px;font-weight:800}
+.cartbar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:20;min-height:58px;border-radius:18px;background:var(--gold);color:#111;font-size:17px;font-weight:800;border:0;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.sumrow{display:flex;justify-content:space-between;padding:4px 2px}

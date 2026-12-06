@@ -64,6 +64,17 @@ Object.assign(T.en, { pickFrom: '📍 Exact pick-up on the map', pickTo: '📍 E
 Object.assign(T.fr, { goOnline: 'Passer en ligne', goOffline: 'Passer hors ligne', offTitle: 'Vous êtes hors ligne', offSub: 'Passez en ligne pour recevoir les courses près de vous.', seekTitle: 'Recherche de courses…', seekSub: z => `Zone : ${z}`, jobsNear: n => `Demandes à prix libre près de vous (${n})`, stPickTaxi: 'Aller chercher le client', stPickFood: 'Aller au restaurant / magasin', stPickJob: 'Aller sur place', stDrop: 'Aller à la destination', stJob: 'Mission en cours', stepOf: (a, b) => `Étape ${a} sur ${b}`, navGo: 'Itinéraire', callC: 'Appeler', pickupL: 'Retrait', dropL: 'Arrivée', youEarn: 'Vous gagnez', toPickup: d => `${d} km jusqu'au retrait`, todayE: 'Aujourd’hui' });
 Object.assign(T.ar, { goOnline: 'ابدأ العمل', goOffline: 'إيقاف العمل', offTitle: 'أنت غير متصل', offSub: 'اتصل لتصلك الرحلات القريبة منك.', seekTitle: 'جارٍ البحث عن رحلات…', seekSub: z => `المنطقة: ${z}`, jobsNear: n => `طلبات بسعر مفتوح قربك (${n})`, stPickTaxi: 'اذهب لإحضار الزبون', stPickFood: 'اذهب إلى المطعم / المتجر', stPickJob: 'اذهب إلى المكان', stDrop: 'اذهب إلى الوجهة', stJob: 'المهمة جارية', stepOf: (a, b) => `الخطوة ${a} من ${b}`, navGo: 'المسار', callC: 'اتصال', pickupL: 'الاستلام', dropL: 'الوصول', youEarn: 'ستربح', toPickup: d => `${d} كم حتى الاستلام`, todayE: 'اليوم' });
 Object.assign(T.en, { goOnline: 'Go online', goOffline: 'Go offline', offTitle: 'You are offline', offSub: 'Go online to receive rides near you.', seekTitle: 'Looking for rides…', seekSub: z => `Area: ${z}`, jobsNear: n => `Open-price requests near you (${n})`, stPickTaxi: 'Pick up the client', stPickFood: 'Go to the restaurant / shop', stPickJob: 'Go to the place', stDrop: 'Go to the destination', stJob: 'Job in progress', stepOf: (a, b) => `Step ${a} of ${b}`, navGo: 'Directions', callC: 'Call', pickupL: 'Pick-up', dropL: 'Drop-off', youEarn: 'You earn', toPickup: d => `${d} km to pick-up`, todayE: 'Today' });
+// ---- Repas façon Wolt / Uber Eats ----
+const CUIS = { shawarma: '🌯', grill: '🍢', pizza: '🍕', burger: '🍔', sweets: '🍰', coffee: '☕', bakery: '🥐', other: '🥘' };
+Object.assign(T.fr, { fHello: 'Une petite faim ? 😋', fDeliver: 'Livraison à', fSearch: 'Restaurant ou plat…', fNear: 'Restaurants près de vous', fClosed: 'Fermé', fEx: 'Exemple', fAll: 'Tout', fCart: (n, x) => `🛒 Voir le panier · ${n} · ${x}`, fCartT: 'Votre panier', fSub: 'Sous-total', fFee: 'Livraison', fEmpty: 'Aucun restaurant ne correspond.', fItems: n => n > 1 ? `${n} articles` : `${n} article`, fWhere: 'Où livrer ?', rCui: 'Type de cuisine',
+  cui: { shawarma: 'Shawarma', grill: 'Grillades', pizza: 'Pizza', burger: 'Burgers', sweets: 'Douceurs', coffee: 'Café', bakery: 'Boulangerie', other: 'Cuisine maison' } });
+Object.assign(T.ar, { fHello: 'جوعان؟ 😋', fDeliver: 'التوصيل إلى', fSearch: 'مطعم أو طبق…', fNear: 'مطاعم قريبة منك', fClosed: 'مغلق', fEx: 'مثال', fAll: 'الكل', fCart: (n, x) => `🛒 عرض السلة · ${n} · ${x}`, fCartT: 'سلتك', fSub: 'المجموع الفرعي', fFee: 'التوصيل', fEmpty: 'لا يوجد مطعم مطابق.', fItems: n => `${n} قطعة`, fWhere: 'إلى أين نوصل؟', rCui: 'نوع المطبخ',
+  cui: { shawarma: 'شاورما', grill: 'مشاوي', pizza: 'بيتزا', burger: 'برغر', sweets: 'حلويات', coffee: 'قهوة', bakery: 'مخبوزات', other: 'أكل بيتي' } });
+Object.assign(T.en, { fHello: 'Feeling hungry? 😋', fDeliver: 'Deliver to', fSearch: 'Restaurant or dish…', fNear: 'Restaurants near you', fClosed: 'Closed', fEx: 'Example', fAll: 'All', fCart: (n, x) => `🛒 View cart · ${n} · ${x}`, fCartT: 'Your cart', fSub: 'Subtotal', fFee: 'Delivery', fEmpty: 'No restaurant matches.', fItems: n => n > 1 ? `${n} items` : `${n} item`, fWhere: 'Where to deliver?', rCui: 'Cuisine',
+  cui: { shawarma: 'Shawarma', grill: 'Grill', pizza: 'Pizza', burger: 'Burgers', sweets: 'Sweets', coffee: 'Coffee', bakery: 'Bakery', other: 'Home cooking' } });
+const GRADS = ['linear-gradient(135deg,#ffb347,#ff5f6d)', 'linear-gradient(135deg,#f7d046,#f0932b)', 'linear-gradient(135deg,#7bd389,#2f9e6e)', 'linear-gradient(135deg,#6ec6ff,#3a6ff7)', 'linear-gradient(135deg,#f78fb3,#c44569)', 'linear-gradient(135deg,#d4a72c,#8a5a00)', 'linear-gradient(135deg,#b993ff,#6c5ce7)'];
+const grad = s => GRADS[[...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % GRADS.length];
+let fstep = 'list', fcat = 'all', fq = '';
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -96,10 +107,10 @@ const vehOk = (p, o) => !o || !o.nveh || (VEH_OK[o.nveh] || []).includes(+p.veh)
 const SKS = ['taxi', 'food', 'parcel', 'move', 'handy', 'clean', 'garden', 'mech'];
 // Restaurants d'exemple : affichés seulement tant qu'aucun vrai restaurant ne s'est inscrit dans l'appli Restaurant
 const SAMPLES = [
-  { id: 'r1', n: ['Shawarma du centre', 'شاورما المركز'], at: 'soueida-centre', m: [[['Sandwich shawarma', 'سندويشة شاورما'], 2], [['Assiette shawarma', 'صحن شاورما'], 4.5], [['Jus frais', 'عصير طازج'], 1]] },
-  { id: 'r2', n: ['Falafel Atil', 'فلافل عتيل'], at: 'atil', m: [[['Sandwich falafel', 'سندويشة فلافل'], 1], [['Assiette houmous', 'صحن حمص'], 2], [['Fattouch', 'فتوش'], 1.5]] },
-  { id: 'r3', n: ['Grillades Shahba', 'مشاوي شهبا'], at: 'shahba', m: [[['Kebab (assiette)', 'صحن كباب'], 5], [['Chich taouk', 'شيش طاووق'], 4], [['Mezzé mixte', 'مازة مشكّلة'], 3.5]] },
-  { id: 'r4', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
+  { id: 'r1', cui: 'shawarma', n: ['Shawarma du centre', 'شاورما المركز'], at: 'soueida-centre', m: [[['Sandwich shawarma', 'سندويشة شاورما'], 2], [['Assiette shawarma', 'صحن شاورما'], 4.5], [['Jus frais', 'عصير طازج'], 1]] },
+  { id: 'r2', cui: 'other', n: ['Falafel Atil', 'فلافل عتيل'], at: 'atil', m: [[['Sandwich falafel', 'سندويشة فلافل'], 1], [['Assiette houmous', 'صحن حمص'], 2], [['Fattouch', 'فتوش'], 1.5]] },
+  { id: 'r3', cui: 'grill', n: ['Grillades Shahba', 'مشاوي شهبا'], at: 'shahba', m: [[['Kebab (assiette)', 'صحن كباب'], 5], [['Chich taouk', 'شيش طاووق'], 4], [['Mezzé mixte', 'مازة مشكّلة'], 3.5]] },
+  { id: 'r4', cui: 'sweets', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
 let acct = null, proSt = null, restoSt = null;
@@ -107,8 +118,14 @@ const isReg = role => !!(acct && acct[role]);
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 function restoList() {
   const okR = restos.filter(r => r.status === 'approved');
-  if (okR.length) return okR.filter(r => r.open && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, sample: false, menu: (r.menu || []).filter(m => m.av !== false) }));
-  return SAMPLES.map(r => ({ id: r.id, name: L_(r.n), at: r.at, sample: true, menu: r.m.map(([n, p], i) => ({ id: 'm' + i, n: L_(n), p })) }));
+  if (okR.length) return okR.filter(r => r.open && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, cui: r.cui || 'other', open: true, sample: false, menu: (r.menu || []).filter(m => m.av !== false) }));
+  return SAMPLES.map(r => ({ id: r.id, name: L_(r.n), at: r.at, cui: r.cui || 'other', open: true, sample: true, menu: r.m.map(([n, p], i) => ({ id: 'm' + i, n: L_(n), p })) }));
+}
+// toutes les cartes de l'accueil repas : ouverts, puis fermés (grisés)
+function restoCards() {
+  const okR = restos.filter(r => r.status === 'approved' && P[r.at]);
+  if (!okR.length) return restoList();
+  return [...restoList(), ...okR.filter(r => !restoList().some(x => x.id === r.id)).map(r => ({ id: r.id, name: r.name, at: r.at, cui: r.cui || 'other', open: false, menu: r.menu || [] }))];
 }
 const curResto = () => { const l = restoList(); return l.find(r => r.id === $('#resto').value) || l[0] || null; };
 const short = id => nm(id).replace(/^(Soueïda|السويداء) – /, '');
@@ -144,6 +161,7 @@ function applyLang() {
   ['#from', '#to', '#pat'].forEach(s => { const v = $(s).value; $(s).innerHTML = opts; if (v) $(s).value = v; });
   fillRestoSel(); $('#rat').innerHTML = opts; $('#rat').value = rme.at;
   $('#pskills').innerHTML = SKS.map(k => `<label><input type="checkbox" value="${k}" ${me.skills.includes(k) ? 'checked' : ''}>${esc(T[lang].sk[k])}</label>`).join('');
+  { const cv = rme.cui || 'other'; $('#rcui').innerHTML = Object.keys(CUIS).map(k => `<option value="${k}">${CUIS[k]} ${esc(T[lang].cui[k])}</option>`).join(''); $('#rcui').value = cv; }
   { const bv = $('#bizs').value, nv = $('#nveh').value;
     $('#bizs').innerHTML = t('bizSecs').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join(''); $('#nveh').innerHTML = t('nvehs').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('');
     const bz = JSON.parse(ls.get('osgo-biz') || 'null'); $('#bizs').value = bv || (bz ? String(bz.sec) : '0'); $('#nveh').value = nv || '0'; if (bz && !$('#bizn').value) $('#bizn').value = bz.n || ''; }
@@ -177,7 +195,9 @@ function renderClientForm() {
   if (view() !== 'client') return;
   const S = SV[svc], q = quote(), job = S.k === 'job';
   $$('#cgrid button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === svc));
-  $('#cfood').hidden = svc !== 'food'; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
+  $('#cfood').hidden = true; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
+  const food = svc === 'food'; $('#fui').hidden = !food; $('#cgen').hidden = food && fstep !== 'cart'; $('#cnear').hidden = food;
+  if (food) renderFood(q);
   $('#lfromt').textContent = (job && !ROUTED(svc) ? t('place') : t('from')) + (myPos && svc !== 'food' ? ' · ' + t('myPos') : '');
   $('#jhint').textContent = T[lang].hint[svc] || '';
   $('#cpick').hidden = cstep !== 'pick'; $('#cform').hidden = cstep === 'pick';
@@ -215,6 +235,35 @@ function renderSupport() {
   const h = (b || `<span class="note">${esc(t('supSoon'))}</span>`) + (SUP.hr ? `<span class="note suphr">${esc(SUP.hr)}</span>` : '');
   $$('[data-sup]').forEach(x => { x.innerHTML = h; });
   $$('[data-sc]').forEach(i => { if (document.activeElement !== i) i.value = SUP[i.dataset.sc] || ''; });
+}
+function renderFood(q) {
+  const tov = $('#to').value, dest = toPin || P[tov] || P['soueida-centre'];
+  const kmTo = r => haversine(P[r.at] || dest, dest) * 1.3;
+  const fee = r => cfg.fb + cfg.fk * kmTo(r), eta = r => { const m = 15 + Math.round(kmTo(r) * 2); return `${m}–${m + 10} min`; };
+  const cuiN = k => (T[lang].cui || T.fr.cui)[k] || '';
+  let h = '';
+  if (fstep === 'list') {
+    const nq = norm(fq), list = restoCards().filter(r => (fcat === 'all' || r.cui === fcat) && (!nq || norm(r.name).includes(nq) || r.menu.some(m => norm(m.n).includes(nq))));
+    h = `<div class="fhero"><b>${esc(t('fHello'))}</b><button type="button" class="faddr" data-fa>📍 ${esc(t('fDeliver'))} <u>${esc(toPin ? t('nearP', nm(tov)) : nm(tov))}</u> ▾</button></div>
+    <input class="fsearch" id="fq" type="search" autocomplete="off" value="${esc(fq)}" placeholder="${esc(t('fSearch'))}" aria-label="${esc(t('fSearch'))}">
+    <div class="fcats">${['all', ...Object.keys(CUIS)].map(k => `<button type="button" data-fcat="${k}" aria-pressed="${k === fcat}"><span>${k === 'all' ? '🍽️' : CUIS[k]}</span>${esc(k === 'all' ? t('fAll') : cuiN(k))}</button>`).join('')}</div>
+    <h3 class="fh3">${esc(t('fNear'))}</h3>
+    <div class="rlist">${list.length ? list.map(r => `<button type="button" class="rcard${r.open ? '' : ' closed'}" data-fr="${esc(r.id)}"${r.open ? '' : ' disabled'}><div class="rban" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span>${!r.open ? `<em>${esc(t('fClosed'))}</em>` : r.sample ? `<em class="ex">${esc(t('fEx'))}</em>` : ''}</div><div class="rinfo"><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span><div class="rmeta"><span>🕒 ${esc(eta(r))}</span><span>🛵 ${esc(eur(fee(r)))}</span></div></div></button>`).join('') : `<div class="empty">${esc(t('fEmpty'))}</div>`}</div>`;
+  } else {
+    const r = curResto(); if (!r) { fstep = 'list'; return renderFood(q); }
+    const n = r.menu.reduce((a, m) => a + (cart[r.id + ':' + m.id] || 0), 0);
+    const row = m => { const k = r.id + ':' + m.id, c = cart[k] || 0; return `<div class="mitem"><div><b>${esc(m.n)}</b><span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
+    if (fstep === 'menu') {
+      if (!n && fstep === 'cart') fstep = 'menu';
+      h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span></div><div class="rhead"><h2>${esc(r.name)}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
+      <div class="mlist">${r.menu.map(row).join('')}</div>${n ? `<button type="button" class="cartbar" data-fc>${esc(t('fCart', t('fItems', n), eur2(q.sub)))}</button>` : ''}`;
+    } else {
+      if (!n) { fstep = 'menu'; return renderFood(q); }
+      h = `<h2>${esc(t('fCartT'))}</h2><div class="note">${esc(r.name)}</div><div class="mlist">${r.menu.filter(m => cart[r.id + ':' + m.id]).map(row).join('')}</div>
+      <div class="sumrow"><span>${esc(t('fSub'))}</span><b>${esc(eur2(q.sub))}</b></div><div class="sumrow"><span>${esc(t('fFee'))}</span><b>${esc(eur2(q.total - q.sub))}</b></div><h3 class="fh3">${esc(t('fWhere'))}</h3>`;
+    }
+  }
+  setKeep($('#fui'), h);
 }
 function info(o) {
   const x = [];
@@ -265,7 +314,7 @@ function setKeep(el, html) {
   for (const [k, x] of Object.entries(v)) { const i = el.querySelector('#' + CSS.escape(k)); if (i) { i.value = x; i.dataset.typed = 1; } }
   if (fid) { const i = el.querySelector('#' + CSS.escape(fid)); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
 }
-document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait')) e.target.dataset.typed = 1; });
+document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
 function renderPro() {
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
@@ -435,7 +484,7 @@ function renderResto() {
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}"><span>${esc(m.n)} · <b>${eur(m.p)}</b></span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
-function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, updatedAt: Date.now() }, !create); }
+function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, updatedAt: Date.now() }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- portail d'administration ----------
@@ -528,10 +577,14 @@ document.addEventListener('click', async e => {
   const card = e.target.closest('[data-sel]'); if (card && !e.target.closest('button,input,a,label')) { sel = card.dataset.sel; renderPro(); return; }
   const b = e.target.closest('button'); if (!b) return;
   if ('lang' in b.dataset) { lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]; ls.set('osgo-lang', lang); applyLang(); return; }
-  if ('back' in b.dataset && view() === 'client' && cstep === 'form' && !$('#c-new').hidden && $('#c-new').classList.contains('on')) { cstep = 'pick'; renderClientForm(); return; }
+  if ('back' in b.dataset && view() === 'client' && cstep === 'form' && !$('#c-new').hidden && $('#c-new').classList.contains('on')) { $('#cfback').click(); return; }
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
-  if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
+  if ('fa' in b.dataset) { openPicker('to'); return; }
+  if (b.dataset.fcat) { fcat = b.dataset.fcat; renderClientForm(); return; }
+  if (b.dataset.fr) { $('#resto').value = b.dataset.fr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.fr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
+  if ('fc' in b.dataset) { fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
+  if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; toPin = null; myPos = null; fstep = 'list'; fq = ''; if (svc === 'food' && acct && acct.client && P[acct.client.vil]) $('#to').value = acct.client.vil; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
   if (b.dataset.q) { cart[b.dataset.q] = Math.max(0, (cart[b.dataset.q] || 0) + +b.dataset.d); renderMenu(); renderClientForm(); return; }
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
   if (a === 'cancel') put('orders', id, { status: -1 }, true);
@@ -572,7 +625,7 @@ $('#mypos').addEventListener('click', () => {
 function alertNote() { $('#cnear').textContent = t('gpsDenied'); }
 $('#precenter').addEventListener('click', () => { const m = maps.pmap; if (m) { m.key = ''; renderPro(); } });
 $('#iadd').addEventListener('click', () => { const n = $('#inm').value.trim(), p = (+$('#ipr').value) / R(); if (!n) { $('#inm').focus(); return; } if (!(p > 0)) { $('#ipr').focus(); return; } rme.menu.push({ id: newId('m'), n: n.slice(0, 60), p: +p.toFixed(4), av: true }); $('#inm').value = ''; $('#ipr').value = ''; saveResto(); renderResto(); });
-$('#rsave').addEventListener('click', () => { rme = { ...rme, name: $('#rnm').value.trim().slice(0, 60), phone: $('#rph').value.trim().slice(0, 30), at: $('#rat').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
+$('#rsave').addEventListener('click', () => { rme = { ...rme, name: $('#rnm').value.trim().slice(0, 60), phone: $('#rph').value.trim().slice(0, 30), at: $('#rat').value, cui: $('#rcui').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
 $('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
 $('#alog').addEventListener('submit', async e => {
   e.preventDefault(); if (!store) return;
@@ -602,7 +655,7 @@ $('#csend').addEventListener('click', async () => {
   if (S.k === 'now') o.tried = [];
   let no; try { no = await store.nextNo(); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
-  cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false;
+  cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list';
   const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });
@@ -616,7 +669,7 @@ function setPin(lat, lon, center) {
   renderClientForm();
   if (center) getMap('cmap').m.setView([lat, lon], 16);
 }
-$('#cfback').addEventListener('click', () => { cstep = 'pick'; renderClientForm(); });
+$('#cfback').addEventListener('click', () => { if (svc === 'food' && fstep !== 'list') fstep = fstep === 'cart' ? 'menu' : 'list'; else cstep = 'pick'; renderClientForm(); window.scrollTo(0, 0); });
 // ---- Sélecteur de point plein écran (comme Uber / Wolt) : on déplace la carte sous un repère fixe ----
 let mp = null, mpW = 'to';
 function mpLabel() { const c = mp.m.getCenter(); $('#mplab').textContent = t('nearP', nm(nearest(c.lat, c.lng).id)); }
