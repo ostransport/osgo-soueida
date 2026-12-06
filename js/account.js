@@ -8,50 +8,50 @@ export const TXT = {
   fr: {
     regC: 'Créer mon compte client', regP: 'Inscription chauffeur / prestataire', regR: 'Inscription restaurant',
     introC: 'Ces informations servent au prestataire pour vous contacter.',
-    introP: "Vos photos et documents sont vérifiés par OS Go avant votre première mission. Seul l'administrateur peut les voir.",
-    introR: "L'administrateur d'OS Go valide votre restaurant avant qu'il apparaisse aux clients.",
+    introP: "Vos photos et documents sont vérifiés par Speed avant votre première mission. Seul l'administrateur peut les voir.",
+    introR: "L'administrateur de Speed valide votre restaurant avant qu'il apparaisse aux clients.",
     fn: 'Prénom', ln: 'Nom', em: 'E-mail', ph: 'Téléphone', vil: 'Village / ville où vous habitez',
     idcard: "Photo de la carte d'identité", idHelp: 'Photo nette du recto, carte entière, sans reflet.',
-    consent: "J'accepte que mes photos et documents soient conservés et vérifiés par OS Go.",
+    consent: "J'accepte que mes photos et documents soient conservés et vérifiés par Speed.",
     rn: 'Nom du restaurant', ra: 'Adresse (quartier ou village)', owner: 'Responsable',
     register: "S'inscrire", errReq: 'Remplissez tous les champs.', errEm: 'Adresse e-mail invalide.', errPh: 'Numéro de téléphone invalide.',
     errId: "Ajoutez la photo de votre carte d'identité.", errConsent: "Cochez la case d'accord.", errImg: 'Photo illisible, essayez une autre image.', sending: 'Envoi…',
-    pending: "Compte en cours de vérification. Vous aurez l'accès dès que OS Go l'aura validé.", rejected: 'Inscription refusée. Contactez OS Go.',
+    pending: "Compte en cours de vérification. Vous aurez l'accès dès que Speed l'aura validé.", rejected: 'Inscription refusée. Contactez Speed.',
     toValidate: 'Inscriptions à valider', noPending: 'Aucune inscription en attente.', seeFile: 'Voir le dossier', approve: 'Valider', refuse: 'Refuser',
-    regNeeded: 'Pour commander ou publier une demande, créez votre compte (une seule fois).', lockTitle: 'Votre compte chauffeur', lockInfo: "L'administrateur d'OS Go vérifie votre pièce d'identité. Cette page s'ouvrira automatiquement dès que votre compte sera activé.", lockRejected: "Votre inscription a été refusée. Contactez OS Go pour en savoir plus.",
+    regNeeded: 'Pour commander ou publier une demande, créez votre compte (une seule fois).', lockTitle: 'Votre compte chauffeur', lockInfo: "L'administrateur de Speed vérifie votre pièce d'identité. Cette page s'ouvrira automatiquement dès que votre compte sera activé.", lockRejected: "Votre inscription a été refusée. Contactez Speed pour en savoir plus.",
     actQ: 'Que voulez-vous faire ? (plusieurs choix possibles)', vehQ: 'Votre véhicule', plate: 'Numéro de plaque',
     photosT: 'Photos obligatoires, prises en direct avec la caméra', takePhoto: 'Prendre la photo', retake: 'Reprendre', usePhoto: 'Utiliser cette photo', closeCam: 'Fermer', photoOk: 'Photo prise',
     camErr: "Caméra indisponible. Autorisez l'accès à la caméra dans les réglages du navigateur, puis réessayez.",
     errSk: 'Choisissez au moins une activité.', errVehNeeded: 'Ces activités demandent un véhicule.', errTaxiVeh: 'Pour le taxi, il faut une voiture ou une moto.', errPlate: 'Indiquez le numéro de plaque.',
-    errPhoto: p => `Photo manquante : ${p}`, vehLocked: "Pour changer d'activité ou de véhicule, contactez OS Go : une nouvelle vérification est nécessaire.", dossier: 'Dossier',
+    errPhoto: p => `Photo manquante : ${p}`, vehLocked: "Pour changer d'activité ou de véhicule, contactez Speed : une nouvelle vérification est nécessaire.", dossier: 'Dossier',
     ph_id: "Carte d'identité (recto)", ph_selfie: 'Selfie : votre visage', ph_car_out: 'Véhicule : extérieur, plaque visible', ph_car_in: 'Véhicule : intérieur', ph_reg: 'Carte grise du véhicule', ph_lic: 'Permis de conduire',
     hint_id: 'Posez la carte à plat, bien éclairée, entière dans le cadre.', hint_selfie: 'Regardez la caméra, visage bien éclairé, sans lunettes de soleil ni casquette.',
     hint_car_out: "Prenez le véhicule en entier, avec la plaque lisible.", hint_car_in: 'Montrez les sièges et le tableau de bord.', hint_reg: 'Document entier et lisible.', hint_lic: 'Permis entier et lisible, côté photo.',
-    roleP: 'Chauffeur / prestataire', roleR: 'Restaurant', noId: "Pas de pièce d'identité trouvée.", restoNotOk: 'Restaurant en attente de validation par OS Go.'
+    roleP: 'Chauffeur / prestataire', roleR: 'Restaurant', noId: "Pas de pièce d'identité trouvée.", restoNotOk: 'Restaurant en attente de validation par Speed.'
   },
   ar: {
     regC: 'إنشاء حساب زبون', regP: 'تسجيل سائق / مقدّم خدمة', regR: 'تسجيل مطعم',
     introC: 'تُستخدم هذه المعلومات ليتواصل معك مقدّم الخدمة.',
-    introP: 'تتحقق OS Go من صورك ووثائقك قبل أول مهمة. لا يراها إلا المشرف.',
-    introR: 'يتحقق مشرف OS Go من مطعمك قبل أن يظهر للزبائن.',
+    introP: 'تتحقق Speed من صورك ووثائقك قبل أول مهمة. لا يراها إلا المشرف.',
+    introR: 'يتحقق مشرف Speed من مطعمك قبل أن يظهر للزبائن.',
     fn: 'الاسم', ln: 'الكنية', em: 'البريد الإلكتروني', ph: 'الهاتف', vil: 'القرية / المدينة التي تسكن فيها',
     idcard: 'صورة الهوية الشخصية', idHelp: 'صورة واضحة للوجه الأمامي، البطاقة كاملة وبدون انعكاس.',
-    consent: 'أوافق على حفظ صوري ووثائقي والتحقق منها من قبل OS Go.',
+    consent: 'أوافق على حفظ صوري ووثائقي والتحقق منها من قبل Speed.',
     rn: 'اسم المطعم', ra: 'العنوان (الحي أو القرية)', owner: 'المسؤول',
     register: 'تسجيل', errReq: 'املأ جميع الحقول.', errEm: 'البريد الإلكتروني غير صحيح.', errPh: 'رقم الهاتف غير صحيح.',
     errId: 'أضف صورة هويتك.', errConsent: 'ضع إشارة على الموافقة.', errImg: 'الصورة غير صالحة، جرّب صورة أخرى.', sending: 'جارٍ الإرسال…',
-    pending: 'حسابك قيد التحقق. ستحصل على الوصول بعد موافقة OS Go.', rejected: 'تم رفض التسجيل. تواصل مع OS Go.',
+    pending: 'حسابك قيد التحقق. ستحصل على الوصول بعد موافقة Speed.', rejected: 'تم رفض التسجيل. تواصل مع Speed.',
     toValidate: 'تسجيلات بانتظار التوثيق', noPending: 'لا توجد تسجيلات معلّقة.', seeFile: 'عرض الملف', approve: 'توثيق', refuse: 'رفض',
-    regNeeded: 'لتطلب أو تنشر طلبًا، أنشئ حسابك (مرة واحدة فقط).', lockTitle: 'حساب السائق', lockInfo: 'يتحقق مشرف OS Go من هويتك. ستُفتح هذه الصفحة تلقائيًا فور تفعيل حسابك.', lockRejected: 'تم رفض تسجيلك. تواصل مع OS Go لمعرفة المزيد.',
+    regNeeded: 'لتطلب أو تنشر طلبًا، أنشئ حسابك (مرة واحدة فقط).', lockTitle: 'حساب السائق', lockInfo: 'يتحقق مشرف Speed من هويتك. ستُفتح هذه الصفحة تلقائيًا فور تفعيل حسابك.', lockRejected: 'تم رفض تسجيلك. تواصل مع Speed لمعرفة المزيد.',
     actQ: 'ماذا تريد أن تعمل؟ (يمكن اختيار أكثر من خيار)', vehQ: 'مركبتك', plate: 'رقم اللوحة',
     photosT: 'صور إلزامية تُلتقط مباشرة بالكاميرا', takePhoto: 'التقط الصورة', retake: 'أعد الالتقاط', usePhoto: 'استخدم هذه الصورة', closeCam: 'إغلاق', photoOk: 'تم التقاط الصورة',
     camErr: 'الكاميرا غير متاحة. اسمح بالوصول إلى الكاميرا من إعدادات المتصفح ثم أعد المحاولة.',
     errSk: 'اختر نشاطًا واحدًا على الأقل.', errVehNeeded: 'هذه النشاطات تحتاج إلى مركبة.', errTaxiVeh: 'للتكسي يلزم سيارة أو دراجة نارية.', errPlate: 'أدخل رقم اللوحة.',
-    errPhoto: p => `صورة ناقصة: ${p}`, vehLocked: 'لتغيير النشاط أو المركبة تواصل مع OS Go: يلزم تحقق جديد.', dossier: 'الملف',
+    errPhoto: p => `صورة ناقصة: ${p}`, vehLocked: 'لتغيير النشاط أو المركبة تواصل مع Speed: يلزم تحقق جديد.', dossier: 'الملف',
     ph_id: 'الهوية الشخصية (الوجه الأمامي)', ph_selfie: 'صورة سيلفي لوجهك', ph_car_out: 'المركبة من الخارج واللوحة ظاهرة', ph_car_in: 'المركبة من الداخل', ph_reg: 'ميكانيك المركبة (رخصة السير)', ph_lic: 'شهادة السواقة',
     hint_id: 'ضع البطاقة على سطح مستوٍ بإضاءة جيدة وكاملة داخل الإطار.', hint_selfie: 'انظر إلى الكاميرا، وجه واضح بإضاءة جيدة، بدون نظارات شمسية أو قبعة.',
     hint_car_out: 'صوّر المركبة كاملة مع لوحة واضحة.', hint_car_in: 'أظهر المقاعد ولوحة القيادة.', hint_reg: 'الوثيقة كاملة وواضحة.', hint_lic: 'الشهادة كاملة وواضحة من جهة الصورة.',
-    roleP: 'سائق / مقدّم خدمة', roleR: 'مطعم', noId: 'لم يتم العثور على صورة الهوية.', restoNotOk: 'المطعم بانتظار توثيق OS Go.'
+    roleP: 'سائق / مقدّم خدمة', roleR: 'مطعم', noId: 'لم يتم العثور على صورة الهوية.', restoNotOk: 'المطعم بانتظار توثيق Speed.'
   }
 };
 
@@ -129,3 +129,20 @@ export function readForm(box, role, t, photos = {}) {
   }
   return { ok: true, data: d };
 }
+
+TXT.en = {
+  regC: 'Create my client account', regP: 'Driver / provider sign-up', regR: 'Restaurant sign-up',
+  introC: 'This information lets the provider contact you.', introP: 'Your photos and documents are checked by Speed before your first job. Only the administrator can see them.', introR: 'The Speed administrator approves your restaurant before it appears to clients.',
+  fn: 'First name', ln: 'Last name', em: 'E-mail', ph: 'Phone', vil: 'Village / town where you live', idcard: 'ID card photo', idHelp: 'Sharp photo of the front, whole card, no glare.',
+  consent: 'I agree that my photos and documents are stored and checked by Speed.', rn: 'Restaurant name', ra: 'Address (district or village)', owner: 'Manager', register: 'Sign up',
+  errReq: 'Fill in all the fields.', errEm: 'Invalid e-mail address.', errPh: 'Invalid phone number.', errId: 'Add the photo of your ID card.', errConsent: 'Tick the consent box.', errImg: 'Unreadable photo, try another image.', sending: 'Sending…',
+  pending: 'Account being checked. You will get access as soon as Speed approves it.', rejected: 'Sign-up refused. Contact Speed.', toValidate: 'Sign-ups to approve', noPending: 'No pending sign-ups.', seeFile: 'See the file', approve: 'Approve', refuse: 'Decline',
+  regNeeded: 'To order or post a request, create your account (only once).', lockTitle: 'Your driver account', lockInfo: 'The Speed administrator is checking your ID. This page will open automatically as soon as your account is activated.', lockRejected: 'Your sign-up was refused. Contact Speed to find out more.',
+  actQ: 'What do you want to do? (several choices possible)', vehQ: 'Your vehicle', plate: 'Plate number',
+  photosT: 'Required photos, taken live with the camera', takePhoto: 'Take the photo', retake: 'Retake', usePhoto: 'Use this photo', closeCam: 'Close', photoOk: 'Photo taken',
+  camErr: 'Camera unavailable. Allow camera access in the browser settings, then try again.', errSk: 'Choose at least one activity.', errVehNeeded: 'These activities need a vehicle.', errTaxiVeh: 'Taxi needs a car or a motorbike.', errPlate: 'Enter the plate number.',
+  errPhoto: p => `Missing photo: ${p}`, vehLocked: 'To change activity or vehicle, contact Speed: a new check is needed.', dossier: 'File',
+  ph_id: 'ID card (front)', ph_selfie: 'Selfie: your face', ph_car_out: 'Vehicle: outside, plate visible', ph_car_in: 'Vehicle: inside', ph_reg: 'Vehicle registration card', ph_lic: 'Driving licence',
+  hint_id: 'Lay the card flat, well lit, whole card in the frame.', hint_selfie: 'Look at the camera, face well lit, no sunglasses or cap.', hint_car_out: 'Show the whole vehicle with a readable plate.', hint_car_in: 'Show the seats and the dashboard.', hint_reg: 'Whole, readable document.', hint_lic: 'Whole, readable licence, photo side.',
+  roleP: 'Driver / provider', roleR: 'Restaurant', noId: 'No ID document found.', restoNotOk: 'Restaurant waiting for approval by Speed.'
+};

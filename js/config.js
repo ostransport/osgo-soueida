@@ -1,5 +1,5 @@
 // =====================================================================
-//  OS Go — configuration
+//  Speed — configuration
 //  1) Collez ici la configuration de VOTRE projet Firebase (voir README).
 //     Tant que apiKey est vide, l'appli tourne en « mode démo » :
 //     les données restent dans le navigateur (utile pour tester).

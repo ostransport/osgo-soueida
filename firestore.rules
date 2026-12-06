@@ -1,5 +1,5 @@
 rules_version = '2';
-// Règles de sécurité OS Go.
+// Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
 //     { role: 'owner' }                                  -> propriétaire : tous les droits, gère l'équipe

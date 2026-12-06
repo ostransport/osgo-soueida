@@ -18,7 +18,7 @@ export function initAdmin(ctx) {
   const stLabel = s => t('st_' + (s || 'pending'));
   const stCls = s => ({ approved: 's3', suspended: 's9', rejected: 's9' }[s] || 's0');
   const ordSt = o => o.status === -1 ? t('cancelled') : ((SV[o.service]?.k === 'job') ? T[lang()].stJob : T[lang()].stNow)[o.status] || '';
-  const fdt = ms => ms ? new Date(ms).toLocaleString(lang() === 'ar' ? 'ar-SY' : 'fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const fdt = ms => ms ? new Date(ms).toLocaleString({ fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' }[lang()] || 'fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   const priv = id => S.privs.find(p => p.id === id) || {};
   const qmatch = (k, ...vals) => { const q = (S.q[k] || '').trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); };
   const chips = (k, opts) => `<div class="fchips">${opts.map(([v, l]) => `<button data-af="${k}" data-v="${v}" class="${S.f[k] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;

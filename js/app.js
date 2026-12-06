@@ -1,4 +1,4 @@
-// OS Go — application principale (client, chauffeur/prestataire, administration)
+// Speed — application principale (client, chauffeur/prestataire, administration)
 import { PLD } from './places.js?v=__V__';
 import { T } from './i18n.js?v=__V__';
 import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
@@ -19,7 +19,8 @@ let lang = ls.get('osgo-lang') || 'fr';
 // Textes ajoutés pour la version publiée
 Object.assign(T.fr, { myPos: 'Ma position', myPosNear: p => `Ma position (près de ${p})`, gpsDenied: 'Position indisponible : autorisez la localisation.', track: 'Suivi du chauffeur', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS actif', gpsOff: 'GPS inactif : position de votre zone', recenter: 'Recentrer', yourUid: 'Votre identifiant (à ajouter dans « admins » pour gérer)', notAdmin: "Accès réservé à l'administrateur.", syncFb: 'En ligne' });
 Object.assign(T.ar, { myPos: 'موقعي', myPosNear: p => `موقعي (قرب ${p})`, gpsDenied: 'تعذّر تحديد الموقع: اسمح بالوصول إلى الموقع.', track: 'تتبّع السائق', eta: (k, m) => `${k} كم · ~${m} دقيقة`, gpsOn: 'GPS مفعّل', gpsOff: 'GPS غير مفعّل: موقع منطقتك', recenter: 'توسيط', yourUid: 'معرّفك (أضفه في « admins » للإدارة)', notAdmin: 'الدخول مخصص للمشرف.', syncFb: 'متصل' });
-Object.assign(T.fr, TXT.fr, HOME.fr, ADM.fr); Object.assign(T.ar, TXT.ar, HOME.ar, ADM.ar);
+Object.assign(T.en, { myPos: 'My position', myPosNear: p => `My position (near ${p})`, gpsDenied: 'Position unavailable: allow location access.', track: 'Driver tracking', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS on', gpsOff: 'GPS off: position of your area', recenter: 'Recenter', yourUid: 'Your ID (add it in "admins" to manage)', notAdmin: 'Access reserved for the administrator.', syncFb: 'Online' });
+Object.assign(T.fr, TXT.fr, HOME.fr, ADM.fr); Object.assign(T.ar, TXT.ar, HOME.ar, ADM.ar); Object.assign(T.en, TXT.en, HOME.en, ADM.en);
 Object.assign(T.fr, { aLogin: 'Administration', aPw: 'Mot de passe', aSignIn: 'Se connecter', aSignOut: 'Se déconnecter', aBad: 'E-mail ou mot de passe incorrect.', aNotAdmin: "Ce compte n'a pas les droits d'administration.", aWho: e => `Connecté : ${e}`, homeNote: 'Chaque appli a son propre lien : #client, #pro et #resto.' });
 Object.assign(T.ar, { aLogin: 'الإدارة', aPw: 'كلمة المرور', aSignIn: 'تسجيل الدخول', aSignOut: 'تسجيل الخروج', aBad: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', aNotAdmin: 'هذا الحساب لا يملك صلاحيات الإدارة.', aWho: e => `متصل: ${e}`, homeNote: 'لكل تطبيق رابطه الخاص: ‎#client و ‎#pro و ‎#resto.' });
 Object.assign(T.fr, { newReq: 'Nouvelle demande pour vous', refuse: 'Refuser', secLeft: s => `${s} s pour répondre`, searching: 'Recherche du chauffeur le plus proche…', noneFree: "Aucun chauffeur libre à proximité pour l'instant. La recherche continue automatiquement.", retry: 'Relancer la recherche', chat: 'Message', chatPh: 'Votre message…', chatSend: 'Envoyer', chatEmpty: 'Aucun message pour le moment.', chatNote: "Numéros de téléphone et e-mails masqués tant que la demande n'est pas acceptée.", phoneAfter: 'Numéro visible après acceptation.', sv_mech: 'Panne, entretien ou réparation : un mécanicien proche propose son prix.', autoNote: 'Envoyé automatiquement au chauffeur libre le plus proche.' });
@@ -27,13 +28,18 @@ Object.assign(T.ar, { newReq: 'طلب جديد لك', refuse: 'رفض', secLeft:
 T.fr.svc.mech = 'Mécanicien'; T.ar.svc.mech = 'ميكانيكي'; T.fr.sk.mech = 'Mécanicien'; T.ar.sk.mech = 'ميكانيكي';
 T.fr.hint.mech = 'Décrivez la panne, la marque et le modèle du véhicule.'; T.ar.hint.mech = 'صف العطل ونوع المركبة وطرازها.';
 T.fr.hint.parcel = 'Décrivez le colis (taille, poids). Prix conseillé déjà rempli : les coursiers proposent le leur.'; T.ar.hint.parcel = 'صف الطرد (الحجم والوزن). السعر المقترح مكتوب، والموصّلون يقترحون أسعارهم.';
+Object.assign(T.en, { aLogin: 'Administration', aPw: 'Password', aSignIn: 'Sign in', aSignOut: 'Sign out', aBad: 'Wrong e-mail or password.', aNotAdmin: 'This account has no administration rights.', aWho: e => `Signed in: ${e}`, homeNote: 'Each app has its own link: #client, #pro and #resto.' });
+Object.assign(T.en, { newReq: 'New request for you', refuse: 'Decline', secLeft: s => `${s} s to answer`, searching: 'Looking for the nearest driver…', noneFree: 'No free driver nearby right now. The search continues automatically.', retry: 'Search again', chat: 'Message', chatPh: 'Your message…', chatSend: 'Send', chatEmpty: 'No messages yet.', chatNote: 'Phone numbers and e-mails are hidden until the request is accepted.', phoneAfter: 'Number visible after acceptance.', sv_mech: 'Breakdown, service or repair: a nearby mechanic proposes a price.', autoNote: 'Sent automatically to the nearest free driver.' });
+T.en.svc.mech = 'Mechanic'; T.en.sk.mech = 'Mechanic'; T.en.hint.mech = 'Describe the breakdown and the make and model of the vehicle.'; T.en.hint.parcel = 'Describe the parcel (size, weight). A suggested price is filled in: couriers propose theirs.';
+const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
+if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
 const sym = () => cfg.cur === 'SYP' ? (lang === 'ar' ? 'ل.س' : 'SYP') : '$';
 const eur = n => cfg.cur === 'SYP' ? Math.round((+n || 0) * R()).toLocaleString('fr-FR') + ' ' + sym() : (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
 const dispV = n => +((+n || 0) * R()).toFixed(cfg.cur === 'SYP' ? 0 : 2);
-const fd = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(lang === 'ar' ? 'ar-SY' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); };
+const fd = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(LOC[lang], { weekday: 'short', day: 'numeric', month: 'short' }); };
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const kmf = d => (+d).toFixed(1).replace('.', ',');
 
@@ -104,7 +110,7 @@ function applyLang() {
   // page d'accueil : services, villages, captures dans la bonne langue
   $('#hsvc').innerHTML = Object.keys(SV).map(k => `<div><svg viewBox="0 0 24 24">${ICO[k]}</svg><b>${esc(T[lang].svc[k])}</b><span>${esc(t('sv_' + k))}</span></div>`).join('');
   $('#htowns').innerHTML = MAJ_TOWNS.map(id => `<span>${esc(nm(id))}</span>`).join('') + `<span>+ 160</span>`;
-  $$('img[data-shot]').forEach(i => { i.src = `img/shot-${i.dataset.shot}-${lang === 'ar' ? 'ar' : 'fr'}.webp`; i.alt = t('appClient'); });
+  $$('img[data-shot]').forEach(i => { i.src = `img/shot-${i.dataset.shot}-${lang}.webp`; i.alt = t('appClient'); });
   syncTxt(); renderMenu(); render();
 }
 const MAJ_TOWNS = ['soueida-centre', 'shahba', 'salkhad', 'qanawat', 'al-kafr', 'al-qurayya', 'shaqqa', 'ariqah', 'al-mazraa', 'thaala', 'ira', 'ar-raha', 'atil', 'urman', 'dhibin', 'al-ghariyah'];
@@ -393,7 +399,7 @@ function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name &&
 document.addEventListener('click', async e => {
   const card = e.target.closest('[data-sel]'); if (card && !e.target.closest('button,input,a,label')) { sel = card.dataset.sel; renderPro(); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if ('lang' in b.dataset) { lang = lang === 'ar' ? 'fr' : 'ar'; ls.set('osgo-lang', lang); applyLang(); return; }
+  if ('lang' in b.dataset) { lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]; ls.set('osgo-lang', lang); applyLang(); return; }
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
   if (b.dataset.s) { svc = b.dataset.s; renderClientForm(); return; }

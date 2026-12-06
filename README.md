@@ -1,4 +1,4 @@
-# OS Go – Soueïda
+# Speed – Soueïda
 
 Plateforme de services à la demande (3 applis : client, chauffeur, restaurant) pour Soueïda et ses villages : taxi, repas, colis, déménagement, bricolage, ménage, jardinage.
 
@@ -85,7 +85,7 @@ En **mode démo** (sans Firebase) : e-mail `admin@osgo.demo`, mot de passe `osgo
 
 - **Android / iPhone, sans Play Store** : ouvrez l'adresse dans Chrome ou Safari, puis « Ajouter à l'écran d'accueil ». L'appli s'ouvre en plein écran avec son icône.
 - **Google Play** : allez sur https://www.pwabuilder.com, collez votre adresse, choisissez *Android* → vous obtenez un fichier `.aab` à envoyer dans la Google Play Console (compte développeur : 25 $ une seule fois).
-  Conseil : publiez deux fiches, « OS Go » (client) avec l'adresse `#client` et « OS Go Pro » (chauffeur) avec l'adresse `#pro`, en changeant `start_url` dans `manifest.webmanifest` avant chaque génération.
+  Conseil : publiez deux fiches, « Speed » (client) avec l'adresse `#client` et « Speed Pro » (chauffeur) avec l'adresse `#pro`, en changeant `start_url` dans `manifest.webmanifest` avant chaque génération.
 
 
 ## Inscriptions et validation

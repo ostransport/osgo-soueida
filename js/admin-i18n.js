@@ -22,7 +22,7 @@ export const ADM = {
     team_errPw: 'Mot de passe de 10 caractères minimum.', team_errEmail: 'E-mail invalide.', team_errExists: 'Cet e-mail a déjà un compte. Ajoutez-le depuis la console Firebase.',
     jobs: ['Gérant', 'Comptable', 'Support client', 'Designer', 'Développeur', 'Autre'],
     myAcc: 'Mon compte', newPw: 'Nouveau mot de passe', changePw: 'Changer le mot de passe', pwChanged: 'Mot de passe changé.', pwRelogin: 'Pour changer le mot de passe, déconnectez-vous puis reconnectez-vous, puis réessayez.',
-    lockSuspended: 'Votre compte est suspendu. Contactez OS Go.', restoSuspended: 'Restaurant suspendu par OS Go.'
+    lockSuspended: 'Votre compte est suspendu. Contactez Speed.', restoSuspended: 'Restaurant suspendu par Speed.'
   },
   ar: {
     s_dash: 'لوحة التحكم', s_orders: 'الطلبات', s_drivers: 'السائقون', s_restos: 'المطاعم', s_clients: 'الزبائن', s_finance: 'المحاسبة', s_settings: 'الأسعار والإعدادات', s_team: 'الفريق والصلاحيات',
@@ -46,9 +46,31 @@ export const ADM = {
     team_errPw: 'كلمة مرور من 10 أحرف على الأقل.', team_errEmail: 'بريد إلكتروني غير صحيح.', team_errExists: 'لهذا البريد حساب مسبقًا. أضفه من لوحة Firebase.',
     jobs: ['مدير', 'محاسب', 'خدمة الزبائن', 'مصمم', 'مطوّر', 'أخرى'],
     myAcc: 'حسابي', newPw: 'كلمة مرور جديدة', changePw: 'تغيير كلمة المرور', pwChanged: 'تم تغيير كلمة المرور.', pwRelogin: 'لتغيير كلمة المرور سجّل الخروج ثم الدخول من جديد وأعد المحاولة.',
-    lockSuspended: 'حسابك موقوف. تواصل مع OS Go.', restoSuspended: 'المطعم موقوف من OS Go.'
+    lockSuspended: 'حسابك موقوف. تواصل مع Speed.', restoSuspended: 'المطعم موقوف من Speed.'
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
 export const SECTIONS = ['dash', 'orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'team'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings'];
+
+ADM.en = {
+  s_dash: 'Dashboard', s_orders: 'Orders', s_drivers: 'Drivers', s_restos: 'Restaurants', s_clients: 'Clients', s_finance: 'Accounting', s_settings: 'Rates and settings', s_team: 'Team and access',
+  noAccess: 'You have no access to any section. Ask the owner to give you rights.',
+  k_today: 'Orders today', k_live: 'In progress', k_done: 'Completed (total)', k_vol: 'Completed volume', k_comm: 'Platform commission', k_online: 'Drivers online', k_open: 'Restaurants open', k_pend: 'Sign-ups to approve',
+  recent: 'Latest orders', seeAll: 'See all', all: 'All', f_pending: 'Pending', f_approved: 'Approved', f_suspended: 'Suspended', f_rejected: 'Refused', f_live: 'In progress', f_done: 'Completed', f_cancel: 'Cancelled', f_open: 'Open',
+  search: 'Search (name, phone…)', none: 'Nothing to show.',
+  st_pending: 'Pending', st_approved: 'Approved', st_suspended: 'Suspended', st_rejected: 'Refused',
+  a_dossier: 'File', a_hide: 'Hide', a_ok: 'Approve', a_refuse: 'Refuse', a_suspend: 'Suspend', a_reactivate: 'Reactivate', a_delete: 'Delete', a_confirm: 'Confirm deletion?', a_cancelOrder: 'Cancel the order', a_close: 'Close the restaurant',
+  online: 'Online', offline: 'Offline', missions: n => `${n} job${n > 1 ? 's' : ''}`, menuN: n => `${n} dish${n > 1 ? 'es' : ''}`, salesToday: "Today's sales", ordersN: n => `${n} order${n > 1 ? 's' : ''}`, lastOrder: 'Last order',
+  th_date: 'Date', th_route: 'Route', th_act: '',
+  per_today: 'Today', per_7: '7 days', per_30: '30 days', per_all: 'All',
+  fin_vol: 'Volume of completed orders', fin_comm: 'Platform commission', fin_drv: 'Driver earnings', fin_rest: 'Restaurant sales', fin_count: 'Completed orders', fin_bySvc: 'By service', fin_byDrv: 'By driver / provider', fin_byRest: 'By restaurant', fin_csv: 'Download as CSV (Excel)', fin_note: 'The commission is calculated with the current rate. For food, it applies to the delivery only.',
+  team_add: 'Add a member', team_name: 'Name', team_job: 'Role', team_pw: 'Temporary password', team_gen: 'Generate', team_perms: 'Allowed access', team_create: 'Create the account',
+  team_created: (e, p) => `Account created. Send the person: the secret admin address, the e-mail ${e} and the password ${p}. They can change it in "My account".`,
+  team_owner: 'Owner', team_active: 'Active', team_inactive: 'Deactivated', team_save: 'Save', team_deact: 'Deactivate', team_act: 'Activate', team_remove: 'Remove access', team_saved: 'Saved.',
+  team_note: 'Designers and developers need access to the code on GitHub (Settings → Collaborators of the repository), not necessarily to the data. Give them only the useful sections here.',
+  team_errPw: 'Password of at least 10 characters.', team_errEmail: 'Invalid e-mail.', team_errExists: 'This e-mail already has an account. Add it from the Firebase console.',
+  jobs: ['Manager', 'Accountant', 'Customer support', 'Designer', 'Developer', 'Other'],
+  myAcc: 'My account', newPw: 'New password', changePw: 'Change the password', pwChanged: 'Password changed.', pwRelogin: 'To change the password, sign out, sign in again, then retry.',
+  lockSuspended: 'Your account is suspended. Contact Speed.', restoSuspended: 'Restaurant suspended by Speed.'
+};

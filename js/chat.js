@@ -1,4 +1,4 @@
-// OS Go — messagerie interne client ↔ prestataire (une discussion par commande et par prestataire)
+// Speed — messagerie interne client ↔ prestataire (une discussion par commande et par prestataire)
 // Les numéros de téléphone et e-mails sont masqués tant que la demande n'est pas acceptée par ce prestataire.
 // Firestore : chats/{commande_prestataire} { oid, cid, pid, at, last, by, rc, rp } et chats/{id}/msgs/{id} { from, txt, at }
 
