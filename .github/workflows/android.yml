@@ -29,7 +29,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: SDK Android (déjà installé sur le serveur GitHub)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" ; ls $ANDROID_HOME
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | $SDKM --licenses > /dev/null || true
+          mkdir -p "$GITHUB_WORKSPACE/out"
 
       - name: Préparer le projet (Capacitor)
         working-directory: app-android
@@ -59,8 +64,8 @@ jobs:
         working-directory: app-android/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease assembleDebug
-          mkdir -p "$GITHUB_WORKSPACE/out"
+          set -o pipefail
+          ./gradlew --no-daemon assembleRelease assembleDebug 2>&1 | tee "$GITHUB_WORKSPACE/out/gradle.log"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/Speed.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Speed-test.apk"
 
@@ -74,6 +79,16 @@ jobs:
         with:
           name: apk
           path: out/
+
+      - name: En cas d'échec, publier le journal (branche android-build-log)
+        if: failure()
+        run: |
+          D="$RUNNER_TEMP/blog"; mkdir -p "$D"; cp "$GITHUB_WORKSPACE"/out/*.log "$D/" 2>/dev/null || echo "pas de journal gradle" > "$D/gradle.log"
+          tail -300 "$D/gradle.log" > "$D/fin.txt"
+          cd "$D" && git init -q && git checkout -q -b android-build-log
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add -A && git commit -qm "Journal de construction #${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" android-build-log
 
   test:
     needs: build
