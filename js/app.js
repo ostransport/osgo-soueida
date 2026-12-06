@@ -6,6 +6,7 @@ import { createStore } from './store.js';
 import { makeMap, draw, route, haversine } from './maps.js';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js';
 import { takePhoto } from './camera.js';
+import { HOME } from './home-i18n.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +16,7 @@ let lang = ls.get('osgo-lang') || 'fr';
 // Textes ajoutés pour la version publiée
 Object.assign(T.fr, { myPos: 'Ma position', myPosNear: p => `Ma position (près de ${p})`, gpsDenied: 'Position indisponible : autorisez la localisation.', track: 'Suivi du chauffeur', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS actif', gpsOff: 'GPS inactif : position de votre zone', recenter: 'Recentrer', yourUid: 'Votre identifiant (à ajouter dans « admins » pour gérer)', notAdmin: "Accès réservé à l'administrateur.", syncFb: 'En ligne' });
 Object.assign(T.ar, { myPos: 'موقعي', myPosNear: p => `موقعي (قرب ${p})`, gpsDenied: 'تعذّر تحديد الموقع: اسمح بالوصول إلى الموقع.', track: 'تتبّع السائق', eta: (k, m) => `${k} كم · ~${m} دقيقة`, gpsOn: 'GPS مفعّل', gpsOff: 'GPS غير مفعّل: موقع منطقتك', recenter: 'توسيط', yourUid: 'معرّفك (أضفه في « admins » للإدارة)', notAdmin: 'الدخول مخصص للمشرف.', syncFb: 'متصل' });
-Object.assign(T.fr, TXT.fr); Object.assign(T.ar, TXT.ar);
+Object.assign(T.fr, TXT.fr, HOME.fr); Object.assign(T.ar, TXT.ar, HOME.ar);
 Object.assign(T.fr, { aLogin: 'Administration', aPw: 'Mot de passe', aSignIn: 'Se connecter', aSignOut: 'Se déconnecter', aBad: 'E-mail ou mot de passe incorrect.', aNotAdmin: "Ce compte n'a pas les droits d'administration.", aWho: e => `Connecté : ${e}`, homeNote: 'Chaque appli a son propre lien : #client, #pro et #resto.' });
 Object.assign(T.ar, { aLogin: 'الإدارة', aPw: 'كلمة المرور', aSignIn: 'تسجيل الدخول', aSignOut: 'تسجيل الخروج', aBad: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', aNotAdmin: 'هذا الحساب لا يملك صلاحيات الإدارة.', aWho: e => `متصل: ${e}`, homeNote: 'لكل تطبيق رابطه الخاص: ‎#client و ‎#pro و ‎#resto.' });
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k]; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
@@ -90,8 +91,14 @@ function applyLang() {
   $('#pskills').innerHTML = SKS.map(k => `<label><input type="checkbox" value="${k}" ${me.skills.includes(k) ? 'checked' : ''}>${esc(T[lang].sk[k])}</label>`).join('');
   $('#pveh').innerHTML = T[lang].vehs.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join(''); $('#pveh').value = String(me.veh);
   $('#cgrid').innerHTML = Object.keys(SV).map(k => `<button data-s="${k}" aria-pressed="${k === svc}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${esc(T[lang].svc[k])}</button>`).join('');
+  // page d'accueil : services, villages, captures dans la bonne langue
+  $('#hsvc').innerHTML = Object.keys(SV).map(k => `<div><svg viewBox="0 0 24 24">${ICO[k]}</svg><b>${esc(T[lang].svc[k])}</b><span>${esc(t('sv_' + k))}</span></div>`).join('');
+  $('#htowns').innerHTML = MAJ_TOWNS.map(id => `<span>${esc(nm(id))}</span>`).join('') + `<span>+ 160</span>`;
+  $$('img[data-shot]').forEach(i => { i.src = `img/shot-${i.dataset.shot}-${lang === 'ar' ? 'ar' : 'fr'}.webp`; i.alt = t('appClient'); });
   syncTxt(); renderMenu(); render();
 }
+const MAJ_TOWNS = ['soueida-centre', 'shahba', 'salkhad', 'qanawat', 'al-kafr', 'al-qurayya', 'shaqqa', 'ariqah', 'al-mazraa', 'thaala', 'ira', 'ar-raha', 'atil', 'urman', 'dhibin', 'al-ghariyah'];
+document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) { const el = document.getElementById(g.dataset.goto); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 
 // ---------- client ----------
 function quote() {
@@ -167,7 +174,7 @@ function renderPro() {
   $('#ponl').textContent = me.online ? t('online') : t('offline');
   $('#pzone').innerHTML = esc(ready ? `${live ? t('gpsOn') : nm(me.at)} · ${t('radius', me.rad)}` : t('completeProfile'));
   $('#pday').textContent = t('today', eur(dayE));
-  const okP = proSt === 'approved'; if (!okP && me.online) { me.online = false; gps(false); }
+  const okP = proSt === 'approved'; if (proSt && !okP && me.online) { me.online = false; gps(false); } // seulement si le statut est connu
   $('#ptog').textContent = t('go'); $('#ptog').hidden = !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
@@ -245,7 +252,7 @@ function renderAdmin() {
 function renderResto() {
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
-  const okRs = restoSt === 'approved'; if (!okRs) rme.open = false;
+  const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
   $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t('restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
@@ -265,7 +272,7 @@ function renderResto() {
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}"><span>${esc(m.n)} · <b>${eur(m.p)}</b></span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
-function saveResto() { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { status: restoSt || 'pending', owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, open: restoSt === 'approved' ? rme.open : false, menu: rme.menu, updatedAt: Date.now() }); }
+function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, updatedAt: Date.now() }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- inscriptions ----------
@@ -290,7 +297,7 @@ function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
   const ready = !!store && acct !== null;
   // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
-  const need = ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || proSt !== 'approved') : !isReg('resto'));
+  const need = ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
   if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
   const mode = role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '');
@@ -325,8 +332,8 @@ async function submitReg(role, box, btn) {
     await store.put('private', UID, priv);
     acct = priv;
     if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
-    if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
-    if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
+    if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
+    if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(true); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
     const resume = role === 'client' && clientRegOpen; clientRegOpen = false;
     render();
     if (resume) setTimeout(() => $('#csend').click(), 0); // la commande commencée part automatiquement
@@ -364,7 +371,7 @@ let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
 async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
-function saveMe() { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { status: proSt || 'pending', docs: me.docs || [], name: me.name, phone: me.phone, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }); }
+function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [] } : {}), name: me.name, phone: me.phone, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }, !create); }
 
 // ---------- événements ----------
 document.addEventListener('click', async e => {

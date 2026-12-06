@@ -13,6 +13,10 @@ Tout est gratuit pour démarrer : hébergement Firebase, base de données Fireba
 
 ---
 
+## Page d'accueil
+
+La page d'accueil présente les trois plateformes (client, chauffeur, restaurant), les services, la sécurité, les villages et une FAQ, en français et en arabe. Les images du dossier `img/` sont de vraies captures de l'appli (`shot-…-fr.webp` et `shot-…-ar.webp`) ; remplacez-les par les vôtres en gardant les mêmes noms. Les textes sont dans `js/home-i18n.js`.
+
 ## 1. Tester tout de suite (sans rien installer en ligne)
 
 Sans configuration Firebase, l'appli tourne en **mode démo** : les données restent dans le navigateur.

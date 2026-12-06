@@ -16,17 +16,107 @@
 <body>
 
 
-<section class="home" id="v-home" hidden>
-  <div class="in">
-    <div class="hrow"><div class="logo">OS <b>Go</b></div><button class="lang" data-lang></button></div>
-    <h1 data-i="homeH"></h1>
-    <div class="pick">
-      <a href="#client"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><strong data-i="appClient"></strong><span data-i="homeC"></span></a>
-      <a href="#pro" class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16h13V7H3zM16 10h4l1 3v3h-5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><strong data-i="appPro"></strong><span data-i="homeP"></span></a>
-      <a href="#resto" class="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/></svg><strong data-i="appResto"></strong><span data-i="homeR"></span></a>
+<section class="home lp" id="v-home" hidden>
+  <header class="lpbar"><div class="logo">OS <b>Go</b></div>
+    <nav class="lpnav"><button data-goto="lp-c" data-i="navC"></button><button data-goto="lp-p" data-i="navP"></button><button data-goto="lp-r" data-i="navR"></button><button data-goto="lp-t" data-i="navS"></button></nav>
+    <button class="lang" data-lang></button></header>
+
+  <div class="lpin hero">
+    <div class="herotxt">
+      <h1 data-i="heroT"></h1>
+      <p class="lead" data-i="heroS"></p>
+      <div class="ctas"><a class="btn gold" href="#client" data-i="ctaC"></a><a class="btn light" href="#pro" data-i="ctaP"></a><a class="btn ghost" href="#resto" data-i="ctaR"></a></div>
+      <div class="stats"><div><b>182</b><span data-i="st1"></span></div><div><b>8</b><span data-i="st2"></span></div><div><b>FR · ع</b><span data-i="st3"></span></div><div><b>100 %</b><span data-i="st4"></span></div></div>
     </div>
-    <p class="note"><span data-i="homeNote"></span></p>
+    <div class="herofig"><div class="phone"><img data-shot="client" alt="" loading="lazy" width="390" height="844"></div><div class="phone back"><svg viewBox="0 0 390 844" role="img" aria-label="">
+  <rect width="390" height="844" fill="#ece7dc"/>
+  <g fill="#ddd6c7"></g>
+  <path d="M-10 300 C80 280 150 330 210 300 S330 220 400 240" stroke="#fff" stroke-width="18" fill="none"/>
+  <path d="M120 -10 C140 120 110 220 170 330 S230 520 200 700 S220 820 230 860" stroke="#fff" stroke-width="22" fill="none"/>
+  <path d="M-10 560 C90 540 200 600 400 520" stroke="#fff" stroke-width="14" fill="none"/>
+  <rect x="250" y="360" width="90" height="70" rx="6" fill="#d7e5c9"/><rect x="30" y="380" width="70" height="110" rx="6" fill="#d7e5c9"/>
+  <path d="M170 330 C200 420 215 470 200 560" stroke="#0b0b0b" stroke-width="10" fill="none" opacity=".5"/>
+  <path d="M170 330 C200 420 215 470 200 560" stroke="#d4a72c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <g transform="translate(170 330)"><circle r="16" fill="#2f8cff" opacity=".25"/><circle r="9" fill="#2f8cff" stroke="#fff" stroke-width="4"/></g>
+  <g transform="translate(200 560)"><rect x="-44" y="-52" width="88" height="34" rx="10" fill="#d4a72c" stroke="#0b0b0b" stroke-width="2"/><text y="-29" text-anchor="middle" font-family="Schibsted Grotesk,Cairo,sans-serif" font-weight="800" font-size="16" fill="#111">550 SYP</text><circle r="7" fill="#d4a72c" stroke="#0b0b0b" stroke-width="3"/></g>
+  <g transform="translate(300 230)"><rect x="-44" y="-52" width="88" height="34" rx="10" fill="#fff" stroke="#0b0b0b" stroke-width="2"/><text y="-29" text-anchor="middle" font-family="Schibsted Grotesk,Cairo,sans-serif" font-weight="800" font-size="16" fill="#111">890 SYP</text><circle r="7" fill="#d4a72c" stroke="#0b0b0b" stroke-width="3"/></g>
+  <g transform="translate(70 640)"><rect x="-48" y="-52" width="96" height="34" rx="10" fill="#fff" stroke="#0b0b0b" stroke-width="2"/><text y="-29" text-anchor="middle" font-family="Schibsted Grotesk,Cairo,sans-serif" font-weight="800" font-size="16" fill="#111">6 000 SYP</text><circle r="7" fill="#d4a72c" stroke="#0b0b0b" stroke-width="3"/></g>
+  <rect x="0" y="0" width="390" height="60" fill="#0b0b0b"/><text x="20" y="38" font-family="Schibsted Grotesk,sans-serif" font-weight="800" font-size="20" fill="#f4f1ea">OS <tspan fill="#d4a72c">Go</tspan> Pro</text>
+  <rect x="14" y="74" width="362" height="58" rx="16" fill="#0b0b0b" opacity=".9"/><circle cx="38" cy="103" r="6" fill="#3ecf6e"/><rect x="52" y="94" width="90" height="10" rx="5" fill="#f4f1ea"/><rect x="52" y="110" width="140" height="8" rx="4" fill="#a9a39a"/><rect x="250" y="88" width="112" height="30" rx="15" fill="#d4a72c"/>
+  <rect x="0" y="640" width="390" height="204" rx="22" fill="#fff"/><rect x="173" y="652" width="44" height="5" rx="3" fill="#ddd"/>
+  <rect x="16" y="672" width="358" height="150" rx="16" fill="#f6f4ef" stroke="#d4a72c" stroke-width="3"/><rect x="32" y="690" width="70" height="12" rx="6" fill="#111"/><rect x="296" y="688" width="62" height="14" rx="7" fill="#111"/><rect x="32" y="714" width="220" height="9" rx="4" fill="#999"/>
+  <rect x="32" y="752" width="326" height="52" rx="12" fill="#d4a72c"/><rect x="110" y="772" width="170" height="12" rx="6" fill="#111"/>
+</svg></div></div>
   </div>
+
+  <div class="lpband light"><div class="lpin">
+    <h2 data-i="svcT"></h2>
+    <div class="svcs" id="hsvc"></div>
+  </div></div>
+
+  <div class="lpband" id="lp-c"><div class="lpin split">
+    <div><span class="kick" data-i="navC"></span><h2 data-i="cT"></h2><p class="lead" data-i="cS"></p>
+      <ol class="steps2"><li><b data-i="c1t"></b><span data-i="c1d"></span></li><li><b data-i="c2t"></b><span data-i="c2d"></span></li><li><b data-i="c3t"></b><span data-i="c3d"></span></li><li><b data-i="c4t"></b><span data-i="c4d"></span></li></ol>
+      <a class="btn gold" href="#client" data-i="ctaC"></a></div>
+    <div class="duo"><div class="phone"><img data-shot="client" alt="" loading="lazy" width="390" height="844"></div><div class="phone"><img data-shot="track" alt="" loading="lazy" width="390" height="844"></div></div>
+  </div></div>
+
+  <div class="lpband gold" id="lp-p"><div class="lpin split rev">
+    <div><span class="kick" data-i="navP"></span><h2 data-i="pT"></h2><p class="lead" data-i="pS"></p>
+      <ol class="steps2"><li><b data-i="p1t"></b><span data-i="p1d"></span></li><li><b data-i="p2t"></b><span data-i="p2d"></span></li><li><b data-i="p3t"></b><span data-i="p3d"></span></li><li><b data-i="p4t"></b><span data-i="p4d"></span></li></ol>
+      <ul class="ticks"><li data-i="pB1"></li><li data-i="pB2"></li><li data-i="pB3"></li></ul>
+      <a class="btn dark" href="#pro" data-i="ctaP"></a></div>
+    <div class="duo"><div class="phone"><svg viewBox="0 0 390 844" role="img" aria-label="">
+  <rect width="390" height="844" fill="#ece7dc"/>
+  <g fill="#ddd6c7"></g>
+  <path d="M-10 300 C80 280 150 330 210 300 S330 220 400 240" stroke="#fff" stroke-width="18" fill="none"/>
+  <path d="M120 -10 C140 120 110 220 170 330 S230 520 200 700 S220 820 230 860" stroke="#fff" stroke-width="22" fill="none"/>
+  <path d="M-10 560 C90 540 200 600 400 520" stroke="#fff" stroke-width="14" fill="none"/>
+  <rect x="250" y="360" width="90" height="70" rx="6" fill="#d7e5c9"/><rect x="30" y="380" width="70" height="110" rx="6" fill="#d7e5c9"/>
+  <path d="M170 330 C200 420 215 470 200 560" stroke="#0b0b0b" stroke-width="10" fill="none" opacity=".5"/>
+  <path d="M170 330 C200 420 215 470 200 560" stroke="#d4a72c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <g transform="translate(170 330)"><circle r="16" fill="#2f8cff" opacity=".25"/><circle r="9" fill="#2f8cff" stroke="#fff" stroke-width="4"/></g>
+  <g transform="translate(200 560)"><rect x="-44" y="-52" width="88" height="34" rx="10" fill="#d4a72c" stroke="#0b0b0b" stroke-width="2"/><text y="-29" text-anchor="middle" font-family="Schibsted Grotesk,Cairo,sans-serif" font-weight="800" font-size="16" fill="#111">550 SYP</text><circle r="7" fill="#d4a72c" stroke="#0b0b0b" stroke-width="3"/></g>
+  <g transform="translate(300 230)"><rect x="-44" y="-52" width="88" height="34" rx="10" fill="#fff" stroke="#0b0b0b" stroke-width="2"/><text y="-29" text-anchor="middle" font-family="Schibsted Grotesk,Cairo,sans-serif" font-weight="800" font-size="16" fill="#111">890 SYP</text><circle r="7" fill="#d4a72c" stroke="#0b0b0b" stroke-width="3"/></g>
+  <g transform="translate(70 640)"><rect x="-48" y="-52" width="96" height="34" rx="10" fill="#fff" stroke="#0b0b0b" stroke-width="2"/><text y="-29" text-anchor="middle" font-family="Schibsted Grotesk,Cairo,sans-serif" font-weight="800" font-size="16" fill="#111">6 000 SYP</text><circle r="7" fill="#d4a72c" stroke="#0b0b0b" stroke-width="3"/></g>
+  <rect x="0" y="0" width="390" height="60" fill="#0b0b0b"/><text x="20" y="38" font-family="Schibsted Grotesk,sans-serif" font-weight="800" font-size="20" fill="#f4f1ea">OS <tspan fill="#d4a72c">Go</tspan> Pro</text>
+  <rect x="14" y="74" width="362" height="58" rx="16" fill="#0b0b0b" opacity=".9"/><circle cx="38" cy="103" r="6" fill="#3ecf6e"/><rect x="52" y="94" width="90" height="10" rx="5" fill="#f4f1ea"/><rect x="52" y="110" width="140" height="8" rx="4" fill="#a9a39a"/><rect x="250" y="88" width="112" height="30" rx="15" fill="#d4a72c"/>
+  <rect x="0" y="640" width="390" height="204" rx="22" fill="#fff"/><rect x="173" y="652" width="44" height="5" rx="3" fill="#ddd"/>
+  <rect x="16" y="672" width="358" height="150" rx="16" fill="#f6f4ef" stroke="#d4a72c" stroke-width="3"/><rect x="32" y="690" width="70" height="12" rx="6" fill="#111"/><rect x="296" y="688" width="62" height="14" rx="7" fill="#111"/><rect x="32" y="714" width="220" height="9" rx="4" fill="#999"/>
+  <rect x="32" y="752" width="326" height="52" rx="12" fill="#d4a72c"/><rect x="110" y="772" width="170" height="12" rx="6" fill="#111"/>
+</svg></div><div class="phone"><img data-shot="driver-reg" alt="" loading="lazy" width="390" height="844"></div></div>
+  </div></div>
+
+  <div class="lpband" id="lp-r"><div class="lpin split">
+    <div><span class="kick" data-i="navR"></span><h2 data-i="rT"></h2><p class="lead" data-i="rS"></p>
+      <ol class="steps2"><li><b data-i="r1t"></b><span data-i="r1d"></span></li><li><b data-i="r2t"></b><span data-i="r2d"></span></li><li><b data-i="r3t"></b><span data-i="r3d"></span></li><li><b data-i="r4t"></b><span data-i="r4d"></span></li></ol>
+      <a class="btn gold" href="#resto" data-i="ctaR"></a></div>
+    <div class="duo one"><div class="phone"><img data-shot="resto" alt="" loading="lazy" width="390" height="844"></div></div>
+  </div></div>
+
+  <div class="lpband light" id="lp-t"><div class="lpin">
+    <h2 data-i="tT"></h2><p class="lead" data-i="tS"></p>
+    <div class="trust">
+      <div><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg><b data-i="t1t"></b><span data-i="t1d"></span></div>
+      <div><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b data-i="t2t"></b><span data-i="t2d"></span></div>
+      <div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b data-i="t3t"></b><span data-i="t3d"></span></div>
+      <div><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.5"/><path d="M7 10v4M17 10v4"/></svg><b data-i="t4t"></b><span data-i="t4d"></span></div>
+    </div>
+  </div></div>
+
+  <div class="lpband"><div class="lpin split">
+    <div><h2 data-i="zT"></h2><p class="lead" data-i="zS"></p><div class="towns" id="htowns"></div></div>
+    <div class="faq"><h2 data-i="fT"></h2>
+      <details><summary data-i="q1"></summary><p data-i="a1"></p></details>
+      <details><summary data-i="q2"></summary><p data-i="a2"></p></details>
+      <details><summary data-i="q3"></summary><p data-i="a3"></p></details>
+      <details><summary data-i="q4"></summary><p data-i="a4"></p></details>
+    </div>
+  </div></div>
+
+  <div class="lpband gold end"><div class="lpin"><h2 data-i="endT"></h2>
+    <div class="ctas"><a class="btn dark" href="#client" data-i="ctaC"></a><a class="btn light" href="#pro" data-i="ctaP"></a><a class="btn light" href="#resto" data-i="ctaR"></a></div></div></div>
+  <footer class="lpfoot"><div class="logo">OS <b>Go</b></div><span data-i="foot"></span><span class="note" data-i="homeNote"></span></footer>
 </section>
 
 
