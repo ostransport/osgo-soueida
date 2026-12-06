@@ -55,6 +55,7 @@ public class LocationService extends Service implements LocationListener {
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(pi)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE) // afficher tout de suite (Android 12+)
             .build();
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);

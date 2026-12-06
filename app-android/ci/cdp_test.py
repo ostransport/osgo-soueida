@@ -52,6 +52,10 @@ res['start'] = ev("""(async()=>{window.__locs=[];const SL=window.SpeedNative;
 log('démarrage du service :', res['start'])
 time.sleep(4)
 res['service'] = 'isForeground=true' in sh(f"adb shell dumpsys activity services com.ostransport.speed") or 'LocationService' in sh("adb shell dumpsys activity services com.ostransport.speed")
+time.sleep(3)
+notif = sh("adb shell dumpsys notification --noredact | grep -A3 'pkg=com.ostransport.speed' | head -8")
+res['notification_posted'] = 'com.ostransport.speed' in notif
+log('notification du service affichée :', res['notification_posted'])
 sh('adb shell cmd statusbar expand-notifications'); time.sleep(2); sh(f'adb exec-out screencap -p > {OUT}/3-notification.png'); sh('adb shell cmd statusbar collapse')
 
 # appli en arrière-plan puis écran verrouillé
@@ -75,6 +79,6 @@ log(f"positions reçues : {len(locs)} dont {len(during)} pendant écran verrouil
 res['stop'] = ev("SpeedNative.stop().then(()=>SpeedNative.isRunning())")
 log('arrêt :', res['stop'])
 sh(f'adb exec-out screencap -p > {OUT}/4-retour.png')
-res['ok'] = bool(res['native'] and res['getCurrent'] and not (isinstance(res['getCurrent'], dict) and res['getCurrent'].get('error')) and res['positions_received_while_locked'] >= 3)
+res['ok'] = bool(res['notification_posted'] and res['native'] and res['getCurrent'] and not (isinstance(res['getCurrent'], dict) and res['getCurrent'].get('error')) and res['positions_received_while_locked'] >= 3)
 json.dump(res, open(OUT + '/results.json', 'w'), indent=2, ensure_ascii=False)
 log('RÉSULTAT :', 'OK' if res['ok'] else 'ÉCHEC')
