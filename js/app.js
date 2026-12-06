@@ -52,6 +52,9 @@ T.fr.sv_biz = 'Magasins de meubles, électronique, sociétés : livraison de vos
 Object.assign(T.fr, { supT: 'Support', supS: 'Une question, un problème avec une commande ? Contactez-nous.', supPh: 'Téléphone du support', supEm: 'E-mail du support', supHr: 'Horaires (ex. 9 h – 21 h)', supAdm: "Affiché sur l'accueil et dans les 3 applis. WhatsApp : numéro au format international.", supCall: 'Appeler', supMail: 'E-mail', supSoon: 'Contact bientôt disponible.', callResto: 'Appeler le restaurant', msgResto: 'Message au restaurant', msgDriver: 'Message au livreur' });
 Object.assign(T.ar, { supT: 'الدعم', supS: 'سؤال أو مشكلة في طلب؟ تواصل معنا.', supPh: 'هاتف الدعم', supEm: 'بريد الدعم', supHr: 'أوقات العمل (مثلاً 9 – 21)', supAdm: 'يظهر في الصفحة الرئيسية وفي التطبيقات الثلاثة. واتساب: الرقم بالصيغة الدولية.', supCall: 'اتصال', supMail: 'بريد', supSoon: 'معلومات التواصل قريباً.', callResto: 'اتصل بالمطعم', msgResto: 'رسالة للمطعم', msgDriver: 'رسالة للسائق' });
 Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an order? Contact us.', supPh: 'Support phone', supEm: 'Support e-mail', supHr: 'Hours (e.g. 9am – 9pm)', supAdm: 'Shown on the home page and in the 3 apps. WhatsApp: number in international format.', supCall: 'Call', supMail: 'E-mail', supSoon: 'Contact details coming soon.', callResto: 'Call the restaurant', msgResto: 'Message the restaurant', msgDriver: 'Message the courier' });
+Object.assign(T.fr, { selfieH: "Contrôle surprise : prenez un selfie pour confirmer que c'est bien vous qui travaillez.", chkBanner: "Selfie de contrôle demandé. Vous ne recevrez pas de nouvelle demande avant de l'avoir pris (vous pouvez terminer la course en cours).", chkBtn: 'Prendre le selfie' });
+Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيلفي لتأكيد أنك أنت من يعمل.', chkBanner: 'مطلوب سيلفي للتحقق. لن تصلك طلبات جديدة قبل التقاطه (يمكنك إنهاء الرحلة الحالية).', chkBtn: 'التقط السيلفي' });
+Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -248,13 +251,14 @@ function renderPro() {
   const ready = me.name && me.skills.length, here = proPos();
   const cur = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
   // occupé = en mission (ne reçoit pas de nouvelle course automatique)
-  if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!cur.length) { me.busy = !!cur.length; saveMe(); }
+  if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!(cur.length || me.chkDue)) { me.busy = !!(cur.length || me.chkDue); saveMe(); }
   // coordonnées du client : lisibles seulement par le chauffeur accepté ; on lui donne aussi le numéro du chauffeur
   const cid0 = cur[0] ? cur[0].id : null;
   if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = cid0 ? store.watchDoc('contacts', cid0, d => { curCT = d; const ph = me.phone || (acct && acct.pro && acct.pro.ph) || ''; if (d && !d.pphone && ph) store.put('contacts', cid0, { pphone: ph }, true).catch(() => {}); if (view() === 'pro') renderPro(); }) : null; }
   if (cid0 && !pphDone.has(cid0)) { pphDone.add(cid0); store.put('contacts', cid0, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); }
   // course proposée automatiquement à ce chauffeur (taxi, repas)
-  const inc = !cur.length && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now()) : null;
+  if (isReg('pro') && proSt === 'approved') countAccepted(cur);
+  const inc = !cur.length && !me.chkDue && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now()) : null;
   if (inc && inc.id !== lastInc) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} } lastInc = inc ? inc.id : null;
   const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && vehOk(me, o) && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
   const done = orders.filter(o => o.pid === UID && o.status === 3);
@@ -266,6 +270,8 @@ function renderPro() {
   $('#ptog').textContent = t('go'); $('#ptog').hidden = !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
+  const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
+  if (cur.length && me.chkDue) h += chkCard;
   if (cur.length) {
     const o = cur[0], S = SV[o.service], A = pt(o, 'from'), B = o.to !== o.from || o.toPos ? pt(o, 'to') : null;
     const target = o.status === 1 ? A : (B || A), rt = route(here, target, renderPro);
@@ -286,6 +292,7 @@ function renderPro() {
     if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
     else if (!me.online) h += `<div class="empty">${esc(t('offlineMsg'))}</div>`;
+    else if (me.chkDue) h += chkCard;
     else if (inc) {
       const d = haversine(here, pt(inc, 'from')), sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000));
       h += `<div class="card inc"><div class="oh"><span>${esc(t('newReq'))} · ${esc(sname(inc))}</span><span class="big">${eur(net(inc))}</span></div>
@@ -508,6 +515,7 @@ document.addEventListener('click', async e => {
     if (!c || !c.pcode || v !== String(c.pcode)) { $('#he-' + id).textContent = t('badCode'); $('#hc-' + id).focus(); return; }
     put('orders', id, { rstatus: 'picked' }, true);
   }
+  if (a === 'chk') { runCheck(); return; }
   if (a === 'refuse') { const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
   if (a === 'chat' && b.dataset.r) { const o = orders.find(x => x.id === id); if (o) CHAT.open({ o, pid: b.dataset.p, r: true, name: o.rid === UID ? o.pname : o.rname }); return; }
@@ -569,16 +577,31 @@ $('#psave').addEventListener('click', () => {
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
-const CHECK_EVERY = 4 * 3600e3; // selfie de contrôle au plus toutes les 4 h
-async function selfieCheck() {
-  if (me.chkAt && Date.now() - me.chkAt < CHECK_EVERY) return true;
-  const img = await takePhoto({ title: t('selfieT'), hint: t('selfieH'), facing: 'user', txt: { shot: t('takePhoto'), retake: t('retake'), use: t('usePhoto'), close: t('closeCam'), camErr: t('camErr') } });
-  if (!img) { $('#ponl').textContent = t('selfieNeed'); return false; }
-  try { await store.put('ids/' + UID + '/photos', 'check', { img, at: Date.now() }); } catch (e) { console.warn(e); return false; }
-  me.chkAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); store.put('pros', UID, { chkAt: me.chkAt }, true).catch(() => {});
-  return true;
+// Selfie de contrôle SURPRISE : une fois par jour, juste après la 2e, 3e ou 4e commande acceptée (tirée au hasard chaque jour)
+const dayKey = () => new Date().toDateString();
+function chkDay() {
+  if (me.chkDay !== dayKey()) { me.chkDay = dayKey(); me.chkN = 2 + Math.floor(Math.random() * 3); me.accIds = []; me.chkDone = false; me.chkDue = false; ls.set('osgo-pro', JSON.stringify(me)); }
 }
-$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } if (!(await selfieCheck())) return; me.online = true; gps(true); saveMe(); renderPro(); });
+function countAccepted(cur) {
+  chkDay(); let ch = false;
+  cur.forEach(o => { if (!me.accIds.includes(o.id)) { me.accIds.push(o.id); ch = true; } });
+  if (ch && !me.chkDone && !me.chkDue && me.accIds.length >= me.chkN) { me.chkDue = true; setTimeout(runCheck, 600); }
+  if (ch) ls.set('osgo-pro', JSON.stringify(me));
+}
+let chkRunning = false;
+async function runCheck() {
+  if (chkRunning || !me.chkDue) return; chkRunning = true;
+  try {
+    const img = await takePhoto({ title: t('selfieT'), hint: t('selfieH'), facing: 'user', txt: { shot: t('takePhoto'), retake: t('retake'), use: t('usePhoto'), close: t('closeCam'), camErr: t('camErr') } });
+    if (img) {
+      await store.put('ids/' + UID + '/photos', 'check', { img, at: Date.now() });
+      me.chkAt = Date.now(); me.chkDone = true; me.chkDue = false; ls.set('osgo-pro', JSON.stringify(me));
+      store.put('pros', UID, { chkAt: me.chkAt }, true).catch(() => {});
+    }
+  } catch (e) { console.warn(e); }
+  chkRunning = false; if (view() === 'pro') renderPro();
+}
+$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $$('#v-pro .tabs button')[2].click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
 function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
@@ -631,7 +654,7 @@ const OFFER_MS = 30000, lastW = {}; let lastBeat = 0;
 function dispatchTick() {
   if (!store || !UID) return;
   const now = Date.now();
-  const amPro = me.online && proSt === 'approved' && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  const amPro = me.online && proSt === 'approved' && !me.chkDue && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
   if (me.online && proSt === 'approved' && now - lastBeat > 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
   for (const o of orders) {
     if (o.status !== 0 || SV[o.service]?.k !== 'now') continue;
