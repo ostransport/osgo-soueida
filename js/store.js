@@ -4,7 +4,7 @@
 //   store.watch(collection, filters, cb) -> stop()     filters: [[champ, op, valeur], ...]
 //   store.put(collection, id, data, merge) / store.del(collection, id) / store.get(collection, id)
 //   store.take(orderId, patch)  -> true si la mission était encore libre (transaction)
-import { FIREBASE } from './config.js';
+import { FIREBASE, DEMO_ADMIN } from './config.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
@@ -22,14 +22,21 @@ async function firebaseStore() {
   const app = initializeApp(FIREBASE);
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
+  // Garde la session existante (compte admin par e-mail) ; sinon connexion anonyme
   const user = await new Promise((res, rej) => {
-    const stop = A.onAuthStateChanged(auth, u => { if (u) { stop(); res(u); } });
-    A.signInAnonymously(auth).catch(rej);
+    const stop = A.onAuthStateChanged(auth, u => { stop(); if (u) res(u); else A.signInAnonymously(auth).then(c => res(c.user)).catch(rej); });
   });
   let isAdmin = false;
   try { isAdmin = (await F.getDoc(F.doc(db, 'admins', user.uid))).exists(); } catch (e) {}
   return {
-    mode: 'firebase', uid: user.uid, isAdmin,
+    mode: 'firebase', uid: user.uid, isAdmin, email: user.email || '',
+    async signIn(email, pw) {
+      const c = await A.signInWithEmailAndPassword(auth, email, pw);
+      const ok = (await F.getDoc(F.doc(db, 'admins', c.user.uid)).catch(() => null))?.exists();
+      if (!ok) { await A.signOut(auth); throw new Error('not-admin'); }
+      return true;
+    },
+    async signOut() { await A.signOut(auth); },
     watch(c, filters, cb) {
       let q = F.collection(db, c);
       if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(300));
@@ -66,8 +73,16 @@ function demoStore() {
     op === '==' ? d[f] === v : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
   const emit = () => subs.forEach(s => s.cb(Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f))));
   if (ch) ch.onmessage = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} emit(); };
+  let adm = false; try { adm = sessionStorage.getItem('osgo-demo-admin') === '1'; } catch (e) {}
   return {
-    mode: 'demo', uid, isAdmin: true,
+    mode: 'demo', uid, isAdmin: adm, email: adm ? DEMO_ADMIN.email : '',
+    async signIn(email, pw) {
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      if (email.trim().toLowerCase() !== DEMO_ADMIN.email || h !== DEMO_ADMIN.passSha256) { await new Promise(r => setTimeout(r, 1200)); throw new Error('bad'); }
+      try { sessionStorage.setItem('osgo-demo-admin', '1'); } catch (e) {}
+      return true;
+    },
+    async signOut() { try { sessionStorage.removeItem('osgo-demo-admin'); } catch (e) {} },
     watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     async put(c, id, d, merge) { data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },

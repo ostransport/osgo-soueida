@@ -5,7 +5,7 @@ Plateforme de services à la demande (3 applis : client, chauffeur, restaurant) 
 - **Appli Client** (`#client`) : commander, publier une demande, choisir une offre, suivre le chauffeur sur la carte, noter.
 - **Appli Chauffeur / Prestataire** (`#pro`) : carte plein écran comme Uber, GPS en direct, missions proches avec leur prix, navigation Google Maps.
 - **Appli Restaurant** (`#resto`) : le restaurant crée son menu (plats, prix, épuisé/disponible), ouvre ou ferme, accepte les commandes avec un temps de préparation, puis signale « prêt ». Le livreur ne voit la commande qu'une fois acceptée, et ne peut la récupérer qu'une fois prête.
-- **Administration** (`#admin`) : demandes, chiffre d'affaires, commission, tarifs.
+- **Administration** (adresse secrète, voir section 4) : demandes, chiffre d'affaires, commission, tarifs.
 - Français et arabe, avec un bouton pour changer de langue.
 - 182 villages et quartiers avec leurs coordonnées GPS.
 
@@ -58,11 +58,24 @@ Le dépôt contient `.github/workflows/pages.yml` : à chaque modification de la
 
 Les règles de sécurité Firestore se publient alors à part : copiez le contenu de `firestore.rules` dans Firebase → Firestore → **Règles** → Publier.
 
-## 4. Vous nommer administrateur
+## 4. Créer votre compte administrateur (caché et protégé)
 
-1. Ouvrez `…/#admin` sur votre téléphone : l'écran affiche **votre identifiant**.
-2. Dans la console Firebase → Firestore → **Démarrer une collection** `admins` → ID du document = votre identifiant → ajoutez un champ quelconque (par exemple `nom` = `Karishi`).
-3. Rechargez `#admin` : vous voyez le tableau de bord et pouvez régler les tarifs et la commission.
+L'administration n'a **aucun lien** dans l'appli. Elle s'ouvre seulement avec l'adresse secrète :
+`https://ostransport.github.io/osgo-soueida/#gestion-be34863c`
+(modifiable dans `js/config.js` → `ADMIN_ROUTE`). Ne la partagez pas.
+
+Pour vous connecter, il faut un e-mail et un mot de passe :
+
+1. Firebase → **Authentication** → *Sign-in method* → activez aussi **E-mail/Mot de passe**.
+2. Authentication → onglet **Users** → **Add user** : votre e-mail et un mot de passe solide (12 caractères ou plus).
+3. Copiez l'**User UID** affiché pour ce compte.
+4. Firestore → collection **`admins`** → document dont l'ID est cet UID → un champ, par exemple `nom` = `Karishi`.
+5. Ouvrez l'adresse secrète, entrez l'e-mail et le mot de passe.
+
+Même si quelqu'un trouve l'adresse, il ne voit rien sans ce compte : les règles Firestore refusent les données d'administration à tout compte absent de `admins`.
+Conseil : utilisez l'administration sur un navigateur ou un appareil séparé de celui où vous testez l'appli client.
+
+En **mode démo** (sans Firebase) : e-mail `admin@osgo.demo`, mot de passe `osgo-demo-2026`. Ce n'est qu'un test, sans vraie protection.
 
 ## 5. Installer sur les téléphones
 
@@ -80,7 +93,7 @@ Les règles de sécurité Firestore se publient alors à part : copiez le conten
   - taxi en voiture : en plus, l'intérieur du véhicule.
   Chaque photo est réduite automatiquement (< 650 Ko). L'activité et le véhicule ne se changent plus ensuite sans nouvelle vérification. Tant que l'admin n'a pas activé le compte, le chauffeur ne voit qu'un écran d'attente : aucun accès à la carte, aux missions ni aux onglets.
 - **Restaurant** : nom du restaurant, adresse, responsable (prénom, nom), e-mail, téléphone. Il peut préparer son menu, mais ne peut **ouvrir** et apparaître aux clients qu'après validation.
-- **Admin** (`#admin`) → « Inscriptions à valider » : « Voir le dossier » affiche les coordonnées et la pièce d'identité, puis **Valider** ou **Refuser**.
+- **Admin** (adresse secrète) → « Inscriptions à valider » : « Voir le dossier » affiche les coordonnées et la pièce d'identité, puis **Valider** ou **Refuser**.
 
 Où sont les données : `private/{id}` (coordonnées) et `ids/{id}` (pièce d'identité) ne sont lisibles que par la personne elle-même et par l'admin. Un chauffeur ou un restaurant ne peut pas se valider lui-même (règles `firestore.rules`).
 Pensez à publier les nouvelles règles dans Firebase après chaque mise à jour.

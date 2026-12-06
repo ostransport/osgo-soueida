@@ -1,7 +1,7 @@
 // OS Go — application principale (client, chauffeur/prestataire, administration)
 import { PLD } from './places.js';
 import { T } from './i18n.js';
-import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M } from './config.js';
+import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js';
 import { createStore } from './store.js';
 import { makeMap, draw, route, haversine } from './maps.js';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js';
@@ -16,6 +16,8 @@ let lang = ls.get('osgo-lang') || 'fr';
 Object.assign(T.fr, { myPos: 'Ma position', myPosNear: p => `Ma position (près de ${p})`, gpsDenied: 'Position indisponible : autorisez la localisation.', track: 'Suivi du chauffeur', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS actif', gpsOff: 'GPS inactif : position de votre zone', recenter: 'Recentrer', yourUid: 'Votre identifiant (à ajouter dans « admins » pour gérer)', notAdmin: "Accès réservé à l'administrateur.", syncFb: 'En ligne' });
 Object.assign(T.ar, { myPos: 'موقعي', myPosNear: p => `موقعي (قرب ${p})`, gpsDenied: 'تعذّر تحديد الموقع: اسمح بالوصول إلى الموقع.', track: 'تتبّع السائق', eta: (k, m) => `${k} كم · ~${m} دقيقة`, gpsOn: 'GPS مفعّل', gpsOff: 'GPS غير مفعّل: موقع منطقتك', recenter: 'توسيط', yourUid: 'معرّفك (أضفه في « admins » للإدارة)', notAdmin: 'الدخول مخصص للمشرف.', syncFb: 'متصل' });
 Object.assign(T.fr, TXT.fr); Object.assign(T.ar, TXT.ar);
+Object.assign(T.fr, { aLogin: 'Administration', aPw: 'Mot de passe', aSignIn: 'Se connecter', aSignOut: 'Se déconnecter', aBad: 'E-mail ou mot de passe incorrect.', aNotAdmin: "Ce compte n'a pas les droits d'administration.", aWho: e => `Connecté : ${e}`, homeNote: 'Chaque appli a son propre lien : #client, #pro et #resto.' });
+Object.assign(T.ar, { aLogin: 'الإدارة', aPw: 'كلمة المرور', aSignIn: 'تسجيل الدخول', aSignOut: 'تسجيل الخروج', aBad: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', aNotAdmin: 'هذا الحساب لا يملك صلاحيات الإدارة.', aWho: e => `متصل: ${e}`, homeNote: 'لكل تطبيق رابطه الخاص: ‎#client و ‎#pro و ‎#resto.' });
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k]; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
@@ -231,8 +233,8 @@ function gps(on) {
 
 // ---------- administration ----------
 function renderAdmin() {
-  $('#myuid').textContent = UID || '';
-  const okA = store && store.isAdmin; $('#notadmin').hidden = !!okA; $('#adminbody').hidden = !okA;
+  const okA = !!(store && store.isAdmin); $('#alog').hidden = okA || !store; $('#adminbody').hidden = !okA;
+  if (okA) $('#awho').textContent = t('aWho', store.email || '');
   if (!okA) return;
   renderValid();
   const ok = orders.filter(o => o.status !== -1), ca = ok.filter(o => o.status === 3).reduce((s, o) => s + (+o.total || 0), 0);
@@ -264,7 +266,8 @@ function renderResto() {
 }
 let lastNew = 0;
 function saveResto() { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { status: restoSt || 'pending', owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, open: restoSt === 'approved' ? rme.open : false, menu: rme.menu, updatedAt: Date.now() }); }
-const view = () => { const h = location.hash.slice(1); return ['client', 'pro', 'resto', 'admin'].includes(h) ? h : 'home'; };
+// L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
+const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- inscriptions ----------
 const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
 let clientRegOpen = false;
@@ -399,6 +402,14 @@ $('#precenter').addEventListener('click', () => { const m = maps.pmap; if (m) { 
 $('#iadd').addEventListener('click', () => { const n = $('#inm').value.trim(), p = (+$('#ipr').value) / R(); if (!n) { $('#inm').focus(); return; } if (!(p > 0)) { $('#ipr').focus(); return; } rme.menu.push({ id: newId('m'), n: n.slice(0, 60), p: +p.toFixed(4), av: true }); $('#inm').value = ''; $('#ipr').value = ''; saveResto(); renderResto(); });
 $('#rsave').addEventListener('click', () => { rme = { ...rme, name: $('#rnm').value.trim().slice(0, 60), phone: $('#rph').value.trim().slice(0, 30), at: $('#rat').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
 $('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
+$('#alog').addEventListener('submit', async e => {
+  e.preventDefault(); if (!store) return;
+  const b = $('#ago'); b.disabled = true; $('#aerr').textContent = '';
+  try { await store.signIn($('#aem').value.trim(), $('#apw').value); location.reload(); }
+  catch (x) { $('#aerr').textContent = x && x.message === 'not-admin' ? t('aNotAdmin') : t('aBad'); $('#apw').value = ''; }
+  finally { b.disabled = false; }
+});
+$('#aout').addEventListener('click', async () => { await store.signOut(); location.hash = ''; location.reload(); });
 $('#csend').addEventListener('click', () => {
   if (!store) return;
   if (!isReg('client')) { clientRegOpen = true; render(); window.scrollTo(0, 0); return; } // inscription obligatoire avant de commander

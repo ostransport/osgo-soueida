@@ -25,7 +25,7 @@
       <a href="#pro" class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16h13V7H3zM16 10h4l1 3v3h-5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><strong data-i="appPro"></strong><span data-i="homeP"></span></a>
       <a href="#resto" class="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/></svg><strong data-i="appResto"></strong><span data-i="homeR"></span></a>
     </div>
-    <p class="note"><span data-i="homeNote"></span> <a href="#admin" data-i="admin"></a></p>
+    <p class="note"><span data-i="homeNote"></span></p>
   </div>
 </section>
 
@@ -138,8 +138,14 @@
 <div class="app" id="v-admin" hidden>
   <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px">OS <b>Go</b> Admin</span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
   <div class="body">
-    <p class="empty" id="notadmin" hidden data-i="notAdmin"></p>
-    <div id="adminbody" style="display:flex;flex-direction:column;gap:16px"><div class="card"><b id="avt"></b><div id="avalid" style="display:flex;flex-direction:column;gap:10px"></div></div><div class="kpis">
+    <form class="card" id="alog" hidden style="gap:12px;margin-top:20px" autocomplete="on">
+      <h2 style="font-size:24px" data-i="aLogin"></h2>
+      <label><span data-i="em"></span><input id="aem" type="email" autocomplete="username" inputmode="email" required></label>
+      <label><span data-i="aPw"></span><input id="apw" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="aerr" role="alert"></p>
+      <button class="pri" id="ago" type="submit" style="min-height:52px" data-i="aSignIn"></button>
+    </form>
+    <div id="adminbody" style="display:flex;flex-direction:column;gap:16px"><div class="card price"><span class="note" id="awho"></span><button id="aout" data-i="aSignOut"></button></div><div class="card"><b id="avt"></b><div id="avalid" style="display:flex;flex-direction:column;gap:10px"></div></div><div class="kpis">
       <div class="card"><span class="note" data-i="kDem"></span><strong id="k1">0</strong></div>
       <div class="card"><span class="note" data-i="kVol"></span><strong id="k2"></strong></div>
       <div class="card"><span class="note" id="k3l"></span><strong id="k3"></strong></div>
@@ -154,7 +160,6 @@
       <p class="note" data-i="tariffNote"></p></div>
     <div class="scroll"><table><thead><tr><th data-i="thS"></th><th data-i="client"></th><th data-i="provider"></th><th data-i="thSt"></th><th data-i="thT"></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     </div><p class="note" data-i="arNote"></p>
-    <p class="note"><span data-i="yourUid"></span> : <code id="myuid"></code></p>
   </div>
 </div>
 
