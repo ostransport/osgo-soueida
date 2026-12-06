@@ -4,7 +4,8 @@ import { T } from './i18n.js';
 import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M } from './config.js';
 import { createStore } from './store.js';
 import { makeMap, draw, route, haversine } from './maps.js';
-import { TXT, regForm, readForm, compressImg } from './account.js';
+import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js';
+import { takePhoto } from './camera.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -154,6 +155,7 @@ function renderClient() {
 function proRate() { const r = orders.filter(o => o.pid === UID && o.rating); return r.length ? (r.reduce((s, o) => s + o.rating, 0) / r.length).toFixed(1).replace('.', ',') + ' ★ (' + r.length + ')' : ''; }
 const net = o => (o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0)) * (1 - comm / 100);
 function renderPro() {
+  const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
   const ready = me.name && me.skills.length, here = proPos();
   const cur = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
@@ -266,6 +268,21 @@ const view = () => { const h = location.hash.slice(1); return ['client', 'pro', 
 // ---------- inscriptions ----------
 const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
 let clientRegOpen = false;
+const regPhotos = {}; // photos prises en direct pendant l'inscription chauffeur
+function renderSlots(box) {
+  const skills = [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh = +box.querySelector('[data-r="veh"]').value;
+  box.querySelector('[data-r="platew"]').hidden = !MOTOR.includes(veh);
+  box.querySelector('[data-r="slots"]').innerHTML = requiredPhotos(skills, veh).map(k => `<div class="slot ${regPhotos[k] ? 'ok' : ''}">
+    ${regPhotos[k] ? `<img src="${regPhotos[k]}" alt="">` : '<i></i>'}<div><b>${esc(t('ph_' + k))}</b><div class="note">${regPhotos[k] ? '✓ ' + esc(t('photoOk')) : esc(t('hint_' + k))}</div></div>
+    <button type="button" data-shot="${k}" class="${regPhotos[k] ? '' : 'pri'}">${esc(regPhotos[k] ? t('retake') : t('takePhoto'))}</button></div>`).join('');
+}
+document.addEventListener('change', e => { const b = e.target.closest('#reg-pro [data-r="sk"],#reg-pro [data-r="veh"]'); if (b) renderSlots(b.closest('.reg')); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-shot]'); if (!b) return;
+  const k = b.dataset.shot;
+  const img = await takePhoto({ title: t('ph_' + k), hint: t('hint_' + k), facing: PHOTO_FACING[k] || 'environment', txt: { shot: t('takePhoto'), retake: t('retake'), use: t('usePhoto'), close: t('closeCam'), camErr: t('camErr') } });
+  if (img) { regPhotos[k] = img; renderSlots($('#reg-pro')); }
+});
 function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
   const ready = !!store && acct !== null;
@@ -283,8 +300,10 @@ function renderReg(role) {
         <div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`;
     } else {
       const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
-      box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals })
+      const keep = role === 'pro' ? { sk: [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh: (box.querySelector('[data-r="veh"]') || {}).value } : null;
+      box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals, skills: SKS.map(k => [k, T[lang].sk[k]]), vehs: T[lang].vehs })
         + (role === 'client' ? `<button data-r="cancel">${esc(t('cancel'))}</button>` : '');
+      if (keep) { keep.sk.forEach(k => { const i = box.querySelector(`[data-r="sk"][value="${k}"]`); if (i) i.checked = true; }); if (keep.veh != null) box.querySelector('[data-r="veh"]').value = keep.veh; renderSlots(box); }
       const sel = box.querySelector('[data-r="vil"],[data-r="ra"]'); if (sel) sel.value = vals.vil || vals.ra || (role === 'client' ? $('#from').value : 'soueida-centre') || 'soueida-centre';
     }
     box.dataset.k = k;
@@ -292,21 +311,18 @@ function renderReg(role) {
   return true;
 }
 async function submitReg(role, box, btn) {
-  const r = readForm(box, role, t), err = box.querySelector('[data-r="err"]');
+  const r = readForm(box, role, t, regPhotos), err = box.querySelector('[data-r="err"]');
   if (!r.ok) { err.textContent = r.err; return; }
   err.textContent = ''; btn.disabled = true; btn.textContent = t('sending');
   const d = r.data, now = Date.now();
   try {
-    if (role === 'pro') {
-      let img; try { img = await compressImg(d.file); } catch (e) { err.textContent = t('errImg'); return; }
-      await store.put('ids', UID, { img, at: now });
-    }
+    if (role === 'pro') { for (const k of d.need) await store.put('ids/' + UID + '/photos', k, { img: regPhotos[k], at: now }); }
     const priv = { ...(acct || {}) }; delete priv.id;
-    priv[role] = { fn: d.fn, ln: d.ln, em: d.em, ph: d.ph, ...(d.vil ? { vil: d.vil } : {}), ...(d.rn ? { rn: d.rn, ra: d.ra } : {}), at: now };
+    priv[role] = { fn: d.fn, ln: d.ln, em: d.em, ph: d.ph, ...(role === 'pro' ? { plate: d.plate || '' } : {}), ...(d.vil ? { vil: d.vil } : {}), ...(d.rn ? { rn: d.rn, ra: d.ra } : {}), at: now };
     await store.put('private', UID, priv);
     acct = priv;
     if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
-    if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph }; proSt = 'pending'; saveMe(); $('#pname').value = me.name; $('#pphone').value = me.phone; }
+    if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
     if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
     const resume = role === 'client' && clientRegOpen; clientRegOpen = false;
     render();
@@ -314,11 +330,6 @@ async function submitReg(role, box, btn) {
   } catch (e) { console.warn(e); err.textContent = t('refused'); }
   finally { btn.disabled = false; btn.textContent = t('register'); }
 }
-document.addEventListener('change', async e => {
-  const inp = e.target.closest('[data-r="id"]'); if (!inp || !inp.files[0]) return;
-  const prev = inp.closest('.reg').querySelector('[data-r="prev"]');
-  try { prev.src = await compressImg(inp.files[0]); prev.hidden = false; } catch (x) { prev.hidden = true; }
-});
 document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
 const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
 // Validation par l'admin
@@ -329,14 +340,14 @@ function renderValid() {
     const open = openFile && openFile.id === x.id ? openFile : null, pv = open && open.priv ? open.priv[x.role === 'pros' ? 'pro' : 'resto'] : null;
     return `<div class="card" style="background:var(--bg)"><div class="oh"><span>${esc(x.name || '')}</span><span class="st s0">${esc(t(x.role === 'pros' ? 'roleP' : 'roleR'))}</span></div>
     <div class="note">${esc(x.phone || '')}${x.at && P[x.at] ? ' · ' + esc(nm(x.at)) : ''}${x.owner ? ' · ' + esc(x.owner) : ''}</div>
-    ${open ? `${pv ? `<div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.em)} · ${esc(pv.ph)}</div>` : ''}${x.role === 'pros' ? (open.img && open.img.startsWith('data:image/') ? `<img class="idprev" src="${open.img}" alt="${esc(t('idcard'))}">` : `<div class="note">${esc(t('noId'))}</div>`) : ''}` : `<button data-v="file" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('seeFile'))}</button>`}
+    ${open ? `${pv ? `<div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.em)} · ${esc(pv.ph)}</div>` : ''}${x.role === 'pros' ? `<div class="note">${esc((x.skills || []).map(k => T[lang].sk[k]).join(', '))} · ${esc(T[lang].vehs[x.veh] ?? '')}${pv && pv.plate ? ' · ' + esc(pv.plate) : ''}</div><div class="gal">${open.photos.map(([k, im]) => `<figure>${im && im.startsWith('data:image/') ? `<img src="${im}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}</figcaption></figure>`).join('')}</div>` : ''}` : `<button data-v="file" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('seeFile'))}</button>`}
     <div class="row"><button class="pri" data-v="ok" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('approve'))}</button><button data-v="no" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('refuse'))}</button></div></div>`;
   }).join('') : `<div class="empty">${esc(t('noPending'))}</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
   const id = b.dataset.id, c = b.dataset.vc;
-  if (b.dataset.v === 'file') { const [priv, idd] = await Promise.all([store.get('private', id).catch(() => null), c === 'pros' ? store.get('ids', id).catch(() => null) : null]); openFile = { id, priv, img: idd && idd.img }; renderValid(); }
+  if (b.dataset.v === 'file') { const x = (c === 'pros' ? pendP : pendR).find(y => y.id === id) || {}; const kinds = c === 'pros' ? (x.docs && x.docs.length ? x.docs : ['id']) : []; const [priv, ...ph] = await Promise.all([store.get('private', id).catch(() => null), ...kinds.map(k => store.get('ids/' + id + '/photos', k).catch(() => null))]); openFile = { id, priv, photos: kinds.map((k, i) => [k, ph[i] && ph[i].img]) }; renderValid(); }
   if (b.dataset.v === 'ok') put(c, id, { status: 'approved' }, true);
   if (b.dataset.v === 'no') put(c, id, { status: 'rejected', online: false, open: false }, true);
 });
@@ -350,7 +361,7 @@ let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
 async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
-function saveMe() { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { status: proSt || 'pending', name: me.name, phone: me.phone, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }); }
+function saveMe() { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { status: proSt || 'pending', docs: me.docs || [], name: me.name, phone: me.phone, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }); }
 
 // ---------- événements ----------
 document.addEventListener('click', async e => {

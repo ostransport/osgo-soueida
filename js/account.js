@@ -8,37 +8,63 @@ export const TXT = {
   fr: {
     regC: 'Créer mon compte client', regP: 'Inscription chauffeur / prestataire', regR: 'Inscription restaurant',
     introC: 'Ces informations servent au prestataire pour vous contacter.',
-    introP: "Votre pièce d'identité est vérifiée par OS Go avant votre première mission. Seul l'administrateur peut la voir.",
+    introP: "Vos photos et documents sont vérifiés par OS Go avant votre première mission. Seul l'administrateur peut les voir.",
     introR: "L'administrateur d'OS Go valide votre restaurant avant qu'il apparaisse aux clients.",
     fn: 'Prénom', ln: 'Nom', em: 'E-mail', ph: 'Téléphone', vil: 'Village / ville où vous habitez',
     idcard: "Photo de la carte d'identité", idHelp: 'Photo nette du recto, carte entière, sans reflet.',
-    consent: "J'accepte que ma pièce d'identité soit conservée et vérifiée par OS Go.",
+    consent: "J'accepte que mes photos et documents soient conservés et vérifiés par OS Go.",
     rn: 'Nom du restaurant', ra: 'Adresse (quartier ou village)', owner: 'Responsable',
     register: "S'inscrire", errReq: 'Remplissez tous les champs.', errEm: 'Adresse e-mail invalide.', errPh: 'Numéro de téléphone invalide.',
     errId: "Ajoutez la photo de votre carte d'identité.", errConsent: "Cochez la case d'accord.", errImg: 'Photo illisible, essayez une autre image.', sending: 'Envoi…',
     pending: "Compte en cours de vérification. Vous aurez l'accès dès que OS Go l'aura validé.", rejected: 'Inscription refusée. Contactez OS Go.',
     toValidate: 'Inscriptions à valider', noPending: 'Aucune inscription en attente.', seeFile: 'Voir le dossier', approve: 'Valider', refuse: 'Refuser',
     regNeeded: 'Pour commander ou publier une demande, créez votre compte (une seule fois).', lockTitle: 'Compte en attente d’activation', lockInfo: "L'administrateur d'OS Go vérifie votre pièce d'identité. Cette page s'ouvrira automatiquement dès que votre compte sera activé.", lockRejected: "Votre inscription a été refusée. Contactez OS Go pour en savoir plus.",
+    actQ: 'Que voulez-vous faire ? (plusieurs choix possibles)', vehQ: 'Votre véhicule', plate: 'Numéro de plaque',
+    photosT: 'Photos obligatoires, prises en direct avec la caméra', takePhoto: 'Prendre la photo', retake: 'Reprendre', usePhoto: 'Utiliser cette photo', closeCam: 'Fermer', photoOk: 'Photo prise',
+    camErr: "Caméra indisponible. Autorisez l'accès à la caméra dans les réglages du navigateur, puis réessayez.",
+    errSk: 'Choisissez au moins une activité.', errVehNeeded: 'Ces activités demandent un véhicule.', errTaxiVeh: 'Pour le taxi, il faut une voiture ou une moto.', errPlate: 'Indiquez le numéro de plaque.',
+    errPhoto: p => `Photo manquante : ${p}`, vehLocked: "Pour changer d'activité ou de véhicule, contactez OS Go : une nouvelle vérification est nécessaire.", dossier: 'Dossier',
+    ph_id: "Carte d'identité (recto)", ph_selfie: 'Selfie : votre visage', ph_car_out: 'Véhicule : extérieur, plaque visible', ph_car_in: 'Véhicule : intérieur', ph_reg: 'Carte grise du véhicule', ph_lic: 'Permis de conduire',
+    hint_id: 'Posez la carte à plat, bien éclairée, entière dans le cadre.', hint_selfie: 'Regardez la caméra, visage bien éclairé, sans lunettes de soleil ni casquette.',
+    hint_car_out: "Prenez le véhicule en entier, avec la plaque lisible.", hint_car_in: 'Montrez les sièges et le tableau de bord.', hint_reg: 'Document entier et lisible.', hint_lic: 'Permis entier et lisible, côté photo.',
     roleP: 'Chauffeur / prestataire', roleR: 'Restaurant', noId: "Pas de pièce d'identité trouvée.", restoNotOk: 'Restaurant en attente de validation par OS Go.'
   },
   ar: {
     regC: 'إنشاء حساب زبون', regP: 'تسجيل سائق / مقدّم خدمة', regR: 'تسجيل مطعم',
     introC: 'تُستخدم هذه المعلومات ليتواصل معك مقدّم الخدمة.',
-    introP: 'تتحقق OS Go من هويتك قبل أول مهمة. لا يراها إلا المشرف.',
+    introP: 'تتحقق OS Go من صورك ووثائقك قبل أول مهمة. لا يراها إلا المشرف.',
     introR: 'يتحقق مشرف OS Go من مطعمك قبل أن يظهر للزبائن.',
     fn: 'الاسم', ln: 'الكنية', em: 'البريد الإلكتروني', ph: 'الهاتف', vil: 'القرية / المدينة التي تسكن فيها',
     idcard: 'صورة الهوية الشخصية', idHelp: 'صورة واضحة للوجه الأمامي، البطاقة كاملة وبدون انعكاس.',
-    consent: 'أوافق على حفظ هويتي والتحقق منها من قبل OS Go.',
+    consent: 'أوافق على حفظ صوري ووثائقي والتحقق منها من قبل OS Go.',
     rn: 'اسم المطعم', ra: 'العنوان (الحي أو القرية)', owner: 'المسؤول',
     register: 'تسجيل', errReq: 'املأ جميع الحقول.', errEm: 'البريد الإلكتروني غير صحيح.', errPh: 'رقم الهاتف غير صحيح.',
     errId: 'أضف صورة هويتك.', errConsent: 'ضع إشارة على الموافقة.', errImg: 'الصورة غير صالحة، جرّب صورة أخرى.', sending: 'جارٍ الإرسال…',
     pending: 'حسابك قيد التحقق. ستحصل على الوصول بعد موافقة OS Go.', rejected: 'تم رفض التسجيل. تواصل مع OS Go.',
     toValidate: 'تسجيلات بانتظار التوثيق', noPending: 'لا توجد تسجيلات معلّقة.', seeFile: 'عرض الملف', approve: 'توثيق', refuse: 'رفض',
     regNeeded: 'لتطلب أو تنشر طلبًا، أنشئ حسابك (مرة واحدة فقط).', lockTitle: 'الحساب بانتظار التفعيل', lockInfo: 'يتحقق مشرف OS Go من هويتك. ستُفتح هذه الصفحة تلقائيًا فور تفعيل حسابك.', lockRejected: 'تم رفض تسجيلك. تواصل مع OS Go لمعرفة المزيد.',
+    actQ: 'ماذا تريد أن تعمل؟ (يمكن اختيار أكثر من خيار)', vehQ: 'مركبتك', plate: 'رقم اللوحة',
+    photosT: 'صور إلزامية تُلتقط مباشرة بالكاميرا', takePhoto: 'التقط الصورة', retake: 'أعد الالتقاط', usePhoto: 'استخدم هذه الصورة', closeCam: 'إغلاق', photoOk: 'تم التقاط الصورة',
+    camErr: 'الكاميرا غير متاحة. اسمح بالوصول إلى الكاميرا من إعدادات المتصفح ثم أعد المحاولة.',
+    errSk: 'اختر نشاطًا واحدًا على الأقل.', errVehNeeded: 'هذه النشاطات تحتاج إلى مركبة.', errTaxiVeh: 'للتكسي يلزم سيارة أو دراجة نارية.', errPlate: 'أدخل رقم اللوحة.',
+    errPhoto: p => `صورة ناقصة: ${p}`, vehLocked: 'لتغيير النشاط أو المركبة تواصل مع OS Go: يلزم تحقق جديد.', dossier: 'الملف',
+    ph_id: 'الهوية الشخصية (الوجه الأمامي)', ph_selfie: 'صورة سيلفي لوجهك', ph_car_out: 'المركبة من الخارج واللوحة ظاهرة', ph_car_in: 'المركبة من الداخل', ph_reg: 'ميكانيك المركبة (رخصة السير)', ph_lic: 'شهادة السواقة',
+    hint_id: 'ضع البطاقة على سطح مستوٍ بإضاءة جيدة وكاملة داخل الإطار.', hint_selfie: 'انظر إلى الكاميرا، وجه واضح بإضاءة جيدة، بدون نظارات شمسية أو قبعة.',
+    hint_car_out: 'صوّر المركبة كاملة مع لوحة واضحة.', hint_car_in: 'أظهر المقاعد ولوحة القيادة.', hint_reg: 'الوثيقة كاملة وواضحة.', hint_lic: 'الشهادة كاملة وواضحة من جهة الصورة.',
     roleP: 'سائق / مقدّم خدمة', roleR: 'مطعم', noId: 'لم يتم العثور على صورة الهوية.', restoNotOk: 'المطعم بانتظار توثيق OS Go.'
   }
 };
 
+// Véhicules (même ordre que T.vehs) : 0 voiture, 1 moto, 2 vélo, 3 camionnette, 4 camion, 5 aucun
+export const MOTOR = [0, 1, 3, 4];
+export const NEEDS_VEH = ['taxi', 'food', 'parcel', 'move'];
+/** Photos exigées selon les activités et le véhicule */
+export function requiredPhotos(skills, veh) {
+  const p = ['id', 'selfie'];
+  if (MOTOR.includes(veh)) { p.push('car_out'); if (skills.includes('taxi') && veh !== 1) p.push('car_in'); p.push('reg', 'lic'); }
+  return p;
+}
+export const PHOTO_FACING = { selfie: 'user' };
 export const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 export const validPhone = s => (s.replace(/[^\d]/g, '').length >= 8) && /^[+\d\s().-]+$/.test(s);
 
@@ -61,7 +87,7 @@ export async function compressImg(file) {
 }
 
 /** Formulaire d'inscription pour un rôle ('client' | 'pro' | 'resto'). opts = { t, esc, placeOpts, values } */
-export function regForm(role, { t, esc, placeOpts, values = {} }) {
+export function regForm(role, { t, esc, placeOpts, values = {}, skills = [], vehs = [] }) {
   const v = k => esc(values[k] || '');
   const f = (k, type = 'text', extra = '') => `<label><span>${esc(t(k))}</span><input data-r="${k}" type="${type}" value="${v(k)}" ${extra}></label>`;
   const title = { client: 'regC', pro: 'regP', resto: 'regR' }[role], intro = { client: 'introC', pro: 'introP', resto: 'introR' }[role];
@@ -70,14 +96,18 @@ export function regForm(role, { t, esc, placeOpts, values = {} }) {
   h += `<div class="row">${f('fn', 'text', 'maxlength="40" autocomplete="given-name"')}${f('ln', 'text', 'maxlength="40" autocomplete="family-name"')}</div>`;
   h += f('em', 'email', 'maxlength="80" autocomplete="email" inputmode="email"') + f('ph', 'tel', 'maxlength="25" autocomplete="tel" placeholder="09xx xxx xxx"');
   if (role === 'client') h += `<label><span>${esc(t('vil'))}</span><select data-r="vil">${placeOpts}</select></label>`;
-  if (role === 'pro') h += `<label><span>${esc(t('idcard'))}</span><input data-r="id" type="file" accept="image/*" capture="environment"></label><p class="note">${esc(t('idHelp'))}</p><img class="idprev" data-r="prev" alt="" hidden>
-    <label class="chk"><input data-r="ok" type="checkbox"><span>${esc(t('consent'))}</span></label>`;
+  if (role === 'pro') {
+    h += `<div><div style="font-weight:600;font-size:14px;margin-bottom:6px">${esc(t('actQ'))}</div><div class="chips">${skills.map(([k, l]) => `<label><input type="checkbox" data-r="sk" value="${k}">${esc(l)}</label>`).join('')}</div></div>`;
+    h += `<div class="row"><label><span>${esc(t('vehQ'))}</span><select data-r="veh">${vehs.map((l, i) => `<option value="${i}">${esc(l)}</option>`).join('')}</select></label><label data-r="platew"><span>${esc(t('plate'))}</span><input data-r="plate" maxlength="20" value="${v('plate')}"></label></div>`;
+    h += `<div style="font-weight:700">${esc(t('photosT'))}</div><div class="slots" data-r="slots"></div>`;
+    h += `<label class="chk"><input data-r="ok" type="checkbox"><span>${esc(t('consent'))}</span></label>`;
+  }
   h += `<p class="err" data-r="err" role="alert"></p><button class="pri" data-r="go" style="min-height:52px">${esc(t('register'))}</button>`;
   return h;
 }
 
 /** Lit et vérifie le formulaire. Retourne {ok, data, err} */
-export function readForm(box, role, t) {
+export function readForm(box, role, t, photos = {}) {
   const g = k => { const e = box.querySelector(`[data-r="${k}"]`); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; };
   const d = { fn: g('fn'), ln: g('ln'), em: g('em'), ph: g('ph') };
   if (role === 'client') d.vil = g('vil');
@@ -86,10 +116,16 @@ export function readForm(box, role, t) {
   if (!validEmail(d.em)) return { err: t('errEm') };
   if (!validPhone(d.ph)) return { err: t('errPh') };
   if (role === 'pro') {
-    const f = box.querySelector('[data-r="id"]').files[0];
-    if (!f) return { err: t('errId') };
+    d.skills = [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value);
+    d.veh = +g('veh'); d.plate = g('plate');
+    if (!d.skills.length) return { err: t('errSk') };
+    if (d.skills.some(s => NEEDS_VEH.includes(s)) && d.veh === 5) return { err: t('errVehNeeded') };
+    if (d.skills.includes('taxi') && ![0, 1].includes(d.veh)) return { err: t('errTaxiVeh') };
+    if (MOTOR.includes(d.veh) && !d.plate) return { err: t('errPlate') };
+    d.need = requiredPhotos(d.skills, d.veh);
+    const miss = d.need.find(k => !photos[k]);
+    if (miss) return { err: t('errPhoto', t('ph_' + miss)) };
     if (!g('ok')) return { err: t('errConsent') };
-    d.file = f;
   }
   return { ok: true, data: d };
 }

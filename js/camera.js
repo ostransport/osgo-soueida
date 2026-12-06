@@ -1,0 +1,62 @@
+// Prise de photo EN DIRECT avec la caméra du téléphone (aucun choix depuis la galerie).
+// Utilisé pour la carte d'identité, le selfie, le véhicule et ses documents.
+
+let stream = null;
+
+function el() {
+  let c = document.getElementById('cam');
+  if (c) return c;
+  c = document.createElement('div');
+  c.id = 'cam'; c.className = 'cam'; c.hidden = true;
+  c.innerHTML = `<div class="camin"><b class="camt"></b><p class="note camh"></p>
+    <div class="camv"><video playsinline autoplay muted></video><img alt="" hidden><div class="cams" hidden></div></div>
+    <p class="err came" role="alert"></p>
+    <div class="row"><button class="pri camshot"></button><button class="camretake" hidden></button></div>
+    <button class="pri camuse" hidden></button><button class="camclose"></button></div>`;
+  document.body.appendChild(c);
+  return c;
+}
+
+function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+
+/**
+ * Ouvre la caméra et renvoie (Promise) la photo en data URL JPEG, ou null si annulé.
+ * o = { title, hint, facing: 'user' | 'environment', txt: { shot, retake, use, close, camErr } }
+ */
+export function takePhoto(o) {
+  const c = el(), v = c.querySelector('video'), img = c.querySelector('img'), e = c.querySelector('.came');
+  const shot = c.querySelector('.camshot'), re = c.querySelector('.camretake'), use = c.querySelector('.camuse'), close = c.querySelector('.camclose');
+  c.querySelector('.camt').textContent = o.title; c.querySelector('.camh').textContent = o.hint || '';
+  shot.textContent = o.txt.shot; re.textContent = o.txt.retake; use.textContent = o.txt.use; close.textContent = o.txt.close;
+  v.classList.toggle('mirror', o.facing === 'user');
+  let data = null;
+  const live = on => { v.hidden = !on; img.hidden = on; shot.hidden = !on; re.hidden = on; use.hidden = on; };
+  return new Promise(resolve => {
+    const done = val => { stop(); c.hidden = true; shot.onclick = re.onclick = use.onclick = close.onclick = null; resolve(val); };
+    const start = async () => {
+      e.textContent = ''; live(true); shot.disabled = true;
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no-camera');
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: o.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        v.srcObject = stream; await v.play().catch(() => {}); shot.disabled = false;
+      } catch (err) { e.textContent = o.txt.camErr; shot.disabled = true; }
+    };
+    shot.onclick = () => {
+      if (!v.videoWidth) return;
+      let max = 1280, q = 0.75;
+      for (let k = 0; k < 6; k++) {
+        const sc = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+        const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * sc); cv.height = Math.round(v.videoHeight * sc);
+        cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+        data = cv.toDataURL('image/jpeg', q);
+        if (data.length < 650000) break;
+        max *= 0.8; q = Math.max(0.45, q - 0.08);
+      }
+      img.src = data; stop(); live(false);
+    };
+    re.onclick = () => { data = null; start(); };
+    use.onclick = () => done(data);
+    close.onclick = () => done(null);
+    c.hidden = false; start();
+  });
+}
