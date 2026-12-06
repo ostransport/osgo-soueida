@@ -122,3 +122,13 @@ Pensez à publier les nouvelles règles dans Firebase après chaque mise à jour
 - **Paiement** : pas de paiement en ligne. Le client paie le prestataire en espèces. Pour un repas, le livreur paie le restaurant au moment de récupérer la commande (montant affiché), puis encaisse le total auprès du client. La commission se règle hors appli.
 - **Monnaie** : livre syrienne (nouvelle livre) ou dollar, au choix dans l'Administration, avec le taux de change à mettre à jour.
 - **Noms arabes des villages** : transcrits automatiquement, à faire relire par quelqu'un de la région.
+
+## Portail administrateur (lien secret)
+
+Sections : Tableau de bord, Commandes, Chauffeurs (dossiers + photos, valider / refuser / suspendre / supprimer), Restaurants (valider, fermer, supprimer), Clients, Comptabilité (chiffre d'affaires, commission, export CSV), Tarifs et paramètres, Équipe et accès.
+
+**Équipe et accès** (propriétaire seulement) : ajoutez un employé (nom, poste, email). Un mot de passe provisoire est généré : envoyez-lui le lien secret + email + mot de passe. Cochez uniquement les sections qu'il peut voir (ex. Comptabilité seulement). Les Chauffeurs ne sont visibles que si vous cochez « Chauffeurs ». Vous pouvez désactiver ou retirer un membre à tout moment.
+
+Chaque fois que `firestore.rules` change, recopiez-le dans Firebase → Firestore → Règles → Publier.
+
+Pour un designer ou un développeur qui doit modifier le code : ajoutez-le comme collaborateur du dépôt GitHub (Settings → Collaborators).

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=__V__">
 </head>
 <body>
 
@@ -235,25 +235,31 @@
       <p class="err" id="aerr" role="alert"></p>
       <button class="pri" id="ago" type="submit" style="min-height:52px" data-i="aSignIn"></button>
     </form>
-    <div id="adminbody" style="display:flex;flex-direction:column;gap:16px"><div class="card price"><span class="note" id="awho"></span><button id="aout" data-i="aSignOut"></button></div><div class="card"><b id="avt"></b><div id="avalid" style="display:flex;flex-direction:column;gap:10px"></div></div><div class="kpis">
-      <div class="card"><span class="note" data-i="kDem"></span><strong id="k1">0</strong></div>
-      <div class="card"><span class="note" data-i="kVol"></span><strong id="k2"></strong></div>
-      <div class="card"><span class="note" id="k3l"></span><strong id="k3"></strong></div>
-      <div class="card"><span class="note" data-i="kPros"></span><strong id="k4">0</strong></div>
-    </div>
-    <label><span data-i="commLabel"></span><input id="comm" type="number" min="0" max="50" value="15"></label>
+    <div id="adminbody" style="display:flex;flex-direction:column;gap:14px">
+      <div class="card price"><span class="note" id="awho"></span><div class="tl"><button id="amyacc" data-i="myAcc"></button><button id="aout" data-i="aSignOut"></button></div></div>
+      <div class="card" id="amy" hidden><label><span data-i="newPw"></span><input id="anewpw" type="password" autocomplete="new-password" minlength="10"></label><button class="pri" id="achpw" data-i="changePw"></button><p class="note" id="apwmsg"></p></div>
+      <nav class="anav" id="anav"></nav>
+      <div class="asec" id="as-dash"></div>
+      <div class="asec" id="as-orders"></div>
+      <div class="asec" id="as-drivers"></div>
+      <div class="asec" id="as-restos"></div>
+      <div class="asec" id="as-clients"></div>
+      <div class="asec" id="as-finance"></div>
+      <div class="asec" id="as-settings"><label><span data-i="commLabel"></span><input id="comm" type="number" min="0" max="50" value="15"></label>
     <div class="card"><div class="row"><label><span data-i="curL"></span><select id="cur"><option value="SYP" data-i="syp"></option><option value="USD" data-i="usd"></option></select></label><label><span data-i="rateL"></span><input id="rate" type="number" min="1" step="0.5" inputmode="decimal"></label></div><p class="note" data-i="rateNote"></p></div>
     <div class="card"><b data-i="tariffs"></b>
       <div class="row"><label><span data-i="tb"></span><input data-c="tb" type="number" step="any" min="0"></label><label><span data-i="tk"></span><input data-c="tk" type="number" step="any" min="0"></label></div>
       <div class="row"><label><span data-i="pb"></span><input data-c="pb" type="number" step="any" min="0"></label><label><span data-i="pk"></span><input data-c="pk" type="number" step="any" min="0"></label></div>
       <div class="row"><label><span data-i="fb"></span><input data-c="fb" type="number" step="any" min="0"></label><label><span data-i="fk"></span><input data-c="fk" type="number" step="any" min="0"></label></div>
-      <p class="note" data-i="tariffNote"></p></div>
-    <div class="scroll"><table><thead><tr><th data-i="thS"></th><th data-i="client"></th><th data-i="provider"></th><th data-i="thSt"></th><th data-i="thT"></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-    </div><p class="note" data-i="arNote"></p>
+      <p class="note" data-i="tariffNote"></p></div></div>
+      <div class="asec" id="as-team"></div>
+      <div class="empty" id="anoacc" hidden data-i="noAccess"></div>
+    </div>
+    <p class="note" data-i="arNote"></p>
   </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=__V__"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Cartes réelles (Leaflet + OpenStreetMap) et calcul d'itinéraire (OSRM).
-import { TILES, ROUTER, START } from './config.js';
+import { TILES, ROUTER, START } from './config.js?v=__V__';
 /* global L */
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

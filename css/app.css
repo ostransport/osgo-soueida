@@ -207,3 +207,23 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .faq p{color:#cfc9bf;margin:8px 0 0}
 .end{text-align:center}.end .ctas{justify-content:center}
 .lpfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:24px max(5vw,18px);border-top:1px solid #222;color:#a9a39a;font-size:14px}
+/* ================= portail d'administration ================= */
+#v-admin.app{max-width:1180px}
+#v-admin .body{padding-bottom:40px}
+.anav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;position:sticky;top:60px;z-index:4;background:var(--bg)}
+.anav button{flex:none;border-radius:99px;min-height:42px;font-size:15px}
+.anav button.on{background:#0b0b0b;color:#f4f1ea;border-color:#0b0b0b}
+:root[data-theme=dark] .anav button.on{background:#d4a72c;color:#111}
+.anav i{font-style:normal;background:#d4a72c;color:#111;border-radius:99px;padding:0 8px;font-size:12px;margin-inline-start:4px}
+.asec{display:flex;flex-direction:column;gap:12px}
+.kpis4{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.kpi{cursor:default}.kpi[data-ago]{cursor:pointer}.kpi strong{font-size:24px;font-weight:800}
+.kpi.gold{background:#d4a72c;color:#111;border-color:#d4a72c}.kpi.gold .note{color:#3a2e0e}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchips button{border-radius:99px;min-height:38px;font-size:14px;padding:0 12px}
+.fchips button.on{background:#d4a72c;color:#111;border-color:#d4a72c}
+.asearch{max-width:420px}
+.alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.danger{background:#b42318;color:#fff;border-color:#b42318}
+.asec h3{margin:8px 0 0}
+.asec td button{min-height:36px;font-size:13px;padding:0 10px}

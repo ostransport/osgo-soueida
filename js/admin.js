@@ -1,0 +1,214 @@
+// Portail d'administration : sections, droits par membre de l'équipe, gestion complète
+import { SECTIONS, PERMS } from './admin-i18n.js?v=__V__';
+
+export function initAdmin(ctx) {
+  const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
+  const S = { sec: 'dash', allPros: [], privs: [], admins: [], open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const lang = () => ctx.lang();
+  const store = () => ctx.store();
+  const adm = () => (store() && store().admin) || null;
+  const isOwner = () => { const a = adm(); return !!a && (a.role === 'owner' || !a.role); };
+  const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; return p === 'dash' || !!(a.perms && a.perms[p]); };
+  const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : can(s));
+  const comm = () => ctx.comm();
+  const base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0);
+  const commOf = o => base(o) * comm() / 100;
+  const day = o => new Date(o.doneAt || o.createdAt || 0);
+  const today = () => new Date().toDateString();
+  const stLabel = s => t('st_' + (s || 'pending'));
+  const stCls = s => ({ approved: 's3', suspended: 's9', rejected: 's9' }[s] || 's0');
+  const ordSt = o => o.status === -1 ? t('cancelled') : ((SV[o.service]?.k === 'job') ? T[lang()].stJob : T[lang()].stNow)[o.status] || '';
+  const fdt = ms => ms ? new Date(ms).toLocaleString(lang() === 'ar' ? 'ar-SY' : 'fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const priv = id => S.privs.find(p => p.id === id) || {};
+  const qmatch = (k, ...vals) => { const q = (S.q[k] || '').trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); };
+  const chips = (k, opts) => `<div class="fchips">${opts.map(([v, l]) => `<button data-af="${k}" data-v="${v}" class="${S.f[k] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
+  const searchBox = k => `<input class="asearch" data-aq="${k}" value="${esc(S.q[k] || '')}" placeholder="${esc(t('search'))}">`;
+  const del2 = (kind, id) => S.confirm === kind + id ? `<button class="danger" data-aa="${kind}-del" data-id="${esc(id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="${kind}" data-id="${esc(id)}">${esc(t('a_delete'))}</button>`;
+
+  // ---------- sections ----------
+  function dash() {
+    const o = ctx.orders(), pros = S.allPros.length ? S.allPros : ctx.pros(), rs = ctx.restos();
+    const done = o.filter(x => x.status === 3);
+    const pend = pros.filter(p => (p.status || 'pending') === 'pending').length + rs.filter(r => (r.status || 'pending') === 'pending').length;
+    const k = (l, v, go) => `<div class="card kpi" ${go ? `data-ago="${go}"` : ''}><span class="note">${esc(t(l))}</span><strong>${esc(v)}</strong></div>`;
+    let h = `<div class="kpis4">
+      ${can('orders') || can('finance') ? k('k_today', o.filter(x => new Date(x.createdAt || 0).toDateString() === today()).length, 'orders') + k('k_live', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') + k('k_done', done.length, 'orders') + k('k_vol', eur(done.reduce((s, x) => s + (+x.total || 0), 0)), 'finance') + k('k_comm', eur(done.reduce((s, x) => s + commOf(x), 0)), 'finance') : ''}
+      ${k('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}
+      ${k('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}
+      ${can('drivers') || can('restos') ? k('k_pend', pend, can('drivers') ? 'drivers' : 'restos') : ''}</div>`;
+    if (can('orders')) h += `<div class="oh"><h3>${esc(t('recent'))}</h3><button data-ago="orders">${esc(t('seeAll'))}</button></div>` + orderTable(o.slice(0, 6), false);
+    return h;
+  }
+  function orderTable(list, actions) {
+    if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
+    return `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th_date'))}</th><th>${esc(t('thS'))}</th><th>${esc(t('client'))}</th><th>${esc(t('provider'))}</th><th>${esc(t('th_route'))}</th><th>${esc(t('thSt'))}</th><th>${esc(t('thT'))}</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>${list.map(o => `<tr>
+      <td data-l="${esc(t('th_date'))}">${esc(fdt(o.createdAt))}</td><td data-l="${esc(t('thS'))}">${esc(T[lang()].svc[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}</td>
+      <td data-l="${esc(t('client'))}">${esc(o.cname)}${o.cphone ? '<br><span class="note">' + esc(o.cphone) + '</span>' : ''}</td><td data-l="${esc(t('provider'))}">${esc(o.pname || '—')}</td>
+      <td data-l="${esc(t('th_route'))}">${esc(nm(o.from))}${o.to && o.to !== o.from ? ' → ' + esc(nm(o.to)) : ''}</td><td data-l="${esc(t('thSt'))}">${esc(ordSt(o))}</td><td class="n" data-l="${esc(t('thT'))}">${o.total ? eur(o.total) : '—'}</td>
+      ${actions ? `<td>${o.status >= 0 && o.status < 3 ? `<button data-aa="o-cancel" data-id="${esc(o.id)}">${esc(t('a_cancelOrder'))}</button> ` : ''}${del2('o', o.id)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  }
+  function orders() {
+    const f = S.f.orders, sv = S.f.svc;
+    const list = ctx.orders().filter(o => (f === 'all' || (f === 'pending' && o.status === 0) || (f === 'live' && (o.status === 1 || o.status === 2)) || (f === 'done' && o.status === 3) || (f === 'cancel' && o.status === -1))
+      && (sv === 'all' || o.service === sv) && qmatch('orders', o.cname, o.cphone, o.pname, o.rname));
+    return chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])
+      + chips('svc', [['all', t('all')], ...Object.keys(SV).map(k => [k, T[lang()].svc[k]])]) + searchBox('orders') + orderTable(list, true);
+  }
+  function dossier(kind, x) {
+    const o = S.open && S.open.id === x.id ? S.open : null;
+    if (!o) return '';
+    const p = o.priv ? o.priv[kind === 'd' ? 'pro' : 'resto'] : null;
+    let h = p ? `<div class="note">${esc(p.fn + ' ' + p.ln)} · ${esc(p.em)} · ${esc(p.ph)}${p.plate ? ' · ' + esc(p.plate) : ''}</div>` : '';
+    if (kind === 'd') h += `<div class="gal">${o.photos.map(([k, im]) => `<figure>${im && im.startsWith('data:image/') ? `<img src="${im}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}</figcaption></figure>`).join('')}</div>`;
+    if (kind === 'r') h += `<div class="note">${(x.menu || []).map(m => esc(m.n) + ' · ' + eur(m.p)).join('<br>')}</div>`;
+    return h;
+  }
+  const stButtons = (c, x) => {
+    const st = x.status || 'pending', id = esc(x.id); let b = '';
+    if (st !== 'approved') b += `<button class="pri" data-aa="${c}-st" data-s="approved" data-id="${id}">${esc(t(st === 'pending' ? 'a_ok' : 'a_reactivate'))}</button>`;
+    if (st === 'pending') b += `<button data-aa="${c}-st" data-s="rejected" data-id="${id}">${esc(t('a_refuse'))}</button>`;
+    if (st === 'approved') b += `<button data-aa="${c}-st" data-s="suspended" data-id="${id}">${esc(t('a_suspend'))}</button>`;
+    return b;
+  };
+  function drivers() {
+    const f = S.f.drivers, o = ctx.orders();
+    const list = S.allPros.filter(p => (f === 'all' || (p.status || 'pending') === f) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em));
+    return chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
+      + (list.length ? `<div class="alist">${list.map(p => {
+        const done = o.filter(x => x.pid === p.id && x.status === 3), rated = done.filter(x => x.rating), avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) + ' ★' : '';
+        return `<div class="card"><div class="oh"><span>${esc(p.name || '')}</span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
+        <div class="note">${esc(p.phone || '')} · <span class="dot ${p.online ? 'on' : ''}" style="display:inline-block"></span> ${esc(p.online ? t('online') : t('offline'))} · ${esc(nm(p.at))}</div>
+        <div class="note">${esc((p.skills || []).map(k => T[lang()].sk[k]).join(', '))} · ${esc(T[lang()].vehs[p.veh] ?? '')} · ${esc(t('missions', done.length))} ${esc(avg)}</div>
+        ${dossier('d', p)}
+        <div class="acts"><button data-aa="d-file" data-id="${esc(p.id)}">${esc(S.open && S.open.id === p.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('d', p)}${del2('d', p.id)}</div></div>`;
+      }).join('')}</div>` : `<div class="empty">${esc(t('none'))}</div>`);
+  }
+  function restos() {
+    const f = S.f.restos, o = ctx.orders();
+    const list = ctx.restos().filter(r => (f === 'all' || (f === 'open' ? r.open && r.status === 'approved' : (r.status || 'pending') === f)) && qmatch('restos', r.name, r.owner, r.phone));
+    return chips('restos', [['pending', t('f_pending')], ['approved', t('f_approved')], ['open', t('f_open')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('restos')
+      + (list.length ? `<div class="alist">${list.map(r => {
+        const sales = o.filter(x => x.rid === r.id && x.status >= 0 && ['accepted', 'ready'].includes(x.rstatus) && new Date(x.createdAt || 0).toDateString() === today()).reduce((s, x) => s + (+x.sub || 0), 0);
+        return `<div class="card"><div class="oh"><span>${esc(r.name || '')}</span><span class="st ${stCls(r.status)}">${esc(stLabel(r.status))}</span></div>
+        <div class="note">${esc(r.owner || '')} · ${esc(r.phone || '')} · ${esc(nm(r.at))}</div>
+        <div class="note">${esc(r.open ? t('rOpen') : t('rClosed'))} · ${esc(t('menuN', (r.menu || []).length))} · ${esc(t('salesToday'))} ${eur(sales)}</div>
+        ${dossier('r', r)}
+        <div class="acts"><button data-aa="r-file" data-id="${esc(r.id)}">${esc(S.open && S.open.id === r.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('r', r)}${r.open ? `<button data-aa="r-close" data-id="${esc(r.id)}">${esc(t('a_close'))}</button>` : ''}${del2('r', r.id)}</div></div>`;
+      }).join('')}</div>` : `<div class="empty">${esc(t('none'))}</div>`);
+  }
+  function clients() {
+    const o = ctx.orders();
+    const list = S.privs.filter(p => p.client && qmatch('clients', p.client.fn, p.client.ln, p.client.em, p.client.ph));
+    return searchBox('clients') + (list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('team_name'))}</th><th>${esc(t('em'))}</th><th>${esc(t('ph'))}</th><th>${esc(t('vil'))}</th><th>${esc(t('s_orders'))}</th><th>${esc(t('lastOrder'))}</th></tr></thead><tbody>${list.map(p => {
+      const c = p.client, mine = o.filter(x => x.cid === p.id);
+      return `<tr><td data-l="${esc(t('team_name'))}">${esc(c.fn + ' ' + c.ln)}</td><td data-l="${esc(t('em'))}">${esc(c.em)}</td><td data-l="${esc(t('ph'))}">${esc(c.ph)}</td><td data-l="${esc(t('vil'))}">${esc(nm(c.vil))}</td><td class="n" data-l="${esc(t('s_orders'))}">${mine.length}</td><td data-l="${esc(t('lastOrder'))}">${esc(fdt(mine[0] && mine[0].createdAt))}</td></tr>`;
+    }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`);
+  }
+  function periodOrders() {
+    const per = S.f.per, now = Date.now(), lim = per === 'today' ? null : per === 'all' ? 0 : now - (+per) * 864e5;
+    return ctx.orders().filter(o => o.status === 3 && (per === 'today' ? day(o).toDateString() === today() : day(o).getTime() >= lim));
+  }
+  function finance() {
+    const list = periodOrders();
+    const sum = f => list.reduce((s, o) => s + f(o), 0);
+    const vol = sum(o => +o.total || 0), cm = sum(commOf), drv = sum(o => base(o) - commOf(o)), rest = sum(o => o.service === 'food' ? (+o.sub || 0) : 0);
+    const group = (key, label) => { const m = new Map(); list.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { l: label(o), n: 0, v: 0, c: 0, d: 0, r: 0 }; g.n++; g.v += +o.total || 0; g.c += commOf(o); g.d += base(o) - commOf(o); g.r += o.service === 'food' ? (+o.sub || 0) : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b.v - a.v); };
+    const tbl = (rows, cols) => rows.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}" data-l="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`;
+    return chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])
+      + `<div class="kpis4"><div class="card kpi"><span class="note">${esc(t('fin_count'))}</span><strong>${list.length}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_vol'))}</span><strong>${eur(vol)}</strong></div><div class="card kpi gold"><span class="note">${esc(t('fin_comm'))} (${comm()} %)</span><strong>${eur(cm)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_drv'))}</span><strong>${eur(drv)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_rest'))}</span><strong>${eur(rest)}</strong></div></div>`
+      + `<p class="note">${esc(t('fin_note'))}</p>`
+      + `<h3>${esc(t('fin_bySvc'))}</h3>` + tbl(group(o => o.service, o => T[lang()].svc[o.service]), [[t('thS'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_vol'), r => eur(r.v), 1], [t('fin_comm'), r => eur(r.c), 1]])
+      + `<h3>${esc(t('fin_byDrv'))}</h3>` + tbl(group(o => o.pid, o => o.pname), [[t('provider'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_drv'), r => eur(r.d), 1], [t('fin_comm'), r => eur(r.c), 1]])
+      + `<h3>${esc(t('fin_byRest'))}</h3>` + tbl(group(o => o.rid, o => o.rname), [[t('resto'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_rest'), r => eur(r.r), 1]])
+      + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>`;
+  }
+  function team() {
+    const permBoxes = (perms, idp) => `<div class="chips">${PERMS.map(p => `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${perms && perms[p] ? 'checked' : ''}>${esc(t('s_' + p))}</label>`).join('')}</div>`;
+    const list = S.admins.map(a => {
+      const owner = a.role === 'owner' || !a.role;
+      return `<div class="card"><div class="oh"><span>${esc(a.name || a.nom || '')}${a.email ? ' · <span class="note">' + esc(a.email) + '</span>' : ''}</span><span class="st ${owner ? 's3' : a.active === false ? 's9' : 's1'}">${esc(owner ? t('team_owner') : (a.job || '') + ' · ' + (a.active === false ? t('team_inactive') : t('team_active')))}</span></div>
+      ${owner ? '' : permBoxes(a.perms, a.id) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
+    }).join('');
+    return `<p class="note">${esc(t('team_note'))}</p>${list}
+      <div class="card" id="tnew"><b>${esc(t('team_add'))}</b>
+      <div class="row"><label><span>${esc(t('team_name'))}</span><input id="tnm" maxlength="60"></label><label><span>${esc(t('team_job'))}</span><select id="tjob">${T[lang()].jobs.map(j => `<option>${esc(j)}</option>`).join('')}</select></label></div>
+      <div class="row"><label><span>${esc(t('em'))}</span><input id="tem" type="email" autocomplete="off"></label><label><span>${esc(t('team_pw'))}</span><input id="tpw" autocomplete="off"></label></div>
+      <button data-aa="t-gen">${esc(t('team_gen'))}</button>
+      <div style="font-weight:600;font-size:14px">${esc(t('team_perms'))}</div>${permBoxes({}, 'new')}
+      <p class="err" id="terr"></p><p class="note" id="tmsg">${esc(S.msg)}</p>
+      <button class="pri" data-aa="t-new">${esc(t('team_create'))}</button></div>`;
+  }
+
+  // ---------- rendu ----------
+  function render() {
+    const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
+    const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length;
+    $('#anav').innerHTML = ss.map(s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}">${esc(t('s_' + s))}${s === 'drivers' && pendD ? ` <i>${pendD}</i>` : ''}${s === 'restos' && pendR ? ` <i>${pendR}</i>` : ''}</button>`).join('');
+    $$('.asec').forEach(e => e.hidden = e.id !== 'as-' + S.sec);
+    $('#anoacc').hidden = ss.length > 1 || can('orders');
+    const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
+    const fn = { dash, orders, drivers, restos, clients, finance, team }[S.sec];
+    if (fn) { const keep = el.querySelector('#tnew') ? ['tnm', 'tjob', 'tem', 'tpw'].map(i => [i, $('#' + i).value]) : null; el.innerHTML = fn(); if (keep) keep.forEach(([i, v]) => { if ($('#' + i)) $('#' + i).value = v; }); }
+    if (focus) { const i = el.querySelector(`[data-aq="${focus}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  }
+
+  // ---------- actions ----------
+  document.addEventListener('input', e => { const q = e.target.closest('[data-aq]'); if (q) { S.q[q.dataset.aq] = q.value; render(); } });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('#v-admin button, #v-admin [data-ago]'); if (!b) return;
+    if (b.dataset.asec || b.dataset.ago) { S.sec = b.dataset.asec || b.dataset.ago; S.open = null; S.confirm = null; render(); window.scrollTo(0, 0); return; }
+    if (b.dataset.af) { S.f[b.dataset.af] = b.dataset.v; render(); return; }
+    const a = b.dataset.aa, id = b.dataset.id; if (!a) return;
+    const st = store();
+    if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
+    if (a === 'o-cancel') ctx.put('orders', id, { status: -1 }, true);
+    if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
+    if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
+    if (a === 'r-close') ctx.put('restos', id, { open: false }, true);
+    if (a === 'd-file' || a === 'r-file') {
+      if (S.open && S.open.id === id) { S.open = null; render(); return; }
+      const x = (a === 'd-file' ? S.allPros : ctx.restos()).find(y => y.id === id) || {};
+      const kinds = a === 'd-file' ? (x.docs && x.docs.length ? x.docs : ['id']) : [];
+      const [pv, ...ph] = await Promise.all([st.get('private', id).catch(() => null), ...kinds.map(k => st.get('ids/' + id + '/photos', k).catch(() => null))]);
+      S.open = { id, priv: pv, photos: kinds.map((k, i) => [k, ph[i] && ph[i].img]) }; render(); return;
+    }
+    if (a === 'd-del') { S.confirm = null; const x = S.allPros.find(y => y.id === id) || {}; await Promise.all([st.del('pros', id), ...(x.docs || ['id']).map(k => st.del('ids/' + id + '/photos', k))]).catch(() => {}); }
+    if (a === 'r-del') { S.confirm = null; await st.del('restos', id).catch(() => {}); }
+    if (a === 'csv') {
+      const rows = [['date', 'service', 'client', 'telephone_client', 'prestataire', 'restaurant', 'depart', 'arrivee', 'total_usd', 'repas_usd', 'livraison_usd', 'commission_usd', 'note']]
+        .concat(periodOrders().map(o => [new Date(o.doneAt || o.createdAt).toISOString(), o.service, o.cname, o.cphone, o.pname, o.rname || '', nm(o.from), nm(o.to), (+o.total || 0).toFixed(2), (+o.sub || 0).toFixed(2), (+o.fee || 0).toFixed(2), commOf(o).toFixed(2), o.rating || '']));
+      const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), l = document.createElement('a');
+      l.href = u; l.download = `osgo-comptabilite-${S.f.per}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return;
+    }
+    // équipe (propriétaire seulement)
+    if (a.startsWith('t-') && !isOwner()) return;
+    if (a === 't-gen') { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#%'; const r = crypto.getRandomValues(new Uint32Array(14)); $('#tpw').value = [...r].map(x => c[x % c.length]).join(''); return; }
+    const perms = pid => Object.fromEntries(PERMS.map(p => [p, !!(document.querySelector(`[data-perm="${p}"][data-pid="${pid}"]`) || {}).checked]));
+    if (a === 't-save') { await ctx.put('admins', id, { perms: perms(id) }, true); S.msg = t('team_saved'); }
+    if (a === 't-act') { const x = S.admins.find(y => y.id === id); await ctx.put('admins', id, { active: x && x.active === false }, true); }
+    if (a === 't-del') { S.confirm = null; await st.del('admins', id).catch(() => {}); }
+    if (a === 't-new') {
+      const name = $('#tnm').value.trim(), email = $('#tem').value.trim().toLowerCase(), pw = $('#tpw').value, job = $('#tjob').value, err = $('#terr');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = t('team_errEmail'); return; }
+      if (pw.length < 10) { err.textContent = t('team_errPw'); return; }
+      b.disabled = true; err.textContent = '';
+      try {
+        const uid = await st.createUser(email, pw);
+        await st.put('admins', uid, { role: 'staff', name, email, job, perms: perms('new'), active: true, createdAt: Date.now() });
+        S.msg = t('team_created', email, pw); ['tnm', 'tem', 'tpw'].forEach(i => $('#' + i).value = '');
+      } catch (x) { err.textContent = x && x.code === 'auth/email-already-in-use' ? t('team_errExists') : t('refused'); }
+      finally { b.disabled = false; }
+    }
+    render();
+  });
+
+  // ---------- données ----------
+  function watch(st) {
+    if (!st.isAdmin) return;
+    if (can('drivers')) st.watch('pros', [], d => { S.allPros = d.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); });
+    if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
+    if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
+  }
+  return { render, watch, can, isOwner };
+}

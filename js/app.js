@@ -1,12 +1,14 @@
 // OS Go — application principale (client, chauffeur/prestataire, administration)
-import { PLD } from './places.js';
-import { T } from './i18n.js';
-import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js';
-import { createStore } from './store.js';
-import { makeMap, draw, route, haversine } from './maps.js';
-import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js';
-import { takePhoto } from './camera.js';
-import { HOME } from './home-i18n.js';
+import { PLD } from './places.js?v=__V__';
+import { T } from './i18n.js?v=__V__';
+import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
+import { createStore } from './store.js?v=__V__';
+import { makeMap, draw, route, haversine } from './maps.js?v=__V__';
+import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
+import { takePhoto } from './camera.js?v=__V__';
+import { HOME } from './home-i18n.js?v=__V__';
+import { ADM } from './admin-i18n.js?v=__V__';
+import { initAdmin } from './admin.js?v=__V__';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,10 +18,10 @@ let lang = ls.get('osgo-lang') || 'fr';
 // Textes ajoutés pour la version publiée
 Object.assign(T.fr, { myPos: 'Ma position', myPosNear: p => `Ma position (près de ${p})`, gpsDenied: 'Position indisponible : autorisez la localisation.', track: 'Suivi du chauffeur', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS actif', gpsOff: 'GPS inactif : position de votre zone', recenter: 'Recentrer', yourUid: 'Votre identifiant (à ajouter dans « admins » pour gérer)', notAdmin: "Accès réservé à l'administrateur.", syncFb: 'En ligne' });
 Object.assign(T.ar, { myPos: 'موقعي', myPosNear: p => `موقعي (قرب ${p})`, gpsDenied: 'تعذّر تحديد الموقع: اسمح بالوصول إلى الموقع.', track: 'تتبّع السائق', eta: (k, m) => `${k} كم · ~${m} دقيقة`, gpsOn: 'GPS مفعّل', gpsOff: 'GPS غير مفعّل: موقع منطقتك', recenter: 'توسيط', yourUid: 'معرّفك (أضفه في « admins » للإدارة)', notAdmin: 'الدخول مخصص للمشرف.', syncFb: 'متصل' });
-Object.assign(T.fr, TXT.fr, HOME.fr); Object.assign(T.ar, TXT.ar, HOME.ar);
+Object.assign(T.fr, TXT.fr, HOME.fr, ADM.fr); Object.assign(T.ar, TXT.ar, HOME.ar, ADM.ar);
 Object.assign(T.fr, { aLogin: 'Administration', aPw: 'Mot de passe', aSignIn: 'Se connecter', aSignOut: 'Se déconnecter', aBad: 'E-mail ou mot de passe incorrect.', aNotAdmin: "Ce compte n'a pas les droits d'administration.", aWho: e => `Connecté : ${e}`, homeNote: 'Chaque appli a son propre lien : #client, #pro et #resto.' });
 Object.assign(T.ar, { aLogin: 'الإدارة', aPw: 'كلمة المرور', aSignIn: 'تسجيل الدخول', aSignOut: 'تسجيل الخروج', aBad: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', aNotAdmin: 'هذا الحساب لا يملك صلاحيات الإدارة.', aWho: e => `متصل: ${e}`, homeNote: 'لكل تطبيق رابطه الخاص: ‎#client و ‎#pro و ‎#resto.' });
-const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k]; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
+const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
 const sym = () => cfg.cur === 'SYP' ? (lang === 'ar' ? 'ل.س' : 'SYP') : '$';
@@ -50,7 +52,7 @@ const SAMPLES = [
   { id: 'r4', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
-let acct = null, proSt = null, restoSt = null, pendP = [], pendR = [], openFile = null;
+let acct = null, proSt = null, restoSt = null;
 const isReg = role => !!(acct && acct[role]);
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 function restoList() {
@@ -241,19 +243,16 @@ function gps(on) {
 // ---------- administration ----------
 function renderAdmin() {
   const okA = !!(store && store.isAdmin); $('#alog').hidden = okA || !store; $('#adminbody').hidden = !okA;
-  if (okA) $('#awho').textContent = t('aWho', store.email || '');
   if (!okA) return;
-  renderValid();
-  const ok = orders.filter(o => o.status !== -1), ca = ok.filter(o => o.status === 3).reduce((s, o) => s + (+o.total || 0), 0);
-  $('#k1').textContent = ok.length; $('#k2').textContent = eur(ca); $('#k3').textContent = eur(ca * comm / 100); $('#k3l').textContent = t('kComm', comm); $('#k4').textContent = pros.filter(p => p.online).length;
-  $('#tb').innerHTML = orders.length ? orders.map(o => `<tr><td>${esc(sname(o))}</td><td>${esc(o.cname)}</td><td>${esc(o.pname || '—')}</td><td>${o.status === -1 ? esc(t('cancelled')) : esc(((SV[o.service]?.k === 'job') ? T[lang].stJob : T[lang].stNow)[o.status])}</td><td class="n">${o.total ? eur(o.total) : '—'}</td><td><button data-a="del" data-id="${esc(o.id)}" aria-label="${esc(t('del'))}">×</button></td></tr>`).join('') : `<tr><td colspan="6" class="empty">${esc(t('noDem'))}</td></tr>`;
+  $('#awho').textContent = t('aWho', store.email || '') + (store.admin && store.admin.job ? ' · ' + store.admin.job : '');
+  ADMIN.render();
 }
 // ---------- restaurant ----------
 function renderResto() {
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
-  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t('restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
+  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div><div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="note">${esc(t('driverIs', o.pname))}${o.pphone ? ' · ' + esc(o.pphone) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}</div>`;
@@ -275,6 +274,10 @@ let lastNew = 0;
 function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, updatedAt: Date.now() }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
+// ---------- portail d'administration ----------
+const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
+$('#amyacc').addEventListener('click', () => { $('#amy').hidden = !$('#amy').hidden; });
+$('#achpw').addEventListener('click', async () => { const pw = $('#anewpw').value; if (pw.length < 10) { $('#apwmsg').textContent = t('team_errPw'); return; } try { await store.changePassword(pw); $('#apwmsg').textContent = t('pwChanged'); $('#anewpw').value = ''; } catch (e) { $('#apwmsg').textContent = t('pwRelogin'); } });
 // ---------- inscriptions ----------
 const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
 let clientRegOpen = false;
@@ -303,9 +306,9 @@ function renderReg(role) {
   const mode = role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '');
   if (box.dataset.k !== k) {
     if (mode === 'lock') {
-      const pv = acct.pro, rej = proSt === 'rejected';
+      const pv = acct.pro, rej = proSt === 'rejected' || proSt === 'suspended';
       box.innerHTML = `<div class="card" style="gap:14px;margin-top:20px"><h2 style="font-size:24px">${esc(t('lockTitle'))}</h2>
-        <div class="banner ${rej ? 'no' : ''}">${esc(t(rej ? 'lockRejected' : 'pending'))}</div>
+        <div class="banner ${rej ? 'no' : ''}">${esc(t(proSt === 'suspended' ? 'lockSuspended' : rej ? 'lockRejected' : 'pending'))}</div>
         ${rej ? '' : `<p class="note">${esc(t('lockInfo'))}</p>`}
         <div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`;
     } else {
@@ -342,25 +345,6 @@ async function submitReg(role, box, btn) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
 const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
-// Validation par l'admin
-function renderValid() {
-  $('#avt').textContent = t('toValidate');
-  const items = [...pendP.map(p => ({ ...p, role: 'pros' })), ...pendR.map(r => ({ ...r, role: 'restos' }))];
-  $('#avalid').innerHTML = items.length ? items.map(x => {
-    const open = openFile && openFile.id === x.id ? openFile : null, pv = open && open.priv ? open.priv[x.role === 'pros' ? 'pro' : 'resto'] : null;
-    return `<div class="card" style="background:var(--bg)"><div class="oh"><span>${esc(x.name || '')}</span><span class="st s0">${esc(t(x.role === 'pros' ? 'roleP' : 'roleR'))}</span></div>
-    <div class="note">${esc(x.phone || '')}${x.at && P[x.at] ? ' · ' + esc(nm(x.at)) : ''}${x.owner ? ' · ' + esc(x.owner) : ''}</div>
-    ${open ? `${pv ? `<div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.em)} · ${esc(pv.ph)}</div>` : ''}${x.role === 'pros' ? `<div class="note">${esc((x.skills || []).map(k => T[lang].sk[k]).join(', '))} · ${esc(T[lang].vehs[x.veh] ?? '')}${pv && pv.plate ? ' · ' + esc(pv.plate) : ''}</div><div class="gal">${open.photos.map(([k, im]) => `<figure>${im && im.startsWith('data:image/') ? `<img src="${im}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}</figcaption></figure>`).join('')}</div>` : ''}` : `<button data-v="file" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('seeFile'))}</button>`}
-    <div class="row"><button class="pri" data-v="ok" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('approve'))}</button><button data-v="no" data-id="${esc(x.id)}" data-vc="${x.role}">${esc(t('refuse'))}</button></div></div>`;
-  }).join('') : `<div class="empty">${esc(t('noPending'))}</div>`;
-}
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-v]'); if (!b) return;
-  const id = b.dataset.id, c = b.dataset.vc;
-  if (b.dataset.v === 'file') { const x = (c === 'pros' ? pendP : pendR).find(y => y.id === id) || {}; const kinds = c === 'pros' ? (x.docs && x.docs.length ? x.docs : ['id']) : []; const [priv, ...ph] = await Promise.all([store.get('private', id).catch(() => null), ...kinds.map(k => store.get('ids/' + id + '/photos', k).catch(() => null))]); openFile = { id, priv, photos: kinds.map((k, i) => [k, ph[i] && ph[i].img]) }; renderValid(); }
-  if (b.dataset.v === 'ok') put(c, id, { status: 'approved' }, true);
-  if (b.dataset.v === 'no') put(c, id, { status: 'rejected', online: false, open: false }, true);
-});
 function render() { const v = view(); if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
 function route_() { const v = view(); $$('body>[id^=v-]').forEach(e => e.hidden = e.id !== 'v-' + v); window.scrollTo(0, 0); render(); }
 window.addEventListener('hashchange', route_);
@@ -458,12 +442,12 @@ route_();
   store.watchDoc('private', UID, d => { acct = d || {}; render(); });
   store.watchDoc('pros', UID, d => { proSt = d ? d.status || 'pending' : null; render(); });
   store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null; render(); });
-  if (store.isAdmin) { store.watch('pros', [['status', '==', 'pending']], d => { pendP = d; render(); }); store.watch('restos', [['status', '==', 'pending']], d => { pendR = d; render(); }); }
+  ADMIN.watch(store);
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
   store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); });
   store.watch('orders', [['pid', '==', UID]], d => { W.pro = d; mergeOrders(); });
-  if (store.isAdmin) store.watch('orders', [], d => { W.all = d; mergeOrders(); });
+  if (store.isAdmin && (ADMIN.can('orders') || ADMIN.can('finance'))) store.watch('orders', [], d => { W.all = d; mergeOrders(); });
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   store.watch('pros', [['online', '==', true]], d => { pros = d.filter(p => P[p.at]); render(); });

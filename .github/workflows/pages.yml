@@ -23,7 +23,10 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js css js icons _site/
+          cp -r index.html manifest.webmanifest sw.js css js icons img _site/
+          # numéro de version unique à chaque publication : les téléphones rechargent toujours les bons fichiers
+          V=${GITHUB_SHA::8}
+          grep -rl '__V__' _site | xargs sed -i "s/__V__/$V/g"
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

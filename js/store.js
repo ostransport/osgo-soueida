@@ -4,7 +4,7 @@
 //   store.watch(collection, filters, cb) -> stop()     filters: [[champ, op, valeur], ...]
 //   store.put(collection, id, data, merge) / store.del(collection, id) / store.get(collection, id)
 //   store.take(orderId, patch)  -> true si la mission était encore libre (transaction)
-import { FIREBASE, DEMO_ADMIN } from './config.js';
+import { FIREBASE, DEMO_ADMIN } from './config.js?v=__V__';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
@@ -26,17 +26,26 @@ async function firebaseStore() {
   const user = await new Promise((res, rej) => {
     const stop = A.onAuthStateChanged(auth, u => { stop(); if (u) res(u); else A.signInAnonymously(auth).then(c => res(c.user)).catch(rej); });
   });
-  let isAdmin = false;
-  try { isAdmin = (await F.getDoc(F.doc(db, 'admins', user.uid))).exists(); } catch (e) {}
+  // Compte d'administration : document admins/{uid} (role 'owner' ou 'staff', perms, active)
+  let admin = null;
+  if (!user.isAnonymous) { try { const d = await F.getDoc(F.doc(db, 'admins', user.uid)); if (d.exists() && d.data().active !== false) admin = d.data(); } catch (e) {} }
   return {
-    mode: 'firebase', uid: user.uid, isAdmin, email: user.email || '',
+    mode: 'firebase', uid: user.uid, isAdmin: !!admin, admin, email: user.email || '',
     async signIn(email, pw) {
       const c = await A.signInWithEmailAndPassword(auth, email, pw);
-      const ok = (await F.getDoc(F.doc(db, 'admins', c.user.uid)).catch(() => null))?.exists();
-      if (!ok) { await A.signOut(auth); throw new Error('not-admin'); }
+      const d = await F.getDoc(F.doc(db, 'admins', c.user.uid)).catch(() => null);
+      if (!d || !d.exists() || d.data().active === false) { await A.signOut(auth); throw new Error('not-admin'); }
       return true;
     },
     async signOut() { await A.signOut(auth); },
+    // Crée le compte (e-mail + mot de passe) d'un membre de l'équipe sans déconnecter le propriétaire
+    async createUser(email, pw) {
+      const sec = initializeApp(FIREBASE, 'sec' + Date.now());
+      const a2 = A.getAuth(sec);
+      try { const c = await A.createUserWithEmailAndPassword(a2, email, pw); return c.user.uid; }
+      finally { await A.signOut(a2).catch(() => {}); }
+    },
+    async changePassword(pw) { await A.updatePassword(auth.currentUser, pw); },
     watch(c, filters, cb) {
       let q = F.collection(db, c);
       if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(300));
@@ -75,7 +84,9 @@ function demoStore() {
   if (ch) ch.onmessage = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} emit(); };
   let adm = false; try { adm = sessionStorage.getItem('osgo-demo-admin') === '1'; } catch (e) {}
   return {
-    mode: 'demo', uid, isAdmin: adm, email: adm ? DEMO_ADMIN.email : '',
+    mode: 'demo', uid, isAdmin: adm, admin: adm ? { role: 'owner', name: 'Démo' } : null, email: adm ? DEMO_ADMIN.email : '',
+    async createUser() { return 'staff-' + Math.random().toString(36).slice(2, 10); },
+    async changePassword() {},
     async signIn(email, pw) {
       const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw)))].map(b => b.toString(16).padStart(2, '0')).join('');
       if (email.trim().toLowerCase() !== DEMO_ADMIN.email || h !== DEMO_ADMIN.passSha256) { await new Promise(r => setTimeout(r, 1200)); throw new Error('bad'); }
