@@ -275,7 +275,16 @@ function renderPro() {
 // GPS du chauffeur : actif seulement quand il est en ligne
 // Appli Android (Capacitor) : module natif « SpeedLocation » = GPS sans services Google, continue écran verrouillé
 const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
-const SL = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('SpeedLocation') : CAP.Plugins && CAP.Plugins.SpeedLocation) : null;
+// Le site ne charge pas la bibliothèque @capacitor/core : on appelle la passerelle native directement
+const SL = !NATIVE ? null : CAP.registerPlugin ? CAP.registerPlugin('SpeedLocation') : {
+  start: o => CAP.nativePromise('SpeedLocation', 'start', o || {}),
+  stop: () => CAP.nativePromise('SpeedLocation', 'stop', {}),
+  isRunning: () => CAP.nativePromise('SpeedLocation', 'isRunning', {}),
+  getCurrent: o => CAP.nativePromise('SpeedLocation', 'getCurrent', o || {}),
+  battery: o => CAP.nativePromise('SpeedLocation', 'battery', o || {}),
+  addListener: (ev, cb) => CAP.addListener('SpeedLocation', ev, cb)
+};
+window.SpeedNative = SL; // utilisé aussi par le test automatique de l'appli Android
 let slHandle = null;
 function onPos(lat, lon) {
   live = { lat, lon };
