@@ -227,3 +227,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .danger{background:#b42318;color:#fff;border-color:#b42318}
 .asec h3{margin:8px 0 0}
 .asec td button{min-height:36px;font-size:13px;padding:0 10px}
+/* ---- photo du prestataire, course proposée, messagerie ---- */
+.who{display:flex;align-items:center;gap:10px}.who>div{flex:1;min-width:0}.who>button{flex:none}
+.av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);display:grid;place-items:center;font-weight:800;color:var(--mut)}
+.badge{color:#e5484d}
+.inc{border:2px solid var(--gold);gap:10px}
+.chatm{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:grid;place-items:end center}
+.chatin{width:min(560px,100%);height:min(88dvh,720px);background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:8px}
+.chath{display:flex;align-items:center;gap:10px}.chath b{flex:1;font-size:18px}.chatx{min-width:44px}
+.chatl{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--gold);color:#111}
+.msg small{display:block;font-size:11px;opacity:.6}
+.chatf{display:flex;gap:8px}.chatf input{flex:1}

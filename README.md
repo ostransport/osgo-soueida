@@ -132,3 +132,11 @@ Sections : Tableau de bord, Commandes, Chauffeurs (dossiers + photos, valider / 
 Chaque fois que `firestore.rules` change, recopiez-le dans Firebase → Firestore → Règles → Publier.
 
 Pour un designer ou un développeur qui doit modifier le code : ajoutez-le comme collaborateur du dépôt GitHub (Settings → Collaborators).
+
+## Commandes, numéros de téléphone et messagerie
+
+- **Taxi et repas** : la commande est proposée automatiquement au chauffeur libre le plus proche (en ligne, validé, pas déjà en mission). Il a 30 secondes pour accepter ; s'il refuse ou ne répond pas, elle passe au suivant. Si plus personne n'est libre, le client peut « Relancer la recherche ». (Repas : le chauffeur est cherché dès que le restaurant accepte.)
+- **Colis, déménagement, bricolage, ménage, jardinage, mécanicien, autre** : la demande s'affiche sur la carte des prestataires concernés, qui proposent leur prix. Le client voit leur nom et leur photo (tirée du selfie d'inscription) et choisit.
+- **Téléphones** : ils ne sont plus dans la commande ni dans le profil public. Ils sont dans `contacts/{commande}`, lisibles par le chauffeur seulement après acceptation.
+- **Messagerie interne** (`chats`) : client ↔ prestataire. Avant acceptation, numéros et e-mails écrits dans les messages sont masqués (•••).
+- Sans serveur payant, l'envoi automatique est fait par l'appli du client et celle du chauffeur le plus proche : il suffit que l'une des deux soit ouverte.

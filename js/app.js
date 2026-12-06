@@ -9,6 +9,7 @@ import { takePhoto } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
 import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
+import { initChat } from './chat.js?v=__V__';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,6 +22,11 @@ Object.assign(T.ar, { myPos: 'موقعي', myPosNear: p => `موقعي (قرب $
 Object.assign(T.fr, TXT.fr, HOME.fr, ADM.fr); Object.assign(T.ar, TXT.ar, HOME.ar, ADM.ar);
 Object.assign(T.fr, { aLogin: 'Administration', aPw: 'Mot de passe', aSignIn: 'Se connecter', aSignOut: 'Se déconnecter', aBad: 'E-mail ou mot de passe incorrect.', aNotAdmin: "Ce compte n'a pas les droits d'administration.", aWho: e => `Connecté : ${e}`, homeNote: 'Chaque appli a son propre lien : #client, #pro et #resto.' });
 Object.assign(T.ar, { aLogin: 'الإدارة', aPw: 'كلمة المرور', aSignIn: 'تسجيل الدخول', aSignOut: 'تسجيل الخروج', aBad: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', aNotAdmin: 'هذا الحساب لا يملك صلاحيات الإدارة.', aWho: e => `متصل: ${e}`, homeNote: 'لكل تطبيق رابطه الخاص: ‎#client و ‎#pro و ‎#resto.' });
+Object.assign(T.fr, { newReq: 'Nouvelle demande pour vous', refuse: 'Refuser', secLeft: s => `${s} s pour répondre`, searching: 'Recherche du chauffeur le plus proche…', noneFree: "Aucun chauffeur libre à proximité pour l'instant. La recherche continue automatiquement.", retry: 'Relancer la recherche', chat: 'Message', chatPh: 'Votre message…', chatSend: 'Envoyer', chatEmpty: 'Aucun message pour le moment.', chatNote: "Numéros de téléphone et e-mails masqués tant que la demande n'est pas acceptée.", phoneAfter: 'Numéro visible après acceptation.', sv_mech: 'Panne, entretien ou réparation : un mécanicien proche propose son prix.', autoNote: 'Envoyé automatiquement au chauffeur libre le plus proche.' });
+Object.assign(T.ar, { newReq: 'طلب جديد لك', refuse: 'رفض', secLeft: s => `${s} ثانية للرد`, searching: 'جارٍ البحث عن أقرب سائق…', noneFree: 'لا يوجد سائق متاح قريب حالياً. البحث مستمر تلقائياً.', retry: 'أعد البحث', chat: 'رسالة', chatPh: 'اكتب رسالتك…', chatSend: 'إرسال', chatEmpty: 'لا توجد رسائل بعد.', chatNote: 'أرقام الهاتف والبريد الإلكتروني مخفية حتى قبول الطلب.', phoneAfter: 'يظهر الرقم بعد القبول.', sv_mech: 'عطل أو صيانة أو تصليح: ميكانيكي قريب يقترح سعره.', autoNote: 'يُرسل تلقائياً إلى أقرب سائق متاح.' });
+T.fr.svc.mech = 'Mécanicien'; T.ar.svc.mech = 'ميكانيكي'; T.fr.sk.mech = 'Mécanicien'; T.ar.sk.mech = 'ميكانيكي';
+T.fr.hint.mech = 'Décrivez la panne, la marque et le modèle du véhicule.'; T.ar.hint.mech = 'صف العطل ونوع المركبة وطرازها.';
+T.fr.hint.parcel = 'Décrivez le colis (taille, poids). Prix conseillé déjà rempli : les coursiers proposent le leur.'; T.ar.hint.parcel = 'صف الطرد (الحجم والوزن). السعر المقترح مكتوب، والموصّلون يقترحون أسعارهم.';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
@@ -41,9 +47,10 @@ const pt = (o, w) => { const g = o[w + 'Pos'], id = o[w]; if (g) return { lat: g
 const placeLabel = (o, w) => o[w + 'Pos'] ? t('myPosNear', nm(o[w])) : nm(o[w]);
 const gmap = p => p ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}` : '#';
 
-const ICO = { taxi: '<path d="M5 16h14l-2-6H7zM9 10V7h6v3"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>', food: '<path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/>', parcel: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', move: '<path d="M2 16h12V6H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', handy: '<path d="M14 6l4 4-9 9H5v-4zM13 7l4 4"/>', clean: '<path d="M12 3v8M7 21l2-10h6l2 10zM9 15h6"/>', garden: '<path d="M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>', other: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>' };
-const SV = { taxi: { k: 'now', s: ['taxi'] }, food: { k: 'now', s: ['food'] }, parcel: { k: 'now', s: ['parcel', 'move'] }, move: { k: 'job', s: ['move'] }, handy: { k: 'job', s: ['handy'] }, clean: { k: 'job', s: ['clean'] }, garden: { k: 'job', s: ['garden'] }, other: { k: 'job', s: ['handy', 'clean', 'garden', 'move'] } };
-const SKS = ['taxi', 'food', 'parcel', 'move', 'handy', 'clean', 'garden'];
+const ICO = { taxi: '<path d="M5 16h14l-2-6H7zM9 10V7h6v3"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>', food: '<path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/>', parcel: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', move: '<path d="M2 16h12V6H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>', handy: '<path d="M14 6l4 4-9 9H5v-4zM13 7l4 4"/>', clean: '<path d="M12 3v8M7 21l2-10h6l2 10zM9 15h6"/>', garden: '<path d="M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>', mech: '<path d="M14 7a4 4 0 0 0-5 5l-6 6 2 2 6-6a4 4 0 0 0 5-5l-2 2-2-2z"/>', other: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>' };
+const SV = { taxi: { k: 'now', s: ['taxi'] }, food: { k: 'now', s: ['food'] }, parcel: { k: 'job', s: ['parcel', 'move'] }, move: { k: 'job', s: ['move'] }, handy: { k: 'job', s: ['handy'] }, clean: { k: 'job', s: ['clean'] }, garden: { k: 'job', s: ['garden'] }, mech: { k: 'job', s: ['mech'] }, other: { k: 'job', s: ['handy', 'clean', 'garden', 'move', 'mech'] } };
+const ROUTED = s => s === 'move' || s === 'parcel'; // demandes avec un départ et une arrivée
+const SKS = ['taxi', 'food', 'parcel', 'move', 'handy', 'clean', 'garden', 'mech'];
 // Restaurants d'exemple : affichés seulement tant qu'aucun vrai restaurant ne s'est inscrit dans l'appli Restaurant
 const SAMPLES = [
   { id: 'r1', n: ['Shawarma du centre', 'شاورما المركز'], at: 'soueida-centre', m: [[['Sandwich shawarma', 'سندويشة شاورما'], 2], [['Assiette shawarma', 'صحن شاورما'], 4.5], [['Jus frais', 'عصير طازج'], 1]] },
@@ -65,6 +72,7 @@ const short = id => nm(id).replace(/^(Soueïda|السويداء) – /, '');
 function fillRestoSel() { const rv = $('#resto').value, l = restoList(); $('#resto').innerHTML = l.map(r => `<option value="${esc(r.id)}">${esc(r.name)} · ${esc(short(r.at))}${r.sample ? ' (' + esc(t('exampleTag')) + ')' : ''}</option>`).join(''); if (rv && l.some(r => r.id === rv)) $('#resto').value = rv; }
 
 // ---------- état ----------
+let CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
 const W = { mine: [], open: [], pro: [], all: [], resto: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
@@ -105,24 +113,24 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-goto
 // ---------- client ----------
 function quote() {
   const S = SV[svc], r = curResto();
-  const f = svc === 'food' ? (r ? r.at : 'soueida-centre') : $('#from').value, to = S.k === 'job' && svc !== 'move' ? f : $('#to').value;
+  const f = svc === 'food' ? (r ? r.at : 'soueida-centre') : $('#from').value, to = S.k === 'job' && !ROUTED(svc) ? f : $('#to').value;
   const a = svc !== 'food' && myPos ? myPos : P[f], b = P[to];
-  const rt = (svc === 'move' || S.k === 'now') && f !== to ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
+  const rt = (ROUTED(svc) || S.k === 'now') && f !== to ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
   let sub = 0, fee = 0, det = '';
   if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)); }
-  if (svc === 'parcel') { fee = cfg.pb + cfg.pk * rt.km; det = t('detParcel', eur(cfg.pb), eur(cfg.pk)); }
   if (svc === 'food') { if (r) r.menu.forEach(m => sub += (cart[r.id + ':' + m.id] || 0) * m.p); fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
-  if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); det = t('detJob'); }
+  if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); if (svc === 'parcel' && !sub) sub = cfg.pb + cfg.pk * rt.km; det = t('detJob'); }
   return { from: f, to, a, b, rt, sub, total: sub + fee, det };
 }
-const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
+const fresh = p => Date.now() - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3;
+const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && fresh(p) && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
 function renderMenu() { const r = curResto(); $('#menu').innerHTML = !r ? `<div class="empty">${esc(t('noResto'))}</div>` : r.menu.map(m => { const k = r.id + ':' + m.id; return `<div class="item"><span>${esc(m.n)} <span class="note">${eur(m.p)}</span></span><span class="qty"><button data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${cart[k] || 0}</b><button data-q="${esc(k)}" data-d="1" aria-label="+">+</button></span></div>`; }).join(''); $('#cfood .note').hidden = !(r && r.sample); }
 function renderClientForm() {
   if (view() !== 'client') return;
   const S = SV[svc], q = quote(), job = S.k === 'job';
   $$('#cgrid button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === svc));
-  $('#cfood').hidden = svc !== 'food'; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && svc !== 'move';
-  $('#lfromt').textContent = (job && svc !== 'move' ? t('place') : t('from')) + (myPos && svc !== 'food' ? ' · ' + t('myPos') : '');
+  $('#cfood').hidden = svc !== 'food'; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
+  $('#lfromt').textContent = (job && !ROUTED(svc) ? t('place') : t('from')) + (myPos && svc !== 'food' ? ' · ' + t('myPos') : '');
   $('#jhint').textContent = T[lang].hint[svc] || '';
   const np = nearPros(q.a, S.s), n = np.length;
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
@@ -133,6 +141,9 @@ function renderClientForm() {
   const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? t('myPos') : nm(id) });
   draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from ? lab(q.b, q.to) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'));
 }
+const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
+const chatBtn = (oid, pid) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}">${esc(t('chat'))}${CHAT.unread(oid, pid) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
+const freeFor = o => { const A = pt(o, 'from'); return A ? nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && !(o.tried || []).includes(p.id)).length : 0; };
 function stHtml(o) { const k = SV[o.service]?.k || 'now'; return o.status === -1 ? `<span class="st s9">${esc(t('cancelled'))}</span>` : `<span class="st s${o.status}">${esc((k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '')}</span>`; }
 const steps = o => o.status >= 0 ? `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= o.status ? 'on' : ''}"></i>`).join('')}</div>` : '';
 const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
@@ -144,8 +155,10 @@ function renderClient() {
   const mine = orders.filter(o => o.cid === UID);
   $('#cmine').innerHTML = mine.length ? mine.map(o => {
     const S = SV[o.service] || {}, offs = offers.filter(f => f.oid === o.id); let x = '';
-    if (S.k === 'job' && o.status === 0) x = offs.length ? `<div style="font-weight:700">${esc(t('offersN', offs.length))}</div>` + offs.map(f => `<div class="card" style="background:var(--bg)"><div class="oh"><span>${esc(f.pname)}</span><span>${eur(f.price)}</span></div>${f.msg ? `<div class="note">${esc(f.msg)}</div>` : ''}<div class="note">${f.plat != null ? esc(t('away', kmf(haversine({ lat: f.plat, lon: f.plon }, pt(o, 'from'))))) + ' · ' : ''}${esc(f.prate || t('newPro'))}</div><button class="pri" data-a="choose" data-id="${esc(o.id)}" data-f="${esc(f.id)}">${esc(t('choose', eur(f.price)))}</button></div>`).join('') : `<div class="note">${esc(t('waitingOffers'))}</div>`;
-    const pro = o.pname ? `<div class="note">${esc(t('provider'))} : <b>${esc(o.pname)}</b>${o.pphone ? ' · ' + esc(o.pphone) : ''}${o.pveh !== '' && o.pveh != null ? ' · ' + esc(T[lang].vehs[+o.pveh] ?? '') : ''}</div>` : '';
+    if (S.k === 'job' && o.status === 0) x = offs.length ? `<div style="font-weight:700">${esc(t('offersN', offs.length))}</div>` + offs.map(f => `<div class="card" style="background:var(--bg)"><div class="who">${avImg(f.pav, f.pname)}<div><b>${esc(f.pname)}</b><div class="note">${f.plat != null ? esc(t('away', kmf(haversine({ lat: f.plat, lon: f.plon }, pt(o, 'from'))))) + ' · ' : ''}${esc(f.prate || t('newPro'))}</div></div><b>${eur(f.price)}</b></div>${f.msg ? `<div class="note">${esc(f.msg)}</div>` : ''}<div class="acts"><button class="pri" data-a="choose" data-id="${esc(o.id)}" data-f="${esc(f.id)}">${esc(t('choose', eur(f.price)))}</button>${chatBtn(o.id, f.pid)}</div></div>`).join('') : `<div class="note">${esc(t('waitingOffers'))}</div>`;
+    if (S.k === 'now' && o.status === 0 && !(o.service === 'food' && o.rstatus && !['accepted', 'ready'].includes(o.rstatus))) x = (o.disp && o.disp.until > Date.now()) || freeFor(o) ? `<div class="note"><span class="dot on" style="display:inline-block"></span> ${esc(t('searching'))}</div>` : `<div class="note">${esc(t('noneFree'))}</div>${(o.tried || []).length ? `<button data-a="retry" data-id="${esc(o.id)}">${esc(t('retry'))}</button>` : ''}`;
+    const live = o.pid && o.status >= 1 && o.status <= 2, pph = live ? (CT[o.id] && CT[o.id].pphone) || o.pphone : '';
+    const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}${pph ? ` · <a href="tel:${esc(pph)}">${esc(pph)}</a>` : ''}</div></div>${live ? chatBtn(o.id, o.pid) : ''}</div>` : '';
     const rate = o.status === 3 ? `<div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>` : '';
     const can = o.status === 0 || (o.status === 1 && S.k === 'job') ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>` : '';
     return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${items(o)}${rstLine(o)}${pro}${steps(o)}${x}${rate}${can}</div>`;
@@ -170,7 +183,16 @@ function renderPro() {
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
   const ready = me.name && me.skills.length, here = proPos();
   const cur = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
-  const av = orders.filter(o => o.status === 0 && o.cid !== UID && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
+  // occupé = en mission (ne reçoit pas de nouvelle course automatique)
+  if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!cur.length) { me.busy = !!cur.length; saveMe(); }
+  // coordonnées du client : lisibles seulement par le chauffeur accepté ; on lui donne aussi le numéro du chauffeur
+  const cid0 = cur[0] ? cur[0].id : null;
+  if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = cid0 ? store.watchDoc('contacts', cid0, d => { curCT = d; if (view() === 'pro') renderPro(); }) : null; }
+  if (cid0 && !pphDone.has(cid0)) { pphDone.add(cid0); store.put('contacts', cid0, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); }
+  // course proposée automatiquement à ce chauffeur (taxi, repas)
+  const inc = !cur.length && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now()) : null;
+  if (inc && inc.id !== lastInc) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} } lastInc = inc ? inc.id : null;
+  const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
   const done = orders.filter(o => o.pid === UID && o.status === 3);
   const today = new Date().toDateString(), dayE = done.filter(o => new Date(o.doneAt || 0).toDateString() === today).reduce((s, o) => s + net(o), 0);
   $('#ponl').textContent = me.online ? t('online') : t('offline');
@@ -187,7 +209,7 @@ function renderPro() {
     h += `<div class="oh"><span>${esc(t('current'))}</span>${stHtml(o)}</div>
     <div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span><span class="big">${eur(net(o))}</span></div>
     <div>${where(o)}</div><div class="note">${esc(t('eta', kmf(rt.km), rt.min))}</div>${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
-    <div class="note">${esc(t('client'))} : <b>${esc(o.cname)}</b>${o.cphone ? ` · <a href="tel:${esc(o.cphone)}">${esc(o.cphone)}</a>` : ''}</div>${steps(o)}
+    <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${(curCT && curCT.cphone) || o.cphone ? ` · <a href="tel:${esc((curCT && curCT.cphone) || o.cphone)}">${esc((curCT && curCT.cphone) || o.cphone)}</a>` : ''}</div>${chatBtn(o.id, UID)}</div>${steps(o)}
     <div class="row"><a class="lnk ${o.status === 1 ? 'pri' : ''}" href="${gmap(A)}" target="_blank" rel="noopener">${esc(t('navFrom'))}</a>${B ? `<a class="lnk ${o.status === 2 ? 'pri' : ''}" href="${gmap(B)}" target="_blank" rel="noopener">${esc(t('navTo'))}</a>` : ''}</div>
     ${o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : ''}${rstLine(o)}
     ${o.service === 'food' && o.status === 1 && o.rstatus && o.rstatus !== 'ready' ? `<button disabled style="min-height:54px">${esc(t('waitReady'))}</button>` : `<button class="pri" style="min-height:54px;font-size:18px" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
@@ -197,6 +219,14 @@ function renderPro() {
     if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
     else if (!me.online) h += `<div class="empty">${esc(t('offlineMsg'))}</div>`;
+    else if (inc) {
+      const d = haversine(here, pt(inc, 'from')), sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000));
+      h += `<div class="card inc"><div class="oh"><span>${esc(t('newReq'))} · ${esc(sname(inc))}</span><span class="big">${eur(net(inc))}</span></div>
+      <div>${where(inc)}</div><div class="note">${esc(t('away', kmf(d)))}${inc.rname ? ' · ' + esc(inc.rname) : ''}</div>${items(inc)}
+      <div class="note" id="cdn" data-until="${inc.disp.until}"><b>${esc(t('secLeft', sec))}</b></div>
+      <button class="pri" style="min-height:58px;font-size:18px" data-a="take" data-id="${esc(inc.id)}">${esc(t('accept', eur(net(inc))))}</button>
+      <button data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button></div>`;
+    }
     else if (!av.length) h += `<h3>${esc(t('missionsNear', 0))}</h3><div class="empty">${esc(t('noMissions'))}</div>`;
     else {
       if (!av.some(x => x.o.id === sel)) sel = av[0].o.id;
@@ -204,19 +234,19 @@ function renderPro() {
         const S = SV[o.service], mine = offers.find(f => f.oid === o.id && f.pid === UID), isSel = o.id === sel; let act = '';
         if (isSel) {
           if (S.k === 'now') act = `<button class="pri" style="min-height:54px;font-size:17px" data-a="take" data-id="${esc(o.id)}">${esc(t('accept', eur(net(o))))}</button>`;
-          else act = mine ? `<div class="note">${esc(t('yourOffer', eur(mine.price)))}</div><button data-a="unoffer" data-f="${esc(mine.id)}">${esc(t('withdraw'))}</button>` : `<div class="row"><label>${esc(t('yourPrice'))}<input type="number" min="1" id="op-${esc(o.id)}" value="${o.total ? dispV(o.total) : ''}" inputmode="decimal"></label><label>${esc(t('msg'))}<input id="om-${esc(o.id)}" placeholder="${esc(t('msgPh'))}"></label></div><button class="pri" data-a="offer" data-id="${esc(o.id)}">${esc(t('sendOffer'))}</button>`;
+          else act = mine ? `<div class="note">${esc(t('yourOffer', eur(mine.price)))}</div><div class="acts"><button data-a="unoffer" data-f="${esc(mine.id)}">${esc(t('withdraw'))}</button>${chatBtn(o.id, UID)}</div>` : `<div class="row"><label>${esc(t('yourPrice'))}<input type="number" min="1" id="op-${esc(o.id)}" value="${o.total ? dispV(o.total) : ''}" inputmode="decimal"></label><label>${esc(t('msg'))}<input id="om-${esc(o.id)}" placeholder="${esc(t('msgPh'))}"></label></div><button class="pri" data-a="offer" data-id="${esc(o.id)}">${esc(t('sendOffer'))}</button>`;
         }
         return `<div class="card mc ${isSel ? 'sel' : ''}" data-sel="${esc(o.id)}"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span><span>${o.total ? eur(o.total) : esc(t('quote'))}</span></div><div class="note">${where(o)} · ${esc(t('away', kmf(d)))}${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${isSel && o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${isSel ? items(o) : ''}${act}</div>`;
       }).join('');
     }
     $('#psheet').innerHTML = h;
-    const so = av.find(x => x.o.id === sel)?.o, A = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
+    const so = inc || av.find(x => x.o.id === sel)?.o, A = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
     const rt = A && B ? route(A, B, renderPro) : null;
     draw(getMap('pmap'), {
       me: here, from: A, to: B, route: rt && rt.line,
       pins: me.online ? av.filter(x => x.o.id !== sel).map(({ o }) => ({ id: o.id, ...pt(o, 'from'), label: o.total ? eur(o.total) : t('quote') })) : [],
       onPin: id => { sel = id; renderPro(); }, fitPad: [90, 30, sheetH() + 20, 30], zoom: 12
-    }, 'sel' + (sel || '') + (me.online ? 1 : 0) + (rt && rt.real));
+    }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real));
   }
   $('.drive').style.setProperty('--sheet', sheetH() + 'px');
   $('#pearn').textContent = eur(done.reduce((s, o) => s + net(o), 0)); $('#pcount').textContent = t('doneN', done.length);
@@ -276,11 +306,13 @@ function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.
 const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- portail d'administration ----------
 const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
+const CHAT = initChat({ store: () => store, uid: () => UID, t: (k, ...x) => t(k, ...x), esc, avImg: (s, n) => avImg(s, n), order: id => orders.find(o => o.id === id), onChange: () => { if (['client', 'pro'].includes(view())) render(); } });
 $('#amyacc').addEventListener('click', () => { $('#amy').hidden = !$('#amy').hidden; });
 $('#achpw').addEventListener('click', async () => { const pw = $('#anewpw').value; if (pw.length < 10) { $('#apwmsg').textContent = t('team_errPw'); return; } try { await store.changePassword(pw); $('#apwmsg').textContent = t('pwChanged'); $('#anewpw').value = ''; } catch (e) { $('#apwmsg').textContent = t('pwRelogin'); } });
 // ---------- inscriptions ----------
 const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
 let clientRegOpen = false;
+const thumb = (src, n = 96) => new Promise(res => { if (!src) return res(''); const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), m = Math.min(i.width, i.height); c.width = c.height = n; c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, n, n); res(c.toDataURL('image/jpeg', .72)); }; i.onerror = () => res(''); i.src = src; });
 const regPhotos = {}; // photos prises en direct pendant l'inscription chauffeur
 function renderSlots(box) {
   const skills = [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh = +box.querySelector('[data-r="veh"]').value;
@@ -335,7 +367,7 @@ async function submitReg(role, box, btn) {
     await store.put('private', UID, priv);
     acct = priv;
     if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
-    if (role === 'pro') { me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
+    if (role === 'pro') { me.av = await thumb(regPhotos.selfie); me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
     if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(true); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
     const resume = role === 'client' && clientRegOpen; clientRegOpen = false;
     render();
@@ -355,7 +387,7 @@ let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
 async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
-function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [] } : {}), name: me.name, phone: me.phone, skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }, !create); }
+function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [], av: me.av || '' } : {}), name: me.name, phone: '', busy: !!me.busy, seen: Date.now(), skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }, !create); }
 
 // ---------- événements ----------
 document.addEventListener('click', async e => {
@@ -375,10 +407,14 @@ document.addEventListener('click', async e => {
   if (a === 'mdel') { rme.menu = rme.menu.filter(x => x.id !== id); saveResto(); renderResto(); }
   if (a === 'rate') put('orders', id, { rating: +b.dataset.r }, true);
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
-  if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pphone: f.pphone || '', pveh: f.pveh ?? '', total: f.price }, true); }
-  if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pphone: me.phone, pveh: me.veh }); } catch (e) {} if (!ok) b.textContent = t('taken'); }
+  if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price }, true); }
+  if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '' }); } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
+  if (a === 'refuse') { const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); }
+  if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
+  if (a === 'chat') { const o = orders.find(x => x.id === id); if (!o) return; const pid = b.dataset.p, f = offers.find(x => x.oid === id && x.pid === pid), isC = o.cid === UID;
+    CHAT.open({ o, pid, name: isC ? (o.pid === pid ? o.pname : f && f.pname) : o.cname, av: isC ? (o.pid === pid ? o.pav : f && f.pav) : '' }); }
   if (a === 'next') { const o = orders.find(x => x.id === id); if (o) put('orders', id, o.status === 1 ? { status: 2 } : { status: 3, doneAt: Date.now() }, true); }
-  if (a === 'offer') { const p = (+$('#op-' + id).value) / R(); if (!(p > 0)) { $('#op-' + id).focus(); return; } const o = orders.find(x => x.id === id); const here = proPos(); put('offers', newId('f'), { oid: id, cid: o ? o.cid : '', pid: UID, pname: me.name, pphone: me.phone, pveh: me.veh, plat: here.lat, plon: here.lon, prate: proRate(), price: +p.toFixed(4), msg: $('#om-' + id).value.trim().slice(0, 140), createdAt: Date.now() }); }
+  if (a === 'offer') { const p = (+$('#op-' + id).value) / R(); if (!(p > 0)) { $('#op-' + id).focus(); return; } const o = orders.find(x => x.id === id); const here = proPos(); put('offers', newId('f'), { oid: id, cid: o ? o.cid : '', pid: UID, pname: me.name, pav: myAv || '', pveh: me.veh, plat: here.lat, plon: here.lon, prate: proRate(), price: +p.toFixed(4), msg: $('#om-' + id).value.trim().slice(0, 140), createdAt: Date.now() }); }
   if (a === 'unoffer') { try { await store.del('offers', b.dataset.f); } catch (e) {} }
 });
 $('#mypos').addEventListener('click', () => {
@@ -408,11 +444,13 @@ $('#csend').addEventListener('click', () => {
   if (!$('#cphone').value.trim()) $('#cphone').value = acct.client.ph;
   const S = SV[svc], q = quote(), r = curResto(); if (svc === 'food' && !r) return;
   const its = svc === 'food' ? r.menu.filter(m => cart[r.id + ':' + m.id]).map(m => ({ n: m.n, p: m.p, q: cart[r.id + ':' + m.id] })) : [];
-  const o = { service: svc, cid: UID, cname: n, cphone: $('#cphone').value.trim(), from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
+  const cph = $('#cphone').value.trim();
+  const o = { service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (myPos && svc !== 'food') o.fromPos = { lat: +myPos.lat.toFixed(6), lon: +myPos.lon.toFixed(6) };
   if (S.k === 'job') { o.title = $('#jtitle').value.trim().slice(0, 90); o.desc = $('#jdesc').value.trim().slice(0, 600); o.date = $('#jdate').value; $('#jtitle').value = ''; $('#jdesc').value = ''; $('#jbud').value = ''; }
-  put('orders', newId('o'), o); cart = {}; renderMenu();
+  if (S.k === 'now') o.tried = [];
+  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });
 ['#to', '#resto', '#jbud', '#jtitle'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
@@ -440,7 +478,13 @@ route_();
 (async () => {
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; render(); });
-  store.watchDoc('pros', UID, d => { proSt = d ? d.status || 'pending' : null; render(); });
+  store.watchDoc('pros', UID, d => {
+    proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || '';
+    if (d && !d.av && !avTry) { avTry = true; store.get('ids/' + UID + '/photos', 'selfie').then(x => x && thumb(x.img)).then(a => { if (a) put('pros', UID, { av: a }, true); }).catch(() => {}); }
+    render();
+  });
+  store.watch('contacts', [['cid', '==', UID]], d => { CT = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'client') renderClient(); });
+  CHAT.watch();
   store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null; render(); });
   ADMIN.watch(store);
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
@@ -458,6 +502,38 @@ route_();
   if (me.name && view() === 'pro') { saveMe(); if (me.online) gps(true); }
   render();
 })();
+
+// ---------- messagerie interne ----------
+
+// ---------- envoi automatique au chauffeur libre le plus proche (taxi, repas) ----------
+// Sans serveur : l'appli du client, et celle du chauffeur le plus proche, font avancer la proposition.
+// Le chauffeur a OFFER_MS pour accepter ; s'il refuse ou ne répond pas, la course passe au suivant.
+const OFFER_MS = 30000, lastW = {}; let lastBeat = 0;
+function dispatchTick() {
+  if (!store || !UID) return;
+  const now = Date.now();
+  const amPro = me.online && proSt === 'approved' && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  if (me.online && proSt === 'approved' && now - lastBeat > 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
+  for (const o of orders) {
+    if (o.status !== 0 || SV[o.service]?.k !== 'now') continue;
+    if (o.service === 'food' && o.rstatus && !['accepted', 'ready'].includes(o.rstatus)) continue;
+    const amC = o.cid === UID; if (!amC && !amPro) continue;
+    const d = o.disp; if (d && d.until + (amC ? 0 : 6000) > now) continue;
+    if (lastW[o.id] && now - lastW[o.id] < 4000) continue;
+    const tried = [...(o.tried || [])]; if (d && d.pid && !tried.includes(d.pid)) tried.push(d.pid);
+    const A = pt(o, 'from'); if (!A) continue;
+    const c = nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && !tried.includes(p.id))
+      .map(p => ({ p, k: haversine(prosPos(p), A) })).sort((x, y) => x.k - y.k)[0];
+    if (!amC && (!c || c.p.id !== UID)) continue; // un chauffeur ne se propose la course que s'il est le plus proche
+    if (!c && !d) continue;
+    lastW[o.id] = now;
+    put('orders', o.id, { disp: c ? { pid: c.p.id, until: now + OFFER_MS } : null, tried }, true);
+  }
+}
+setInterval(() => {
+  dispatchTick();
+  const cd = $('#cdn'); if (cd && view() === 'pro') { const s = Math.ceil((+cd.dataset.until - Date.now()) / 1000); if (s <= 0) renderPro(); else cd.innerHTML = '<b>' + esc(t('secLeft', s)) + '</b>'; }
+}, 1000);
 
 // Installation sur téléphone (application web)
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
