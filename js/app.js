@@ -75,7 +75,7 @@ function restoList() {
 }
 const curResto = () => { const l = restoList(); return l.find(r => r.id === $('#resto').value) || l[0] || null; };
 const short = id => nm(id).replace(/^(Soueïda|السويداء) – /, '');
-function fillRestoSel() { const rv = $('#resto').value, l = restoList(); $('#resto').innerHTML = l.map(r => `<option value="${esc(r.id)}">${esc(r.name)} · ${esc(short(r.at))}${r.sample ? ' (' + esc(t('exampleTag')) + ')' : ''}</option>`).join(''); if (rv && l.some(r => r.id === rv)) $('#resto').value = rv; }
+function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = l.map(r => `<option value="${esc(r.id)}">${esc(r.name)} · ${esc(short(r.at))}${r.sample ? ' (' + esc(t('exampleTag')) + ')' : ''}</option>`).join(''); if ($('#resto').dataset.h === html) return; $('#resto').dataset.h = html; $('#resto').innerHTML = html; if (rv && l.some(r => r.id === rv)) $('#resto').value = rv; }
 
 // ---------- état ----------
 let CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
@@ -184,6 +184,15 @@ function renderClient() {
 // ---------- chauffeur / prestataire ----------
 function proRate() { const r = orders.filter(o => o.pid === UID && o.rating); return r.length ? (r.reduce((s, o) => s + o.rating, 0) / r.length).toFixed(1).replace('.', ',') + ' ★ (' + r.length + ')' : ''; }
 const net = o => (o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0)) * (1 - comm / 100);
+// Redessine une zone sans perdre ce que la personne est en train de taper (prix, message…)
+function setKeep(el, html) {
+  const v = {}, f = document.activeElement, fid = f && el.contains(f) ? f.id : null;
+  el.querySelectorAll('input[id],textarea[id],select[id]').forEach(i => { if (i.dataset.typed) v[i.id] = i.value; });
+  el.innerHTML = html;
+  for (const [k, x] of Object.entries(v)) { const i = el.querySelector('#' + CSS.escape(k)); if (i) { i.value = x; i.dataset.typed = 1; } }
+  if (fid) { const i = el.querySelector('#' + CSS.escape(fid)); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
+}
+document.addEventListener('input', e => { if (e.target.closest('#psheet') && e.target.id) e.target.dataset.typed = 1; });
 function renderPro() {
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
@@ -193,7 +202,7 @@ function renderPro() {
   if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!cur.length) { me.busy = !!cur.length; saveMe(); }
   // coordonnées du client : lisibles seulement par le chauffeur accepté ; on lui donne aussi le numéro du chauffeur
   const cid0 = cur[0] ? cur[0].id : null;
-  if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = cid0 ? store.watchDoc('contacts', cid0, d => { curCT = d; if (view() === 'pro') renderPro(); }) : null; }
+  if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = cid0 ? store.watchDoc('contacts', cid0, d => { curCT = d; const ph = me.phone || (acct && acct.pro && acct.pro.ph) || ''; if (d && !d.pphone && ph) store.put('contacts', cid0, { pphone: ph }, true).catch(() => {}); if (view() === 'pro') renderPro(); }) : null; }
   if (cid0 && !pphDone.has(cid0)) { pphDone.add(cid0); store.put('contacts', cid0, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); }
   // course proposée automatiquement à ce chauffeur (taxi, repas)
   const inc = !cur.length && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now()) : null;
@@ -219,7 +228,7 @@ function renderPro() {
     <div class="row"><a class="lnk ${o.status === 1 ? 'pri' : ''}" href="${gmap(A)}" target="_blank" rel="noopener">${esc(t('navFrom'))}</a>${B ? `<a class="lnk ${o.status === 2 ? 'pri' : ''}" href="${gmap(B)}" target="_blank" rel="noopener">${esc(t('navTo'))}</a>` : ''}</div>
     ${o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : ''}${rstLine(o)}
     ${o.service === 'food' && o.status === 1 && o.rstatus && o.rstatus !== 'ready' ? `<button disabled style="min-height:54px">${esc(t('waitReady'))}</button>` : `<button class="pri" style="min-height:54px;font-size:18px" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
-    $('#psheet').innerHTML = h;
+    setKeep($('#psheet'), h);
     draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
   } else {
     if (!okP) h += stBanner(proSt);
@@ -245,7 +254,7 @@ function renderPro() {
         return `<div class="card mc ${isSel ? 'sel' : ''}" data-sel="${esc(o.id)}"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span><span>${o.total ? eur(o.total) : esc(t('quote'))}</span></div><div class="note">${where(o)} · ${esc(t('away', kmf(d)))}${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${isSel && o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${isSel ? items(o) : ''}${act}</div>`;
       }).join('');
     }
-    $('#psheet').innerHTML = h;
+    setKeep($('#psheet'), h);
     const so = inc || av.find(x => x.o.id === sel)?.o, A = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
     const rt = A && B ? route(A, B, renderPro) : null;
     draw(getMap('pmap'), {

@@ -76,12 +76,13 @@ function demoStore() {
   try { uid = sessionStorage.getItem('osgo-demo-uid'); } catch (e) {}
   if (!uid) { uid = 'demo-' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('osgo-demo-uid', uid); } catch (e) {} }
   const subs = new Set();
-  let ch = null; try { ch = new BroadcastChannel('osgo'); } catch (e) {}
-  const save = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} ch && ch.postMessage(1); emit(); };
+  const fresh = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} }; // relire juste avant d'écrire : pas d'écrasement entre onglets
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} emit(); };
   const ok = (d, filters) => (filters || []).every(([f, op, v]) =>
     op === '==' ? d[f] === v : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
   const emit = () => subs.forEach(s => s.cb(Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f))));
-  if (ch) ch.onmessage = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} emit(); };
+  // L'événement « storage » arrive dans les autres onglets en même temps que les données (le message BroadcastChannel pouvait arriver avant)
+  window.addEventListener('storage', e => { if (e.key === K) { try { data = JSON.parse(e.newValue || '{}'); } catch (x) {} emit(); } });
   let adm = false; try { adm = sessionStorage.getItem('osgo-demo-admin') === '1'; } catch (e) {}
   return {
     mode: 'demo', uid, isAdmin: adm, admin: adm ? { role: 'owner', name: 'Démo' } : null, email: adm ? DEMO_ADMIN.email : '',
@@ -96,9 +97,9 @@ function demoStore() {
     async signOut() { try { sessionStorage.removeItem('osgo-demo-admin'); } catch (e) {} },
     watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
-    async put(c, id, d, merge) { data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
-    async del(c, id) { if (data[c]) delete data[c][id]; save(); },
+    async put(c, id, d, merge) { fresh(); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
+    async del(c, id) { fresh(); if (data[c]) delete data[c][id]; save(); },
     async get(c, id) { const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
-    async take(id, patch) { const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
+    async take(id, patch) { fresh(); const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
   };
 }

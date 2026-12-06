@@ -19,7 +19,7 @@ export const ADM = {
     team_created: (e, p) => `Compte créé. Envoyez à la personne : l'adresse secrète de l'administration, l'e-mail ${e} et le mot de passe ${p}. Elle pourra le changer dans « Mon compte ».`,
     team_owner: 'Propriétaire', team_active: 'Actif', team_inactive: 'Désactivé', team_save: 'Enregistrer', team_deact: 'Désactiver', team_act: 'Activer', team_remove: "Retirer l'accès", team_saved: 'Enregistré.',
     team_note: "Les designers et développeurs ont besoin de l'accès au code sur GitHub (Settings → Collaborators du dépôt), pas forcément aux données. Donnez-leur ici seulement les sections utiles.",
-    team_errPw: 'Mot de passe de 10 caractères minimum.', team_errEmail: 'E-mail invalide.', team_errExists: 'Cet e-mail a déjà un compte. Ajoutez-le depuis la console Firebase.',
+    team_errName: 'Entrez le nom de la personne.', team_errProvider: 'Activez « E-mail/Mot de passe » dans Firebase → Authentication → Sign-in method.', team_errRules: 'Refusé par les règles : republiez les règles Firestore.', team_errPw: 'Mot de passe de 10 caractères minimum.', team_errEmail: 'E-mail invalide.', team_errExists: 'Cet e-mail a déjà un compte. Ajoutez-le depuis la console Firebase.',
     jobs: ['Gérant', 'Comptable', 'Support client', 'Designer', 'Développeur', 'Autre'],
     myAcc: 'Mon compte', newPw: 'Nouveau mot de passe', changePw: 'Changer le mot de passe', pwChanged: 'Mot de passe changé.', pwRelogin: 'Pour changer le mot de passe, déconnectez-vous puis reconnectez-vous, puis réessayez.',
     lockSuspended: 'Votre compte est suspendu. Contactez Speed.', restoSuspended: 'Restaurant suspendu par Speed.'
@@ -43,7 +43,7 @@ export const ADM = {
     team_created: (e, p) => `تم إنشاء الحساب. أرسل للشخص: رابط الإدارة السري، البريد ${e} وكلمة المرور ${p}. يمكنه تغييرها من «حسابي».`,
     team_owner: 'المالك', team_active: 'فعّال', team_inactive: 'معطّل', team_save: 'حفظ', team_deact: 'تعطيل', team_act: 'تفعيل', team_remove: 'سحب الصلاحية', team_saved: 'تم الحفظ.',
     team_note: 'المصممون والمطورون يحتاجون صلاحية الكود على GitHub (Settings ← Collaborators)، وليس بالضرورة البيانات. امنحهم هنا الأقسام اللازمة فقط.',
-    team_errPw: 'كلمة مرور من 10 أحرف على الأقل.', team_errEmail: 'بريد إلكتروني غير صحيح.', team_errExists: 'لهذا البريد حساب مسبقًا. أضفه من لوحة Firebase.',
+    team_errName: 'أدخل اسم الشخص.', team_errProvider: 'فعّل « البريد الإلكتروني/كلمة المرور » في Firebase ← Authentication ← Sign-in method.', team_errRules: 'رفضته القواعد: أعد نشر قواعد Firestore.', team_errPw: 'كلمة مرور من 10 أحرف على الأقل.', team_errEmail: 'بريد إلكتروني غير صحيح.', team_errExists: 'لهذا البريد حساب مسبقًا. أضفه من لوحة Firebase.',
     jobs: ['مدير', 'محاسب', 'خدمة الزبائن', 'مصمم', 'مطوّر', 'أخرى'],
     myAcc: 'حسابي', newPw: 'كلمة مرور جديدة', changePw: 'تغيير كلمة المرور', pwChanged: 'تم تغيير كلمة المرور.', pwRelogin: 'لتغيير كلمة المرور سجّل الخروج ثم الدخول من جديد وأعد المحاولة.',
     lockSuspended: 'حسابك موقوف. تواصل مع Speed.', restoSuspended: 'المطعم موقوف من Speed.'
@@ -69,7 +69,7 @@ ADM.en = {
   team_created: (e, p) => `Account created. Send the person: the secret admin address, the e-mail ${e} and the password ${p}. They can change it in "My account".`,
   team_owner: 'Owner', team_active: 'Active', team_inactive: 'Deactivated', team_save: 'Save', team_deact: 'Deactivate', team_act: 'Activate', team_remove: 'Remove access', team_saved: 'Saved.',
   team_note: 'Designers and developers need access to the code on GitHub (Settings → Collaborators of the repository), not necessarily to the data. Give them only the useful sections here.',
-  team_errPw: 'Password of at least 10 characters.', team_errEmail: 'Invalid e-mail.', team_errExists: 'This e-mail already has an account. Add it from the Firebase console.',
+  team_errName: 'Enter the person\'s name.', team_errProvider: 'Enable "Email/Password" in Firebase → Authentication → Sign-in method.', team_errRules: 'Refused by the rules: republish the Firestore rules.', team_errPw: 'Password of at least 10 characters.', team_errEmail: 'Invalid e-mail.', team_errExists: 'This e-mail already has an account. Add it from the Firebase console.',
   jobs: ['Manager', 'Accountant', 'Customer support', 'Designer', 'Developer', 'Other'],
   myAcc: 'My account', newPw: 'New password', changePw: 'Change the password', pwChanged: 'Password changed.', pwRelogin: 'To change the password, sign out, sign in again, then retry.',
   lockSuspended: 'Your account is suspended. Contact Speed.', restoSuspended: 'Restaurant suspended by Speed.'

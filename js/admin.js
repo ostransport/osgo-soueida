@@ -3,7 +3,7 @@ import { SECTIONS, PERMS } from './admin-i18n.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { sec: 'dash', allPros: [], privs: [], admins: [], open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -20,6 +20,8 @@ export function initAdmin(ctx) {
   const ordSt = o => o.status === -1 ? t('cancelled') : ((SV[o.service]?.k === 'job') ? T[lang()].stJob : T[lang()].stNow)[o.status] || '';
   const fdt = ms => ms ? new Date(ms).toLocaleString({ fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' }[lang()] || 'fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   const priv = id => S.privs.find(p => p.id === id) || {};
+  // téléphone du client : plus dans la commande (protégé), on le prend dans ses coordonnées privées
+  const cph = o => o.cphone || (priv(o.cid).client && priv(o.cid).client.ph) || '';
   const qmatch = (k, ...vals) => { const q = (S.q[k] || '').trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); };
   const chips = (k, opts) => `<div class="fchips">${opts.map(([v, l]) => `<button data-af="${k}" data-v="${v}" class="${S.f[k] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
   const searchBox = k => `<input class="asearch" data-aq="${k}" value="${esc(S.q[k] || '')}" placeholder="${esc(t('search'))}">`;
@@ -43,14 +45,14 @@ export function initAdmin(ctx) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
     return `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th_date'))}</th><th>${esc(t('thS'))}</th><th>${esc(t('client'))}</th><th>${esc(t('provider'))}</th><th>${esc(t('th_route'))}</th><th>${esc(t('thSt'))}</th><th>${esc(t('thT'))}</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>${list.map(o => `<tr>
       <td data-l="${esc(t('th_date'))}">${esc(fdt(o.createdAt))}</td><td data-l="${esc(t('thS'))}">${esc(T[lang()].svc[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}</td>
-      <td data-l="${esc(t('client'))}">${esc(o.cname)}${o.cphone ? '<br><span class="note">' + esc(o.cphone) + '</span>' : ''}</td><td data-l="${esc(t('provider'))}">${esc(o.pname || '—')}</td>
+      <td data-l="${esc(t('client'))}">${esc(o.cname)}${cph(o) ? '<br><span class="note">' + esc(cph(o)) + '</span>' : ''}</td><td data-l="${esc(t('provider'))}">${esc(o.pname || '—')}</td>
       <td data-l="${esc(t('th_route'))}">${esc(nm(o.from))}${o.to && o.to !== o.from ? ' → ' + esc(nm(o.to)) : ''}</td><td data-l="${esc(t('thSt'))}">${esc(ordSt(o))}</td><td class="n" data-l="${esc(t('thT'))}">${o.total ? eur(o.total) : '—'}</td>
       ${actions ? `<td>${o.status >= 0 && o.status < 3 ? `<button data-aa="o-cancel" data-id="${esc(o.id)}">${esc(t('a_cancelOrder'))}</button> ` : ''}${del2('o', o.id)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   }
   function orders() {
     const f = S.f.orders, sv = S.f.svc;
     const list = ctx.orders().filter(o => (f === 'all' || (f === 'pending' && o.status === 0) || (f === 'live' && (o.status === 1 || o.status === 2)) || (f === 'done' && o.status === 3) || (f === 'cancel' && o.status === -1))
-      && (sv === 'all' || o.service === sv) && qmatch('orders', o.cname, o.cphone, o.pname, o.rname));
+      && (sv === 'all' || o.service === sv) && qmatch('orders', o.cname, cph(o), o.pname, o.rname));
     return chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])
       + chips('svc', [['all', t('all')], ...Object.keys(SV).map(k => [k, T[lang()].svc[k]])]) + searchBox('orders') + orderTable(list, true);
   }
@@ -123,19 +125,20 @@ export function initAdmin(ctx) {
       + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>`;
   }
   function team() {
-    const permBoxes = (perms, idp) => `<div class="chips">${PERMS.map(p => `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${perms && perms[p] ? 'checked' : ''}>${esc(t('s_' + p))}</label>`).join('')}</div>`;
+    const permBoxes = (perms, idp) => `<div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>`;
     const list = S.admins.map(a => {
       const owner = a.role === 'owner' || !a.role;
       return `<div class="card"><div class="oh"><span>${esc(a.name || a.nom || '')}${a.email ? ' · <span class="note">' + esc(a.email) + '</span>' : ''}</span><span class="st ${owner ? 's3' : a.active === false ? 's9' : 's1'}">${esc(owner ? t('team_owner') : (a.job || '') + ' · ' + (a.active === false ? t('team_inactive') : t('team_active')))}</span></div>
       ${owner ? '' : permBoxes(a.perms, a.id) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
     }).join('');
-    return `<p class="note">${esc(t('team_note'))}</p>${list}
+    if (S.listOnly) return list;
+    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>
       <div class="card" id="tnew"><b>${esc(t('team_add'))}</b>
       <div class="row"><label><span>${esc(t('team_name'))}</span><input id="tnm" maxlength="60"></label><label><span>${esc(t('team_job'))}</span><select id="tjob">${T[lang()].jobs.map(j => `<option>${esc(j)}</option>`).join('')}</select></label></div>
       <div class="row"><label><span>${esc(t('em'))}</span><input id="tem" type="email" autocomplete="off"></label><label><span>${esc(t('team_pw'))}</span><input id="tpw" autocomplete="off"></label></div>
       <button data-aa="t-gen">${esc(t('team_gen'))}</button>
       <div style="font-weight:600;font-size:14px">${esc(t('team_perms'))}</div>${permBoxes({}, 'new')}
-      <p class="err" id="terr"></p><p class="note" id="tmsg">${esc(S.msg)}</p>
+      <p class="err" id="terr" role="alert"></p><p class="note" id="tmsg" aria-live="polite">${esc(S.msg)}</p>
       <button class="pri" data-aa="t-new">${esc(t('team_create'))}</button></div>`;
   }
 
@@ -148,11 +151,14 @@ export function initAdmin(ctx) {
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
     const fn = { dash, orders, drivers, restos, clients, finance, team }[S.sec];
-    if (fn) { const keep = el.querySelector('#tnew') ? ['tnm', 'tjob', 'tem', 'tpw'].map(i => [i, $('#' + i).value]) : null; el.innerHTML = fn(); if (keep) keep.forEach(([i, v]) => { if ($('#' + i)) $('#' + i).value = v; }); }
+    if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
+    else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
+    const bk = $('#v-admin .back'); if (bk) bk.hidden = S.sec === 'dash';
     if (focus) { const i = el.querySelector(`[data-aq="${focus}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
 
   // ---------- actions ----------
+  document.addEventListener('change', e => { const c = e.target.closest('#v-admin [data-perm]'); if (c) { (S.edit[c.dataset.pid] = S.edit[c.dataset.pid] || {})[c.dataset.perm] = c.checked; } });
   document.addEventListener('input', e => { const q = e.target.closest('[data-aq]'); if (q) { S.q[q.dataset.aq] = q.value; render(); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('#v-admin button, #v-admin [data-ago]'); if (!b) return;
@@ -176,28 +182,33 @@ export function initAdmin(ctx) {
     if (a === 'r-del') { S.confirm = null; await st.del('restos', id).catch(() => {}); }
     if (a === 'csv') {
       const rows = [['date', 'service', 'client', 'telephone_client', 'prestataire', 'restaurant', 'depart', 'arrivee', 'total_usd', 'repas_usd', 'livraison_usd', 'commission_usd', 'note']]
-        .concat(periodOrders().map(o => [new Date(o.doneAt || o.createdAt).toISOString(), o.service, o.cname, o.cphone, o.pname, o.rname || '', nm(o.from), nm(o.to), (+o.total || 0).toFixed(2), (+o.sub || 0).toFixed(2), (+o.fee || 0).toFixed(2), commOf(o).toFixed(2), o.rating || '']));
+        .concat(periodOrders().map(o => [new Date(o.doneAt || o.createdAt).toISOString(), o.service, o.cname, cph(o), o.pname, o.rname || '', nm(o.from), nm(o.to), (+o.total || 0).toFixed(2), (+o.sub || 0).toFixed(2), (+o.fee || 0).toFixed(2), commOf(o).toFixed(2), o.rating || '']));
       const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
       const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), l = document.createElement('a');
-      l.href = u; l.download = `osgo-comptabilite-${S.f.per}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return;
+      l.href = u; l.download = `speed-comptabilite-${S.f.per}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return;
     }
     // équipe (propriétaire seulement)
     if (a.startsWith('t-') && !isOwner()) return;
     if (a === 't-gen') { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#%'; const r = crypto.getRandomValues(new Uint32Array(14)); $('#tpw').value = [...r].map(x => c[x % c.length]).join(''); return; }
     const perms = pid => Object.fromEntries(PERMS.map(p => [p, !!(document.querySelector(`[data-perm="${p}"][data-pid="${pid}"]`) || {}).checked]));
-    if (a === 't-save') { await ctx.put('admins', id, { perms: perms(id) }, true); S.msg = t('team_saved'); }
+    if (a === 't-save') { if (await ctx.put('admins', id, { perms: perms(id) }, true)) { delete S.edit[id]; S.msg = t('team_saved'); } }
     if (a === 't-act') { const x = S.admins.find(y => y.id === id); await ctx.put('admins', id, { active: x && x.active === false }, true); }
     if (a === 't-del') { S.confirm = null; await st.del('admins', id).catch(() => {}); }
     if (a === 't-new') {
       const name = $('#tnm').value.trim(), email = $('#tem').value.trim().toLowerCase(), pw = $('#tpw').value, job = $('#tjob').value, err = $('#terr');
+      if (!name) { err.textContent = t('team_errName'); $('#tnm').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = t('team_errEmail'); return; }
       if (pw.length < 10) { err.textContent = t('team_errPw'); return; }
       b.disabled = true; err.textContent = '';
       try {
         const uid = await st.createUser(email, pw);
         await st.put('admins', uid, { role: 'staff', name, email, job, perms: perms('new'), active: true, createdAt: Date.now() });
-        S.msg = t('team_created', email, pw); ['tnm', 'tem', 'tpw'].forEach(i => $('#' + i).value = '');
-      } catch (x) { err.textContent = x && x.code === 'auth/email-already-in-use' ? t('team_errExists') : t('refused'); }
+        S.msg = t('team_created', email, pw); delete S.edit.new; ['tnm', 'tem', 'tpw'].forEach(i => $('#' + i).value = ''); $$('[data-pid="new"]').forEach(c => c.checked = false);
+      } catch (x) {
+        console.warn(x); const c = (x && x.code) || '';
+        err.textContent = c === 'auth/email-already-in-use' ? t('team_errExists') : c === 'auth/weak-password' ? t('team_errPw') : c === 'auth/invalid-email' ? t('team_errEmail')
+          : c === 'auth/operation-not-allowed' ? t('team_errProvider') : c === 'permission-denied' ? t('team_errRules') : t('refused') + (c ? ' (' + c + ')' : '');
+      }
       finally { b.disabled = false; }
     }
     render();
