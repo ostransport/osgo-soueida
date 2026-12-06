@@ -1,0 +1,12 @@
+{
+  "appId": "com.ostransport.speed",
+  "appName": "Speed",
+  "webDir": "www",
+  "server": {
+    "url": "https://ostransport.github.io/osgo-soueida/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

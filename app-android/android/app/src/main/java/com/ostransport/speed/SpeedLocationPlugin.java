@@ -1,0 +1,183 @@
+package com.ostransport.speed;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+
+import androidx.core.content.ContextCompat;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+/**
+ * Position GPS pour Speed, avec le LocationManager d'Android (pas de Google Play Services) :
+ * fonctionne donc aussi sur les téléphones Huawei sans services Google.
+ *  - start()      : suivi continu dans un service de premier plan (continue écran verrouillé)
+ *  - stop()       : arrête le suivi
+ *  - getCurrent() : une position, tout de suite
+ *  - battery()    : demande d'ignorer l'optimisation de batterie (important sur Huawei / EMUI)
+ * Événement JS : "location" { lat, lon, acc, speed, heading, at }
+ */
+@CapacitorPlugin(
+    name = "SpeedLocation",
+    permissions = {
+        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" })
+    }
+)
+public class SpeedLocationPlugin extends Plugin {
+
+    private static SpeedLocationPlugin instance;
+
+    @Override
+    public void load() { instance = this; }
+
+    static JSObject toJs(Location l) {
+        JSObject o = new JSObject();
+        o.put("lat", l.getLatitude());
+        o.put("lon", l.getLongitude());
+        o.put("acc", l.hasAccuracy() ? l.getAccuracy() : null);
+        o.put("speed", l.hasSpeed() ? l.getSpeed() : null);
+        o.put("heading", l.hasBearing() ? l.getBearing() : null);
+        o.put("at", l.getTime());
+        return o;
+    }
+
+    /** Appelé par le service à chaque nouvelle position */
+    static void emit(Location l) {
+        SpeedLocationPlugin p = instance;
+        if (p != null) p.notifyListeners("location", toJs(l), false);
+    }
+
+    private boolean hasLocation() { return getPermissionState("location") == PermissionState.GRANTED; }
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        if (!hasLocation()) { requestPermissionForAlias("location", call, "afterLocationPerm"); return; }
+        askNotificationsThenStart(call);
+    }
+
+    @PermissionCallback
+    private void afterLocationPerm(PluginCall call) {
+        if (!hasLocation()) { call.reject("permission-denied"); return; }
+        askNotificationsThenStart(call);
+    }
+
+    private void askNotificationsThenStart(PluginCall call) {
+        // Android 13+ : la notification du service doit pouvoir s'afficher
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "afterNotifPerm");
+            return;
+        }
+        startService(call);
+    }
+
+    @PermissionCallback
+    private void afterNotifPerm(PluginCall call) { startService(call); } // le suivi marche même si refusé
+
+    private void startService(PluginCall call) {
+        Context ctx = getContext();
+        Intent i = new Intent(ctx, LocationService.class);
+        i.putExtra("title", call.getString("title", "Speed"));
+        i.putExtra("text", call.getString("text", "Position partagée pendant que vous êtes en ligne"));
+        i.putExtra("interval", call.getInt("interval", 5000));
+        i.putExtra("distance", call.getInt("distance", 10));
+        try {
+            ContextCompat.startForegroundService(ctx, i);
+            JSObject r = new JSObject(); r.put("started", true); call.resolve(r);
+        } catch (Exception e) { call.reject("start-failed: " + e.getMessage()); }
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        getContext().stopService(new Intent(getContext(), LocationService.class));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void isRunning(PluginCall call) {
+        JSObject r = new JSObject(); r.put("running", LocationService.running); call.resolve(r);
+    }
+
+    @PluginMethod
+    public void getCurrent(PluginCall call) {
+        if (!hasLocation()) { requestPermissionForAlias("location", call, "afterCurrentPerm"); return; }
+        current(call);
+    }
+
+    @PermissionCallback
+    private void afterCurrentPerm(PluginCall call) {
+        if (!hasLocation()) { call.reject("permission-denied"); return; }
+        current(call);
+    }
+
+    @SuppressLint("MissingPermission")
+    private void current(PluginCall call) {
+        LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) { call.reject("no-location-manager"); return; }
+        Location best = null;
+        for (String prov : lm.getProviders(true)) {
+            try { Location l = lm.getLastKnownLocation(prov); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; } catch (Exception ignored) {}
+        }
+        final Location last = best;
+        if (last != null && System.currentTimeMillis() - last.getTime() < 60000) { call.resolve(toJs(last)); return; }
+        final boolean[] done = { false };
+        final Handler h = new Handler(Looper.getMainLooper());
+        final LocationListener[] ref = new LocationListener[1];
+        ref[0] = new LocationListener() {
+            @Override public void onLocationChanged(Location l) {
+                if (done[0]) return; done[0] = true;
+                try { lm.removeUpdates(this); } catch (Exception ignored) {}
+                call.resolve(toJs(l));
+            }
+            @Override public void onStatusChanged(String p, int s, Bundle b) {}
+            @Override public void onProviderEnabled(String p) {}
+            @Override public void onProviderDisabled(String p) {}
+        };
+        boolean any = false;
+        for (String prov : new String[] { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER }) {
+            try { if (lm.isProviderEnabled(prov)) { lm.requestLocationUpdates(prov, 0, 0, ref[0], Looper.getMainLooper()); any = true; } } catch (Exception ignored) {}
+        }
+        if (!any) { if (last != null) call.resolve(toJs(last)); else call.reject("location-disabled"); return; }
+        h.postDelayed(() -> {
+            if (done[0]) return; done[0] = true;
+            try { lm.removeUpdates(ref[0]); } catch (Exception ignored) {}
+            if (last != null) call.resolve(toJs(last)); else call.reject("timeout");
+        }, call.getInt("timeout", 20000));
+    }
+
+    /** Huawei / EMUI arrête souvent les applis en arrière-plan : on propose de les laisser tourner */
+    @PluginMethod
+    public void battery(PluginCall call) {
+        Context ctx = getContext();
+        JSObject r = new JSObject();
+        try {
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            boolean ignoring = pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+            r.put("ignoring", ignoring);
+            if (!ignoring && call.getBoolean("ask", true)) {
+                Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(i);
+            }
+        } catch (Exception e) { r.put("error", e.getMessage()); }
+        call.resolve(r);
+    }
+}

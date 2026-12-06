@@ -31,6 +31,9 @@ T.fr.hint.parcel = 'Décrivez le colis (taille, poids). Prix conseillé déjà r
 Object.assign(T.en, { aLogin: 'Administration', aPw: 'Password', aSignIn: 'Sign in', aSignOut: 'Sign out', aBad: 'Wrong e-mail or password.', aNotAdmin: 'This account has no administration rights.', aWho: e => `Signed in: ${e}`, homeNote: 'Each app has its own link: #client, #pro and #resto.' });
 Object.assign(T.en, { newReq: 'New request for you', refuse: 'Decline', secLeft: s => `${s} s to answer`, searching: 'Looking for the nearest driver…', noneFree: 'No free driver nearby right now. The search continues automatically.', retry: 'Search again', chat: 'Message', chatPh: 'Your message…', chatSend: 'Send', chatEmpty: 'No messages yet.', chatNote: 'Phone numbers and e-mails are hidden until the request is accepted.', phoneAfter: 'Number visible after acceptance.', sv_mech: 'Breakdown, service or repair: a nearby mechanic proposes a price.', autoNote: 'Sent automatically to the nearest free driver.' });
 T.en.svc.mech = 'Mechanic'; T.en.sk.mech = 'Mechanic'; T.en.hint.mech = 'Describe the breakdown and the make and model of the vehicle.'; T.en.hint.parcel = 'Describe the parcel (size, weight). A suggested price is filled in: couriers propose theirs.';
+Object.assign(T.fr, { gpsNotif: 'En ligne : votre position est partagée avec les clients', dlApp: "Télécharger l'application", dlNote: 'Android (Huawei compris) · fichier APK, sans Google Play' });
+Object.assign(T.ar, { gpsNotif: 'متصل: يتم مشاركة موقعك مع الزبائن', dlApp: 'تحميل التطبيق', dlNote: 'أندرويد (بما فيها هواوي) · ملف APK بدون Google Play' });
+Object.assign(T.en, { gpsNotif: 'Online: your position is shared with clients', dlApp: 'Download the app', dlNote: 'Android (incl. Huawei) · APK file, no Google Play needed' });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : String(v).replace('{c}', sym()); };
@@ -270,19 +273,36 @@ function renderPro() {
 }
 
 // GPS du chauffeur : actif seulement quand il est en ligne
-function gps(on) {
-  if (on && !gpsWatch && navigator.geolocation) {
-    gpsWatch = navigator.geolocation.watchPosition(p => {
-      live = { lat: p.coords.latitude, lon: p.coords.longitude };
-      const now = Date.now();
-      if (!lastSent || now - lastSent.t > GPS_EVERY_S * 1000 || haversine(lastSent, live) * 1000 > GPS_MIN_M) {
-        lastSent = { ...live, t: now };
-        store.put('pros', UID, { lat: live.lat, lon: live.lon, gpsAt: now }, true).catch(() => saveMe());
-      }
-      if (view() === 'pro') renderPro();
-    }, () => { live = null; renderPro(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+// Appli Android (Capacitor) : module natif « SpeedLocation » = GPS sans services Google, continue écran verrouillé
+const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const SL = NATIVE ? (CAP.registerPlugin ? CAP.registerPlugin('SpeedLocation') : CAP.Plugins && CAP.Plugins.SpeedLocation) : null;
+let slHandle = null;
+function onPos(lat, lon) {
+  live = { lat, lon };
+  const now = Date.now();
+  if (!lastSent || now - lastSent.t > GPS_EVERY_S * 1000 || haversine(lastSent, live) * 1000 > GPS_MIN_M) {
+    lastSent = { ...live, t: now };
+    store.put('pros', UID, { lat, lon, gpsAt: now, seen: now }, true).catch(() => saveMe());
   }
-  if (!on && gpsWatch != null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; live = null; }
+  if (view() === 'pro') renderPro();
+}
+// GPS du chauffeur : actif seulement quand il est en ligne
+function gps(on) {
+  if (on && !gpsWatch) {
+    if (SL) {
+      gpsWatch = 'native';
+      Promise.resolve(SL.addListener('location', p => onPos(p.lat, p.lon))).then(h => { slHandle = h; });
+      SL.start({ title: 'Speed', text: t('gpsNotif'), interval: 5000, distance: 10 }).catch(() => { live = null; renderPro(); });
+      if (!ls.get('osgo-batt')) { ls.set('osgo-batt', '1'); SL.battery({ ask: true }).catch(() => {}); } // Huawei : ne pas couper l'appli
+    } else if (navigator.geolocation) {
+      gpsWatch = navigator.geolocation.watchPosition(p => onPos(p.coords.latitude, p.coords.longitude), () => { live = null; renderPro(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+    }
+  }
+  if (!on && gpsWatch != null) {
+    if (gpsWatch === 'native') { SL.stop().catch(() => {}); if (slHandle) slHandle.remove(); slHandle = null; }
+    else navigator.geolocation.clearWatch(gpsWatch);
+    gpsWatch = null; live = null;
+  }
 }
 
 // ---------- administration ----------
@@ -433,6 +453,8 @@ document.addEventListener('click', async e => {
   if (a === 'unoffer') { try { await store.del('offers', b.dataset.f); } catch (e) {} }
 });
 $('#mypos').addEventListener('click', () => {
+  const got = (lat, lon) => { myPos = { lat, lon }; $('#from').value = nearest(lat, lon).id; renderClientForm(); };
+  if (SL) { SL.getCurrent({ timeout: 20000 }).then(p => got(p.lat, p.lon)).catch(alertNote); return; }
   if (!navigator.geolocation) return alertNote();
   navigator.geolocation.getCurrentPosition(p => {
     myPos = { lat: p.coords.latitude, lon: p.coords.longitude };
@@ -485,6 +507,7 @@ $('#rate').addEventListener('input', () => { const v = +$('#rate').value; if (v 
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
 // ---------- démarrage ----------
+if (NATIVE) document.documentElement.classList.add('native');
 $('#cname').value = ls.get('osgo-cn') || ''; $('#cphone').value = ls.get('osgo-cp') || '';
 $('#jdate').value = new Date(Date.now() + 864e5).toLocaleDateString('sv');
 applyLang(); $('#from').value = 'soueida-centre'; $('#to').value = 'shahba';

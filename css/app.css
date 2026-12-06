@@ -243,3 +243,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 /* ---- logo Speed ---- */
 .logo{font-style:italic;display:inline-flex;align-items:center;gap:.3em}
 .lgi{height:1.25em;width:1.25em;border-radius:24%;flex:none;font-style:normal}
+/* ---- bouton « Télécharger l'application » (masqué dans l'appli Android elle-même) ---- */
+.dlwrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
+.dlapp{gap:10px}.btn.dark2{background:#1d1c1a;color:#f4f1ea;border:2px solid #3a3835}
+.lpband.gold .dlnote{color:#3a2f10}
+.native .dlwrap{display:none}
