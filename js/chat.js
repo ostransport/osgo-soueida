@@ -9,7 +9,8 @@ export const maskContacts = s => String(s || '')
 export function initChat(ctx) {
   // ctx : { store(), uid(), t, esc, avImg, order(id), onChange() }
   const chats = {}; let cur = null, stop = null, msgs = [], box = null;
-  const key = (oid, pid) => oid + '_' + pid;
+  // discussion client ↔ prestataire : « commande_prestataire » ; restaurant ↔ livreur : « commande_prestataire_r »
+  const key = (oid, pid, r) => oid + '_' + pid + (r ? '_r' : '');
   const accepted = (o, pid) => !!o && o.pid === pid && o.status >= 1;
 
   function watch() {
@@ -18,14 +19,14 @@ export function initChat(ctx) {
     st.watch('chats', [['cid', '==', u]], set);
     st.watch('chats', [['pid', '==', u]], set);
   }
-  function unread(oid, pid) {
-    const c = chats[key(oid, pid)], u = ctx.uid(); if (!c || !c.by || c.by === u) return false;
+  function unread(oid, pid, r) {
+    const c = chats[key(oid, pid, r)], u = ctx.uid(); if (!c || !c.by || c.by === u) return false;
     return (c.at || 0) > (c[u === c.cid ? 'rc' : 'rp'] || 0);
   }
-  const anyUnread = () => Object.values(chats).some(c => unread(c.oid, c.pid));
+  const anyUnread = () => Object.values(chats).some(c => unread(c.oid, c.pid, c.id.endsWith('_r')));
 
   function markRead() {
-    if (!cur) return; const c = chats[cur.k]; if (!c || !unread(c.oid, c.pid)) return;
+    if (!cur) return; const c = chats[cur.k]; if (!c || !unread(c.oid, c.pid, cur.r)) return;
     const f = ctx.uid() === c.cid ? 'rc' : 'rp'; c[f] = Date.now();
     ctx.store().put('chats', cur.k, { [f]: c[f] }, true).catch(() => {});
   }
@@ -44,15 +45,15 @@ export function initChat(ctx) {
     inp.value = ''; const st = ctx.store(), now = Date.now(), u = ctx.uid();
     try {
       await st.put('chats/' + cur.k + '/msgs', 'm' + now.toString(36) + Math.random().toString(36).slice(2, 6), { from: u, txt, at: now });
-      await st.put('chats', cur.k, { at: now, last: txt.slice(0, 80), by: u, [u === cur.o.cid ? 'rc' : 'rp']: now }, true);
+      await st.put('chats', cur.k, { at: now, last: txt.slice(0, 80), by: u, [u === cur.cid ? 'rc' : 'rp']: now }, true);
     } catch (e) { console.warn(e); inp.value = txt; }
   }
   function close() { if (stop) stop(); stop = null; if (box) box.remove(); box = null; cur = null; msgs = []; ctx.onChange(); }
 
-  async function open({ o, pid, name, av }) {
+  async function open({ o, pid, name, av, r }) {
     close();
-    const st = ctx.store(), { t, esc } = ctx, k = key(o.id, pid);
-    cur = { o, pid, k };
+    const st = ctx.store(), { t, esc } = ctx, k = key(o.id, pid, r), cid = r ? o.rid : o.cid;
+    cur = { o, pid, k, r: !!r, cid };
     box = document.createElement('div'); box.className = 'chatm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
     box.innerHTML = `<div class="chatin"><div class="chath">${ctx.avImg(av, name)}<b>${esc(name || '')}</b><button type="button" class="chatx" aria-label="${esc(t('closeCam'))}">✕</button></div>
       <div class="note chatnote">${esc(t('chatNote'))}</div><div class="chatl" aria-live="polite"></div>
@@ -63,7 +64,7 @@ export function initChat(ctx) {
     box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); send(); });
     draw();
     if (!chats[k]) {
-      const d = { oid: o.id, cid: o.cid, pid, at: 0, last: '', by: '' };
+      const d = { oid: o.id, cid, pid, at: 0, last: '', by: '' };
       try { await st.put('chats', k, d); chats[k] = { id: k, ...d }; } catch (e) { console.warn(e); }
     }
     if (!cur || cur.k !== k) return;

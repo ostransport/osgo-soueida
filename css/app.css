@@ -263,3 +263,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .pcode{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px;border-radius:14px;border:2px dashed var(--gold)}
 .pcode b{font-size:34px;letter-spacing:.25em}.pcode small{opacity:.75;text-align:center}
 .hand{align-items:end}
+/* ---- support ---- */
+.supbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.supbox .btn{min-height:46px}.suphr{width:100%}
+.supcard{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#lp-sup .supbox.big .btn{min-height:54px;font-size:17px}

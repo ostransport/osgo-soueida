@@ -49,6 +49,9 @@ T.fr.hint.biz = 'Magasins et sociétés : faites livrer vos clients ou transport
 T.ar.hint.biz = 'للمتاجر والشركات: وصّل طلبات زبائنك أو انقل بضائعك. اختر المركبة (فان حتى 2 طن).';
 T.en.hint.biz = 'Shops and companies: deliver to your customers or move your goods. Choose the vehicle (van up to 2 t).';
 T.fr.sv_biz = 'Magasins de meubles, électronique, sociétés : livraison de vos marchandises.'; T.ar.sv_biz = 'متاجر المفروشات والإلكترونيات والشركات: توصيل بضائعكم.'; T.en.sv_biz = 'Furniture and electronics shops, companies: delivery of your goods.';
+Object.assign(T.fr, { supT: 'Support', supS: 'Une question, un problème avec une commande ? Contactez-nous.', supPh: 'Téléphone du support', supEm: 'E-mail du support', supHr: 'Horaires (ex. 9 h – 21 h)', supAdm: "Affiché sur l'accueil et dans les 3 applis. WhatsApp : numéro au format international.", supCall: 'Appeler', supMail: 'E-mail', supSoon: 'Contact bientôt disponible.', callResto: 'Appeler le restaurant', msgResto: 'Message au restaurant', msgDriver: 'Message au livreur' });
+Object.assign(T.ar, { supT: 'الدعم', supS: 'سؤال أو مشكلة في طلب؟ تواصل معنا.', supPh: 'هاتف الدعم', supEm: 'بريد الدعم', supHr: 'أوقات العمل (مثلاً 9 – 21)', supAdm: 'يظهر في الصفحة الرئيسية وفي التطبيقات الثلاثة. واتساب: الرقم بالصيغة الدولية.', supCall: 'اتصال', supMail: 'بريد', supSoon: 'معلومات التواصل قريباً.', callResto: 'اتصل بالمطعم', msgResto: 'رسالة للمطعم', msgDriver: 'رسالة للسائق' });
+Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an order? Contact us.', supPh: 'Support phone', supEm: 'Support e-mail', supHr: 'Hours (e.g. 9am – 9pm)', supAdm: 'Shown on the home page and in the 3 apps. WhatsApp: number in international format.', supCall: 'Call', supMail: 'E-mail', supSoon: 'Contact details coming soon.', callResto: 'Call the restaurant', msgResto: 'Message the restaurant', msgDriver: 'Message the courier' });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -120,6 +123,7 @@ function mergeOrders() {
 
 // ---------- langue ----------
 function applyLang() {
+  renderSupport();
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); $$('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip)); $$('[data-lang]').forEach(b => b.textContent = t('langBtn'));
   const opts = Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
@@ -173,12 +177,22 @@ function renderClientForm() {
   draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from ? lab(q.b, q.to) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'));
 }
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
-const chatBtn = (oid, pid) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}">${esc(t('chat'))}${CHAT.unread(oid, pid) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
+const chatBtn = (oid, pid, r, label) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}"${r ? ' data-r="1"' : ''}>${esc(label || t('chat'))}${CHAT.unread(oid, pid, r) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
 const freeFor = o => { const A = pt(o, 'from'); return A ? nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && !(o.tried || []).includes(p.id)).length : 0; };
 function stHtml(o) { const k = SV[o.service]?.k || 'now'; return o.status === -1 ? `<span class="st s9">${esc(t('cancelled'))}</span>` : `<span class="st s${o.status}">${esc((k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '')}</span>`; }
 const steps = o => o.status >= 0 ? `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= o.status ? 'on' : ''}"></i>`).join('')}</div>` : '';
 const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
 const isSample = rid => SAMPLES.some(r => r.id === rid);
+let SUP = {};
+function renderSupport() {
+  const d = s => String(s || '').replace(/[^\d+]/g, ''), wa = d(SUP.wa).replace(/^\+/, '').replace(/^00/, '');
+  const b = [SUP.ph ? `<a class="btn gold" href="tel:${esc(d(SUP.ph))}">📞 ${esc(t('supCall'))} · ${esc(SUP.ph)}</a>` : '',
+    wa ? `<a class="btn light" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : '',
+    SUP.em ? `<a class="btn ghost" href="mailto:${esc(SUP.em)}">✉ ${esc(SUP.em)}</a>` : ''].join('');
+  const h = (b || `<span class="note">${esc(t('supSoon'))}</span>`) + (SUP.hr ? `<span class="note suphr">${esc(SUP.hr)}</span>` : '');
+  $$('[data-sup]').forEach(x => { x.innerHTML = h; });
+  $$('[data-sc]').forEach(i => { if (document.activeElement !== i) i.value = SUP[i.dataset.sc] || ''; });
+}
 function info(o) {
   const x = [];
   if (o.no) x.push('<b>' + esc(t('orderNo', o.no)) + '</b>');
@@ -262,6 +276,7 @@ function renderPro() {
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${(curCT && curCT.cphone) || o.cphone ? ` · <a href="tel:${esc((curCT && curCT.cphone) || o.cphone)}">${esc((curCT && curCT.cphone) || o.cphone)}</a>` : ''}</div>${chatBtn(o.id, UID)}</div>${steps(o)}
     <div class="row"><a class="lnk ${o.status === 1 ? 'pri' : ''}" href="${gmap(A)}" target="_blank" rel="noopener">${esc(t('navFrom'))}</a>${B ? `<a class="lnk ${o.status === 2 ? 'pri' : ''}" href="${gmap(B)}" target="_blank" rel="noopener">${esc(t('navTo'))}</a>` : ''}</div>
     ${o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : ''}${rstLine(o)}
+    ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return `<div class="acts">${rs.phone ? `<a class="btn light" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''}${chatBtn(o.id, UID, 1, t('msgResto'))}</div>`; })() : ''}
     ${o.status === 1 && o.rid && !isSample(o.rid) && curCT && curCT.pcode ? `<div class="pcode"><span>${esc(t('pcode'))}</span><b>${esc(curCT.pcode)}</b><small>${esc(t('pcodeGive'))}</small></div>` : ''}
     ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled style="min-height:54px">${esc(t('waitReady'))}</button>`
       : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button disabled style="min-height:54px">${esc(t('waitHand'))}</button>` : `<button class="pri" style="min-height:54px;font-size:18px" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
@@ -364,7 +379,7 @@ function renderResto() {
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? `<div class="row hand"><label><span>${esc(t('pcodeAsk'))}</span><input id="hc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="pri" data-a="rhand" data-id="${esc(o.id)}">${esc(t('handover'))}</button></div><p class="err" id="he-${esc(o.id)}" role="alert"></p>` : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
-  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="note">${esc(t('driverIs', o.pname))}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
+  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="who"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('driverIs', o.pname))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<br><a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
   const empty = `<div class="empty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
   $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="note">${esc(t('acceptQ'))}</div><div class="prep">${[10, 20, 30].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${esc(t('acceptPrep', m))}</button>`).join('')}</div><button data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button>`)).join('') : empty;
@@ -495,6 +510,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'refuse') { const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
+  if (a === 'chat' && b.dataset.r) { const o = orders.find(x => x.id === id); if (o) CHAT.open({ o, pid: b.dataset.p, r: true, name: o.rid === UID ? o.pname : o.rname }); return; }
   if (a === 'chat') { const o = orders.find(x => x.id === id); if (!o) return; const pid = b.dataset.p, f = offers.find(x => x.oid === id && x.pid === pid), isC = o.cid === UID;
     CHAT.open({ o, pid, name: isC ? (o.pid === pid ? o.pname : f && f.pname) : o.cname, av: isC ? (o.pid === pid ? o.pav : f && f.pav) : '' }); }
   if (a === 'next') { const o = orders.find(x => x.id === id); if (o) put('orders', id, o.status === 1 ? { status: 2 } : { status: 3, doneAt: Date.now() }, true); }
@@ -567,6 +583,7 @@ function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !=
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
 $('#rate').addEventListener('input', () => { const v = +$('#rate').value; if (v > 0) { cfg.rate = v; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); render(); } });
+$$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); }));
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
 // ---------- démarrage ----------
@@ -600,7 +617,7 @@ route_();
   store.watch('orders', [['rid', '==', UID]], d => { W.resto = d; mergeOrders(); });
   store.watch('restos', [], d => { restos = d; render(); });
   if (rme.name && view() === 'resto') saveResto();
-  store.watch('config', [], d => { const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; applyLang(); } });
+  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; applyLang(); } });
   if (me.name && view() === 'pro') { saveMe(); if (me.online) gps(true); }
   render();
 })();

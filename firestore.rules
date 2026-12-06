@@ -48,10 +48,16 @@ service cloud.firestore {
     match /chats/{cid} {
       function ord(o) { return get(/databases/$(db)/documents/orders/$(o)).data; }
       allow read: if authed() && (resource.data.cid == me() || resource.data.pid == me() || can('orders'));
-      allow create: if authed() && cid == request.resource.data.oid + '_' + request.resource.data.pid
+      // client ↔ prestataire
+      allow create: if authed() && ((cid == request.resource.data.oid + '_' + request.resource.data.pid
                     && ord(request.resource.data.oid).cid == request.resource.data.cid
                     && (request.resource.data.cid == me()
-                        || (request.resource.data.pid == me() && (ord(request.resource.data.oid).status == 0 || ord(request.resource.data.oid).get('pid', '') == me())));
+                        || (request.resource.data.pid == me() && (ord(request.resource.data.oid).status == 0 || ord(request.resource.data.oid).get('pid', '') == me()))))
+                    // restaurant / magasin ↔ livreur, une fois la commande attribuée
+                    || (cid == request.resource.data.oid + '_' + request.resource.data.pid + '_r'
+                    && ord(request.resource.data.oid).get('rid', '') == request.resource.data.cid
+                    && ord(request.resource.data.oid).get('pid', '') == request.resource.data.pid
+                    && (request.resource.data.cid == me() || request.resource.data.pid == me())));
       allow update: if authed() && (resource.data.cid == me() || resource.data.pid == me()) && changes(['at','last','by','rc','rp']);
       match /msgs/{mid} {
         function ch() { return get(/databases/$(db)/documents/chats/$(cid)).data; }

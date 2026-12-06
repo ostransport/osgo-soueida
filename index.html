@@ -52,6 +52,8 @@
     </div>
   </div></div>
 
+  <div class="lpband" id="lp-sup"><div class="lpin"><h2 data-i="supT"></h2><p class="lead" data-i="supS"></p><div class="supbox big" data-sup></div></div></div>
+
   <footer class="lpfoot"><div class="logo"><img class="lgi" src="icons/icon.svg" alt=""><span>Speed</span></div><span data-i="foot"></span><span class="note" data-i="homeNote"></span></footer>
 </section>
 
@@ -92,6 +94,7 @@
       <label><span data-i="firstName"></span><input id="cname" autocomplete="given-name" data-ip="firstNamePh"></label>
       <label><span data-i="phone"></span><input id="cphone" type="tel" autocomplete="tel" placeholder="09xx xxx xxx"></label>
       <p class="note" data-i="phoneNote"></p>
+      <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
     </div>
   </div>
   <nav class="tabs"><button data-t="c-new" aria-selected="true"><b></b><span data-i="order"></span></button><button data-t="c-list" aria-selected="false"><b></b><span data-i="myReq"></span></button><button data-t="c-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
@@ -124,6 +127,7 @@
       <div class="row"><label><span data-i="zone"></span><select id="pat"></select></label><label><span data-i="rad"></span><select id="prad"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label></div>
       <label><span data-i="veh"></span><select id="pveh"></select></label>
       <button class="pri" id="psave" data-i="save"></button>
+      <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
       <p class="note" id="psaved"></p>
     </div>
   </div>
@@ -157,6 +161,7 @@
       <label><span data-i="phone"></span><input id="rph" type="tel" placeholder="09xx xxx xxx"></label>
       <label><span data-i="rZone"></span><select id="rat"></select></label>
       <button class="pri" id="rsave" data-i="save"></button><p class="note" id="rsaved"></p>
+      <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
     </div>
   </div>
   <nav class="tabs"><button data-t="r-orders" aria-selected="true"><b></b><span data-i="rOrders"></span><span id="rbadge"></span></button><button data-t="r-menu" aria-selected="false"><b></b><span data-i="rMenu"></span></button><button data-t="r-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
@@ -189,7 +194,11 @@
       <div class="row"><label><span data-i="tb"></span><input data-c="tb" type="number" step="any" min="0"></label><label><span data-i="tk"></span><input data-c="tk" type="number" step="any" min="0"></label></div>
       <div class="row"><label><span data-i="pb"></span><input data-c="pb" type="number" step="any" min="0"></label><label><span data-i="pk"></span><input data-c="pk" type="number" step="any" min="0"></label></div>
       <div class="row"><label><span data-i="fb"></span><input data-c="fb" type="number" step="any" min="0"></label><label><span data-i="fk"></span><input data-c="fk" type="number" step="any" min="0"></label></div>
-      <p class="note" data-i="tariffNote"></p></div></div>
+      <p class="note" data-i="tariffNote"></p></div>
+    <div class="card"><b data-i="supT"></b>
+      <div class="row"><label><span data-i="supPh"></span><input data-sc="ph" type="tel" placeholder="+963 9xx xxx xxx"></label><label><span>WhatsApp</span><input data-sc="wa" type="tel" placeholder="+963 9xx xxx xxx"></label></div>
+      <div class="row"><label><span data-i="supEm"></span><input data-sc="em" type="email" placeholder="support@…"></label><label><span data-i="supHr"></span><input data-sc="hr" maxlength="60"></label></div>
+      <p class="note" data-i="supAdm"></p></div></div>
       <div class="asec" id="as-team"></div>
       <div class="empty" id="anoacc" hidden data-i="noAccess"></div>
     </div>
