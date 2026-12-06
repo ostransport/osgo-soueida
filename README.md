@@ -140,3 +140,11 @@ Pour un designer ou un développeur qui doit modifier le code : ajoutez-le comme
 - **Téléphones** : ils ne sont plus dans la commande ni dans le profil public. Ils sont dans `contacts/{commande}`, lisibles par le chauffeur seulement après acceptation.
 - **Messagerie interne** (`chats`) : client ↔ prestataire. Avant acceptation, numéros et e-mails écrits dans les messages sont masqués (•••).
 - Sans serveur payant, l'envoi automatique est fait par l'appli du client et celle du chauffeur le plus proche : il suffit que l'une des deux soit ouverte.
+
+## Application Android (APK, sans Google Play)
+
+- Lien direct : https://github.com/ostransport/osgo-soueida/releases/latest/download/Speed.apk (bouton « Télécharger l'application » sur la page d'accueil).
+- Dossier `app-android/` : coque Capacitor qui ouvre le site ; les changements du site arrivent donc dans l'appli sans nouvel APK.
+- GPS natif (`SpeedLocationPlugin` + `LocationService`) : LocationManager d'Android, sans Google Play Services (compatible Huawei), service de premier plan qui continue écran verrouillé.
+- Chaque modification de `app-android/` relance `.github/workflows/android.yml` : construction, signature (secret `SPEED_KEYSTORE_PASSWORD`, clé `app-android/release.keystore`), test sur téléphone virtuel Android 14 sans services Google (résultats dans la branche `android-tests`), puis publication dans Releases.
+- Ne perdez jamais le mot de passe de la clé : sans lui, impossible de publier une mise à jour qui s'installe par-dessus.
