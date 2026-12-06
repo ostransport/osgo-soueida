@@ -61,6 +61,9 @@ Object.assign(T.en, { pinWhat: 'Place on the map:', pinFrom: 'Pick-up', pinTo: '
 Object.assign(T.fr, { pickFrom: '📍 Départ exact sur la carte', pickTo: '📍 Arrivée exacte sur la carte', pickPlace: '📍 Lieu exact sur la carte', pickSet: p => `✓ ${p} · modifier`, pickOk: 'Confirmer ce point', pickTF: 'Déplacez la carte : le repère montre le départ', pickTT: "Déplacez la carte : le repère montre l'arrivée", pickTP: 'Déplacez la carte : le repère montre le lieu', nearP: p => `Près de ${p}`, pinHint: "Il n'y a pas d'adresses : indiquez l'endroit exact avec « sur la carte » et ajoutez des repères." });
 Object.assign(T.ar, { pickFrom: '📍 نقطة الانطلاق على الخريطة', pickTo: '📍 نقطة الوصول على الخريطة', pickPlace: '📍 المكان على الخريطة', pickSet: p => `✓ ${p} · تعديل`, pickOk: 'تأكيد هذه النقطة', pickTF: 'حرّك الخريطة: العلامة تشير إلى الانطلاق', pickTT: 'حرّك الخريطة: العلامة تشير إلى الوصول', pickTP: 'حرّك الخريطة: العلامة تشير إلى المكان', nearP: p => `قرب ${p}`, pinHint: 'لا توجد عناوين: حدّد المكان الدقيق «على الخريطة» وأضف علامات.' });
 Object.assign(T.en, { pickFrom: '📍 Exact pick-up on the map', pickTo: '📍 Exact drop-off on the map', pickPlace: '📍 Exact place on the map', pickSet: p => `✓ ${p} · change`, pickOk: 'Confirm this point', pickTF: 'Move the map: the pin shows the pick-up', pickTT: 'Move the map: the pin shows the drop-off', pickTP: 'Move the map: the pin shows the place', nearP: p => `Near ${p}`, pinHint: 'There are no street addresses: set the exact spot "on the map" and add landmarks.' });
+Object.assign(T.fr, { goOnline: 'Passer en ligne', goOffline: 'Passer hors ligne', offTitle: 'Vous êtes hors ligne', offSub: 'Passez en ligne pour recevoir les courses près de vous.', seekTitle: 'Recherche de courses…', seekSub: z => `Zone : ${z}`, jobsNear: n => `Demandes à prix libre près de vous (${n})`, stPickTaxi: 'Aller chercher le client', stPickFood: 'Aller au restaurant / magasin', stPickJob: 'Aller sur place', stDrop: 'Aller à la destination', stJob: 'Mission en cours', stepOf: (a, b) => `Étape ${a} sur ${b}`, navGo: 'Itinéraire', callC: 'Appeler', pickupL: 'Retrait', dropL: 'Arrivée', youEarn: 'Vous gagnez', toPickup: d => `${d} km jusqu'au retrait`, todayE: 'Aujourd’hui' });
+Object.assign(T.ar, { goOnline: 'ابدأ العمل', goOffline: 'إيقاف العمل', offTitle: 'أنت غير متصل', offSub: 'اتصل لتصلك الرحلات القريبة منك.', seekTitle: 'جارٍ البحث عن رحلات…', seekSub: z => `المنطقة: ${z}`, jobsNear: n => `طلبات بسعر مفتوح قربك (${n})`, stPickTaxi: 'اذهب لإحضار الزبون', stPickFood: 'اذهب إلى المطعم / المتجر', stPickJob: 'اذهب إلى المكان', stDrop: 'اذهب إلى الوجهة', stJob: 'المهمة جارية', stepOf: (a, b) => `الخطوة ${a} من ${b}`, navGo: 'المسار', callC: 'اتصال', pickupL: 'الاستلام', dropL: 'الوصول', youEarn: 'ستربح', toPickup: d => `${d} كم حتى الاستلام`, todayE: 'اليوم' });
+Object.assign(T.en, { goOnline: 'Go online', goOffline: 'Go offline', offTitle: 'You are offline', offSub: 'Go online to receive rides near you.', seekTitle: 'Looking for rides…', seekSub: z => `Area: ${z}`, jobsNear: n => `Open-price requests near you (${n})`, stPickTaxi: 'Pick up the client', stPickFood: 'Go to the restaurant / shop', stPickJob: 'Go to the place', stDrop: 'Go to the destination', stJob: 'Job in progress', stepOf: (a, b) => `Step ${a} of ${b}`, navGo: 'Directions', callC: 'Call', pickupL: 'Pick-up', dropL: 'Drop-off', youEarn: 'You earn', toPickup: d => `${d} km to pick-up`, todayE: 'Today' });
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -281,11 +284,12 @@ function renderPro() {
   const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && vehOk(me, o) && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
   const done = orders.filter(o => o.pid === UID && o.status === 3);
   const today = new Date().toDateString(), dayE = done.filter(o => new Date(o.doneAt || 0).toDateString() === today).reduce((s, o) => s + net(o), 0);
-  $('#ponl').textContent = me.online ? t('online') : t('offline');
+  $('#ponl').textContent = me.online ? t('online') : t('offline'); $('#pdot').className = 'sdot' + (me.online ? ' on' : '');
+  $('#pav').innerHTML = avImg(myAv, me.name);
   $('#pzone').innerHTML = esc(ready ? `${live ? t('gpsOn') : nm(me.at)} · ${t('radius', me.rad)}` : t('completeProfile'));
-  $('#pday').textContent = t('today', eur(dayE));
+  $('#pday').textContent = eur(dayE);
   const okP = proSt === 'approved'; if (proSt && !okP && me.online) { me.online = false; gps(false); } // seulement si le statut est connu
-  $('#ptog').textContent = t('go'); $('#ptog').hidden = !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
+  $('#ptog').textContent = t('goOnline'); $('#ptog').hidden = !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
@@ -294,35 +298,46 @@ function renderPro() {
     const o = cur[0], S = SV[o.service], A = pt(o, 'from'), B = o.to !== o.from || o.toPos ? pt(o, 'to') : null;
     const target = o.status === 1 ? A : (B || A), rt = route(here, target, renderPro);
     const nx = o.status === 1 ? (S.k === 'now' ? (o.service === 'taxi' ? t('onboard') : t('picked')) : t('start')) : t('finish');
-    h += `<div class="oh"><span>${esc(t('current'))}</span>${stHtml(o)}</div>
-    <div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span><span class="big">${eur(net(o))}</span></div>
-    <div>${where(o)}</div><div class="note">${esc(t('eta', kmf(rt.km), rt.min))}</div>${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
-    <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${(curCT && curCT.cphone) || o.cphone ? ` · <a href="tel:${esc((curCT && curCT.cphone) || o.cphone)}">${esc((curCT && curCT.cphone) || o.cphone)}</a>` : ''}</div>${chatBtn(o.id, UID)}</div>${steps(o)}
-    <div class="row"><a class="lnk ${o.status === 1 ? 'pri' : ''}" href="${gmap(A)}" target="_blank" rel="noopener">${esc(t('navFrom'))}</a>${B ? `<a class="lnk ${o.status === 2 ? 'pri' : ''}" href="${gmap(B)}" target="_blank" rel="noopener">${esc(t('navTo'))}</a>` : ''}</div>
+    const ph = (curCT && curCT.cphone) || o.cphone, tgt = o.status === 1 ? A : (B || A), two = !!B;
+    const title = o.status === 1 ? (S.k === 'job' ? t('stPickJob') : o.service === 'taxi' ? t('stPickTaxi') : o.service === 'food' ? t('stPickFood') : t('stPickJob')) : (B ? t('stDrop') : t('stJob'));
+    const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    h += `<div class="task">
+    <div class="tstep"><span class="note">${esc(two ? t('stepOf', o.status, 2) : sname(o))} · ${esc(sname(o))}${o.no ? ' · n° ' + esc(o.no) : ''}</span><h3>${esc(title)}</h3><span class="note">${esc(t('eta', kmf(rt.km), rt.min))}</span></div>
+    <div class="tplace"><span class="tdot ${o.status === 1 ? 'a' : 'b'}"></span><div><b>${esc(tgt.label || '')}</b>${o.note ? `<div class="note">📍 ${esc(o.note)}</div>` : ''}${o.status === 1 && o.rname ? `<div class="note">${esc(o.rname)}</div>` : ''}</div><b class="tearn">${eur(net(o))}</b></div>
+    <div class="tacts">
+      <a class="rbtn" href="${gmap(tgt)}" target="_blank" rel="noopener">${ico('<path d="M3 11l18-8-8 18-2-8z"/>')}<span>${esc(t('navGo'))}</span></a>
+      ${ph ? `<a class="rbtn" href="tel:${esc(ph)}">${ico('<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}<span>${esc(t('callC'))}</span></a>` : ''}
+      <button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}">${ico('<path d="M4 5h16v11H8l-4 4z"/>')}<span>${esc(t('chat'))}${CHAT.unread(o.id, UID) ? ' ●' : ''}</span></button>
+      ${o.rid && !isSample(o.rid) ? `<button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}" data-r="1">${ico('<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6"/>')}<span>${esc(t('msgResto'))}${CHAT.unread(o.id, UID, 1) ? ' ●' : ''}</span></button>` : ''}
+    </div>
+    <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</div></div>
+    ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
     ${o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : ''}${rstLine(o)}
-    ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return `<div class="acts">${rs.phone ? `<a class="btn light" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''}${chatBtn(o.id, UID, 1, t('msgResto'))}</div>`; })() : ''}
+    ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
     ${o.status === 1 && o.rid && !isSample(o.rid) && curCT && curCT.pcode ? `<div class="pcode"><span>${esc(t('pcode'))}</span><b>${esc(curCT.pcode)}</b><small>${esc(t('pcodeGive'))}</small></div>` : ''}
-    ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled style="min-height:54px">${esc(t('waitReady'))}</button>`
-      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button disabled style="min-height:54px">${esc(t('waitHand'))}</button>` : `<button class="pri" style="min-height:54px;font-size:18px" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
+    ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
+      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button disabled class="tmain">${esc(t('waitHand'))}</button>` : `<button class="pri tmain" data-a="next" data-id="${esc(o.id)}">${esc(nx)}</button>`}</div>`;
     setKeep($('#psheet'), h);
     draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
   } else {
     if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
-    else if (!me.online) h += `<div class="empty">${esc(t('offlineMsg'))}</div>`;
+    else if (!me.online) h += `<div class="seek off"><b>${esc(t('offTitle'))}</b><span class="note">${esc(t('offSub'))}</span><div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) {
-      const d = haversine(here, pt(inc, 'from')), sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000));
-      h += `<div class="card inc"><div class="oh"><span>${esc(t('newReq'))} · ${esc(sname(inc))}</span><span class="big">${eur(net(inc))}</span></div>
-      <div>${where(inc)}</div><div class="note">${esc(t('away', kmf(d)))}${inc.rname ? ' · ' + esc(inc.rname) : ''}</div>${items(inc)}
-      <div class="note" id="cdn" data-until="${inc.disp.until}"><b>${esc(t('secLeft', sec))}</b></div>
-      <button class="pri" style="min-height:58px;font-size:18px" data-a="take" data-id="${esc(inc.id)}">${esc(t('accept', eur(net(inc))))}</button>
-      <button data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button></div>`;
+      const d = haversine(here, pt(inc, 'from')), sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000)), B2 = inc.to !== inc.from || inc.toPos ? pt(inc, 'to') : null;
+      h += `<div class="offer">
+      <div class="ofh"><div class="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rbg"/><circle cx="22" cy="22" r="19" class="rfg" id="cdr" style="stroke-dashoffset:${(119.4 * (1 - sec / (OFFER_MS / 1000))).toFixed(1)}"/></svg><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
+        <div><span class="tag">${esc(sname(inc))}</span><div class="note">${esc(t('youEarn'))}</div><b class="earn">${eur(net(inc))}</b><div class="note">${esc(t('toPickup', kmf(d)))}${inc.km ? ' · ' + esc(kmf(inc.km)) + ' km' : ''}</div></div></div>
+      <ol class="route2"><li class="a"><span class="note">${esc(t('pickupL'))}</span><b>${esc(inc.rname || placeLabel(inc, 'from'))}</b></li>${B2 ? `<li class="b"><span class="note">${esc(t('dropL'))}</span><b>${esc(placeLabel(inc, 'to'))}</b></li>` : ''}</ol>
+      ${items(inc)}
+      <button class="pri tmain" data-a="take" data-id="${esc(inc.id)}">${esc(t('accept', eur(net(inc))))}</button>
+      <button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button></div>`;
     }
-    else if (!av.length) h += `<h3>${esc(t('missionsNear', 0))}</h3><div class="empty">${esc(t('noMissions'))}</div>`;
+    else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
     else {
       if (!av.some(x => x.o.id === sel)) sel = av[0].o.id;
-      h += `<h3>${esc(t('missionsNear', av.length))}</h3>` + av.map(({ o, d }) => {
+      h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><h3>${esc(t('jobsNear', av.length))}</h3>` + av.map(({ o, d }) => {
         const S = SV[o.service], mine = offers.find(f => f.oid === o.id && f.pid === UID), isSel = o.id === sel; let act = '';
         if (isSel) {
           if (S.k === 'now') act = `<button class="pri" style="min-height:54px;font-size:17px" data-a="take" data-id="${esc(o.id)}">${esc(t('accept', eur(net(o))))}</button>`;
@@ -535,6 +550,7 @@ document.addEventListener('click', async e => {
     put('orders', id, { rstatus: 'picked' }, true);
   }
   if (a === 'chk') { runCheck(); return; }
+  if (a === 'goOff') { $('#pstop').click(); return; }
   if (a === 'refuse') { const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
   if (a === 'chat' && b.dataset.r) { const o = orders.find(x => x.id === id); if (o) CHAT.open({ o, pid: b.dataset.p, r: true, name: o.rid === UID ? o.pname : o.rname }); return; }
@@ -652,6 +668,7 @@ $('#psave').addEventListener('click', () => {
   me = { ...me, name: $('#pname').value.trim().slice(0, 60), phone: $('#pphone').value.trim().slice(0, 30), at: $('#pat').value, rad: +$('#prad').value, veh: +$('#pveh').value, skills: $$('#pskills input:checked').map(i => i.value) };
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
+$('#pav').addEventListener('click', () => $$('#v-pro .tabs button')[2].click());
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
 // Selfie de contrôle SURPRISE : une fois par jour, juste après la 2e, 3e ou 4e commande acceptée (tirée au hasard chaque jour)
 const dayKey = () => new Date().toDateString();
@@ -750,7 +767,7 @@ function dispatchTick() {
 }
 setInterval(() => {
   dispatchTick();
-  const cd = $('#cdn'); if (cd && view() === 'pro') { const s = Math.ceil((+cd.dataset.until - Date.now()) / 1000); if (s <= 0) renderPro(); else cd.innerHTML = '<b>' + esc(t('secLeft', s)) + '</b>'; }
+  const cd = $('#cdn'); if (cd && view() === 'pro') { const s = Math.ceil((+cd.dataset.until - Date.now()) / 1000); if (s <= 0) renderPro(); else { cd.textContent = s; const r = $('#cdr'); if (r) r.style.strokeDashoffset = (119.4 * (1 - s / (OFFER_MS / 1000))).toFixed(1); } }
 }, 1000);
 
 // Installation sur téléphone (application web)
