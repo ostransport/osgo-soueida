@@ -523,7 +523,7 @@ $('#alog').addEventListener('submit', async e => {
   finally { b.disabled = false; }
 });
 $('#aout').addEventListener('click', async () => { await store.signOut(); location.hash = ''; location.reload(); });
-$('#csend').addEventListener('click', () => {
+$('#csend').addEventListener('click', async () => {
   if (!store) return;
   if (!isReg('client')) { clientRegOpen = true; render(); window.scrollTo(0, 0); return; } // inscription obligatoire avant de commander
   const n = $('#cname').value.trim() || acct.client.fn;
@@ -534,11 +534,13 @@ $('#csend').addEventListener('click', () => {
   const o = { service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (myPos && svc !== 'food') o.fromPos = { lat: +myPos.lat.toFixed(6), lon: +myPos.lon.toFixed(6) };
-  o.no = String(Date.now() % 1e6).padStart(6, '0');
+
   if (VEHQ(svc)) { o.nveh = +$('#nveh').value || 0; const kg = Math.round(+$('#kg').value || 0); if (kg > 0) o.kg = Math.min(kg, 99999); }
   if (svc === 'biz') { o.biz = { n: $('#bizn').value.trim().slice(0, 60), sec: +$('#bizs').value }; ls.set('osgo-biz', JSON.stringify(o.biz)); }
   if (S.k === 'job') { o.title = $('#jtitle').value.trim().slice(0, 90); o.desc = $('#jdesc').value.trim().slice(0, 600); o.date = $('#jdate').value; $('#jtitle').value = ''; $('#jdesc').value = ''; $('#jbud').value = ''; }
   if (S.k === 'now') o.tried = [];
+  let no; try { no = await store.nextNo(); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
+  o.no = String(no).padStart(3, '0');
   const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });

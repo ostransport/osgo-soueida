@@ -4,6 +4,7 @@
 //   store.watch(collection, filters, cb) -> stop()     filters: [[champ, op, valeur], ...]
 //   store.put(collection, id, data, merge) / store.del(collection, id) / store.get(collection, id)
 //   store.take(orderId, patch)  -> true si la mission était encore libre (transaction)
+//   store.nextNo()              -> numéro de commande suivant, 0 à 999 puis recommence
 import { FIREBASE, DEMO_ADMIN } from './config.js?v=__V__';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -62,6 +63,15 @@ async function firebaseStore() {
         if (!s.exists() || s.data().status !== 0) return false;
         tx.update(r, patch); return true;
       });
+    },
+    // Numéro de commande à 3 chiffres : 000, 001 … 999 puis 000 (compteur commun, transaction)
+    async nextNo() {
+      return F.runTransaction(db, async tx => {
+        const r = F.doc(db, 'counters', 'orders'), s = await tx.get(r);
+        const n = s.exists() ? ((+s.data().n || 0) + 1) % 1000 : 0;
+        if (s.exists()) tx.update(r, { n }); else tx.set(r, { n });
+        return n;
+      });
     }
   };
 }
@@ -100,6 +110,7 @@ function demoStore() {
     async put(c, id, d, merge) { fresh(); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
     async del(c, id) { fresh(); if (data[c]) delete data[c][id]; save(); },
     async get(c, id) { const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
+    async nextNo() { fresh(); const c = (data.counters = data.counters || {}); const cur = c.orders; const n = cur ? ((+cur.n || 0) + 1) % 1000 : 0; c.orders = { n }; save(); return n; },
     async take(id, patch) { fresh(); const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
   };
 }

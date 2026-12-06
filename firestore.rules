@@ -60,6 +60,12 @@ service cloud.firestore {
                       && request.resource.data.txt is string && request.resource.data.txt.size() <= 500;
       }
     }
+    // Compteur des numéros de commande : 000 → 999 puis 000 (chacun ne peut qu'avancer d'un cran)
+    match /counters/orders {
+      allow read: if authed();
+      allow create: if authed() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 0;
+      allow update: if authed() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == (resource.data.n + 1) % 1000;
+    }
     match /offers/{id} {
       allow read: if authed() && (resource.data.pid == me() || resource.data.cid == me() || can('orders'));
       allow create: if authed() && request.resource.data.pid == me();
