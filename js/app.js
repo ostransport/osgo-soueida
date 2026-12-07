@@ -643,8 +643,8 @@ function renderPro() {
     else if (!me.online) h += (sheetAuto(), '') + `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) h += offerHtml(incM, here, incGrp);
-    else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>` + `<div class="doff on">${demandHtml()}</div>`;
-    else h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button><div class="doff on">${demandHtml()}</div>`;
+    else if (!av.length) h += `<div class="seekc"><span class="radar" aria-hidden="true"></span><div><b>${esc(t('seekTitle'))}</b><small>${esc(nm(me.at) + ' · ' + t('radius', me.rad))}</small></div></div><div class="doff on">${demandHtml()}</div><button class="gooff" data-a="goOff">${esc(t('goOffline'))}</button>`;
+    else h += `<div class="seekc"><span class="radar" aria-hidden="true"></span><div><b>${esc(t('seekTitle'))}</b><small>${esc(nm(me.at) + ' · ' + t('radius', me.rad))}</small></div></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button><div class="doff on">${demandHtml()}</div><button class="gooff" data-a="goOff">${esc(t('goOffline'))}</button>`;
     if (okP && ready && me.online && !inc && !me.chkDue && me.refAt && Date.now() - me.refAt < REF_MS && !busyNow()) h += `<p class="note refdone">${esc(t('refDone', Math.ceil((REF_MS - (Date.now() - me.refAt)) / 60e3)))}</p>`;
     setKeep($('#psheet'), h);
     const so = incM, A0 = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;

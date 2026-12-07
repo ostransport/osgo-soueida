@@ -1061,3 +1061,15 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .dcd{display:flex;gap:8px;direction:ltr}
 .dcd b{width:48px;height:56px;border-radius:12px;display:grid;place-items:center;font-size:30px;font-weight:900;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}
 .dcode small{color:var(--mut);font-size:12.5px;line-height:1.4}
+
+/* en ligne : bandeau « recherche » compact, statistiques compactes, « Arrêter » tout en bas */
+.seekc{display:flex;align-items:center;gap:12px;padding:4px 2px}
+.seekc .radar{flex:none;width:14px;height:14px;margin:0 6px}
+.seekc b{display:block;font-size:17px}.seekc small{color:var(--mut);font-size:12.5px}
+.doff.on{margin-top:4px;padding-top:10px;gap:8px}
+.doff.on .dtitle{font-size:18px}.doff.on .dsub{font-size:13px}
+.doff.on .dchart{height:70px;padding-top:22px}.doff.on .dleg{display:none}
+.doff.on .drush{padding:10px 12px;font-size:13px}
+.gooff{width:100%;min-height:50px;margin-top:8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:#ff5a5a;font-weight:800;font-size:16px}
+#v-pro:not(.hasoffer) .sheet{max-height:48%}
+.gooff{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 14px var(--bg)}
