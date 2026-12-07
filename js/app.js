@@ -484,7 +484,10 @@ function renderClient() {
 
 // ---------- chauffeur / prestataire ----------
 function proRate() { const r = orders.filter(o => o.pid === UID && o.rating); return r.length ? (r.reduce((s, o) => s + o.rating, 0) / r.length).toFixed(1).replace('.', ',') + ' ★ (' + r.length + ')' : ''; }
-const net = o => (o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0)) * (1 - comm / 100);
+// commande « en plus sur le trajet » : le chauffeur reçoit un complément (stackPct % de sa part normale), pas le montant complet
+const stackPct = () => Math.min(100, Math.max(10, +cfg.stackPct || 50));
+const stackF = o => o.stack ? (+o.stackPct || stackPct()) / 100 : (o.disp && o.disp.stack && o.status === 0) ? stackPct() / 100 : 1;
+const net = o => (o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0)) * (1 - comm / 100) * stackF(o);
 // Redessine une zone sans perdre ce que la personne est en train de taper (prix, message…)
 function setKeep(el, html) {
   // rien n'a changé : on ne redessine pas (évite le clignotement) ; pendant un glissement, on attend la fin du geste
@@ -496,6 +499,18 @@ function setKeep(el, html) {
   if (fid) { const i = el.querySelector('#' + CSS.escape(fid)); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
 }
 document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
+function offerHtml(inc, here) {
+  let h = '';
+      const d = haversine(here, pt(inc, 'from')), sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000)), B2 = inc.to !== inc.from || inc.toPos ? pt(inc, 'to') : null;
+  h += `<div class="offer full">
+      <div class="ofh"><div class="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rbg"/><circle cx="22" cy="22" r="19" class="rfg" id="cdr" style="stroke-dashoffset:${(119.4 * (1 - sec / (OFFER_MS / 1000))).toFixed(1)}"/></svg><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
+        <div><span class="tag">${esc(sname(inc))}</span><div class="note">${esc(t('youEarn'))}</div><b class="earn">${eur(net(inc))}</b><div class="note">${esc(t('toPickup', kmf(d)))}${inc.km ? ' · ' + esc(kmf(inc.km)) + ' km' : ''}</div></div></div>
+      <ol class="route2"><li class="a"><span class="note">${esc(t('pickupL'))}</span><b>${esc(inc.rname || placeLabel(inc, 'from'))}</b></li>${B2 ? `<li class="b"><span class="note">${esc(t('dropL'))}</span><b>${esc(placeLabel(inc, 'to'))}</b></li>` : ''}</ol>
+      ${inc.disp && inc.disp.stack ? `<div class="stkoff"><b>${esc(t('stkT'))}</b><span>${esc(t('stkS', stackPct()))}</span></div>` : ''}${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}${readyLine(inc)}${items(inc)}
+      ${slideBtn(t('slideAcc') + ' · ' + eur(net(inc)), 'take', inc.id, 'tmain acc')}
+      ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button><button class="txtbtn" data-a="refNo">${esc(t('refNo'))}</button></div>` : `<button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button>`}</div>`;
+  return h;
+}
 function renderPro() {
   if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
   // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
@@ -510,12 +525,13 @@ function renderPro() {
   // occupé = en mission (ne reçoit pas de nouvelle course automatique)
   if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!(cur.length || me.chkDue)) { me.busy = !!(cur.length || me.chkDue); saveMe(); }
   // coordonnées du client : lisibles seulement par le chauffeur accepté ; on lui donne aussi le numéro du chauffeur
-  const cid0 = cur[0] ? cur[0].id : null;
+  const cid0 = cur.length ? (cur.find(x => x.id === curSel) || cur[0]).id : null;
   if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = cid0 ? store.watchDoc('contacts', cid0, d => { curCT = d; const ph = me.phone || (acct && acct.pro && acct.pro.ph) || ''; if (d && !d.pphone && ph) store.put('contacts', cid0, { pphone: ph }, true).catch(() => {}); if (view() === 'pro') renderPro(); }) : null; }
+  cur.forEach(x => { if (x.id !== cid0 && !pphDone.has(x.id)) { pphDone.add(x.id); store.put('contacts', x.id, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); } });
   if (cid0 && !pphDone.has(cid0)) { pphDone.add(cid0); store.put('contacts', cid0, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); }
   // course proposée automatiquement à ce chauffeur (taxi, repas)
   if (isReg('pro') && proSt === 'approved') countAccepted(cur);
-  const inc = !cur.length && !me.chkDue && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now() && !(o.disp.adm ? false : myRefused(o.id))) : null;
+  const inc = (!cur.length || (cur.length === 1 && cur[0].service === 'food')) && !me.chkDue && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now() && (!cur.length || o.disp.stack) && !(o.disp.adm ? false : myRefused(o.id))) : null;
   if (SL && SL.setDriver && APP === 'driver') { const k = proSt + '|' + !!me.online + '|' + lang; if (k !== drvKey) { drvKey = k; SL.setDriver({ active: proSt === 'approved', online: !!me.online, lang }).catch(() => {}); } }
   $('#v-pro').classList.toggle('hasoffer', !!inc); ring(!!inc);
   if (inc && inc.id !== ntInc) { ntInc = inc.id; if (SL && SL.alert && document.hidden) SL.alert({ id: 7001, title: t('ntNew'), body: t('ntNewB', sname(inc), eur(net(inc))) }).catch(() => {}); }
@@ -535,7 +551,11 @@ function renderPro() {
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
   if (cur.length && me.chkDue) h += chkCard;
   if (cur.length) {
-    const o = cur[0], S = SV[o.service], A = pt(o, 'from'), B = o.to !== o.from || o.toPos ? pt(o, 'to') : null;
+    if (inc) h += offerHtml(inc, here);
+    cur.sort((a, b) => a.status - b.status || (a.createdAt || 0) - (b.createdAt || 0));
+    if (!cur.some(x => x.id === curSel)) curSel = cur[0].id;
+    if (cur.length > 1) h += `<div class="stk"><b>${esc(t('stkN', cur.length))}</b><div>${cur.map(x => `<button type="button" data-a="cursel" data-id="${esc(x.id)}" class="${x.id === curSel ? 'on' : ''}">n° ${esc(x.no || '')} · ${esc(x.status === 1 ? t('stkPick') : t('stkDrop'))}${x.stack ? ' ➕' : ''}</button>`).join('')}</div></div>`;
+    const o = cur.find(x => x.id === curSel) || cur[0], S = SV[o.service], A = pt(o, 'from'), B = o.to !== o.from || o.toPos ? pt(o, 'to') : null;
     const target = o.status === 1 ? A : (B || A), rt = route(here, target, renderPro);
     const nx = o.status === 1 ? (S.k === 'now' ? (o.service === 'taxi' ? t('onboard') : t('picked')) : t('start')) : t('finish');
     const ph = (curCT && curCT.cphone) || o.cphone, tgt = o.status === 1 ? A : (B || A), two = !!B;
@@ -560,23 +580,14 @@ function renderPro() {
     setKeep($('#psheet'), h);
     if (navOn && (navOn.oid !== o.id || navOn.st !== o.status)) { navOn = null; renderNav(); }
     if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
-    else draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
+    else draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, dots: cur.filter(x => x.id !== o.id).flatMap(x => [x.status === 1 ? pt(x, 'from') : null, pt(x, 'to')]).filter(Boolean), fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real + cur.length);
   } else {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
     else if (!me.online) h += `<div class="seek off"><b>${esc(t('offTitle'))}</b><span class="note">${esc(t('offSub'))}</span><div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
-    else if (inc) {
-      const d = haversine(here, pt(inc, 'from')), sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000)), B2 = inc.to !== inc.from || inc.toPos ? pt(inc, 'to') : null;
-      h += `<div class="offer full">
-      <div class="ofh"><div class="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rbg"/><circle cx="22" cy="22" r="19" class="rfg" id="cdr" style="stroke-dashoffset:${(119.4 * (1 - sec / (OFFER_MS / 1000))).toFixed(1)}"/></svg><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
-        <div><span class="tag">${esc(sname(inc))}</span><div class="note">${esc(t('youEarn'))}</div><b class="earn">${eur(net(inc))}</b><div class="note">${esc(t('toPickup', kmf(d)))}${inc.km ? ' · ' + esc(kmf(inc.km)) + ' km' : ''}</div></div></div>
-      <ol class="route2"><li class="a"><span class="note">${esc(t('pickupL'))}</span><b>${esc(inc.rname || placeLabel(inc, 'from'))}</b></li>${B2 ? `<li class="b"><span class="note">${esc(t('dropL'))}</span><b>${esc(placeLabel(inc, 'to'))}</b></li>` : ''}</ol>
-      ${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}${readyLine(inc)}${items(inc)}
-      ${slideBtn(t('slideAcc') + ' · ' + eur(net(inc)), 'take', inc.id, 'tmain acc')}
-      ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button><button class="txtbtn" data-a="refNo">${esc(t('refNo'))}</button></div>` : `<button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button>`}</div>`;
-    }
+    else if (inc) h += offerHtml(inc, here);
     else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
     else h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button>`;
     if (okP && ready && me.online && !inc && !me.chkDue && me.refAt && Date.now() - me.refAt < REF_MS) h += `<p class="note refdone">${esc(t('refDone', Math.ceil((REF_MS - (Date.now() - me.refAt)) / 60e3)))}</p>`;
@@ -789,6 +800,13 @@ function renderNav() {
     : `<div class="nvtop"><span class="nva">${mvIcon(st)}</span><div><b class="nvd">${esc(fmtD(st ? haversine(here, st) : 0))}</b><span class="nvt">${esc(mvText(st))}${st && st.name ? ' · ' + esc(st.name) : ''}</span></div></div>
       <div class="nvbot"><span>${esc(t('navLeft', fmtD(left * 1.25), Math.max(1, Math.round(left * 1.25 * 1.6 + 1))))}</span><button class="nvq" data-a="navq">${esc(t('navQuit'))}</button></div>`;
 }
+Object.assign(T.fr, { stkT: '➕ Commande en plus sur votre trajet', stkS: p => `Complément : ${p} % de la livraison normale (vous êtes déjà sur la route).`, stkN: n => `${n} commandes en cours`, stkPick: 'à récupérer', stkDrop: 'à livrer' });
+Object.assign(T.ar, { stkT: '➕ طلب إضافي على طريقك', stkS: p => `مبلغ إضافي: ${p}٪ من أجرة التوصيل العادية (أنت على الطريق أصلاً).`, stkN: n => `${n} طلبات جارية`, stkPick: 'للاستلام', stkDrop: 'للتسليم' });
+Object.assign(T.en, { stkT: '➕ Extra order on your route', stkS: p => `Extra: ${p}% of the normal delivery pay (you are already on the way).`, stkN: n => `${n} orders in progress`, stkPick: 'to pick up', stkDrop: 'to deliver' });
+let curSel = null;
+Object.assign(T.fr, { stackL: 'Commande groupée : part du livreur (% de la livraison normale)', stackH: 'Quand un livreur prend une 2e commande sur son trajet, il reçoit ce pourcentage de sa part habituelle ; le reste revient à Speed.' });
+Object.assign(T.ar, { stackL: 'الطلبات المجمّعة: حصة السائق (٪ من أجرة التوصيل العادية)', stackH: 'عندما يأخذ السائق طلباً ثانياً على طريقه، يحصل على هذه النسبة من حصته المعتادة، والباقي لـ Speed.' });
+Object.assign(T.en, { stackL: 'Stacked order: driver share (% of normal delivery pay)', stackH: 'When a driver takes a 2nd order on the way, they get this percentage of their usual share; the rest goes to Speed.' });
 Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
 Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
 Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
@@ -970,7 +988,7 @@ document.addEventListener('click', async e => {
     if (o && o.rating && txt) { b.disabled = true; const ok = await put('reviews', id, { oid: id, cid: UID, pid: o.pid, pname: o.pname || '', fleet: o.fleet || '', stars: o.rating, txt, at: Date.now() }); if (ok) put('orders', id, { rev: true }, true); else b.disabled = false; } }
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
   if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price, offer: f.id }, true); }
-  if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}) }); } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
+  if (a === 'take') { b.disabled = true; let ok = false; try { const o0 = orders.find(x => x.id === id), stk = !!(o0 && o0.disp && o0.disp.stack); ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}), ...(stk ? { stack: true, stackPct: stackPct() } : {}) }); if (ok && stk) curSel = id; } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
   if (a === 'rhand') {
     const v = ($('#hc-' + id).value || '').trim(), c = RC[id];
     if (!c || !c.pcode || v !== String(c.pcode)) { $('#he-' + id).textContent = t('badCode'); $('#hc-' + id).focus(); return; }
@@ -980,6 +998,7 @@ document.addEventListener('click', async e => {
   if (a === 'goOff') { $('#pstop').click(); return; }
   if (a === 'refuse') { refAsk = id; renderPro(); return; }
   if (a === 'refNo') { refAsk = null; renderPro(); return; }
+  if (a === 'cursel') { curSel = id; navOn = null; renderNav(); renderPro(); return; }
   if (a === 'nav') { const o = orders.find(x => x.id === id); if (o) navStart(o); return; }
   if (a === 'navq') { navOn = null; renderNav(); renderPro(); return; }
   if (a === 'refuse2') { refAsk = null; markRefused(id); const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); me.refAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); if (store && isReg('pro')) put('pros', UID, { refAt: me.refAt }, true); renderPro(); }
@@ -1143,7 +1162,7 @@ async function runCheck() {
   chkRunning = false; if (view() === 'pro') renderPro();
 }
 $('#ptog').addEventListener('click', async () => { if (proSt !== 'approved' || WEBPRO) return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
-function fillCfg() { if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
+function fillCfg() { if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
 $('#rate').addEventListener('input', () => { const v = +$('#rate').value; if (v > 0) { cfg.rate = v; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); render(); } });
@@ -1155,6 +1174,7 @@ $('#scqr').addEventListener('change', async e => {
 });
 $$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); WAL.refresh(); }));
 $('#blk').addEventListener('change', () => { cfg.blk = $('#blk').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 300); put('config', 'tarifs', { ...cfg, comm }); render(); });
+$('#stackp').addEventListener('change', () => { const v = +$('#stackp').value; if (v >= 10 && v <= 100) { cfg.stackPct = v; put('config', 'tarifs', { ...cfg, comm }); } });
 $('#rcomm').addEventListener('input', () => { const v = +$('#rcomm').value; if (v >= 0 && v <= 50) { cfg.rcomm = v; put('config', 'tarifs', { ...cfg, comm }); render(); } });
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
@@ -1243,9 +1263,25 @@ route_();
 // Sans serveur : l'appli du client, et celle du chauffeur le plus proche, font avancer la proposition.
 // Le chauffeur a OFFER_MS pour accepter ; s'il refuse ou ne répond pas, la course passe au suivant.
 const OFFER_MS = 30000, lastW = {}; let lastBeat = 0;
+// Commandes groupées : un livreur qui a déjà UNE commande repas se voit proposer une commande repas proche de son trajet
+// (récupération à moins de 1,5 km de sa récupération ou de sa position, livraison à moins de 2,5 km de sa livraison)
+let lastStack = 0;
+function stackTick(now) {
+  if (!me.online || proSt !== 'approved' || me.chkDue || now - lastStack < 5000) return;
+  const mine = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  if (mine.length !== 1 || mine[0].service !== 'food') return;
+  if (orders.some(o => o.status === 0 && o.disp && o.disp.pid === UID && o.disp.until > now)) return;
+  const c = mine[0], cA = pt(c, 'from'), cB = pt(c, c.to !== c.from || c.toPos ? 'to' : 'from'), here = proPos();
+  const x = orders.find(o => o.status === 0 && o.service === 'food' && o.cid !== UID && ['accepted', 'ready'].includes(o.rstatus) && !(o.disp && o.disp.until > now) && !myRefused(o.id)
+    && (() => { const A = pt(o, 'from'), B = pt(o, o.to !== o.from || o.toPos ? 'to' : 'from'); return A && B && cB && Math.min(haversine(A, here), c.status === 1 && cA ? haversine(A, cA) : 99) <= 1.5 && haversine(B, cB) <= 2.5; })());
+  if (!x) return;
+  lastStack = now;
+  put('orders', x.id, { disp: { pid: UID, until: now + OFFER_MS, stack: 1 }, tried: x.tried || [] }, true);
+}
 function dispatchTick() {
   if (!store || !UID) return;
   const now = Date.now();
+  stackTick(now);
   const amPro = me.online && proSt === 'approved' && !me.chkDue && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
   if (me.online && proSt === 'approved' && now - lastBeat > 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
   for (const o of orders) {

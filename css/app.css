@@ -764,7 +764,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .goslidew .slide{box-shadow:0 8px 24px rgba(0,0,0,.35);height:64px}
 .goslidew:not([hidden])~.sheet{}
 #ptog{display:none!important}
-.offer.full{position:fixed;inset:0;z-index:2000;background:rgba(8,8,8,.92);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:24px 18px calc(24px + env(safe-area-inset-bottom));animation:offin .25s ease}
+.offer.full{position:fixed;inset:0;z-index:2000;background:#0b0b0b;overflow:auto;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:24px 18px calc(24px + env(safe-area-inset-bottom));animation:offin .25s ease}
 .offer.full .ofh{flex-direction:column;align-items:center;text-align:center;gap:10px}
 .offer.full .ring{width:110px;height:110px}.offer.full .ring span{font-size:34px;color:#fff}
 .offer.full .earn{font-size:40px;color:#fff}.offer.full .note{color:#cfc9bf}
@@ -778,7 +778,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .hasoffer .leaflet-control-container,.hasoffer .recenter,.hasoffer .pill,.hasoffer .goslidew{visibility:hidden}
 .rateb{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .revs summary{cursor:pointer;font-weight:600;font-size:14px}.revs .rv{padding:8px 0;border-top:1px solid var(--line)}.revs .rv b{color:#d4a72c}.revs .rv p{margin:4px 0 0}
-.sheet .slide.tmain{position:sticky;bottom:0;z-index:3;flex:none;box-shadow:0 -6px 16px rgba(0,0,0,.12)}.sheet .tmain[disabled]{position:sticky;bottom:0;z-index:3}
+.sheet .slide.tmain{position:sticky;bottom:0;z-index:3;flex:none;box-shadow:0 -6px 16px rgba(0,0,0,.12)}
 /* navigation dans Speed Driver */
 #navbar{position:absolute;top:10px;left:10px;right:10px;z-index:800;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #navbar>*{pointer-events:auto}
@@ -789,3 +789,6 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .nvq{min-height:36px;padding:0 14px;border-radius:999px;background:#c0392b;color:#fff;border:0;font-size:14px}
 .naving .pill,.naving .recenter{display:none}
 .naving .sheet{max-height:34%}
+.stkoff{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:rgba(31,157,85,.18);border:1px solid rgba(31,157,85,.5)}
+.offer.full .stkoff{color:#fff}.stkoff span{font-size:14px;opacity:.9}
+.stk{display:flex;flex-direction:column;gap:8px}.stk>div{display:flex;gap:6px;flex-wrap:wrap}.stk button{min-height:38px;font-size:14px;border-radius:999px}.stk button.on{background:#d4a72c;color:#111;border-color:#d4a72c}

@@ -98,8 +98,10 @@ export function initWallet(ctx) {
     const sub = real && o.sub != null ? Math.min(amt, cents(o.sub)) : 0, rs = Math.round(sub * (100 - rc) / 100);
     const base = amt - sub, dfee = Math.round(base * c / 100), fee = dfee + (sub - rs);
     if (sub) sh[o.rid] = rs;
-    sh[o.pid] = (sh[o.pid] || 0) + base - dfee;
-    return { amt, sh, fee, c };
+    // commande groupée : le livreur reçoit un complément, le reste revient à Speed
+    const f = o.stack ? Math.min(1, Math.max(0, (+o.stackPct || 50) / 100)) : 1, dsh = Math.round((base - dfee) * f);
+    sh[o.pid] = (sh[o.pid] || 0) + dsh;
+    return { amt, sh, fee: fee + (base - dfee - dsh), c };
   }
   async function pay(o, btn) {
     const { amt, sh, fee, c } = split(o);

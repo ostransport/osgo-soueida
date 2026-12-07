@@ -48,7 +48,9 @@ service cloud.firestore {
             && (request.resource.data.disp == null || (request.resource.data.disp.pid == me() && proOk())))
         // le chauffeur à qui la course est proposée l'accepte
         || (authed() && resource.data.status == 0 && resource.data.get('disp', null) != null && resource.data.disp.pid == me()
-            && request.resource.data.pid == me() && request.resource.data.status == 1 && changes(['status','pid','pname','pveh','pav','fleet']) && proOk()
+            && request.resource.data.pid == me() && request.resource.data.status == 1 && changes(['status','pid','pname','pveh','pav','fleet','stack','stackPct']) && proOk()
+            && request.resource.data.get('stack', false) == (resource.data.disp.get('stack', 0) == 1)
+            && (!request.resource.data.get('stack', false) || (request.resource.data.stackPct is number && request.resource.data.stackPct >= 10 && request.resource.data.stackPct <= 100))
             && request.resource.data.get('fleet', '') in ['', myFleet()])
         // le chauffeur d'une flotte marque sa course pour que le propriétaire de la flotte la voie
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
