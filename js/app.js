@@ -215,7 +215,8 @@ const SAMPLES = [
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
 let acct = null, proSt = null, restoSt = null; const fleetTag = new Set();
-const isReg = role => !!(acct && acct[role]);
+// un restaurant déjà enregistré (fiche restos existante) n'a pas à refaire l'inscription, même si sa fiche privée est incomplète
+const isReg = role => !!(acct && acct[role]) || (role === 'resto' && restoSt !== null);
 // Infos d'inscription verrouillées (chauffeur, restaurant) : seul l'administrateur peut les modifier, sur demande
 const lockedId = role => { const p = acct && acct[role]; if (!p) return null; return { name: role === 'resto' ? (p.rn || '') : ((p.fn || '') + ' ' + (p.ln || '')).trim(), phone: p.ph || '' }; };
 let chreq = null;
