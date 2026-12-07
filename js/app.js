@@ -215,8 +215,18 @@ function mergeOrders() {
 }
 
 // ---------- langue ----------
+// ---- Mode sombre / clair (bouton 🌙 / ☀️, choix mémorisé ; sinon réglage du téléphone) ----
+Object.assign(T.fr, { thDark: 'Mode sombre', thLight: 'Mode clair' }); Object.assign(T.ar, { thDark: 'الوضع الداكن', thLight: 'الوضع الفاتح' }); Object.assign(T.en, { thDark: 'Dark mode', thLight: 'Light mode' });
+const isDark = () => { const th = ls.get('osgo-theme'); return th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function applyTheme() {
+  const th = ls.get('osgo-theme'); if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme;
+  $$('[data-lang]').forEach(l => { let b = l.previousElementSibling; if (!b || !('themeTog' in b.dataset)) { b = document.createElement('button'); b.type = 'button'; b.className = 'lang thtog'; b.dataset.themeTog = ''; l.before(b); } });
+  const dk = isDark(); $$('[data-theme-tog]').forEach(b => { b.textContent = dk ? '☀️' : '🌙'; b.setAttribute('aria-label', t(dk ? 'thLight' : 'thDark')); b.title = t(dk ? 'thLight' : 'thDark'); });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-theme-tog]')) { ls.set('osgo-theme', isDark() ? 'light' : 'dark'); applyTheme(); } });
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
 function applyLang() {
-  renderSupport();
+  renderSupport(); applyTheme();
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); $$('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip)); $$('[data-lang]').forEach(b => b.textContent = t('langBtn'));
   const opts = Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
@@ -230,7 +240,7 @@ function applyLang() {
   $('#pveh').innerHTML = T[lang].vehs.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join(''); $('#pveh').value = String(me.veh);
   renderHome();
   // page d'accueil : services, villages, captures dans la bonne langue
-  $('#hsvc').innerHTML = Object.keys(SV).map(k => `<a href="#client"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><b>${esc(T[lang].svc[k])}</b></a>`).join('');
+  $('#hsvc').innerHTML = Object.keys(SV).map(k => `<a href="#client" class="st"><span class="se" style="background:${SVG_BG[k]}">${EMO[k]}</span><b>${esc(T[lang].svc[k])}</b></a>`).join('');
   if ($('#htowns')) $('#htowns').innerHTML = MAJ_TOWNS.map(id => `<span>${esc(nm(id))}</span>`).join('') + `<span>+ 160</span>`;
   $$('img[data-img]').forEach(i => { i.src = `img/shot-${i.dataset.img}-${lang}.webp`; i.alt = t('appClient'); });
   syncTxt(); renderMenu(); render();
