@@ -9,6 +9,7 @@ import { takePhoto } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
 import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
+import { initWallet } from './wallet.js?v=__V__';
 import { initChat } from './chat.js?v=__V__';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -401,6 +402,7 @@ const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.sta
 const sname = o => T[lang].svc[o.service] || '';
 function renderClient() {
   fillRestoSel(); renderMenu(); renderClientForm();
+  walBox('#cwal', WAL.card(), 'c' + lang + WAL.bal());
   const mine = orders.filter(o => o.cid === UID);
   setKeep($('#cmine'), mine.length ? mine.map(o => {
     const S = SV[o.service] || {}, offs = offers.filter(f => f.oid === o.id); let x = '';
@@ -410,7 +412,7 @@ function renderClient() {
     const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}${pph ? ` · <a href="tel:${esc(pph)}">${esc(pph)}</a>` : ''}</div></div>${live ? chatBtn(o.id, o.pid) : ''}</div>` : '';
     const rate = o.status === 3 ? `<div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>` : '';
     const can = o.status === 0 || (o.status === 1 && S.k === 'job') ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>` : '';
-    return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${items(o)}${rstLine(o)}${pro}${steps(o)}${x}${rate}${can}</div>`;
+    return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
@@ -437,6 +439,7 @@ function setKeep(el, html) {
 }
 document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
 function renderPro() {
+  if (isReg('pro')) walBox('#pwal', WAL.proCard(), 'p' + lang + WAL.bal() + JSON.stringify(WALk()));
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (isReg('pro')) { const L = lockedId('pro'); if (L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
@@ -483,7 +486,7 @@ function renderPro() {
     </div>
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</div></div>
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
-    ${o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : ''}${rstLine(o)}
+    ${o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}
     ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
     ${o.status === 1 && o.rid && !isSample(o.rid) && curCT && curCT.pcode ? `<div class="pcode"><span>${esc(t('pcode'))}</span><b>${esc(curCT.pcode)}</b><small>${esc(t('pcodeGive'))}</small></div>` : ''}
     ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
@@ -580,6 +583,7 @@ function renderAdmin() {
 }
 // ---------- restaurant ----------
 function renderResto() {
+  if (isReg('resto')) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
   if (isReg('resto')) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
@@ -588,7 +592,7 @@ function renderResto() {
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? `<div class="row hand"><label><span>${esc(t('pcodeAsk'))}</span><input id="hc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="pri" data-a="rhand" data-id="${esc(o.id)}">${esc(t('handover'))}</button></div><p class="err" id="he-${esc(o.id)}" role="alert"></p>` : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
-  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="who"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('driverIs', o.pname))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<br><a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
+  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}${WAL.restoLine(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="who"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('driverIs', o.pname))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<br><a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
   const empty = `<div class="empty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
   $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="note">${esc(t('acceptQ'))}</div><div class="prep">${[10, 20, 30].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${esc(t('acceptPrep', m))}</button>`).join('')}</div><button data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button>`)).join('') : empty;
@@ -609,6 +613,11 @@ function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.
 const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- portail d'administration ----------
 const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
+const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
+  myName: () => (view() === 'resto' ? (lockedId('resto') || {}).name : (lockedId('pro') || {}).name) || '', rerender: () => { if (['client', 'pro', 'resto'].includes(view())) render(); } });
+// carte du solde : redessinée seulement si le solde ou les retraits changent (garde la saisie et l'état ouvert)
+const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
+function walBox(id, html, key) { const el = $(id); if (!el || el.dataset.k === key) return; el.innerHTML = html; el.dataset.k = key; }
 const CHAT = initChat({ store: () => store, uid: () => UID, t: (k, ...x) => t(k, ...x), esc, avImg: (s, n) => avImg(s, n), order: id => orders.find(o => o.id === id), onChange: () => { if (['client', 'pro'].includes(view())) render(); } });
 $('#amyacc').addEventListener('click', () => { $('#amy').hidden = !$('#amy').hidden; });
 $('#achpw').addEventListener('click', async () => { const pw = $('#anewpw').value; if (pw.length < 10) { $('#apwmsg').textContent = t('team_errPw'); return; } try { await store.changePassword(pw); $('#apwmsg').textContent = t('pwChanged'); $('#anewpw').value = ''; } catch (e) { $('#apwmsg').textContent = t('pwRelogin'); } });
@@ -906,6 +915,7 @@ route_();
 (async () => {
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
+  WAL.start(UID);
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
     proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || '';

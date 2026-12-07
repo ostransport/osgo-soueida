@@ -4,6 +4,7 @@
 //   store.watch(collection, filters, cb) -> stop()     filters: [[champ, op, valeur], ...]
 //   store.put(collection, id, data, merge) / store.del(collection, id) / store.get(collection, id)
 //   store.take(orderId, patch)  -> true si la mission était encore libre (transaction)
+//   store.batch([[collection, id, data], ...]) -> écritures groupées (tout ou rien), fusion
 //   store.nextNo()              -> numéro de commande suivant, 0 à 999 puis recommence
 import { FIREBASE, DEMO_ADMIN } from './config.js?v=__V__';
 
@@ -65,6 +66,8 @@ async function firebaseStore() {
     },
     async put(c, id, data, merge) { const r = F.doc(db, c, id); merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
     async del(c, id) { await F.deleteDoc(F.doc(db, c, id)); },
+    // Écritures liées (portefeuille) : tout passe ou rien ne passe ; chaque document est fusionné
+    async batch(ops) { const b = F.writeBatch(db); ops.forEach(([c, id, d]) => b.set(F.doc(db, c, id), d, { merge: true })); await b.commit(); },
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
     watchDoc(c, id, cb) { return F.onSnapshot(F.doc(db, c, id), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => console.warn(c, e.code)); },
     async take(id, patch) {
@@ -101,7 +104,7 @@ function demoStore() {
   const fresh = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} }; // relire juste avant d'écrire : pas d'écrasement entre onglets
   const save = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} emit(); };
   const ok = (d, filters) => (filters || []).every(([f, op, v]) =>
-    op === '==' ? d[f] === v : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
+    op === '==' ? d[f] === v : op === 'array-contains' ? Array.isArray(d[f]) && d[f].includes(v) : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
   const emit = () => subs.forEach(s => s.cb(Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f))));
   // L'événement « storage » arrive dans les autres onglets en même temps que les données (le message BroadcastChannel pouvait arriver avant)
   window.addEventListener('storage', e => { if (e.key === K) { try { data = JSON.parse(e.newValue || '{}'); } catch (x) {} emit(); } });
@@ -133,7 +136,8 @@ function demoStore() {
     watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     async put(c, id, d, merge) { fresh(); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
     async del(c, id) { fresh(); if (data[c]) delete data[c][id]; save(); },
-    async get(c, id) { const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
+    async batch(ops) { fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },
+    async get(c, id) { fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
     async nextNo() { fresh(); const c = (data.counters = data.counters || {}); const cur = c.orders; const n = cur ? ((+cur.n || 0) + 1) % 1000 : 0; c.orders = { n }; save(); return n; },
     async take(id, patch) { fresh(); const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
   };

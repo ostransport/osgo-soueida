@@ -21,7 +21,11 @@ service cloud.firestore {
       allow create: if authed() && request.resource.data.cid == me() && request.resource.data.status == 0;
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
-        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried']))
+        // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
+        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid'])
+            && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
+            && (request.resource.data.get('paid', '') == resource.data.get('paid', '')
+                || (request.resource.data.paid == 'wallet' && existsAfter(/databases/$(db)/documents/tx/$(id)))))
         // envoi automatique (taxi, repas) : un chauffeur ne peut se proposer la course qu'à lui-même, ou la refuser
         || (authed() && resource.data.status == 0 && changes(['disp','tried'])
             && (request.resource.data.disp == null || request.resource.data.disp.pid == me()))
@@ -126,6 +130,72 @@ service cloud.firestore {
                                 && request.resource.data.done == false && request.resource.data.role in ['pro', 'resto'])
                             || can('drivers') || can('restos');
       allow delete: if can('drivers') || can('restos');
+    }
+    // ---------- Portefeuille Speed (montants en centimes de dollar, entiers) ----------
+    // Cartes : créées par l'équipe « finance » ; un client ne peut lire une carte qu'en connaissant son code (identifiant = empreinte du code)
+    match /vouchers/{h} {
+      allow get: if authed();
+      allow list: if can('finance');
+      allow create: if can('finance') && request.resource.data.used == false && request.resource.data.amt is int
+                    && request.resource.data.amt >= 50 && request.resource.data.amt <= 1000000;
+      allow update: if (authed() && resource.data.used == false && request.resource.data.used == true && request.resource.data.usedBy == me()
+                        && changes(['used', 'usedBy', 'usedAt'])
+                        && getAfter(/databases/$(db)/documents/wallets/$(me())).data.ref == h
+                        && getAfter(/databases/$(db)/documents/wallets/$(me())).data.op == 'redeem')
+                    || can('finance');
+      allow delete: if can('finance') && resource.data.used == false;
+    }
+    // Solde : chaque changement doit correspondre à une opération réelle (carte, paiement, part reçue, retrait)
+    match /wallets/{uid} {
+      function ob() { return resource == null ? 0 : resource.data.bal; }
+      function nd() { return request.resource.data; }
+      function vch() { return /databases/$(db)/documents/vouchers/$(nd().ref); }
+      function txp() { return /databases/$(db)/documents/tx/$(nd().ref); }
+      function wdp() { return /databases/$(db)/documents/wd/$(nd().ref); }
+      function redeemOk() { return nd().op == 'redeem' && get(vch()).data.used == false && getAfter(vch()).data.usedBy == me()
+                             && nd().bal == ob() + get(vch()).data.amt; }
+      function payOk() { return nd().op == 'pay' && !exists(txp()) && getAfter(txp()).data.cid == me() && nd().bal == ob() - getAfter(txp()).data.amt; }
+      function claimOk() { return nd().op == 'claim' && get(txp()).data.cl.get(me(), false) == false && getAfter(txp()).data.cl.get(me(), false) == true
+                            && nd().bal == ob() + get(txp()).data.sh[me()]; }
+      function wdOk() { return nd().op == 'wd' && !exists(wdp()) && getAfter(wdp()).data.uid == me() && nd().bal == ob() - getAfter(wdp()).data.amt; }
+      allow read: if authed() && (uid == me() || can('finance'));
+      allow create, update: if (authed() && uid == me() && nd().keys().hasOnly(['bal', 'op', 'ref', 'at']) && nd().bal is int && nd().bal >= 0
+                                && (redeemOk() || payOk() || claimOk() || wdOk()))
+                            || (can('finance') && nd().bal is int && nd().bal >= 0);
+      allow delete: if false;
+    }
+    // Paiement d'une commande avec le solde : montant = prix de la commande ; parts vérifiées (restaurant = plats, commission respectée)
+    match /tx/{oid} {
+      function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
+      function cmm() { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get('comm', 15) : 15; }
+      function wal() { return getAfter(/databases/$(db)/documents/wallets/$(me())).data; }
+      function okCreate(o, d) {
+        return d.cid == me() && d.oid == oid && o.cid == me() && o.status in [1, 2, 3] && o.get('pid', '') != ''
+          && d.amt is int && d.amt > 0 && d.amt >= o.total * 100 - 1 && d.amt <= o.total * 100 + 1
+          && d.sh.keys().hasAll([o.pid]) && d.sh.keys().hasOnly([o.pid, o.get('rid', '-')]) && d.to.toSet() == d.sh.keys().toSet()
+          && d.cl.size() == 0 && d.fee is int && d.fee >= 0
+          && d.sh[o.pid] is int && d.sh[o.pid] >= 0 && d.sh[o.pid] + d.sh.get(o.get('rid', '-'), 0) + d.fee == d.amt
+          && (!(o.get('rid', '-') in d.sh) || (d.sh[o.rid] is int && d.sh[o.rid] >= o.get('sub', 0) * 100 - 1 && d.sh[o.rid] <= o.get('sub', 0) * 100 + 1))
+          && d.fee >= (d.amt - d.sh.get(o.get('rid', '-'), 0)) * cmm() / 100 - 1
+          && wal().ref == oid && wal().op == 'pay';
+      }
+      allow read: if authed() && (resource.data.cid == me() || me() in resource.data.to || can('finance'));
+      allow create: if authed() && okCreate(ord(), request.resource.data);
+      // part du chauffeur / restaurant : créditée une seule fois, quand la commande est terminée
+      allow update: if (authed() && me() in resource.data.to && changes(['cl']) && resource.data.cl.get(me(), false) == false
+                        && request.resource.data.cl.diff(resource.data.cl).affectedKeys().hasOnly([me()]) && request.resource.data.cl[me()] == true
+                        && ord().status == 3 && wal().ref == oid && wal().op == 'claim')
+                    || can('finance');
+      allow delete: if can('finance');
+    }
+    // Retraits vers Sham Cash : demandés par le titulaire (le solde baisse aussitôt), versés ou refusés par l'équipe « finance »
+    match /wd/{id} {
+      allow read: if authed() && (resource.data.uid == me() || can('finance'));
+      allow create: if authed() && request.resource.data.uid == me() && request.resource.data.status == 'pending'
+                    && request.resource.data.amt is int && request.resource.data.amt > 0
+                    && getAfter(/databases/$(db)/documents/wallets/$(me())).data.ref == id
+                    && getAfter(/databases/$(db)/documents/wallets/$(me())).data.op == 'wd';
+      allow update, delete: if can('finance');
     }
     match /config/{id} {
       allow read: if true;

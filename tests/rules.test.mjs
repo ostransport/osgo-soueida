@@ -1,0 +1,76 @@
+// Tests des règles Firestore (portefeuille, verrouillage des infos) : lancés sur GitHub Actions avec l'émulateur
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'node:fs';
+const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+let pass = 0, fail = 0;
+async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFails(p)); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n')[0]); } }
+await env.withSecurityRulesDisabled(async c => {
+  const d = c.firestore();
+  await d.doc('admins/boss').set({ role: 'owner', active: true });
+  await d.doc('config/tarifs').set({ comm: 10 });
+  await d.doc('vouchers/h1').set({ code: 'SPD-X', amt: 2000, used: false, at: 1 });
+  await d.doc('vouchers/h2').set({ code: 'SPD-Y', amt: 500, used: true, usedBy: 'old', at: 1 });
+  await d.doc('orders/o1').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, service: 'taxi' });
+  await d.doc('orders/o2').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 1, total: 15, sub: 12, fee: 3, service: 'food' });
+  await d.doc('private/drv').set({ role: 'pro', pro: { fn: 'Karim', ln: 'A', ph: '0944', em: 'k@m' } });
+  await d.doc('pros/drv').set({ name: 'Karim A', status: 'approved', online: false });
+  await d.doc('restos/res').set({ name: 'Chez A', phone: '0933', owner: 'Sami A', status: 'approved', open: false });
+});
+const as = u => env.authenticatedContext(u).firestore();
+const cli = as('cli'), drv = as('drv'), res = as('res'), boss = as('boss'), thief = as('thief');
+
+// --- recharge avec une carte ---
+await t('client cannot list vouchers', cli.collection('vouchers').get(), false);
+await t('client can read a card by its code hash', cli.doc('vouchers/h1').get(), true);
+await t('client cannot add money without a card', cli.doc('wallets/cli').set({ bal: 999999, op: 'redeem', ref: 'nope', at: 1 }), false);
+await t('client cannot create a card', cli.doc('vouchers/hx').set({ amt: 100000, used: false }), false);
+{ const b = cli.batch(); b.set(cli.doc('vouchers/h1'), { used: true, usedBy: 'cli', usedAt: 2 }, { merge: true }); b.set(cli.doc('wallets/cli'), { bal: 3000, op: 'redeem', ref: 'h1', at: 2 }, { merge: true });
+  await t('redeem with inflated amount refused', b.commit(), false); }
+{ const b = cli.batch(); b.set(cli.doc('vouchers/h1'), { used: true, usedBy: 'cli', usedAt: 2 }, { merge: true }); b.set(cli.doc('wallets/cli'), { bal: 2000, op: 'redeem', ref: 'h1', at: 2 }, { merge: true });
+  await t('redeem valid card (+$20)', b.commit(), true); }
+{ const b = thief.batch(); b.set(thief.doc('vouchers/h1'), { used: true, usedBy: 'thief', usedAt: 3 }, { merge: true }); b.set(thief.doc('wallets/thief'), { bal: 2000, op: 'redeem', ref: 'h1', at: 3 }, { merge: true });
+  await t('same card twice refused', b.commit(), false); }
+{ const b = thief.batch(); b.set(thief.doc('vouchers/h2'), { used: true, usedBy: 'thief', usedAt: 3 }, { merge: true }); b.set(thief.doc('wallets/thief'), { bal: 500, op: 'redeem', ref: 'h2', at: 3 }, { merge: true });
+  await t('already used card refused', b.commit(), false); }
+
+// --- paiement d'une commande ---
+await t('paid flag without payment refused', cli.doc('orders/o1').update({ paid: 'wallet' }), false);
+await t('client cannot lower price after acceptance', cli.doc('orders/o1').update({ total: 1 }), false);
+const pay = (db, oid, amt, sh, fee, bal) => { const b = db.batch(); b.set(db.doc('tx/' + oid), { cid: 'cli', oid, amt, sh, to: Object.keys(sh), fee, c: 10, cl: {}, at: 4 });
+  b.set(db.doc('wallets/cli'), { bal, op: 'pay', ref: oid, at: 4 }, { merge: true }); b.set(db.doc('orders/' + oid), { paid: 'wallet' }, { merge: true }); return b.commit(); };
+await t('pay less than the price refused', pay(cli, 'o1', 500, { drv: 450 }, 50, 1500), false);
+await t('pay skipping commission refused', pay(cli, 'o1', 1250, { drv: 1250 }, 0, 750), false);
+await t('pay without debiting the balance refused', pay(cli, 'o1', 1250, { drv: 1125 }, 125, 2000), false);
+await t('pay $12.50 taxi (driver 11.25, fee 1.25)', pay(cli, 'o1', 1250, { drv: 1125 }, 125, 750), true);
+await t('pay food with balance too low refused (no negative)', pay(cli, 'o2', 1500, { res: 1200, drv: 270 }, 30, -750), false);
+
+// --- part du chauffeur ---
+const claim = (db, u, oid, add, base) => { const b = db.batch(); b.set(db.doc('tx/' + oid), { cl: { [u]: true } }, { merge: true }); b.set(db.doc('wallets/' + u), { bal: base + add, op: 'claim', ref: oid, at: 5 }, { merge: true }); return b.commit(); };
+await t('driver cannot claim before the order is done', claim(drv, 'drv', 'o1', 1125, 0), false);
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/o1').update({ status: 3 }));
+await t('driver cannot claim more than his share', claim(drv, 'drv', 'o1', 5000, 0), false);
+await t('stranger cannot claim', claim(thief, 'thief', 'o1', 1125, 0), false);
+await t('driver claims his share after delivery', claim(drv, 'drv', 'o1', 1125, 0), true);
+await t('driver cannot claim twice', claim(drv, 'drv', 'o1', 1125, 1125), false);
+
+// --- retrait ---
+const wd = (db, u, id, amt, bal) => { const b = db.batch(); b.set(db.doc('wd/' + id), { uid: u, amt, to: '09', status: 'pending', at: 6 }); b.set(db.doc('wallets/' + u), { bal, op: 'wd', ref: id, at: 6 }, { merge: true }); return b.commit(); };
+await t('withdraw more than balance refused', wd(drv, 'drv', 'w1', 5000, -3875), false);
+await t('withdraw $10 ok', wd(drv, 'drv', 'w2', 1000, 125), true);
+await t('driver cannot mark his withdrawal paid', drv.doc('wd/w2').update({ status: 'done' }), false);
+await t('admin marks withdrawal paid', boss.doc('wd/w2').update({ status: 'done' }), true);
+await t('admin creates a card', boss.doc('vouchers/h9').set({ code: 'SPD-Z', amt: 5000, used: false, at: 7 }), true);
+await t('other user cannot read my balance', thief.doc('wallets/cli').get(), false);
+
+// --- infos verrouillées ---
+await t('driver cannot change his name (pros)', drv.doc('pros/drv').update({ name: 'Faux' }), false);
+await t('driver can still go online', drv.doc('pros/drv').update({ online: true }), true);
+await t('driver cannot change his phone (private)', drv.doc('private/drv').update({ 'pro.ph': '0999' }), false);
+await t('driver can add a client profile', drv.doc('private/drv').update({ client: { fn: 'K', ph: '0944' } }), true);
+await t('restaurant cannot rename itself', res.doc('restos/res').update({ name: 'Autre' }), false);
+await t('admin changes driver phone', boss.doc('private/drv').update({ 'pro.ph': '0999' }), true);
+await t('driver sends a change request', drv.doc('chreq/drv').set({ uid: 'drv', role: 'pro', msg: 'nouveau numéro', name: 'Karim A', phone: '0944', at: 8, done: false }), true);
+
+console.log(`\n${pass} OK, ${fail} FAIL`);
+await env.cleanup();
+process.exit(fail ? 1 : 0);

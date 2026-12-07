@@ -1,9 +1,10 @@
 // Portail d'administration : sections, droits par membre de l'équipe, gestion complète
 import { SECTIONS, PERMS } from './admin-i18n.js?v=__V__';
+import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -114,13 +115,27 @@ export function initAdmin(ctx) {
     const per = S.f.per, now = Date.now(), lim = per === 'today' ? null : per === 'all' ? 0 : now - (+per) * 864e5;
     return ctx.orders().filter(o => o.status === 3 && (per === 'today' ? day(o).toDateString() === today() : day(o).getTime() >= lim));
   }
+  // ---------- portefeuille Speed : cartes en dollars, retraits ----------
+  const usd = c => '$' + ((+c || 0) / 100).toFixed(2);
+  const who = id => { const p = priv(id); const x = p.pro || p.resto || p.client || {}; return x.rn || ((x.fn || '') + ' ' + (x.ln || '')).trim() || id.slice(0, 8); };
+  function walletAdmin() {
+    const sold = S.vch.filter(v => v.used).reduce((a, v) => a + v.amt, 0), out = S.wals.reduce((a, x) => a + (+x.bal || 0), 0), pend = S.wds.filter(x => x.status === 'pending');
+    const c = S.card;
+    return `<div class="card wadm"><h3>💳 ${esc(t('w_title'))}</h3><p class="note">${esc(t('w_how'))}</p>
+      <div class="fchips">${[1, 5, 10, 20, 50, 100].map(v => `<button data-aa="v-pre" data-v="${v}">$${v}</button>`).join('')}</div>
+      <div class="row"><input id="vamt" type="number" min="0.5" step="0.5" inputmode="decimal" placeholder="${esc(t('w_amt'))}"><button class="pri" data-aa="v-new">${esc(t('w_new'))}</button></div><p class="err" id="verr"></p>
+      ${c ? `<div class="vcode"><span class="note">${esc(t('w_made', usd(c.amt)))}</span><b>${esc(c.code)}</b><div class="acts"><button data-aa="v-copy">${esc(t('w_copy'))}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('w_msg', usd(c.amt), c.code))}">💬 WhatsApp</a></div></div>` : ''}
+      <div class="kpis4"><div class="card kpi"><span class="note">${esc(t('w_sold'))}</span><strong>${usd(sold)}</strong></div><div class="card kpi"><span class="note">${esc(t('w_out'))}</span><strong>${usd(out)}</strong></div><div class="card kpi gold"><span class="note">${esc(t('w_pend'))}</span><strong>${pend.length}</strong></div></div>
+      ${pend.length ? `<h3>${esc(t('w_wds'))}</h3>${pend.map(x => `<div class="card rq"><div><b>${esc(x.name || who(x.uid))}</b> · ${usd(x.amt)}<div class="note">Sham Cash : <b>${esc(x.to)}</b> · ${esc(fdt(x.at))}</div></div><div class="acts"><button class="pri" data-aa="wd-done" data-id="${esc(x.id)}">${esc(t('w_paid'))}</button><button data-aa="wd-rej" data-id="${esc(x.id)}">${esc(t('w_rej'))}</button></div></div>`).join('')}` : ''}
+      <details><summary>${esc(t('w_list'))} (${S.vch.length})</summary>${S.vch.length ? `<div class="scroll"><table class="stack"><tbody>${S.vch.slice().sort((a, b) => b.at - a.at).slice(0, 80).map(v => `<tr><td>${esc(v.code || '')}</td><td class="n">${usd(v.amt)}</td><td>${esc(fdt(v.at))}</td><td>${v.used ? esc(t('w_used', who(v.usedBy), fdt(v.usedAt))) : esc(t('w_free')) + ` <button data-aa="v-del" data-id="${esc(v.id)}">✕</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`}</details></div>`;
+  }
   function finance() {
     const list = periodOrders();
     const sum = f => list.reduce((s, o) => s + f(o), 0);
     const vol = sum(o => +o.total || 0), cm = sum(commOf), drv = sum(o => base(o) - commOf(o)), rest = sum(o => o.service === 'food' ? (+o.sub || 0) : 0);
     const group = (key, label) => { const m = new Map(); list.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { l: label(o), n: 0, v: 0, c: 0, d: 0, r: 0 }; g.n++; g.v += +o.total || 0; g.c += commOf(o); g.d += base(o) - commOf(o); g.r += o.service === 'food' ? (+o.sub || 0) : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b.v - a.v); };
     const tbl = (rows, cols) => rows.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}" data-l="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`;
-    return chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])
+    return walletAdmin() + chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])
       + `<div class="kpis4"><div class="card kpi"><span class="note">${esc(t('fin_count'))}</span><strong>${list.length}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_vol'))}</span><strong>${eur(vol)}</strong></div><div class="card kpi gold"><span class="note">${esc(t('fin_comm'))} (${comm()} %)</span><strong>${eur(cm)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_drv'))}</span><strong>${eur(drv)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_rest'))}</span><strong>${eur(rest)}</strong></div></div>`
       + `<p class="note">${esc(t('fin_note'))}</p>`
       + `<h3>${esc(t('fin_bySvc'))}</h3>` + tbl(group(o => o.service, o => T[lang()].svc[o.service]), [[t('thS'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_vol'), r => eur(r.v), 1], [t('fin_comm'), r => eur(r.c), 1]])
@@ -175,6 +190,21 @@ export function initAdmin(ctx) {
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
     if (a === 'r-close') ctx.put('restos', id, { open: false }, true);
+    if (a === 'v-pre') { $('#vamt').value = b.dataset.v; return; }
+    if (a === 'v-copy') { try { await navigator.clipboard.writeText(S.card.code); b.textContent = '✓'; } catch (x) {} return; }
+    if (a === 'v-new') {
+      const amt = cents($('#vamt').value); if (!(amt >= 50) || amt > 1000000) { $('#verr').textContent = t('w_bad'); return; }
+      b.disabled = true; const code = newCode();
+      try { await st.put('vouchers', await hashCode(code), { code, amt, at: Date.now(), by: st.uid, used: false }); S.card = { code, amt }; $('#vamt').value = ''; }
+      catch (x) { console.warn(x); $('#verr').textContent = t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); b.disabled = false; return; }
+    }
+    if (a === 'v-del') await st.del('vouchers', id).catch(() => {});
+    if (a === 'wd-done') await ctx.put('wd', id, { status: 'done', doneAt: Date.now() }, true);
+    if (a === 'wd-rej') {
+      const x = S.wds.find(y => y.id === id); if (!x || x.status !== 'pending') return;
+      b.disabled = true; const wl = await st.get('wallets', x.uid).catch(() => null);
+      await st.batch([['wd', id, { status: 'rejected', doneAt: Date.now() }], ['wallets', x.uid, { bal: ((wl && +wl.bal) || 0) + x.amt, op: 'adm', ref: id, at: Date.now() }]]).catch(e => console.warn(e));
+    }
     if (a === 'q-done') await ctx.put('chreq', id, { done: true, doneAt: Date.now() }, true);
     if (a === 'x-edit') { if (S.open && S.open.id === id) { S.open.ed = !S.open.ed; render(); } return; }
     if (a === 'x-save') {
@@ -239,6 +269,7 @@ export function initAdmin(ctx) {
     if (!st.isAdmin) return;
     if (can('drivers')) st.watch('pros', [], d => { S.allPros = d.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); });
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
+    if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); }
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
   }

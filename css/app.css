@@ -478,3 +478,13 @@ input.ro{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--m
 .reqs{gap:10px;border:2px solid #f5a524}
 .rq{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
 .edbox{display:grid;gap:8px;margin:8px 0}
+/* portefeuille Speed */
+.wcard{display:grid;gap:10px;margin:0 0 14px;padding:16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#1d1b16,#3a2f12 60%,#d4a72c)}
+.wcard .note{color:#ffffffcc}.wcard summary{cursor:pointer;font-weight:700;padding:6px 0}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:10px}.wtop b{font-size:20px}
+.wcard .row{display:flex;gap:8px;flex-wrap:wrap}.wcard input{flex:1 1 160px;min-width:0;color:#111;background:#fff}
+.wcard .btn{color:#111}.wcard .err{color:#ffb4a8}
+.wpaid{background:#e7f8ec;color:#11602e;border-radius:12px;padding:10px 12px;font-weight:700}
+.wpay{width:100%}
+.wadm{gap:12px}.vcode{display:grid;gap:6px;padding:14px;border:2px dashed var(--gold);border-radius:14px}
+.vcode b{font:700 22px/1.2 ui-monospace,monospace;letter-spacing:1px;word-break:break-all}
