@@ -70,10 +70,14 @@ export function initAdmin(ctx) {
     const sk = (SV[o.service] && SV[o.service].s) || [];
     if (o.service === 'food' && o.rid && !['accepted', 'ready'].includes(o.rstatus)) return `<div class="oc5 asg"><span class="note">${esc(t('asg_resto'))}</span></div>`;
     if (o.disp && o.disp.adm && o.disp.until > Date.now()) return `<div class="oc5 asg"><span class="note">${esc(t('asg_wait', o.disp.pname || ''))}</span></div>`;
-    const now = Date.now(), ps = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && !p.busy && p.online && now - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3)
-      .map(p => ({ p, k: (p.online ? 0 : 2) + ((p.skills || []).some(x => sk.includes(x)) ? 0 : 1) })).sort((a, b) => a.k - b.k || String(a.p.name).localeCompare(String(b.p.name)));
+    // tous les chauffeurs validés et en ligne : libres d'abord ; ceux sans signal récent (appli en arrière-plan) restent proposables
+    const now = Date.now(), ago = p => Math.round((now - (p.seen || p.gpsAt || p.updatedAt || 0)) / 60e3);
+    const ps = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && p.online && p.id !== o.cid && !(o.tried || []).includes(p.id) || (p.status === 'approved' && p.online && o.disp && o.disp.pid === p.id))
+      .map(p => ({ p, sk: (p.skills || []).some(x => sk.includes(x)), m: ago(p) }))
+      .map(x => ({ ...x, k: (x.p.busy ? 4 : 0) + (x.m >= 4 ? 2 : 0) + (x.sk ? 0 : 1) })).sort((a, b) => a.k - b.k || a.m - b.m);
     if (!ps.length) return `<div class="oc5 asg"><span class="note">${esc(t('asg_none'))}</span></div>`;
-    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.map(({ p }) => `<option value="${esc(p.id)}">🟢 ${esc(p.name || '')}${(p.skills || []).some(x => sk.includes(x)) ? '' : ' · ' + esc(t('asg_other'))}</option>`).join('')}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
+    const lbl = x => (x.p.busy ? '🔴 ' : x.m >= 4 ? '🟡 ' : '🟢 ') + (x.p.name || '') + (x.p.busy ? ' · ' + t('asg_busy') : x.m >= 4 ? ' · ' + t('asg_seen', x.m) : '') + (x.sk ? '' : ' · ' + t('asg_other'));
+    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.map(x => `<option value="${esc(x.p.id)}"${x.p.busy ? ' disabled' : ''}>${esc(lbl(x))}</option>`).join('')}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
   }
   function orderTable(list, actions) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
