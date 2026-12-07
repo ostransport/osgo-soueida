@@ -1,7 +1,7 @@
 // Textes du portail administrateur — français et arabe
 export const ADM = {
   fr: {
-    s_dash: 'Tableau de bord', s_orders: 'Commandes', s_drivers: 'Chauffeurs', s_restos: 'Restaurants', s_clients: 'Clients', s_finance: 'Comptabilité', s_settings: 'Tarifs et paramètres', s_team: 'Équipe et accès',
+    s_dash: 'Tableau de bord', s_orders: 'Commandes', s_drivers: 'Chauffeurs', s_fleets: 'Flottes', fl_none: 'Aucune flotte inscrite pour le moment.', fl_drv: 'Chauffeurs rattachés', fl_trips: (n, v) => `${n} courses terminées · ${v}`, fl_nodrv: 'Aucun chauffeur rattaché.', fl_code: 'Code d’invitation', s_restos: 'Restaurants', s_clients: 'Clients', s_finance: 'Comptabilité', s_settings: 'Tarifs et paramètres', s_team: 'Équipe et accès',
     noAccess: "Vous n'avez accès à aucune section. Demandez au propriétaire de vous donner des droits.",
     k_today: "Commandes aujourd'hui", k_live: 'En cours', k_done: 'Terminées (total)', k_vol: 'Volume terminé', k_comm: 'Commission plateforme', k_online: 'Chauffeurs en ligne', k_open: 'Restaurants ouverts', k_pend: 'Inscriptions à valider',
     recent: 'Dernières commandes', seeAll: 'Tout voir',
@@ -25,7 +25,7 @@ export const ADM = {
     lockSuspended: 'Votre compte est suspendu. Contactez Speed.', restoSuspended: 'Restaurant suspendu par Speed.'
   },
   ar: {
-    s_dash: 'لوحة التحكم', s_orders: 'الطلبات', s_drivers: 'السائقون', s_restos: 'المطاعم', s_clients: 'الزبائن', s_finance: 'المحاسبة', s_settings: 'الأسعار والإعدادات', s_team: 'الفريق والصلاحيات',
+    s_dash: 'لوحة التحكم', s_orders: 'الطلبات', s_drivers: 'السائقون', s_fleets: 'الأساطيل', fl_none: 'لا توجد أساطيل مسجلة حالياً.', fl_drv: 'السائقون المرتبطون', fl_trips: (n, v) => `${n} رحلات منجزة · ${v}`, fl_nodrv: 'لا يوجد سائقون مرتبطون.', fl_code: 'رمز الدعوة', s_restos: 'المطاعم', s_clients: 'الزبائن', s_finance: 'المحاسبة', s_settings: 'الأسعار والإعدادات', s_team: 'الفريق والصلاحيات',
     noAccess: 'ليس لديك صلاحية لأي قسم. اطلب من المالك منحك الصلاحيات.',
     k_today: 'طلبات اليوم', k_live: 'قيد التنفيذ', k_done: 'المكتملة (الكل)', k_vol: 'قيمة المنجز', k_comm: 'عمولة المنصة', k_online: 'سائقون متصلون', k_open: 'مطاعم مفتوحة', k_pend: 'تسجيلات بانتظار التوثيق',
     recent: 'آخر الطلبات', seeAll: 'عرض الكل',
@@ -50,11 +50,11 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'team'];
+export const SECTIONS = ['dash', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'settings', 'team'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings'];
 
 ADM.en = {
-  s_dash: 'Dashboard', s_orders: 'Orders', s_drivers: 'Drivers', s_restos: 'Restaurants', s_clients: 'Clients', s_finance: 'Accounting', s_settings: 'Rates and settings', s_team: 'Team and access',
+  s_dash: 'Dashboard', s_orders: 'Orders', s_drivers: 'Drivers', s_fleets: 'Fleets', fl_none: 'No fleet registered yet.', fl_drv: 'Linked drivers', fl_trips: (n, v) => `${n} completed trips · ${v}`, fl_nodrv: 'No linked driver.', fl_code: 'Invitation code', s_restos: 'Restaurants', s_clients: 'Clients', s_finance: 'Accounting', s_settings: 'Rates and settings', s_team: 'Team and access',
   noAccess: 'You have no access to any section. Ask the owner to give you rights.',
   k_today: 'Orders today', k_live: 'In progress', k_done: 'Completed (total)', k_vol: 'Completed volume', k_comm: 'Platform commission', k_online: 'Drivers online', k_open: 'Restaurants open', k_pend: 'Sign-ups to approve',
   recent: 'Latest orders', seeAll: 'See all', all: 'All', f_pending: 'Pending', f_approved: 'Approved', f_suspended: 'Suspended', f_rejected: 'Refused', f_live: 'In progress', f_done: 'Completed', f_cancel: 'Cancelled', f_open: 'Open',

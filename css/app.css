@@ -550,3 +550,4 @@ html[data-app] [data-back]{display:none!important}
 .webapp p{margin:0;line-height:1.5}
 .webdl,.ptnreg{display:flex;align-items:center;justify-content:center;min-height:52px;text-decoration:none;font-weight:700}
 .ptnreg{margin:6px 0 4px;max-width:420px}
+.fleetadm{display:flex;flex-direction:column;gap:8px}.fleetadm details summary{cursor:pointer;font-weight:600}.fldrv{margin:8px 0 0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}

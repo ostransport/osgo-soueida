@@ -10,7 +10,7 @@ export function initAdmin(ctx) {
   const adm = () => (store() && store().admin) || null;
   const isOwner = () => { const a = adm(); return !!a && (a.role === 'owner' || !a.role); };
   const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; return p === 'dash' || !!(a.perms && a.perms[p]); };
-  const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : can(s));
+  const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : s === 'fleets' ? can('drivers') : can(s));
   const comm = () => ctx.comm();
   const base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0);
   const dcomm = o => base(o) * comm() / 100, rcomOf = o => o.service === 'food' ? (+o.sub || 0) * ctx.rcomm() / 100 : 0;
@@ -81,6 +81,16 @@ export function initAdmin(ctx) {
   // demandes de modification des infos verrouillées (envoyées depuis l'appli chauffeur ou restaurant)
   const reqList = (role, act) => { const l = S.reqs.filter(r => r.role === role && !r.done).sort((a, b) => b.at - a.at); return l.length ? `<div class="card reqs"><b>✏️ ${esc(t('rq_title', l.length))}</b>${l.map(r => `<div class="rq"><div><b>${esc(r.name || '')}</b> · <span class="note">${esc(r.phone || '')} · ${esc(fdt(r.at))}</span><div>${esc(r.msg || '')}</div></div><div class="acts"><button data-aa="${act}" data-rq="${esc(r.name || '')}" data-id="${esc(r.uid || r.id)}">${esc(t('a_dossier'))}</button><button data-aa="q-done" data-id="${esc(r.id)}">${esc(t('rq_done'))}</button></div></div>`).join('')}</div>` : ''; };
   // Speed Fleet : propriétaires de flotte à valider
+  function fleets() {
+    if (!S.fleets.length) return `<div class="empty">${esc(t('fl_none'))}</div>`;
+    const done = ctx.orders().filter(o => o.status === 3);
+    return S.fleets.slice().sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1)).map(x => {
+      const dr = S.allPros.filter(p => p.fleet === x.id), ord = done.filter(o => o.fleet === x.id);
+      return `<div class="card fleetadm"><div class="rq"><div><b>🚖 ${esc(x.name || '')}</b> · ${esc(stLabel(x.status))}<div class="note">${esc(x.owner || '')} · ${esc(x.phone || '')}${x.em ? ' · ' + esc(x.em) : ''}</div><div class="note">${esc(t('fl_n', x.nv || 0, dr.length))} · ${esc(t('fl_trips', ord.length, eur(ord.reduce((s, o) => s + (+o.total || 0), 0))))}</div></div>
+        <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}</div></div>
+        <details><summary>${esc(t('fl_drv'))} (${dr.length})</summary>${dr.length ? `<ul class="fldrv">${dr.map(p => `<li>${esc(p.name || '')} · <span class="note">${esc(stLabel(p.status || 'pending'))}${p.online ? ' · 🟢' : ''}</span></li>`).join('')}</ul>` : `<p class="note">${esc(t('fl_nodrv'))}</p>`}</details></div>`;
+    }).join('');
+  }
   function fleetList() {
     if (!S.fleets.length) return '';
     const n = id => S.allPros.filter(p => p.fleet === id).length;
@@ -90,7 +100,7 @@ export function initAdmin(ctx) {
   function drivers() {
     const f = S.f.drivers, o = ctx.orders();
     const list = S.allPros.filter(p => (f === 'all' || (p.status || 'pending') === f) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em, priv(p.id).pro && priv(p.id).pro.ph));
-    return fleetList() + reqList('pro', 'd-file') + chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
+    return reqList('pro', 'd-file') + chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
       + (list.length ? `<div class="alist">${list.map(p => {
         const done = o.filter(x => x.pid === p.id && x.status === 3), rated = done.filter(x => x.rating), avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) + ' ★' : '';
         return `<div class="card"><div class="oh"><span>${esc(p.name || '')}</span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
@@ -177,12 +187,12 @@ export function initAdmin(ctx) {
   // ---------- rendu ----------
   function render() {
     const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
-    const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length;
-    $('#anav').innerHTML = ss.map(s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}">${esc(t('s_' + s))}${s === 'drivers' && pendD ? ` <i>${pendD}</i>` : ''}${s === 'restos' && pendR ? ` <i>${pendR}</i>` : ''}</button>`).join('');
+    const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
+    $('#anav').innerHTML = ss.map(s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}">${esc(t('s_' + s))}${s === 'drivers' && pendD ? ` <i>${pendD}</i>` : ''}${s === 'restos' && pendR ? ` <i>${pendR}</i>` : ''}${s === 'fleets' && pendF ? ` <i>${pendF}</i>` : ''}</button>`).join('');
     $$('.asec').forEach(e => e.hidden = e.id !== 'as-' + S.sec);
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
-    const fn = { dash, orders, drivers, restos, clients, finance, team }[S.sec];
+    const fn = { dash, orders, drivers, fleets, restos, clients, finance, team }[S.sec];
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
     else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
     const bk = $('#v-admin .back'); if (bk) bk.hidden = S.sec === 'dash';
