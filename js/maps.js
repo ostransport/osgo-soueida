@@ -47,6 +47,14 @@ export function draw(map, s, key) {
     s.route.forEach(p => pts.push(p));
   }
   (s.dots || []).forEach(d => L.circleMarker([d.lat, d.lon], { radius: 6, color: '#0b0b0b', weight: 2, fillColor: '#009de0', fillOpacity: 1 }).addTo(layer));
+  // restaurants et zones de demande : halo jaune (calme) → orange → rouge (beaucoup de commandes)
+  (s.heat || []).forEach(h => {
+    const c = ['#f5c400', '#ff8a00', '#ff3b1f'][h.lvl] || '#f5c400';
+    [[h.lvl === 2 ? 1100 : h.lvl === 1 ? 850 : 600, .16], [h.lvl === 2 ? 600 : h.lvl === 1 ? 450 : 320, .22]].forEach(([r, o]) => L.circle([h.lat, h.lon], { radius: r, stroke: false, fillColor: c, fillOpacity: o, interactive: false }).addTo(layer));
+    const mk = L.marker([h.lat, h.lon], { icon: L.divIcon({ className: 'mk rst l' + h.lvl, html: `<i style="background:${c}"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M9 3v6M17 21V3c-2 1-3 4-3 7h3"/></svg></i>${h.label ? `<b>${String(h.label).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x])}</b>` : ''}`, iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 100 + h.lvl * 10 }).addTo(layer);
+    if (s.onHeat) mk.on('click', () => s.onHeat(h));
+    if (s.fitHeat) pts.push([h.lat, h.lon]);
+  });
   if (s.from) { L.marker([s.from.lat, s.from.lon], { icon: placeIcon(s.from.label, 'a') }).addTo(layer); pts.push([s.from.lat, s.from.lon]); }
   if (s.to) { L.marker([s.to.lat, s.to.lon], { icon: placeIcon(s.to.label, 'b') }).addTo(layer); pts.push([s.to.lat, s.to.lon]); }
   (s.pins || []).forEach(p => {

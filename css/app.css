@@ -924,3 +924,8 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 #ctrackw .map{height:min(46vh,340px)}
 #ctrackw{min-width:0;max-width:100%;overflow:hidden}#ctrackw .map{width:100%;max-width:100%;border-radius:16px;overflow:hidden}
 .chknote{margin:0;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--mut);font-size:14px}
+.mk.rst{display:flex;align-items:center;gap:6px;width:auto!important;white-space:nowrap}
+.mk.rst i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85)}
+.mk.rst i svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mk.rst b{font-size:12.5px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
+.mk.rst.l2 i{width:36px;height:36px;animation:rstp 1.6s ease-in-out infinite}@keyframes rstp{50%{transform:scale(1.12)}}

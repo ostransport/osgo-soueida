@@ -516,6 +516,18 @@ function offerHtml(inc, here) {
         : `<div class="ofbtns"><button type="button" class="ofref" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button><button type="button" class="pri ofacc" data-a="take" data-id="${esc(inc.id)}">${esc(t('accept'))} · ${eur(net(inc))}</button></div>`}</div>`;
   return h;
 }
+// carte du chauffeur : restaurants ouverts, colorés selon les commandes en attente (jaune calme → rouge très demandé)
+let sheetTouched = false;
+const sheetAuto = () => { if (!sheetTouched) $('#psheet').classList.add('mini'); };
+function restoHeat() {
+  const open = orders.filter(o => o.status === 0 && o.service === 'food' && o.rid), rush = RUSH && Date.now() - (+RUSH.at || 0) < 20 * 60e3 ? String(RUSH.vil || '') : '';
+  return restos.filter(r => r.status === 'approved' && r.open !== false && (r.pos || P[r.at])).map(r => {
+    const base = r.pos && r.pos.lat != null ? r.pos : P[r.at]; let hsh = 0; for (const ch of String(r.id)) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    const j = r.pos ? 0 : 1, lat = base.lat + j * ((hsh % 100) / 100 - .5) * .006, lon = base.lon + j * (((hsh >> 8) % 100) / 100 - .5) * .006;
+    const n = open.filter(o => o.rid === r.id).length + (rush && (rush === nm(r.at) || rush === r.at) ? 1 : 0);
+    return { lat, lon, lvl: n >= 2 ? 2 : n === 1 ? 1 : 0, label: r.name || '' };
+  });
+}
 function renderPro() {
   if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
   // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
@@ -555,6 +567,7 @@ function renderPro() {
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
   if (cur.length && me.chkDue) h += `<p class="chknote">📸 ${esc(t('chkAfter'))}</p>`;
+  if (cur.length || me.online || WEBPRO || proSt !== 'approved') $('#psheet').classList.remove('mini');
   if (cur.length) {
     if (inc) h += offerHtml(inc, here);
     cur.sort((a, b) => a.status - b.status || (a.createdAt || 0) - (b.createdAt || 0));
@@ -590,7 +603,7 @@ function renderPro() {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
-    else if (!me.online) h += `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div>${quickLinks()}</div>`;
+    else if (!me.online) h += (sheetAuto(), '') + `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div>${quickLinks()}</div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) h += offerHtml(inc, here);
     else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
@@ -602,8 +615,8 @@ function renderPro() {
     draw(getMap('pmap'), {
       me: here, from: A, to: B, route: rt && rt.line,
       pins: me.online ? av.filter(x => x.o.id !== sel).map(({ o }) => ({ id: o.id, ...pt(o, 'from'), label: o.total ? eur(o.total) : t('quote') })) : [],
-      onPin: () => $('#v-pro .tabs [data-t="p-jobs"]').click(), fitPad: [90, 30, sheetH() + 20, 30], zoom: 12
-    }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real));
+      heat: inc ? [] : restoHeat(), fitHeat: !inc, onPin: () => $('#v-pro .tabs [data-t="p-jobs"]').click(), fitPad: [90, 90, sheetH() + 110, 40], zoom: 12
+    }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real) + 'h' + restos.length + ($('#psheet').classList.contains('mini') ? 'm' : ''));
   }
   $('.drive').style.setProperty('--sheet', sheetH() + 'px');
   $('#tjobsn').textContent = av.length ? String(av.length) : '';
@@ -1176,9 +1189,9 @@ function pdOpen() {
 const pdClose = () => { $('#pdrawer').hidden = true; };
 $('#phmb').addEventListener('click', pdOpen);
 $('#pav').addEventListener('click', pdOpen);
-$('#pdem').addEventListener('click', () => { const sh = $('#psheet'); sh.classList.remove('mini'); sh.scrollTop = 0; });
+$('#pdem').addEventListener('click', () => { const sh = $('#psheet'); sheetTouched = true; sh.classList.toggle('mini'); sh.scrollTop = 0; renderPro(); });
 $('#pdrawer').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b) { pdClose(); goPage(b.dataset.pd); } else if (e.target.closest('[data-pdx]')) pdClose(); });
-$('#v-pro').addEventListener('click', e => { if (e.target.closest('[data-pback]')) goPage('p-map'); const q = e.target.closest('[data-ql]'); if (q) goPage(q.dataset.ql); const g = e.target.closest('.sheet .grab'); if (g) g.closest('.sheet').classList.toggle('mini'); });
+$('#v-pro').addEventListener('click', e => { if (e.target.closest('[data-pback]')) goPage('p-map'); const q = e.target.closest('[data-ql]'); if (q) goPage(q.dataset.ql); const g = e.target.closest('.sheet .grab, .sheet.mini'); if (g) { sheetTouched = true; (g.closest('.sheet') || g).classList.toggle('mini'); renderPro(); } });
 setInterval(() => { const h = $('#phmb'); if (h) h.classList.toggle('dotn', !!($('#tjobsn') || {}).textContent); }, 2000);
 // apparence de l'appli chauffeur : sombre par défaut
 const drvTheme = () => ls.get('osgo-drvth') || 'dark';
