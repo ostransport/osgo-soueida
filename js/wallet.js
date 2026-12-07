@@ -10,7 +10,7 @@ const TX = {
     wProS: 'L’argent des commandes payées avec le solde Speed arrive ici quand la commande est terminée.', wWd: 'Retirer vers Sham Cash', wWdAmt: 'Montant ($)', wWdTo: 'Votre numéro / compte Sham Cash', wWdGo: 'Demander le retrait',
     wWdBad: 'Montant invalide ou supérieur au solde.', wWdNo: 'Indiquez votre compte Sham Cash.', wWdSent: 'Demande envoyée : Speed vous verse l’argent par Sham Cash.', wHist: 'Mes retraits',
     wSt: { pending: '⏳ en attente', done: '✓ versé', rejected: '✗ refusé (remboursé)' },
-    bBuy: '🛒 Acheter du solde', bCode: '🎟️ J’ai un code', bPick: 'Combien voulez-vous ajouter ?', bOther: 'Autre montant ($)', bStep1: a => `1. Envoyez ${a} par Sham Cash à :`, bNoAcc: 'Le compte Sham Cash de Speed sera affiché ici bientôt. Contactez le support.',
+    bBuy: '🛒 Charger du crédit', bCode: '🎟️ J’ai un code', bPick: 'Combien voulez-vous ajouter ?', bOther: 'Autre montant ($)', bStep1: a => `1. Envoyez ${a} par Sham Cash à :`, bNoAcc: 'Le compte Sham Cash de Speed sera affiché ici bientôt. Contactez le support.',
     bStep2: '2. Tapez la référence (n° de transaction) affichée par Sham Cash :', bRef: 'Référence Sham Cash', bSend: '✓ J’ai payé', bNoAmt: 'Choisissez un montant (0,50 $ minimum).', bNoRef: 'Tapez la référence du paiement Sham Cash.',
     bSent: 'Merci ! Speed vérifie votre paiement et crédite votre solde.', bMine: 'Mes achats', bSt: { pending: '⏳ en vérification', done: '✓ ajouté au solde', rejected: '✗ refusé' }, bCopy: 'Copier'
   },
@@ -22,7 +22,7 @@ const TX = {
     wProS: 'أموال الطلبات المدفوعة من رصيد Speed تصل هنا عند انتهاء الطلب.', wWd: 'سحب إلى شام كاش', wWdAmt: 'المبلغ ($)', wWdTo: 'رقمك / حسابك في شام كاش', wWdGo: 'طلب السحب',
     wWdBad: 'مبلغ غير صالح أو أكبر من الرصيد.', wWdNo: 'أدخل حساب شام كاش.', wWdSent: 'تم إرسال الطلب: ستحوّل لك Speed المبلغ عبر شام كاش.', wHist: 'عمليات السحب',
     wSt: { pending: '⏳ بالانتظار', done: '✓ تم التحويل', rejected: '✗ مرفوض (أعيد المبلغ)' },
-    bBuy: '🛒 شراء رصيد', bCode: '🎟️ لدي رمز', bPick: 'كم تريد أن تضيف؟', bOther: 'مبلغ آخر ($)', bStep1: a => `1. أرسل ${a} عبر شام كاش إلى:`, bNoAcc: 'سيظهر حساب شام كاش الخاص بـ Speed هنا قريباً. تواصل مع الدعم.',
+    bBuy: '🛒 شحن رصيد', bCode: '🎟️ لدي رمز', bPick: 'كم تريد أن تضيف؟', bOther: 'مبلغ آخر ($)', bStep1: a => `1. أرسل ${a} عبر شام كاش إلى:`, bNoAcc: 'سيظهر حساب شام كاش الخاص بـ Speed هنا قريباً. تواصل مع الدعم.',
     bStep2: '2. اكتب رقم العملية الظاهر في شام كاش:', bRef: 'رقم عملية شام كاش', bSend: '✓ لقد دفعت', bNoAmt: 'اختر مبلغاً (0.50 $ على الأقل).', bNoRef: 'اكتب رقم عملية الدفع في شام كاش.',
     bSent: 'شكراً! تتحقق Speed من دفعتك وتضيفها إلى رصيدك.', bMine: 'مشترياتي', bSt: { pending: '⏳ قيد التحقق', done: '✓ أضيف إلى الرصيد', rejected: '✗ مرفوض' }, bCopy: 'نسخ'
   },
@@ -34,7 +34,7 @@ const TX = {
     wProS: 'Money from orders paid with Speed balance arrives here when the order is completed.', wWd: 'Withdraw to Sham Cash', wWdAmt: 'Amount ($)', wWdTo: 'Your Sham Cash number / account', wWdGo: 'Request withdrawal',
     wWdBad: 'Invalid amount or above balance.', wWdNo: 'Enter your Sham Cash account.', wWdSent: 'Request sent: Speed will pay you via Sham Cash.', wHist: 'My withdrawals',
     wSt: { pending: '⏳ pending', done: '✓ paid', rejected: '✗ refused (refunded)' },
-    bBuy: '🛒 Buy balance', bCode: '🎟️ I have a code', bPick: 'How much do you want to add?', bOther: 'Other amount ($)', bStep1: a => `1. Send ${a} via Sham Cash to:`, bNoAcc: 'Speed\u2019s Sham Cash account will be shown here soon. Contact support.',
+    bBuy: '🛒 Top up credit', bCode: '🎟️ I have a code', bPick: 'How much do you want to add?', bOther: 'Other amount ($)', bStep1: a => `1. Send ${a} via Sham Cash to:`, bNoAcc: 'Speed\u2019s Sham Cash account will be shown here soon. Contact support.',
     bStep2: '2. Type the reference (transaction no.) shown by Sham Cash:', bRef: 'Sham Cash reference', bSend: '✓ I have paid', bNoAmt: 'Choose an amount (min $0.50).', bNoRef: 'Type the Sham Cash payment reference.',
     bSent: 'Thanks! Speed checks your payment and credits your balance.', bMine: 'My purchases', bSt: { pending: '⏳ being checked', done: '✓ added to balance', rejected: '✗ refused' }, bCopy: 'Copy'
   }

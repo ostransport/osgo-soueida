@@ -236,8 +236,10 @@ let me = JSON.parse(ls.get('osgo-pro') || 'null') || { name: '', phone: '', skil
 if (!P[me.at]) me.at = 'soueida-centre';
 const maps = {};
 const getMap = id => maps[id] || (maps[id] = makeMap(document.getElementById(id)));
-const proPos = () => live || { lat: P[me.at].lat, lon: P[me.at].lon };
-const prosPos = p => p.lat != null ? { lat: p.lat, lon: p.lon } : P[p.at] ? { lat: P[p.at].lat, lon: P[p.at].lon } : null;
+// Position GPS prise en compte seulement dans le gouvernorat de Soueïda ; ailleurs (téléphone de test à l'étranger, GPS faux), on prend le village choisi
+const inZone = q => q && q.lat > 32.2 && q.lat < 33.25 && q.lon > 36.1 && q.lon < 37.25;
+const proPos = () => inZone(live) ? live : { lat: P[me.at].lat, lon: P[me.at].lon };
+const prosPos = p => p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P[p.at] ? { lat: P[p.at].lat, lon: P[p.at].lon } : null;
 
 function mergeOrders() {
   const m = new Map();[...W.all, ...W.open, ...W.mine, ...W.pro, ...W.resto].forEach(o => { if (P[o.from]) m.set(o.id, o); });
@@ -325,7 +327,7 @@ function renderClientForm() {
 }
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
 const chatBtn = (oid, pid, r, label) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}"${r ? ' data-r="1"' : ''}>${esc(label || t('chat'))}${CHAT.unread(oid, pid, r) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
-const freeFor = o => { const A = pt(o, 'from'); return A ? nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && !(o.tried || []).includes(p.id)).length : 0; };
+const freeFor = o => { const A = pt(o, 'from'); return A ? nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid).length : 0; };
 function stHtml(o) { const k = SV[o.service]?.k || 'now'; return o.status === -1 ? `<span class="st s9">${esc(t('cancelled'))}</span>` : `<span class="st s${o.status}">${esc((k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '')}</span>`; }
 const steps = o => o.status >= 0 ? `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= o.status ? 'on' : ''}"></i>`).join('')}</div>` : '';
 const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
@@ -984,8 +986,10 @@ function dispatchTick() {
     if (lastW[o.id] && now - lastW[o.id] < 4000) continue;
     const tried = [...(o.tried || [])]; if (d && d.pid && !tried.includes(d.pid)) tried.push(d.pid);
     const A = pt(o, 'from'); if (!A) continue;
-    const c = nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && !tried.includes(p.id))
-      .map(p => ({ p, k: haversine(prosPos(p), A) })).sort((x, y) => x.k - y.k)[0];
+    const near = nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid);
+    // tous les chauffeurs proches ont laissé passer l'offre : on recommence le tour (sinon la commande resterait bloquée)
+    if (near.length && near.every(p => tried.includes(p.id))) tried.length = 0;
+    const c = near.filter(p => !tried.includes(p.id)).map(p => ({ p, k: haversine(prosPos(p), A) })).sort((x, y) => x.k - y.k)[0];
     if (!amC && (!c || c.p.id !== UID)) continue; // un chauffeur ne se propose la course que s'il est le plus proche
     if (!c && !d) continue;
     lastW[o.id] = now;
