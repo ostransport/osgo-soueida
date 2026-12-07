@@ -10,6 +10,7 @@ import { HOME } from './home-i18n.js?v=__V__';
 import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
 import { initWallet } from './wallet.js?v=__V__';
+import { initStatements } from './statements.js?v=__V__';
 import { initChat } from './chat.js?v=__V__';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -50,6 +51,9 @@ T.fr.hint.biz = 'Magasins et sociétés : faites livrer vos clients ou transport
 T.ar.hint.biz = 'للمتاجر والشركات: وصّل طلبات زبائنك أو انقل بضائعك. اختر المركبة (فان حتى 2 طن).';
 T.en.hint.biz = 'Shops and companies: deliver to your customers or move your goods. Choose the vehicle (van up to 2 t).';
 T.fr.sv_biz = 'Magasins de meubles, électronique, sociétés : livraison de vos marchandises.'; T.ar.sv_biz = 'متاجر المفروشات والإلكترونيات والشركات: توصيل بضائعكم.'; T.en.sv_biz = 'Furniture and electronics shops, companies: delivery of your goods.';
+Object.assign(T.fr, { rcommL: 'Commission Speed sur les restaurants (% du prix des plats)' });
+Object.assign(T.ar, { rcommL: 'عمولة Speed على المطاعم (٪ من سعر الوجبات)' });
+Object.assign(T.en, { rcommL: 'Speed commission on restaurants (% of food price)' });
 Object.assign(T.fr, { scT: 'Sham Cash (achat de solde)', scAcc: 'Numéro / compte Sham Cash de Speed', scName: 'Nom du compte', scQr: 'Code QR Sham Cash (photo)', scNote: "Affichés au client quand il achète du solde. Vérifiez chaque paiement dans Sham Cash avant de valider l'achat (Comptabilité)." });
 Object.assign(T.ar, { scT: 'شام كاش (شراء الرصيد)', scAcc: 'رقم / حساب شام كاش الخاص بـ Speed', scName: 'اسم الحساب', scQr: 'رمز QR لشام كاش (صورة)', scNote: 'تظهر للزبون عند شراء الرصيد. تحقق من كل دفعة في شام كاش قبل تأكيد الشراء (المحاسبة).' });
 Object.assign(T.en, { scT: 'Sham Cash (buying balance)', scAcc: 'Speed Sham Cash number / account', scName: 'Account name', scQr: 'Sham Cash QR code (photo)', scNote: 'Shown to the client when buying balance. Check each payment in Sham Cash before approving the purchase (Accounting).' });
@@ -231,6 +235,8 @@ let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = fa
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
 const W = { mine: [], open: [], pro: [], all: [], resto: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
+// commission sur les restaurants (sur le prix des plats) : réglage à part, par défaut la même que la commission générale
+const rcomm = () => cfg && cfg.rcomm != null ? +cfg.rcomm : comm;
 let cfg = { ...TARIFS };
 let me = JSON.parse(ls.get('osgo-pro') || 'null') || { name: '', phone: '', skills: [], at: 'soueida-centre', rad: 10, veh: 0, online: false };
 if (!P[me.at]) me.at = 'soueida-centre';
@@ -445,6 +451,7 @@ function setKeep(el, html) {
 }
 document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
 function renderPro() {
+  if (isReg('pro')) walBox('#pstm', STM.listHtml(UID, 'pro'), 's' + lang + STM.key() + orders.filter(o => o.pid === UID && o.status === 3).length);
   if (isReg('pro')) walBox('#pwal', WAL.proCard(), 'p' + lang + WAL.bal() + JSON.stringify(WALk()));
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (isReg('pro')) { const L = lockedId('pro'); if (L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
@@ -589,6 +596,7 @@ function renderAdmin() {
 }
 // ---------- restaurant ----------
 function renderResto() {
+  if (isReg('resto')) walBox('#rstm', STM.listHtml(UID, 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === UID && o.status === 3).length);
   if (isReg('resto')) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
   if (isReg('resto')) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
@@ -618,12 +626,16 @@ function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- portail d'administration ----------
-const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
-const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
+const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
+const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, rcomm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
   clientName: () => { const c = (acct && acct.client) || {}; return ((c.fn || '') + ' ' + (c.ln || '')).trim() || (lockedId('pro') || lockedId('resto') || {}).name || ''; },
   clientPhone: () => ((acct && acct.client) || {}).ph || (lockedId('pro') || lockedId('resto') || {}).phone || (store && store.email && store.email.endsWith(TELDOM) ? '0' + store.email.slice(0, -TELDOM.length) : (store && store.email) || ''),
   myName: () => (view() === 'resto' ? (lockedId('resto') || {}).name : (lockedId('pro') || {}).name) || '', rerender: () => { if (['client', 'pro', 'resto'].includes(view())) render(); } });
 // carte du solde : redessinée seulement si le solde ou les retraits changent (garde la saisie et l'état ouvert)
+const STM = initStatements({ esc, lang: () => lang, store: () => store, comm: () => comm, rcomm, orders: () => orders, money: n => eur2(n), svName: k => ((T[lang] || T.fr).svc || {})[k] || k,
+  native: () => NATIVE ? o => CAP.nativePromise('SpeedLocation', 'savePdf', o) : null, canFreeze: () => store && store.isAdmin && ADMIN.can('finance'), people: () => ADMIN.people(),
+  info: (uid, role, fz) => fz && fz.name ? { name: fz.name, phone: fz.phone } : uid === UID && lockedId(role) ? lockedId(role) : (ADMIN.people().find(p => p.id === uid) || {}),
+  rerender: () => { if (['pro', 'resto'].includes(view())) render(); else if (view() === 'admin') renderAdmin(); } });
 const WALk_ = 0; const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
 function walBox(id, html, key) {
   const el = $(id); if (!el || el.dataset.k === key) return;
@@ -923,6 +935,7 @@ $('#scqr').addEventListener('change', async e => {
   SUP = { ...SUP, qr: cv.toDataURL('image/jpeg', 0.85) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); e.target.value = '';
 });
 $$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); WAL.refresh(); }));
+$('#rcomm').addEventListener('input', () => { const v = +$('#rcomm').value; if (v >= 0 && v <= 50) { cfg.rcomm = v; put('config', 'tarifs', { ...cfg, comm }); render(); } });
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
 // ---------- démarrage ----------
@@ -930,12 +943,13 @@ if (NATIVE) document.documentElement.classList.add('native');
 $('#cname').value = ls.get('osgo-cn') || ''; $('#cphone').value = ls.get('osgo-cp') || '';
 $('#jdate').value = new Date(Date.now() + 864e5).toLocaleDateString('sv');
 applyLang(); $('#from').value = 'soueida-centre'; $('#to').value = 'shahba';
-fillCfg(); $('#comm').value = comm;
+fillCfg(); $('#comm').value = comm; $('#rcomm').value = rcomm();
 route_();
 (async () => {
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
   WAL.start(UID);
+  STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
     proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || '';
@@ -962,7 +976,7 @@ route_();
   store.watch('orders', [['rid', '==', UID]], d => { W.resto = d; mergeOrders(); });
   store.watch('restos', [], d => { restos = d; render(); });
   if (rme.name && view() === 'resto') saveResto();
-  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; applyLang(); } });
+  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro') { saveMe(); if (me.online) gps(true); }
   render();
 })();

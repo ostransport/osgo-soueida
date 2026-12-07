@@ -13,7 +13,8 @@ export function initAdmin(ctx) {
   const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : can(s));
   const comm = () => ctx.comm();
   const base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0);
-  const commOf = o => base(o) * comm() / 100;
+  const dcomm = o => base(o) * comm() / 100, rcomOf = o => o.service === 'food' ? (+o.sub || 0) * ctx.rcomm() / 100 : 0;
+  const commOf = o => dcomm(o) + rcomOf(o);
   const day = o => new Date(o.doneAt || o.createdAt || 0);
   const today = () => new Date().toDateString();
   const stLabel = s => t('st_' + (s || 'pending'));
@@ -134,10 +135,11 @@ export function initAdmin(ctx) {
   function finance() {
     const list = periodOrders();
     const sum = f => list.reduce((s, o) => s + f(o), 0);
-    const vol = sum(o => +o.total || 0), cm = sum(commOf), drv = sum(o => base(o) - commOf(o)), rest = sum(o => o.service === 'food' ? (+o.sub || 0) : 0);
-    const group = (key, label) => { const m = new Map(); list.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { l: label(o), n: 0, v: 0, c: 0, d: 0, r: 0 }; g.n++; g.v += +o.total || 0; g.c += commOf(o); g.d += base(o) - commOf(o); g.r += o.service === 'food' ? (+o.sub || 0) : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b.v - a.v); };
+    const vol = sum(o => +o.total || 0), cm = sum(commOf), drv = sum(o => base(o) - dcomm(o)), rest = sum(o => o.service === 'food' ? (+o.sub || 0) - rcomOf(o) : 0);
+    const group = (key, label) => { const m = new Map(); list.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { l: label(o), n: 0, v: 0, c: 0, d: 0, r: 0 }; g.n++; g.v += +o.total || 0; g.c += commOf(o); g.d += base(o) - dcomm(o); g.r += o.service === 'food' ? (+o.sub || 0) - rcomOf(o) : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b.v - a.v); };
     const tbl = (rows, cols) => rows.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}" data-l="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`;
-    return walletAdmin() + chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])
+    const ppl = people(); const sm = ctx.stm && ctx.stm(); if (sm) setTimeout(() => sm.freeze(ppl), 0);
+    return (sm ? sm.adminHtml(ppl) : '') + walletAdmin() + chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])
       + `<div class="kpis4"><div class="card kpi"><span class="note">${esc(t('fin_count'))}</span><strong>${list.length}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_vol'))}</span><strong>${eur(vol)}</strong></div><div class="card kpi gold"><span class="note">${esc(t('fin_comm'))} (${comm()} %)</span><strong>${eur(cm)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_drv'))}</span><strong>${eur(drv)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_rest'))}</span><strong>${eur(rest)}</strong></div></div>`
       + `<p class="note">${esc(t('fin_note'))}</p>`
       + `<h3>${esc(t('fin_bySvc'))}</h3>` + tbl(group(o => o.service, o => T[lang()].svc[o.service]), [[t('thS'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_vol'), r => eur(r.v), 1], [t('fin_comm'), r => eur(r.c), 1]])
@@ -282,5 +284,11 @@ export function initAdmin(ctx) {
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
   }
-  return { render, watch, can, isOwner };
+  // chauffeurs et restaurants (pour les relevés hebdomadaires)
+  function people() {
+    const pr = (S.allPros.length ? S.allPros : ctx.pros()).map(p => { const x = priv(p.id).pro || {}; return { id: p.id, role: 'pro', name: p.name || ((x.fn || '') + ' ' + (x.ln || '')).trim(), phone: x.ph || '' }; });
+    const rs = ctx.restos().filter(r => !String(r.id).startsWith('sample')).map(r => ({ id: r.id, role: 'resto', name: r.name || '', phone: r.phone || (priv(r.id).resto || {}).ph || '' }));
+    return [...pr, ...rs];
+  }
+  return { render, watch, can, isOwner, people };
 }

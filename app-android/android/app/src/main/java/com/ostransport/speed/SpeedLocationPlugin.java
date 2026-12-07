@@ -14,6 +14,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.provider.MediaStore;
+import android.content.ContentValues;
+import android.util.Base64;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 import androidx.core.content.ContextCompat;
 
@@ -179,5 +186,42 @@ public class SpeedLocationPlugin extends Plugin {
             }
         } catch (Exception e) { r.put("error", e.getMessage()); }
         call.resolve(r);
+    }
+
+    /**
+     * Enregistre un PDF (relevé hebdomadaire) : copie dans Téléchargements (Android 10+), puis l'ouvre.
+     * Paramètres : name (nom du fichier), data (base64, sans préfixe)
+     */
+    @PluginMethod
+    public void savePdf(PluginCall call) {
+        String name = call.getString("name", "speed.pdf").replaceAll("[^A-Za-z0-9._-]", "_");
+        String data = call.getString("data", "");
+        JSObject r = new JSObject();
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            Context ctx = getContext();
+            boolean saved = false;
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    v.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, "Download/Speed");
+                    Uri u = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (u != null) { try (OutputStream os = ctx.getContentResolver().openOutputStream(u)) { os.write(bytes); } saved = true; }
+                } catch (Exception ignored) { }
+            }
+            File dir = new File(ctx.getCacheDir(), "pdf"); dir.mkdirs();
+            File f = new File(dir, name);
+            try (FileOutputStream fo = new FileOutputStream(f)) { fo.write(bytes); }
+            Uri cu = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+            Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(cu, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, cu).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(view.resolveActivity(ctx.getPackageManager()) != null ? view : send, name);
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(chooser);
+            r.put("saved", saved);
+            call.resolve(r);
+        } catch (Exception e) { call.reject(e.getMessage()); }
     }
 }

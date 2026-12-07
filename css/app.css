@@ -495,3 +495,18 @@ input.ro{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--m
 .wpanel input{color:#111;background:#fff}.scqr{width:200px;max-width:100%;border-radius:12px;background:#fff;padding:6px;justify-self:center}
 .scacc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;color:#111;border-radius:12px;padding:10px}.scacc b{font-size:18px}.scacc button{margin-inline-start:auto;min-height:36px}
 .wflash{margin:0;background:#e7f8ec;color:#11602e;border-radius:12px;padding:10px;font-weight:700}.wmine{color:#ffffffdd}
+/* relevés hebdomadaires */
+.stlist{display:grid;gap:10px}.strow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
+.strow button{flex:none}.stlist .fchips button.on{background:var(--gold);color:#111}
+.sthost{position:fixed;left:-10000px;top:0;width:794px;z-index:-1}
+.stdoc{width:794px;box-sizing:border-box;padding:48px 44px;background:#fff;color:#111;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.stdoc .sth{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #d4a72c;padding-bottom:16px;margin-bottom:18px}
+.stdoc .stlogo{font:900 30px/1 system-ui,sans-serif;color:#111}.stdoc .stsub{color:#666}
+.stdoc .stt{display:grid;text-align:end;gap:2px}.stdoc .stt b{font-size:22px}.stdoc .stt em{color:#b26b00;font-style:normal;font-size:12px}
+.stdoc .stwho{display:flex;justify-content:space-between;gap:16px;background:#f6f3ea;border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.stdoc .stwho div{display:grid;gap:2px}.stdoc .stwho span{color:#666;font-size:12px}
+.stdoc table{width:100%;border-collapse:collapse;font-size:12.5px}.stdoc th{background:#111;color:#fff;text-align:start;padding:7px 6px}
+.stdoc td{padding:6px;border-bottom:1px solid #e6e6e6}.stdoc td.n{text-align:end;white-space:nowrap}.stdoc tfoot td{font-weight:800;border-top:2px solid #111}
+.stdoc .sttot{display:grid;gap:6px;margin:18px 0 0 auto;width:62%}.stdoc .sttot div{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:8px}
+.stdoc .sttot .big{background:#111;color:#fff;font-size:17px}.stdoc .sttot .due{background:#fff3d6;color:#7a4a00}
+.stdoc[dir=rtl] .sttot{margin:18px auto 0 0}.stdoc .stfoot{margin-top:26px;color:#777;font-size:11px}

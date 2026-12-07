@@ -92,13 +92,13 @@ export function initWallet(ctx) {
       out(w('wOk', money(v.amt)), 0);
     } catch (e) { console.warn(e); out(w('wErr'), 1); }
   }
-  // Répartition : repas -> le restaurant reçoit le prix des plats, le livreur la livraison moins la commission ; autre -> le prestataire reçoit le total moins la commission
+  // Répartition : repas -> le restaurant reçoit le prix des plats moins sa commission, le livreur la livraison moins la commission ; autre -> le prestataire reçoit le total moins la commission
   function split(o) {
-    const amt = cents(o.total), c = ctx.comm(), real = o.rid && !ctx.isSample(o.rid), sh = {};
-    const rs = real && o.sub != null ? Math.min(amt, cents(o.sub)) : 0;
-    const base = amt - rs, fee = Math.round(base * c / 100);
-    if (rs) sh[o.rid] = rs;
-    sh[o.pid] = (sh[o.pid] || 0) + base - fee;
+    const amt = cents(o.total), c = ctx.comm(), rc = ctx.rcomm(), real = o.rid && !ctx.isSample(o.rid), sh = {};
+    const sub = real && o.sub != null ? Math.min(amt, cents(o.sub)) : 0, rs = Math.round(sub * (100 - rc) / 100);
+    const base = amt - sub, dfee = Math.round(base * c / 100), fee = dfee + (sub - rs);
+    if (sub) sh[o.rid] = rs;
+    sh[o.pid] = (sh[o.pid] || 0) + base - dfee;
     return { amt, sh, fee, c };
   }
   async function pay(o, btn) {

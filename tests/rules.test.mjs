@@ -7,7 +7,7 @@ async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFail
 await env.withSecurityRulesDisabled(async c => {
   const d = c.firestore();
   await d.doc('admins/boss').set({ role: 'owner', active: true });
-  await d.doc('config/tarifs').set({ comm: 10 });
+  await d.doc('config/tarifs').set({ comm: 10, rcomm: 10 });
   await d.doc('vouchers/h1').set({ code: 'SPD-X', amt: 2000, used: false, at: 1 });
   await d.doc('vouchers/h3').set({ code: 'SPD-W', amt: 2000, used: false, at: 1 });
   await d.doc('vouchers/h2').set({ code: 'SPD-Y', amt: 500, used: true, usedBy: 'old', at: 1 });
@@ -49,9 +49,10 @@ const claim = (db, u, oid, add, base) => { const b = db.batch(); b.set(db.doc('t
 { const b = cli.batch(); b.set(cli.doc('vouchers/h3'), { used: true, usedBy: 'cli', usedAt: 4 }, { merge: true }); b.set(cli.doc('wallets/cli'), { bal: 2750, op: 'redeem', ref: 'h3', at: 4 }, { merge: true });
   await t('second card adds to existing balance', b.commit(), true); }
 await t('food: restaurant underpaid refused', pay(cli, 'o2', 1500, { res: 100, drv: 1265 }, 135, 1250), false);
-await t('food $15 paid (resto 12, driver 2.70, fee 0.30)', pay(cli, 'o2', 1500, { res: 1200, drv: 270 }, 30, 1250), true);
+await t('food: restaurant commission skipped refused', pay(cli, 'o2', 1500, { res: 1200, drv: 270 }, 30, 1250), false);
+await t('food $15 paid (resto 10.80, driver 2.70, fee 1.50)', pay(cli, 'o2', 1500, { res: 1080, drv: 270 }, 150, 1250), true);
 await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/o2').update({ status: 3 }));
-await t('restaurant claims its $12', claim(res, 'res', 'o2', 1200, 0), true);
+await t('restaurant claims its $10.80', claim(res, 'res', 'o2', 1080, 0), true);
 // --- part du chauffeur ---
 await t('driver cannot claim before the order is done', claim(drv, 'drv', 'o1', 1125, 0), false);
 await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/o1').update({ status: 3 }));
@@ -76,6 +77,11 @@ await t('client cannot create an approved purchase', cli.doc('buyreq/b2').set({ 
 await t('other user cannot read the purchase', thief.doc('buyreq/b1').get(), false);
 { const b = boss.batch(); b.set(boss.doc('buyreq/b1'), { status: 'done' }, { merge: true }); b.set(boss.doc('wallets/cli'), { bal: 3250, op: 'adm', ref: 'b1', at: 9 }, { merge: true });
   await t('admin approves and credits', b.commit(), true); }
+// --- relevés hebdomadaires ---
+await t('driver cannot write a statement', drv.doc('stmts/w_drv').set({ uid: 'drv', net: 9999 }), false);
+await t('admin freezes a statement', boss.doc('stmts/w_drv').set({ uid: 'drv', role: 'pro', net: 10 }), true);
+await t('driver reads his statement', drv.doc('stmts/w_drv').get(), true);
+await t('other user cannot read it', thief.doc('stmts/w_drv').get(), false);
 // --- infos verrouillées ---
 await t('driver cannot change his name (pros)', drv.doc('pros/drv').update({ name: 'Faux' }), false);
 await t('driver can still go online', drv.doc('pros/drv').update({ online: true }), true);

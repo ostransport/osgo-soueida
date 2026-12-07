@@ -168,6 +168,7 @@ service cloud.firestore {
     match /tx/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
       function cmm() { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get('comm', 15) : 15; }
+      function rcm() { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get('rcomm', cmm()) : cmm(); }
       function wal() { return getAfter(/databases/$(db)/documents/wallets/$(me())).data; }
       function okCreate(o, d) {
         return d.cid == me() && d.oid == oid && o.cid == me() && o.status in [1, 2, 3] && o.get('pid', '') != ''
@@ -175,8 +176,8 @@ service cloud.firestore {
           && d.sh.keys().hasAll([o.pid]) && d.sh.keys().hasOnly([o.pid, o.get('rid', '-')]) && d.to.toSet() == d.sh.keys().toSet()
           && d.cl.size() == 0 && d.fee is int && d.fee >= 0
           && d.sh[o.pid] is int && d.sh[o.pid] >= 0 && d.sh[o.pid] + d.sh.get(o.get('rid', '-'), 0) + d.fee == d.amt
-          && (!(o.get('rid', '-') in d.sh) || (d.sh[o.rid] is int && d.sh[o.rid] >= o.get('sub', 0) * 100 - 1 && d.sh[o.rid] <= o.get('sub', 0) * 100 + 1))
-          && d.fee >= (d.amt - d.sh.get(o.get('rid', '-'), 0)) * cmm() / 100 - 1
+          && (!(o.get('rid', '-') in d.sh) || (d.sh[o.rid] is int && d.sh[o.rid] >= o.get('sub', 0) * (100 - rcm()) - 1 && d.sh[o.rid] <= o.get('sub', 0) * (100 - rcm()) + 1))
+          && d.fee >= (d.amt - (o.get('rid', '-') in d.sh ? o.get('sub', 0) * 100 : 0)) * cmm() / 100 + (o.get('rid', '-') in d.sh ? o.get('sub', 0) * rcm() : 0) - 2
           && wal().ref == oid && wal().op == 'pay';
       }
       allow read: if authed() && (resource.data.cid == me() || me() in resource.data.to || can('finance'));
@@ -204,6 +205,11 @@ service cloud.firestore {
                     && getAfter(/databases/$(db)/documents/wallets/$(me())).data.ref == id
                     && getAfter(/databases/$(db)/documents/wallets/$(me())).data.op == 'wd';
       allow update, delete: if can('finance');
+    }
+    // Relevés hebdomadaires figés : lus par la personne concernée, écrits par l'équipe « finance »
+    match /stmts/{id} {
+      allow read: if authed() && (resource.data.uid == me() || can('finance'));
+      allow write: if can('finance');
     }
     match /config/{id} {
       allow read: if true;
