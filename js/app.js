@@ -381,7 +381,7 @@ function renderSupport() {
   const h = (b || `<span class="note">${esc(t('supSoon'))}</span>`) + (SUP.hr ? `<span class="note suphr">${esc(SUP.hr)}</span>` : '');
   $$('[data-sup]').forEach(x => { x.innerHTML = h; });
   $$('[data-sc]').forEach(i => { if (document.activeElement !== i) i.value = SUP[i.dataset.sc] || ''; });
-  const qv = $('#scqrv'); if (qv) qv.innerHTML = SUP.qr ? `<img src="${SUP.qr}" alt="QR" class="scqr">` : '';
+  const qv = $('#scqrv'); if (qv) qv.innerHTML = SUP.qr ? `<img src="${esc(SUP.qr)}" alt="QR" class="scqr">` : '';
 }
 function renderFood(q) {
   const tov = $('#to').value, dest = toPin || P[tov] || P['soueida-centre'];
@@ -853,7 +853,7 @@ document.addEventListener('click', async e => {
   if (a === 'mdel') { rme.menu = rme.menu.filter(x => x.id !== id); saveResto(); renderResto(); }
   if (a === 'rate') put('orders', id, { rating: +b.dataset.r }, true);
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
-  if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price }, true); }
+  if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price, offer: f.id }, true); }
   if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}) }); } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
   if (a === 'rhand') {
     const v = ($('#hc-' + id).value || '').trim(), c = RC[id];
@@ -1046,7 +1046,7 @@ route_();
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
-    proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || ''; me.fleet = (d && d.fleet) || ''; me.fleetName = (d && d.fleetName) || '';
+    proSt = d ? d.status || 'pending' : null; if (window.__speedOpenWatch) window.__speedOpenWatch(); myAv = (d && d.av) || ''; me.fleet = (d && d.fleet) || ''; me.fleetName = (d && d.fleetName) || '';
     if (d) { let ch = false; if (!me.name && d.name) { me.name = d.name; ch = true; } if ((!me.skills || !me.skills.length) && d.skills && d.skills.length) { me.skills = d.skills; ch = true; }
       if (d.veh != null && me.veh !== d.veh) { me.veh = d.veh; ch = true; } if (d.at && P[d.at] && me.at !== d.at && !me.atSet) { me.at = d.at; ch = true; } if (d.rad && !me.radSet) { me.rad = d.rad; }
       if (!me.phone && acct && acct.pro && acct.pro.ph) { me.phone = acct.pro.ph; ch = true; }
@@ -1061,7 +1061,8 @@ route_();
   ADMIN.watch(store);
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
-  store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); });
+  // missions libres : lisibles seulement par un chauffeur validé (règle Firestore) → écoute lancée à la validation
+  let openStop = null; window.__speedOpenWatch = () => { if (!openStop && proSt === 'approved') openStop = store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); }); }; window.__speedOpenWatch();
   store.watch('orders', [['pid', '==', UID]], d => { W.pro = d; mergeOrders(); });
   if (store.isAdmin && (ADMIN.can('orders') || ADMIN.can('finance'))) store.watch('orders', [], d => { W.all = d; mergeOrders(); });
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });

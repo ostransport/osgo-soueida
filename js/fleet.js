@@ -130,7 +130,7 @@ export function initFleet(ctx) {
     const now = Date.now(), pts = [];
     Object.values(marks).forEach(m => m.remove()); marks = {};
     drivers.filter(d => d.online && now - (d.seen || 0) < 4 * 60e3 && d.lat != null).forEach(d => {
-      marks[d.id] = L.marker([d.lat, d.lon]).addTo(map).bindTooltip(d.name || '', { permanent: true, direction: 'top' }); pts.push([d.lat, d.lon]);
+      marks[d.id] = L.marker([d.lat, d.lon]).addTo(map).bindTooltip(esc(d.name || ''), { permanent: true, direction: 'top' }); pts.push([d.lat, d.lon]);
     });
     if (pts.length) map.fitBounds(pts, { maxZoom: 14, padding: [30, 30] });
     $('#fmapn').textContent = pts.length ? '' : f('mapNone');

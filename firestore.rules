@@ -14,28 +14,41 @@ service cloud.firestore {
     function isOwner() { return isAdmin() && adminDoc().get('role', 'owner') == 'owner'; }
     function can(p) { return isAdmin() && (adminDoc().get('role', 'owner') == 'owner' || adminDoc().get('perms', {}).get(p, false) == true); }
     function changes(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    // chauffeur / prestataire validé par l'équipe Speed
+    function proOk() { return authed() && exists(/databases/$(db)/documents/pros/$(me())) && get(/databases/$(db)/documents/pros/$(me())).data.get('status', '') == 'approved'; }
 
     match /orders/{id} {
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
-      allow read: if authed() && (resource.data.status == 0 || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me()
+      allow read: if authed() && ((resource.data.status == 0 && proOk()) || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me()
                   || resource.data.get('fleet', '') == me() || can('orders') || can('finance'));
       // commander : seulement avec un compte Speed Go (client), jamais avec un compte chauffeur, restaurant ou admin
       allow create: if authed() && request.resource.data.cid == me() && request.resource.data.status == 0
+                    && !('pid' in request.resource.data) && !('paid' in request.resource.data) && !('fleet' in request.resource.data) && !('disp' in request.resource.data) && !('rating' in request.resource.data)
+                    && (!('rid' in request.resource.data) || request.resource.data.get('rstatus', '') == 'new' || request.resource.data.rid.matches('sample.*'))
+                    && request.resource.data.total is number && request.resource.data.total >= 0
                     && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client';
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
         // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
-        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid'])
+        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer'])
             && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
+            // le client annule, ou choisit une vraie offre (même prestataire, même prix) ; il ne peut ni terminer ni attribuer lui-même
+            && (request.resource.data.status in [resource.data.status, -1]
+                || (resource.data.status == 0 && request.resource.data.status == 1
+                    && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.oid == id
+                    && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.pid == request.resource.data.pid
+                    && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.price == request.resource.data.total))
+            && (request.resource.data.get('pid', '') == resource.data.get('pid', '') || request.resource.data.status == 1)
+            && (request.resource.data.get('rating', 0) == resource.data.get('rating', 0) || (resource.data.status == 3 && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5))
             && (request.resource.data.get('paid', '') == resource.data.get('paid', '')
                 || (request.resource.data.paid == 'wallet' && existsAfter(/databases/$(db)/documents/tx/$(id)))))
         // envoi automatique (taxi, repas) : un chauffeur ne peut se proposer la course qu'à lui-même, ou la refuser
         || (authed() && resource.data.status == 0 && changes(['disp','tried'])
-            && (request.resource.data.disp == null || request.resource.data.disp.pid == me()))
+            && (request.resource.data.disp == null || (request.resource.data.disp.pid == me() && proOk())))
         // le chauffeur à qui la course est proposée l'accepte
         || (authed() && resource.data.status == 0 && resource.data.get('disp', null) != null && resource.data.disp.pid == me()
-            && request.resource.data.pid == me() && request.resource.data.status == 1 && changes(['status','pid','pname','pveh','pav','fleet'])
+            && request.resource.data.pid == me() && request.resource.data.status == 1 && changes(['status','pid','pname','pveh','pav','fleet']) && proOk()
             && request.resource.data.get('fleet', '') in ['', myFleet()])
         // le chauffeur d'une flotte marque sa course pour que le propriétaire de la flotte la voie
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
@@ -85,7 +98,9 @@ service cloud.firestore {
     }
     match /offers/{id} {
       allow read: if authed() && (resource.data.pid == me() || resource.data.cid == me() || can('orders'));
-      allow create: if authed() && request.resource.data.pid == me();
+      allow create: if authed() && request.resource.data.pid == me() && proOk()
+                    && get(/databases/$(db)/documents/orders/$(request.resource.data.oid)).data.status == 0
+                    && get(/databases/$(db)/documents/orders/$(request.resource.data.oid)).data.cid == request.resource.data.cid;
       allow delete: if authed() && (resource.data.pid == me() || can('orders'));
       // Négociation : le client propose un autre prix ; le prestataire accepte (nouveau prix) ou refuse
       allow update: if authed() && ((resource.data.cid == me() && changes(['counter', 'cAt']))
@@ -136,12 +151,12 @@ service cloud.firestore {
                         && (!('pro' in resource.data) || request.resource.data.get('pro', null) == resource.data.pro)
                         && (!('resto' in resource.data) || request.resource.data.get('resto', null) == resource.data.resto))
                     || ((can('drivers') || can('restos')) && request.resource.data.get('role', '') == resource.data.get('role', ''));
-      allow delete: if authed() && uid == me();
+      allow delete: if isOwner();
     }
     // Photos d'inscription (identité, selfie, véhicule, carte grise, permis) : la personne (envoi) et l'admin « drivers »
     match /ids/{uid}/photos/{kind} {
       allow read: if authed() && (uid == me() || can('drivers'));
-      allow create, update: if authed() && uid == me() && kind in ['id', 'selfie', 'car_out', 'car_in', 'reg', 'lic', 'check']
+      allow create, update: if authed() && uid == me() && (kind == 'check' || !proOk()) && kind in ['id', 'selfie', 'car_out', 'car_in', 'reg', 'lic', 'check']
                             && request.resource.data.img is string && request.resource.data.img.size() < 900000;
       allow delete: if can('drivers');
     }

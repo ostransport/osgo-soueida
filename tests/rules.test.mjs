@@ -120,6 +120,27 @@ await t('new account: only its own role profile', thief.doc('private/thief').set
   await t('fleet form creates fleet (no role yet)', f3.doc('fleets/fl3').set({ name: D.co, owner: 'Mounes Wahbi', phone: D.ph, nv: D.nv, status: 'pending', vehicles: [], at: 5 }), true);
   await t('fleet reads its own fleet doc', f2.doc('fleets/fl2').get(), true);
   await t('fleet watches its drivers', f2.collection('pros').where('fleet', '==', 'fl2').get(), true); }
+// --- contrôle de sécurité : commandes, envoi, offres ---
+await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
+  await d.doc('orders/s1').set({ cid: 'cli', status: 0, total: 5, service: 'taxi' });
+  await d.doc('pros/newp').set({ name: 'New', status: 'pending' });
+  await d.doc('offers/of1').set({ oid: 's1', cid: 'cli', pid: 'drv', price: 6 }); });
+const np = as('newp');
+await t('client cannot mark his order completed', cli.doc('orders/s1').update({ status: 3 }), false);
+await t('client cannot assign a driver without an offer', cli.doc('orders/s1').update({ status: 1, pid: 'thief', total: 1 }), false);
+await t('client cannot accept an offer at another price', cli.doc('orders/s1').update({ status: 1, pid: 'drv', total: 1, offer: 'of1' }), false);
+await t('client accepts a real offer', cli.doc('orders/s1').update({ status: 1, pid: 'drv', pname: 'Karim', total: 6, offer: 'of1' }), true);
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/s2').set({ cid: 'cli', status: 0, total: 5, service: 'taxi' }));
+await t('unapproved driver cannot read open orders', np.doc('orders/s2').get(), false);
+await t('approved driver reads open orders', drv.doc('orders/s2').get(), true);
+await t('unapproved driver cannot self-dispatch', np.doc('orders/s2').update({ disp: { pid: 'newp', until: 9 } }), false);
+await t('unapproved driver cannot make offers', np.doc('offers/of2').set({ oid: 's2', cid: 'cli', pid: 'newp', price: 3 }), false);
+await t('approved driver makes an offer', drv.doc('offers/of3').set({ oid: 's2', cid: 'cli', pid: 'drv', price: 3 }), true);
+await t('client cannot create an already-assigned order', cli.doc('orders/s3').set({ cid: 'cli', status: 0, total: 5, pid: 'drv', service: 'taxi' }), false);
+await t('client cannot skip restaurant acceptance', cli.doc('orders/s4').set({ cid: 'cli', status: 0, total: 5, rid: 'res', rstatus: 'ready', service: 'food' }), false);
+await t('client creates a normal order', cli.doc('orders/s5').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', createdAt: 1 }), true);
+await t('user cannot delete own private file', drv.doc('private/drv').delete(), false);
+await t('approved driver cannot replace ID photo', drv.doc('ids/drv/photos/id').set({ img: 'data:image/png;base64,AA' }), false);
 await t('new client account ok', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' } }), true);
 await t('restaurant cannot rename itself', res.doc('restos/res').update({ name: 'Autre' }), false);
 await t('admin changes driver phone', boss.doc('private/drv').update({ 'pro.ph': '0999' }), true);
