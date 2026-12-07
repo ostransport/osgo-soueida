@@ -1135,7 +1135,7 @@ $('#csend').addEventListener('click', async () => {
   let no; try { no = await store.nextNo(); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
   cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list';
-  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok && store.bump) store.bump('demand', 'h', 'h' + new Date().getHours()).catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
+  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });
 ['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
@@ -1403,7 +1403,7 @@ route_();
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
   WAL.start(UID);
-  if (APP === 'driver' || view() === 'pro') { store.watchDoc('demand', 'h', d => { DEM = d; if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
+  if (APP === 'driver' || view() === 'pro') { store.watch('demand', [], d => { DEM = {}; (d || []).forEach(x => { DEM[x.id] = +x.n || 0; }); if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
   FLEET.start(UID);
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });

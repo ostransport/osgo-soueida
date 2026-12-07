@@ -18,6 +18,12 @@ service cloud.firestore {
     function proOk() { return authed() && exists(/databases/$(db)/documents/pros/$(me())) && get(/databases/$(db)/documents/pros/$(me())).data.get('status', '') == 'approved'; }
 
     match /orders/{id} {
+      // prix minimum vérifié côté serveur (tarifs de l'admin) : un client ne peut pas envoyer un prix trop bas
+      function tf(k, d) { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get(k, d) : d; }
+      function priceOk(o) { let km = o.get('km', 0);
+        return (o.service != 'taxi' || o.total >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
+            && (o.service != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
+                                         && o.total >= o.sub + o.fee - 0.05 && o.total <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
       allow read: if authed() && ((resource.data.status == 0 && proOk()) || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me()
@@ -27,6 +33,7 @@ service cloud.firestore {
                     && !('pid' in request.resource.data) && !('paid' in request.resource.data) && !('fleet' in request.resource.data) && !('disp' in request.resource.data) && !('rating' in request.resource.data)
                     && (!('rid' in request.resource.data) || request.resource.data.get('rstatus', '') == 'new' || request.resource.data.rid.matches('sample.*'))
                     && request.resource.data.total is number && request.resource.data.total >= 0
+                    && priceOk(request.resource.data)
                     && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client';
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
@@ -45,7 +52,12 @@ service cloud.firestore {
                 || (request.resource.data.paid == 'wallet' && existsAfter(/databases/$(db)/documents/tx/$(id)))))
         // envoi automatique (taxi, repas) : un chauffeur ne peut se proposer la course qu'à lui-même, ou la refuser
         || (authed() && resource.data.status == 0 && changes(['disp','tried'])
-            && (request.resource.data.disp == null || (request.resource.data.disp.pid == me() && proOk())))
+            && ((request.resource.data.disp == null && resource.data.get('disp', null) != null && resource.data.disp.pid == me())
+                || (request.resource.data.disp != null && request.resource.data.disp.pid == me() && proOk()
+                    && (resource.data.get('disp', null) == null || resource.data.disp.get('until', 0) < request.time.toMillis())
+                    && request.resource.data.disp.until is int && request.resource.data.disp.until <= request.time.toMillis() + 180000
+                    && !('adm' in request.resource.data.disp)
+                    && resource.data.get('rstatus', 'ready') in ['accepted', 'ready'])))
         // le chauffeur à qui la course est proposée l'accepte
         || (authed() && resource.data.status == 0 && resource.data.get('disp', null) != null && resource.data.disp.pid == me()
             && request.resource.data.pid == me() && request.resource.data.status == 1 && changes(['status','pid','pname','pveh','pav','fleet','stack','stackPct']) && proOk()
@@ -58,7 +70,9 @@ service cloud.firestore {
         || (authed() && resource.data.get('rid', '') == me() && changes(['rstatus','prep','prepAt','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
             && request.resource.data.get('prep', 0) <= 45)
         // le chauffeur choisi fait avancer sa mission
-        || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt']) && request.resource.data.status in [2, 3]);
+        || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt']) && request.resource.data.status in [2, 3]
+            && request.resource.data.status == resource.data.status + 1
+            && (request.resource.data.status != 2 || resource.data.get('rid', '') == '' || resource.data.rid.matches('sample.*') || resource.data.get('rstatus', '') == 'picked'));
       allow delete: if can('orders');
     }
     // Téléphones et code de retrait d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant / magasin concerné ; l'équipe « orders »
@@ -285,18 +299,14 @@ service cloud.firestore {
       allow read: if true;
       allow write: if authed() && id == 'now' && request.resource.data.keys().hasOnly(['at', 'vil'])
                    && request.resource.data.at is int && request.resource.data.vil is string && request.resource.data.vil.size() <= 60
-                   && request.resource.data.at > request.time.toMillis() - 120000 && request.resource.data.at < request.time.toMillis() + 120000;
+                   && request.resource.data.at > request.time.toMillis() - 120000 && request.resource.data.at < request.time.toMillis() + 120000
+                   && (resource == null || resource.data.get('at', 0) < request.time.toMillis() - 600000); // au plus une alerte toutes les 10 min
     }
-    // Demande habituelle par heure (h0…h23) : chaque commande ajoute 1 à son heure, rien d'autre
+    // Demande habituelle par heure : un document par heure (h0…h23), chaque commande ajoute 1, rien d'autre
     match /demand/{id} {
       allow read: if true;
-      allow create: if authed() && id == 'h' && request.resource.data.keys().size() == 1
-                    && request.resource.data.keys()[0].matches('h([0-9]|1[0-9]|2[0-3])')
-                    && request.resource.data[request.resource.data.keys()[0]] == 1;
-      allow update: if authed() && id == 'h' && request.resource.data.diff(resource.data).affectedKeys().size() == 1
-                    && request.resource.data.diff(resource.data).affectedKeys().toList()[0].matches('h([0-9]|1[0-9]|2[0-3])')
-                    && request.resource.data[request.resource.data.diff(resource.data).affectedKeys().toList()[0]]
-                       == resource.data.get(request.resource.data.diff(resource.data).affectedKeys().toList()[0], 0) + 1;
+      allow create: if authed() && id.matches('h([0-9]|1[0-9]|2[0-3])') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if authed() && id.matches('h([0-9]|1[0-9]|2[0-3])') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
     }
     match /config/{id} {
       allow read: if true;
