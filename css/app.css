@@ -741,3 +741,4 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .mitem{display:flex;align-items:center;gap:12px}.mitem>div:not(.qty){flex:1;min-width:0}
 .mitem .mimg{width:64px;height:64px}
 .card.mi{flex-wrap:nowrap}.card.mi button{flex:none;min-height:38px;padding:0 10px;font-size:13px}
+.mphb label.btn{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;cursor:pointer}
