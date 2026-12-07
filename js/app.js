@@ -115,8 +115,8 @@ function idToEmail(id) {
   const c = telCanon(id); return c.length >= 8 && c.length <= 12 ? c + TELDOM : null;
 }
 const idShow = e => e && e.endsWith(TELDOM) ? '+963 ' + e.slice(0, -TELDOM.length) : (e || '');
-function authHtml(m) {
-  return `<div class="authbox"><div class="authlogo"><img src="icons/icon.svg" alt="" width="64" height="64"></div><h2>${esc(t('auTitle'))}</h2><p class="note">${esc(t('auSub'))}</p>
+function authHtml(m, role) {
+  return `<div class="authbox"><div class="authlogo"><img src="icons/icon.svg" alt="" width="64" height="64"></div><h2>${esc(t('auTitle'))}</h2><p class="note">${esc(t('auSub'))}</p>${role === 'pro' ? `<div class="flhint">🚖 ${esc(t('flHint'))}</div>` : ''}
   <div class="seg wide"><button type="button" data-am="up" aria-pressed="${m === 'up'}">${esc(t('auUp'))}</button><button type="button" data-am="in" aria-pressed="${m === 'in'}">${esc(t('auIn'))}</button></div>
   <label><span>${esc(t('auId'))}</span><input data-au="id" autocomplete="username" inputmode="email" placeholder="exemple@mail.com / 09xx xxx xxx"></label>
   <label><span>${esc(t('auPw'))}</span><input data-au="pw" type="password" minlength="6" autocomplete="${m === 'up' ? 'new-password' : 'current-password'}"></label>
@@ -148,7 +148,7 @@ function wzShow(box, n) {
   window.scrollTo(0, 0);
 }
 function wzErrStep(msg) {
-  const m = { [t('errReq')]: 1, [t('errEm')]: 1, [t('errPh')]: 1, [t('errSk')]: 2, [t('errVehNeeded')]: 2, [t('errTaxiVeh')]: 2, [t('errPlate')]: 2, [t('errConsent')]: 4 };
+  const m = { [t('errReq')]: 1, [t('errEm')]: 1, [t('errPh')]: 1, [t('errFcode')]: 1, [t('errSk')]: 2, [t('errVehNeeded')]: 2, [t('errTaxiVeh')]: 2, [t('errPlate')]: 2, [t('errConsent')]: 4 };
   return m[msg] || 3;
 }
 Object.assign(T.fr, { tJobs: 'Demandes', jobsT: 'Demandes à prix libre', jobsSub: 'Colis, déménagements, travaux… Envoyez votre prix : le client accepte ou négocie.', jobsGo: n => `📦 ${n} demande${n > 1 ? 's' : ''} à prix libre · voir`, jobsNone: 'Aucune demande pour vos activités dans votre zone pour le moment.', negoBtn: 'Proposer un autre prix', negoPh: 'Votre prix', negoSend: 'Envoyer', negoWait: p => `Vous proposez ${p} · en attente de réponse`, negoFrom: p => `Le client propose ${p}`, negoOk: p => `Accepter ${p}`, negoNo: 'Garder mon prix', negoNew: p => `Nouveau prix : ${p}` });
@@ -670,6 +670,9 @@ const APPONLY = !NATIVE && !['localhost', '127.0.0.1'].includes(location.hostnam
 const PAGE = window.SPEED_PAGE || null;
 const WEBPRO = APPONLY; // sur le web, le chauffeur ne peut pas passer en ligne
 const DRV_APK = 'apk/SpeedDriver.apk';
+Object.assign(T.fr, { flHint: 'Vous travaillez pour une flotte ? Créez votre compte : à l’étape suivante, cochez « Je fais partie d’une flotte » et tapez le code donné par votre propriétaire.' });
+Object.assign(T.ar, { flHint: 'تعمل ضمن أسطول؟ أنشئ حسابك: في الخطوة التالية اختر «أنا أعمل ضمن أسطول» واكتب الرمز الذي أعطاك إياه صاحب الأسطول.' });
+Object.assign(T.en, { flHint: 'Working for a fleet? Create your account: at the next step, tick “I am part of a fleet” and type the code your fleet owner gave you.' });
 Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
 Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
 Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
@@ -740,17 +743,21 @@ function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
   const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin, wrong = ready && !authNeed && (store.isAdmin || !roleOk(role));
   // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
-  const need = authNeed || wrong || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
+  // Sur le web, Speed Driver ne montre jamais l'écran de travail : seulement compte, inscription et état du dossier
+  const need = authNeed || wrong || (role === 'pro' && WEBPRO && !!store) || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
   if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
-  const mode = authNeed ? 'auth' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '');
+  const mode = !ready ? 'wait' : authNeed ? 'auth' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? (WEBPRO && proSt === 'approved' ? 'webok' : 'lock') : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '') + ((store && store.email) || '');
   if (box.dataset.k !== k) {
-    if (mode === 'auth') box.innerHTML = authHtml(box.dataset.amode || 'up');
+    const accL = store && !store.anon && store.email ? `<div class="accl"><span class="note">${esc(t('accAs', idShow(store.email)))}</span><button type="button" data-acc-out>${esc(t('accOut'))}</button></div>` : '';
+    if (mode === 'wait') box.innerHTML = `<div class="pend"><div class="pendico">⏳</div></div>`;
+    else if (mode === 'webok') box.innerHTML = `<div class="pend"><div class="pendico">✅</div><h2>${esc(t('webOk'))}</h2><p class="note">${esc(t('webOkS'))}</p>${webDlBtn()}${accL}</div>`;
+    else if (mode === 'auth') box.innerHTML = authHtml(box.dataset.amode || 'up', role);
     else if (mode === 'wrong') box.innerHTML = `<div class="pend"><div class="pendico">🔒</div><h2>${esc(t('wrongT'))}</h2><p class="note">${esc(store.isAdmin ? t('wrongA') : t('wrongS', (T[lang].roleN || T.fr.roleN)[acctRole()], (T[lang].roleN || T.fr.roleN)[role]))}</p>${store.isAdmin ? '' : `<div class="note">${esc(idShow(store.email))}</div>`}<button class="pri" data-acc-out style="min-height:54px">${esc(t('wrongOut'))}</button></div>`;
     else if (mode === 'lock') {
       const pv = acct.pro, rej = proSt === 'rejected' || proSt === 'suspended';
       box.innerHTML = rej ? `<div class="card" style="gap:14px;margin-top:20px"><h2 style="font-size:24px">${esc(t('lockTitle'))}</h2><div class="banner no">${esc(t(proSt === 'suspended' ? 'lockSuspended' : 'lockRejected'))}</div><div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`
-        : `<div class="pend"><div class="pendico">⏳</div><h2>${esc(t('pdTitle'))}</h2><ol class="pendl"><li class="ok">${esc(t('pd1'))}</li><li class="ok">${esc(t('pd2'))}</li><li class="ok">${esc(t('pd3'))}</li><li class="wait">${esc(t('pd4'))}</li></ol><p class="note">${esc(t('pdAuto'))}</p><div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)}</div></div>`;
+        : `<div class="pend"><div class="pendico">⏳</div><h2>${esc(t('pdTitle'))}</h2><ol class="pendl"><li class="ok">${esc(t('pd1'))}</li><li class="ok">${esc(t('pd2'))}</li><li class="ok">${esc(t('pd3'))}</li><li class="wait">${esc(t('pd4'))}</li></ol><p class="note">${esc(t('pdAuto'))}</p><div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)}</div>${driverFleetHtml(lang, esc, me)}${WEBPRO ? `<p class="note">${esc(t('webPend'))}</p>` + webDlBtn() : ''}${accL}</div>`;
     } else {
       const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
       const keep = role === 'pro' ? { sk: [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh: (box.querySelector('[data-r="veh"]') || {}).value } : null;
@@ -773,7 +780,7 @@ async function submitReg(role, box, btn) {
   const d = r.data, now = Date.now();
   try {
     let fc = null; // code de flotte : vérifié avant d'envoyer le dossier
-    if (role === 'pro' && d.fcode) { fc = await store.get('fleetcodes', d.fcode).catch(() => null); if (!fc) { err.textContent = t('errFcode'); wzShow(box, 2); return; } }
+    if (role === 'pro' && d.fcode) { fc = await store.get('fleetcodes', d.fcode).catch(() => null); if (!fc) { err.textContent = t('errFcode'); wzShow(box, 1); return; } }
     if (role === 'pro') { for (const k of d.need) await store.put('ids/' + UID + '/photos', k, { img: regPhotos[k], at: now }); }
     const priv = { ...(acct || {}) }; delete priv.id;
     priv.role = priv.role || role;
@@ -792,10 +799,11 @@ async function submitReg(role, box, btn) {
   } catch (e) { console.warn(e); err.textContent = t('refused'); }
   finally { btn.disabled = false; btn.textContent = t('register'); }
 }
+document.addEventListener('change', e => { const c = e.target.closest('[data-r="infl"]'); if (c) { const w = c.closest('.flbox').querySelector('[data-r="fcw"]'); w.hidden = !c.checked; if (c.checked) w.querySelector('input').focus(); } });
 document.addEventListener('click', e => {
   const am = e.target.closest('button[data-am]'); if (am) { const box = am.closest('.reg'); box.dataset.amode = am.dataset.am; box.dataset.k = ''; render(); return; }
   const ag = e.target.closest('[data-au="go"]'); if (ag) { authGo(ag.closest('.reg'), ag); return; }
-  const wz = e.target.closest('[data-wz]'); if (wz) { const box = wz.closest('.reg'), n = +box.dataset.wz || 1, dir = +wz.dataset.wz;
+  const wz = e.target.closest('button[data-wz]'); if (wz) { const box = wz.closest('.reg'), n = +box.dataset.wz || 1, dir = +wz.dataset.wz;
     if (dir < 0) { wzShow(box, n - 1); return; }
     const r = readForm(box, 'pro', t, regPhotos), err = box.querySelector('[data-r="err"]');
     if (r.err && wzErrStep(r.err) <= n) { err.textContent = r.err; return; }

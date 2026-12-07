@@ -715,3 +715,7 @@ button.fghost,.fghost{background:none;border:1px solid var(--line);color:var(--i
   #v-fleet .fleetb{padding-top:8px}
 }
 .fbtns a.btn{border:1px solid var(--line);border-radius:12px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--card)}
+.accl{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);width:100%}
+.flhint{margin:4px 0 6px;padding:10px 12px;border-radius:12px;background:rgba(212,167,44,.14);font-size:14px;line-height:1.5;text-align:start}
+.flbox{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:14px}
+.pend .card{width:100%;text-align:start;margin-top:10px}

@@ -19,7 +19,7 @@ export const TXT = {
     pending: "Compte en cours de vérification. Vous aurez l'accès dès que Speed l'aura validé.", rejected: 'Inscription refusée. Contactez Speed.',
     toValidate: 'Inscriptions à valider', noPending: 'Aucune inscription en attente.', seeFile: 'Voir le dossier', approve: 'Valider', refuse: 'Refuser',
     regNeeded: 'Pour commander ou publier une demande, créez votre compte (une seule fois).', lockTitle: 'Votre compte chauffeur', lockInfo: "L'administrateur de Speed vérifie votre pièce d'identité. Cette page s'ouvrira automatiquement dès que votre compte sera activé.", lockRejected: "Votre inscription a été refusée. Contactez Speed pour en savoir plus.",
-    actQ: 'Que voulez-vous faire ? (plusieurs choix possibles)', vehQ: 'Votre véhicule', plate: 'Numéro de plaque', fcode: 'Code de flotte (si vous travaillez pour une flotte)', fcodeH: 'Facultatif. Votre propriétaire de flotte vous donne ce code à 6 caractères (Speed Fleet).', errFcode: 'Code de flotte invalide : vérifiez-le auprès de votre propriétaire de flotte, ou laissez vide.',
+    actQ: 'Que voulez-vous faire ? (plusieurs choix possibles)', vehQ: 'Votre véhicule', plate: 'Numéro de plaque', infl: 'Je fais partie d’une flotte (Speed Fleet)', fcode: 'Code de flotte', fcodeH: 'Facultatif. Votre propriétaire de flotte vous donne ce code à 6 caractères (Speed Fleet).', errFcode: 'Code de flotte invalide : vérifiez-le auprès de votre propriétaire de flotte, ou laissez vide.',
     photosT: 'Photos obligatoires, prises en direct avec la caméra', takePhoto: 'Prendre la photo', retake: 'Reprendre', usePhoto: 'Utiliser cette photo', closeCam: 'Fermer', photoOk: 'Photo prise',
     camErr: "Caméra indisponible. Autorisez l'accès à la caméra dans les réglages du navigateur, puis réessayez.",
     errSk: 'Choisissez au moins une activité.', errVehNeeded: 'Ces activités demandent un véhicule.', errTaxiVeh: 'Pour le taxi, il faut une voiture ou une moto.', errPlate: 'Indiquez le numéro de plaque.',
@@ -43,7 +43,7 @@ export const TXT = {
     pending: 'حسابك قيد التحقق. ستحصل على الوصول بعد موافقة Speed.', rejected: 'تم رفض التسجيل. تواصل مع Speed.',
     toValidate: 'تسجيلات بانتظار التوثيق', noPending: 'لا توجد تسجيلات معلّقة.', seeFile: 'عرض الملف', approve: 'توثيق', refuse: 'رفض',
     regNeeded: 'لتطلب أو تنشر طلبًا، أنشئ حسابك (مرة واحدة فقط).', lockTitle: 'حساب السائق', lockInfo: 'يتحقق مشرف Speed من هويتك. ستُفتح هذه الصفحة تلقائيًا فور تفعيل حسابك.', lockRejected: 'تم رفض تسجيلك. تواصل مع Speed لمعرفة المزيد.',
-    actQ: 'ماذا تريد أن تعمل؟ (يمكن اختيار أكثر من خيار)', vehQ: 'مركبتك', plate: 'رقم اللوحة', fcode: 'رمز الأسطول (إذا كنت تعمل ضمن أسطول)', fcodeH: 'اختياري. يعطيك صاحب الأسطول هذا الرمز المكوّن من 6 أحرف (Speed Fleet).', errFcode: 'رمز الأسطول غير صحيح: تحقق منه مع صاحب الأسطول أو اتركه فارغاً.',
+    actQ: 'ماذا تريد أن تعمل؟ (يمكن اختيار أكثر من خيار)', vehQ: 'مركبتك', plate: 'رقم اللوحة', infl: 'أنا أعمل ضمن أسطول (Speed Fleet)', fcode: 'رمز الأسطول', fcodeH: 'اختياري. يعطيك صاحب الأسطول هذا الرمز المكوّن من 6 أحرف (Speed Fleet).', errFcode: 'رمز الأسطول غير صحيح: تحقق منه مع صاحب الأسطول أو اتركه فارغاً.',
     photosT: 'صور إلزامية تُلتقط مباشرة بالكاميرا', takePhoto: 'التقط الصورة', retake: 'أعد الالتقاط', usePhoto: 'استخدم هذه الصورة', closeCam: 'إغلاق', photoOk: 'تم التقاط الصورة',
     camErr: 'الكاميرا غير متاحة. اسمح بالوصول إلى الكاميرا من إعدادات المتصفح ثم أعد المحاولة.',
     errSk: 'اختر نشاطًا واحدًا على الأقل.', errVehNeeded: 'هذه النشاطات تحتاج إلى مركبة.', errTaxiVeh: 'للتكسي يلزم سيارة أو دراجة نارية.', errPlate: 'أدخل رقم اللوحة.',
@@ -98,11 +98,11 @@ export function regForm(role, { t, esc, placeOpts, values = {}, skills = [], veh
   h += `<div class="row">${f('fn', 'text', 'maxlength="40" autocomplete="given-name"')}${f('ln', 'text', 'maxlength="40" autocomplete="family-name"')}</div>`;
   h += f('em', 'email', 'maxlength="80" autocomplete="email" inputmode="email"') + f('ph', 'tel', 'maxlength="25" autocomplete="tel" placeholder="09xx xxx xxx"');
   if (role === 'client') h += `<label><span>${esc(t('vil'))}</span><select data-r="vil">${placeOpts}</select></label>`;
+  if (role === 'pro') h += `<div class="flbox"><label class="chk"><input type="checkbox" data-r="infl" ${values.fcode ? 'checked' : ''}><span>🚖 ${esc(t('infl'))}</span></label><div data-r="fcw" ${values.fcode ? '' : 'hidden'}><label><span>${esc(t('fcode'))}</span><input data-r="fcode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="K7P2QX" value="${v('fcode')}" style="text-transform:uppercase;letter-spacing:.12em"></label><p class="note" style="margin:4px 0 0">${esc(t('fcodeH'))}</p></div></div>`;
   if (role === 'pro') {
     h += `</section><section data-step="2" hidden>`;
     h += `<div><div style="font-weight:600;font-size:14px;margin-bottom:6px">${esc(t('actQ'))}</div><div class="chips">${skills.map(([k, l]) => `<label><input type="checkbox" data-r="sk" value="${k}">${esc(l)}</label>`).join('')}</div></div>`;
     h += `<div class="row"><label><span>${esc(t('vehQ'))}</span><select data-r="veh">${vehs.map((l, i) => `<option value="${i}">${esc(l)}</option>`).join('')}</select></label><label data-r="platew"><span>${esc(t('plate'))}</span><input data-r="plate" maxlength="20" value="${v('plate')}"></label></div>`;
-    h += `<label><span>${esc(t('fcode'))}</span><input data-r="fcode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="K7P2QX" value="${v('fcode')}" style="text-transform:uppercase;letter-spacing:.12em"></label><p class="note" style="margin:-4px 0 0">${esc(t('fcodeH'))}</p>`;
     h += `</section><section data-step="3" hidden><div style="font-weight:700">${esc(t('photosT'))}</div><div class="slots" data-r="slots"></div></section>`;
     h += `<section data-step="4" hidden><div class="wzsum" data-wzsum></div><label class="chk"><input data-r="ok" type="checkbox"><span>${esc(t('consent'))}</span></label></section>`;
   }
@@ -124,8 +124,8 @@ export function readForm(box, role, t, photos = {}) {
   if (role === 'pro') {
     d.skills = [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value);
     d.veh = +g('veh'); d.plate = g('plate');
-    d.fcode = String(g('fcode') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (d.fcode && d.fcode.length !== 6) return { err: t('errFcode') };
+    d.fcode = g('infl') ? String(g('fcode') || '').toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+    if (g('infl') && d.fcode.length !== 6) return { err: t('errFcode') };
     if (!d.skills.length) return { err: t('errSk') };
     if (d.skills.some(s => NEEDS_VEH.includes(s)) && d.veh === 5) return { err: t('errVehNeeded') };
     if (d.skills.includes('taxi') && ![0, 1].includes(d.veh)) return { err: t('errTaxiVeh') };
@@ -146,7 +146,7 @@ TXT.en = {
   errReq: 'Fill in all the fields.', errEm: 'Invalid e-mail address.', errPh: 'Invalid phone number.', errId: 'Add the photo of your ID card.', errConsent: 'Tick the consent box.', errImg: 'Unreadable photo, try another image.', sending: 'Sending…',
   pending: 'Account being checked. You will get access as soon as Speed approves it.', rejected: 'Sign-up refused. Contact Speed.', toValidate: 'Sign-ups to approve', noPending: 'No pending sign-ups.', seeFile: 'See the file', approve: 'Approve', refuse: 'Decline',
   regNeeded: 'To order or post a request, create your account (only once).', lockTitle: 'Your driver account', lockInfo: 'The Speed administrator is checking your ID. This page will open automatically as soon as your account is activated.', lockRejected: 'Your sign-up was refused. Contact Speed to find out more.',
-  actQ: 'What do you want to do? (several choices possible)', vehQ: 'Your vehicle', plate: 'Plate number', fcode: 'Fleet code (if you work for a fleet)', fcodeH: 'Optional. Your fleet owner gives you this 6-character code (Speed Fleet).', errFcode: 'Invalid fleet code: check it with your fleet owner, or leave it empty.',
+  actQ: 'What do you want to do? (several choices possible)', vehQ: 'Your vehicle', plate: 'Plate number', infl: 'I am part of a fleet (Speed Fleet)', fcode: 'Fleet code', fcodeH: 'Optional. Your fleet owner gives you this 6-character code (Speed Fleet).', errFcode: 'Invalid fleet code: check it with your fleet owner, or leave it empty.',
   photosT: 'Required photos, taken live with the camera', takePhoto: 'Take the photo', retake: 'Retake', usePhoto: 'Use this photo', closeCam: 'Close', photoOk: 'Photo taken',
   camErr: 'Camera unavailable. Allow camera access in the browser settings, then try again.', errSk: 'Choose at least one activity.', errVehNeeded: 'These activities need a vehicle.', errTaxiVeh: 'Taxi needs a car or a motorbike.', errPlate: 'Enter the plate number.',
   errPhoto: p => `Missing photo: ${p}`, vehLocked: 'To change activity or vehicle, contact Speed: a new check is needed.', dossier: 'File',
