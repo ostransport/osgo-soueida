@@ -27,6 +27,12 @@ Object.assign(T.en, { myPos: 'My position', myPosNear: p => `My position (near $
 Object.assign(T.fr, TXT.fr, HOME.fr, ADM.fr); Object.assign(T.ar, TXT.ar, HOME.ar, ADM.ar); Object.assign(T.en, TXT.en, HOME.en, ADM.en);
 Object.assign(T.fr, { aLogin: 'Administration', aPw: 'Mot de passe', aSignIn: 'Se connecter', aSignOut: 'Se déconnecter', aBad: 'E-mail ou mot de passe incorrect.', aNotAdmin: "Ce compte n'a pas les droits d'administration.", aWho: e => `Connecté : ${e}`, homeNote: 'Chaque appli a son propre lien : #client, #pro et #resto.' });
 Object.assign(T.ar, { aLogin: 'الإدارة', aPw: 'كلمة المرور', aSignIn: 'تسجيل الدخول', aSignOut: 'تسجيل الخروج', aBad: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', aNotAdmin: 'هذا الحساب لا يملك صلاحيات الإدارة.', aWho: e => `متصل: ${e}`, homeNote: 'لكل تطبيق رابطه الخاص: ‎#client و ‎#pro و ‎#resto.' });
+// Refus d'une course : avertissement, puis le chauffeur passe après les autres pendant REF_MS
+const REF_MS = 10 * 60e3;
+Object.assign(T.fr, { refWarn: 'Si vous refusez, les prochaines commandes iront d’abord aux autres chauffeurs pendant 10 minutes : vous attendrez plus longtemps avant votre prochaine course.', refYes: 'Refuser quand même', refNo: 'Garder la commande', refDone: m => `Commande refusée : vous passez après les autres chauffeurs encore ${m} min.` });
+Object.assign(T.ar, { refWarn: 'إذا رفضت، ستذهب الطلبات القادمة أولاً إلى السائقين الآخرين لمدة 10 دقائق: ستنتظر وقتاً أطول قبل طلبك التالي.', refYes: 'رفض على أي حال', refNo: 'الاحتفاظ بالطلب', refDone: m => `تم رفض الطلب: ستأتيك الطلبات بعد السائقين الآخرين لمدة ${m} دقيقة.` });
+Object.assign(T.en, { refWarn: 'If you decline, the next orders will go to other drivers first for 10 minutes: you will wait longer for your next trip.', refYes: 'Decline anyway', refNo: 'Keep the order', refDone: m => `Order declined: you come after the other drivers for ${m} more min.` });
+let refAsk = null;
 Object.assign(T.fr, { newReq: 'Nouvelle demande pour vous', refuse: 'Refuser', secLeft: s => `${s} s pour répondre`, searching: 'Recherche du chauffeur le plus proche…', noneFree: "Aucun chauffeur libre à proximité pour l'instant. La recherche continue automatiquement.", retry: 'Relancer la recherche', chat: 'Message', chatPh: 'Votre message…', chatSend: 'Envoyer', chatEmpty: 'Aucun message pour le moment.', chatNote: "Numéros de téléphone et e-mails masqués tant que la demande n'est pas acceptée.", phoneAfter: 'Numéro visible après acceptation.', sv_mech: 'Panne, entretien ou réparation : un mécanicien proche propose son prix.', autoNote: 'Envoyé automatiquement au chauffeur libre le plus proche.' });
 Object.assign(T.ar, { newReq: 'طلب جديد لك', refuse: 'رفض', secLeft: s => `${s} ثانية للرد`, searching: 'جارٍ البحث عن أقرب سائق…', noneFree: 'لا يوجد سائق متاح قريب حالياً. البحث مستمر تلقائياً.', retry: 'أعد البحث', chat: 'رسالة', chatPh: 'اكتب رسالتك…', chatSend: 'إرسال', chatEmpty: 'لا توجد رسائل بعد.', chatNote: 'أرقام الهاتف والبريد الإلكتروني مخفية حتى قبول الطلب.', phoneAfter: 'يظهر الرقم بعد القبول.', sv_mech: 'عطل أو صيانة أو تصليح: ميكانيكي قريب يقترح سعره.', autoNote: 'يُرسل تلقائياً إلى أقرب سائق متاح.' });
 T.fr.svc.mech = 'Mécanicien'; T.ar.svc.mech = 'ميكانيكي'; T.fr.sk.mech = 'Mécanicien'; T.ar.sk.mech = 'ميكانيكي';
@@ -541,10 +547,11 @@ function renderPro() {
       <ol class="route2"><li class="a"><span class="note">${esc(t('pickupL'))}</span><b>${esc(inc.rname || placeLabel(inc, 'from'))}</b></li>${B2 ? `<li class="b"><span class="note">${esc(t('dropL'))}</span><b>${esc(placeLabel(inc, 'to'))}</b></li>` : ''}</ol>
       ${items(inc)}
       <button class="pri tmain" data-a="take" data-id="${esc(inc.id)}">${esc(t('accept', eur(net(inc))))}</button>
-      <button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button></div>`;
+      ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button><button class="txtbtn" data-a="refNo">${esc(t('refNo'))}</button></div>` : `<button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button>`}</div>`;
     }
     else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
     else h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button>`;
+    if (okP && ready && me.online && !inc && !me.chkDue && me.refAt && Date.now() - me.refAt < REF_MS) h += `<p class="note refdone">${esc(t('refDone', Math.ceil((REF_MS - (Date.now() - me.refAt)) / 60e3)))}</p>`;
     setKeep($('#psheet'), h);
     const so = inc, A = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
     const rt = A && B ? route(A, B, renderPro) : null;
@@ -827,7 +834,9 @@ document.addEventListener('click', async e => {
   }
   if (a === 'chk') { runCheck(); return; }
   if (a === 'goOff') { $('#pstop').click(); return; }
-  if (a === 'refuse') { const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); }
+  if (a === 'refuse') { refAsk = id; renderPro(); return; }
+  if (a === 'refNo') { refAsk = null; renderPro(); return; }
+  if (a === 'refuse2') { refAsk = null; const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); me.refAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); if (store && isReg('pro')) put('pros', UID, { refAt: me.refAt }, true); renderPro(); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
   if (a === 'chat' && b.dataset.r) { const o = orders.find(x => x.id === id); if (o) CHAT.open({ o, pid: b.dataset.p, r: true, name: o.rid === UID ? o.pname : o.rname }); return; }
   if (a === 'chat') { const o = orders.find(x => x.id === id); if (!o) return; const pid = b.dataset.p, f = offers.find(x => x.oid === id && x.pid === pid), isC = o.cid === UID;
@@ -1061,7 +1070,7 @@ function dispatchTick() {
     const near = nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid);
     // tous les chauffeurs proches ont laissé passer l'offre : on recommence le tour (sinon la commande resterait bloquée)
     if (near.length && near.every(p => tried.includes(p.id))) tried.length = 0;
-    const c = near.filter(p => !tried.includes(p.id)).map(p => ({ p, k: haversine(prosPos(p), A) })).sort((x, y) => x.k - y.k)[0];
+    const c = near.filter(p => !tried.includes(p.id)).map(p => ({ p, k: haversine(prosPos(p), A) + (p.refAt && now - p.refAt < REF_MS ? 1e4 : 0) })).sort((x, y) => x.k - y.k)[0];
     if (!amC && (!c || c.p.id !== UID)) continue; // un chauffeur ne se propose la course que s'il est le plus proche
     if (!c && !d) continue;
     lastW[o.id] = now;

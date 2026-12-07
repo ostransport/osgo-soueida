@@ -539,3 +539,8 @@ html[data-app] [data-back]{display:none!important}
 .fdrv,.fveh{display:grid;gap:6px}.fveh{grid-template-columns:1fr auto;align-items:center}.fdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #fmap{height:62vh;border-radius:16px}
 .ftabs{align-items:center}.ftabs button{height:42px;min-height:0;white-space:nowrap;padding:0 16px;line-height:1}
+/* refus d'une course : avertissement */
+.refwarn{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding:14px;border-radius:14px;background:rgba(214,64,64,.10);border:1px solid rgba(214,64,64,.35)}
+.refwarn p{margin:0;line-height:1.5}
+.refwarn .danger{min-height:48px}
+.refdone{text-align:center;padding:10px 14px;border-radius:12px;background:rgba(212,166,46,.12)}
