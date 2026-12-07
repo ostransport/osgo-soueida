@@ -6,7 +6,7 @@ const TX = {
   fr: {
     kick: 'Speed Fleet · Propriétaires de flotte', h1: 'Gérez votre flotte avec Speed', lead: 'Vous avez plusieurs véhicules ? Inscrivez votre flotte, invitez vos chauffeurs et suivez leurs courses, leurs gains et leurs véhicules en direct.',
     p1: ['👥', 'Vos chauffeurs', 'Invitez-les avec votre code : ils rejoignent votre flotte depuis Speed Driver.'], p2: ['📍', 'En direct', 'Qui est en ligne, où, et quelle course est en cours.'], p3: ['🚗', 'Vos véhicules', 'Ajoutez vos véhicules et attribuez-les à vos chauffeurs.'], p4: ['📄', 'Relevés', 'Chaque semaine, les gains de chaque chauffeur et de toute la flotte, en PDF.'],
-    regT: 'Inscrire ma flotte', fn: 'Prénom', ln: 'Nom', co: 'Nom de la flotte / entreprise', ph: 'Téléphone', nv: 'Nombre de véhicules', go: 'Envoyer ma demande', req: 'Remplissez tous les champs.',
+    regT: 'Inscrire ma flotte', fn: 'Prénom', ln: 'Nom', co: 'Nom de la flotte / entreprise', ph: 'Téléphone', nv: 'Nombre de véhicules', go: 'Envoyer ma demande', req: 'Remplissez tous les champs.', errAcc: 'ce compte est peut-être déjà utilisé sur une autre plateforme Speed : déconnectez-vous et créez un compte avec un autre e-mail ou numéro.',
     pendT: 'Demande envoyée', pendS: 'Speed vérifie votre flotte. Votre tableau de bord s’ouvre dès la validation.', rejT: 'Flotte non validée', rejS: 'Contactez le support Speed.',
     tabs: ['Aperçu', 'Chauffeurs', 'Carte', 'Véhicules', 'Relevés'],
     kOn: 'En ligne', kDr: 'Chauffeurs', kTd: 'Courses aujourd’hui', kTdE: 'Gains aujourd’hui', kWk: 'Gains cette semaine',
@@ -19,7 +19,7 @@ const TX = {
   ar: {
     kick: 'Speed Fleet · أصحاب الأساطيل', h1: 'أدر أسطولك مع Speed', lead: 'لديك عدة مركبات؟ سجّل أسطولك، ادعُ سائقيك وتابع رحلاتهم وأرباحهم ومركباتهم مباشرة.',
     p1: ['👥', 'سائقوك', 'ادعُهم برمزك: ينضمون إلى أسطولك من تطبيق Speed Driver.'], p2: ['📍', 'مباشرة', 'من المتصل، أين، وما الرحلة الجارية.'], p3: ['🚗', 'مركباتك', 'أضف مركباتك ووزّعها على سائقيك.'], p4: ['📄', 'كشوف', 'كل أسبوع أرباح كل سائق وكل الأسطول في PDF.'],
-    regT: 'تسجيل أسطولي', fn: 'الاسم', ln: 'الكنية', co: 'اسم الأسطول / الشركة', ph: 'الهاتف', nv: 'عدد المركبات', go: 'إرسال الطلب', req: 'املأ كل الحقول.',
+    regT: 'تسجيل أسطولي', fn: 'الاسم', ln: 'الكنية', co: 'اسم الأسطول / الشركة', ph: 'الهاتف', nv: 'عدد المركبات', go: 'إرسال الطلب', req: 'املأ كل الحقول.', errAcc: 'ربما هذا الحساب مستخدم في منصة Speed أخرى: سجّل الخروج وأنشئ حساباً ببريد أو رقم آخر.',
     pendT: 'تم إرسال الطلب', pendS: 'تتحقق Speed من أسطولك. تُفتح لوحة التحكم بعد الموافقة.', rejT: 'لم تتم الموافقة على الأسطول', rejS: 'تواصل مع دعم Speed.',
     tabs: ['نظرة عامة', 'السائقون', 'الخريطة', 'المركبات', 'الكشوف'],
     kOn: 'متصل', kDr: 'السائقون', kTd: 'رحلات اليوم', kTdE: 'أرباح اليوم', kWk: 'أرباح هذا الأسبوع',
@@ -32,7 +32,7 @@ const TX = {
   en: {
     kick: 'Speed Fleet · Fleet owners', h1: 'Manage your fleet with Speed', lead: 'Several vehicles? Register your fleet, invite your drivers and follow their trips, earnings and vehicles live.',
     p1: ['👥', 'Your drivers', 'Invite them with your code: they join your fleet from Speed Driver.'], p2: ['📍', 'Live', 'Who is online, where, and which trip is in progress.'], p3: ['🚗', 'Your vehicles', 'Add your vehicles and assign them to your drivers.'], p4: ['📄', 'Statements', 'Every week, earnings per driver and for the whole fleet, as PDF.'],
-    regT: 'Register my fleet', fn: 'First name', ln: 'Last name', co: 'Fleet / company name', ph: 'Phone', nv: 'Number of vehicles', go: 'Send my request', req: 'Fill in all fields.',
+    regT: 'Register my fleet', fn: 'First name', ln: 'Last name', co: 'Fleet / company name', ph: 'Phone', nv: 'Number of vehicles', go: 'Send my request', req: 'Fill in all fields.', errAcc: 'this account may already be used on another Speed platform: sign out and create an account with another e-mail or number.',
     pendT: 'Request sent', pendS: 'Speed is checking your fleet. Your dashboard opens once approved.', rejT: 'Fleet not approved', rejS: 'Contact Speed support.',
     tabs: ['Overview', 'Drivers', 'Map', 'Vehicles', 'Statements'],
     kOn: 'Online', kDr: 'Drivers', kTd: 'Trips today', kTdE: 'Earnings today', kWk: 'Earnings this week',
@@ -140,11 +140,18 @@ export function initFleet(ctx) {
     const g = k => (document.querySelector(`[data-fr="${k}"]`) || {}).value?.trim() || '';
     const d = { fn: g('fn'), ln: g('ln'), co: g('co'), ph: g('ph'), nv: Math.max(1, Math.min(500, +g('nv') || 1)) };
     if (!d.fn || !d.co || !d.ph) { $('#frerr').textContent = f('req'); return; }
-    b.disabled = true;
+    b.disabled = true; $('#frerr').textContent = '';
+    const me = st().uid || uid; if (me !== uid) start(me); // identifiant du compte actuel (après une inscription)
+    let step = 1;
     try {
-      await st().put('private', uid, { role: 'fleet', fleet: d }, true);
-      await st().put('fleets', uid, { name: d.co, owner: (d.fn + ' ' + d.ln).trim(), phone: d.ph, nv: d.nv, status: 'pending', vehicles: [], at: Date.now() });
-    } catch (e) { console.warn(e); $('#frerr').textContent = ctx.t('refused') + (e && e.code ? ' (' + e.code + ')' : ''); b.disabled = false; }
+      await st().put('private', me, { role: 'fleet', fleet: d }, true);
+      step = 2;
+      await st().put('fleets', me, { name: d.co, owner: (d.fn + ' ' + d.ln).trim(), phone: d.ph, nv: d.nv, status: 'pending', vehicles: [], at: Date.now() });
+    } catch (e) {
+      console.warn(e); const c = (e && e.code) || '';
+      $('#frerr').textContent = ctx.t('refused') + ` (${step}${c ? ' · ' + c : ''})` + (c === 'permission-denied' && step === 1 ? ' — ' + f('errAcc') : '');
+      b.disabled = false;
+    }
   }
   async function newCode() {
     const c = fleetCode();

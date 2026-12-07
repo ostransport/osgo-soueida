@@ -39,7 +39,7 @@ async function firebaseStore() {
       const u = auth.currentUser;
       if (u && u.isAnonymous) await A.linkWithCredential(u, A.EmailAuthProvider.credential(email, pw));
       else await A.createUserWithEmailAndPassword(auth, email, pw);
-      this.anon = false; this.email = email; return auth.currentUser.uid;
+      this.anon = false; this.email = email; this.uid = auth.currentUser.uid; return this.uid;
     },
     async userLogin(email, pw) { await A.signInWithEmailAndPassword(auth, email, pw); return auth.currentUser.uid; },
     async userLogout() { await A.signOut(auth); },
