@@ -923,3 +923,4 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .stepl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:11px;color:var(--mut);margin-top:-6px}.stepl span{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stepl span.on{color:var(--gold);font-weight:800}
 #ctrackw .map{height:min(46vh,340px)}
 #ctrackw{min-width:0;max-width:100%;overflow:hidden}#ctrackw .map{width:100%;max-width:100%;border-radius:16px;overflow:hidden}
+.chknote{margin:0;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--mut);font-size:14px}
