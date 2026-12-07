@@ -510,3 +510,10 @@ input.ro{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--m
 .stdoc .sttot{display:grid;gap:6px;margin:18px 0 0 auto;width:62%}.stdoc .sttot div{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:8px}
 .stdoc .sttot .big{background:#111;color:#fff;font-size:17px}.stdoc .sttot .due{background:#fff3d6;color:#7a4a00}
 .stdoc[dir=rtl] .sttot{margin:18px auto 0 0}.stdoc .stfoot{margin-top:26px;color:#777;font-size:11px}
+/* 3 plateformes : Speed Go, Speed Driver, Speed Store */
+html[data-app] [data-back]{display:none!important}
+.logo .appn{font-style:normal;font-weight:800;color:var(--gold);margin-inline-start:2px}
+.dl3{display:grid;gap:10px;width:100%;max-width:460px}
+.dlapp3{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#0b0b0b;color:#fff;text-decoration:none;border:1px solid #ffffff22}
+.dlapp3 img{border-radius:10px;flex:none}.dlapp3 span{display:grid;flex:1;line-height:1.2}.dlapp3 small{color:#ffffffb0}
+.app3 .appic{width:44px;height:44px;border-radius:12px}.app3 .appn{font-weight:800;letter-spacing:.2px;opacity:.75}

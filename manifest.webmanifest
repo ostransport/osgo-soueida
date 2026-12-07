@@ -1,20 +1,17 @@
 {
-  "name": "Speed – Soueïda",
-  "short_name": "Speed",
+  "name": "Speed Go – Soueïda",
+  "short_name": "Speed Go",
   "description": "Taxi, repas, colis, déménagement et petits travaux à Soueïda.",
-  "start_url": "./#accueil",
+  "id": "./go/",
+  "start_url": "./?app=go#client",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0b0b",
+  "background_color": "#d4a72c",
   "theme_color": "#0b0b0b",
   "lang": "fr",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "Client", "url": "./#client" },
-    { "name": "Chauffeur", "url": "./#pro" }
+    { "src": "icons/go-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/go-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/go-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

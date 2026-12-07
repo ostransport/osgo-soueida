@@ -11,7 +11,8 @@ android {
     namespace = "com.ostransport.speed"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.ostransport.speed"
+        // 3 applis : Speed Driver (com.ostransport.speed), Speed Go (.go), Speed Store (.store) — choisi au moment de la construction
+        applicationId (project.findProperty("speedAppId") ?: "com.ostransport.speed")
         minSdkVersion rootProject.ext.minSdkVersion
         // numéro de version = numéro de construction GitHub Actions (chaque APK remplace le précédent)
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())

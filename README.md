@@ -13,6 +13,17 @@ Tout est gratuit pour démarrer : hébergement Firebase, base de données Fireba
 
 ---
 
+## Les 3 plateformes
+
+| Appli | Pour qui | Adresse web | Android |
+|---|---|---|---|
+| **Speed Go** | clients | `/` (accueil) ou `/?app=go` | `SpeedGo.apk` (com.ostransport.speed.go) |
+| **Speed Driver** | chauffeurs, prestataires | `/driver/` | `SpeedDriver.apk` (com.ostransport.speed) |
+| **Speed Store** | restaurants, commerces | `/store/` | `SpeedStore.apk` (com.ostransport.speed.store) |
+
+Liens de téléchargement : `https://github.com/ostransport/osgo-soueida/releases/latest/download/<fichier>.apk`.
+Le site publié est préparé par `scripts/build_site.py` ; les icônes par `scripts/make_icons.py`.
+
 ## Page d'accueil
 
 La page d'accueil présente les trois plateformes (client, chauffeur, restaurant), les services, la sécurité, les villages et une FAQ, en français et en arabe. Les images du dossier `img/` sont de vraies captures de l'appli (`shot-…-fr.webp` et `shot-…-ar.webp`) ; remplacez-les par les vôtres en gardant les mêmes noms. Les textes sont dans `js/home-i18n.js`.

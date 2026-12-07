@@ -624,7 +624,14 @@ function renderResto() {
 let lastNew = 0;
 function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, updatedAt: Date.now() }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
-const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
+// 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
+// /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
+const APPV = { go: 'client', driver: 'pro', store: 'resto' }, APPN = { go: 'Speed Go', driver: 'Speed Driver', store: 'Speed Store' };
+const APP = (() => { const q = new URLSearchParams(location.search).get('app'); const a = window.SPEED_APP || q; return APPV[a] ? a : null; })();
+if (APP) { document.documentElement.dataset.app = APP; document.title = APPN[APP] + ' – Soueïda'; }
+// page /driver/ ou /store/ : les liens « #… » restent sur la même page (la balise <base> les enverrait vers l'accueil)
+if (document.querySelector('base')) document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); location.hash = a.getAttribute('href').slice(1); } });
+const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; if (APP) return APPV[APP]; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
 // ---------- portail d'administration ----------
 const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
 const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, rcomm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
