@@ -233,7 +233,7 @@ function lockBox(role) {
     : `<button data-chopen="1" data-role="${role}">✏️ ${esc(t('chAsk'))}</button>`);
 }
 document.addEventListener('click', async e => {
-  const df = e.target.closest('[data-dfl]'); if (df) { df.disabled = true; try { const r = await driverFleetAction(df.dataset.dfl, store, UID, me, lang); if (r) { Object.assign(me, r); render(); } } catch (x) { console.warn(x); } df.disabled = false; return; }
+  const df = e.target.closest('[data-dfl]'); if (df) { df.disabled = true; try { const r = await driverFleetAction(df.dataset.dfl, store, UID, me, lang); if (r) { Object.assign(me, r); ls.set('osgo-pro', JSON.stringify(me)); render(); } } catch (x) { console.warn(x); const er = document.getElementById('dflerr'); if (er) er.textContent = t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); } df.disabled = false; return; }
   const o = e.target.closest('[data-chopen]'); if (o) { const el = o.closest('.idlock'); el.dataset.open = o.dataset.chopen; lockBox(el.id.slice(7)); return; }
   const b = e.target.closest('[data-chsend]'); if (!b) return; const role = b.dataset.chsend, ta = $('#chmsg-' + role), msg = ta.value.trim().slice(0, 400);
   if (!msg) { ta.focus(); return; } b.disabled = true;
@@ -756,7 +756,7 @@ function renderReg(role) {
   const need = authNeed || wrong || (role === 'pro' && WEBPRO && !!store) || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
   if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
-  const mode = !ready ? 'wait' : authNeed ? 'auth' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? (WEBPRO && proSt === 'approved' ? 'webok' : 'lock') : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '') + ((store && store.email) || '');
+  const mode = !ready ? 'wait' : authNeed ? 'auth' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? (WEBPRO && proSt === 'approved' ? 'webok' : 'lock') : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '') + ((store && store.email) || '') + (me.fleet || '');
   if (box.dataset.k !== k) {
     const accL = store && !store.anon && store.email ? `<div class="accl"><span class="note">${esc(t('accAs', idShow(store.email)))}</span><button type="button" data-acc-out>${esc(t('accOut'))}</button></div>` : '';
     if (mode === 'wait') box.innerHTML = `<div class="pend"><div class="pendico">⏳</div></div>`;
