@@ -21,8 +21,8 @@ service cloud.firestore {
       // prix minimum vérifié côté serveur (tarifs de l'admin) : un client ne peut pas envoyer un prix trop bas
       function tf(k, d) { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get(k, d) : d; }
       function priceOk(o) { let km = o.get('km', 0);
-        return (o.service != 'taxi' || o.total >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
-            && (o.service != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
+        return (o.get('service', '') != 'taxi' || o.total >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
+            && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
                                          && o.total >= o.sub + o.fee - 0.05 && o.total <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
