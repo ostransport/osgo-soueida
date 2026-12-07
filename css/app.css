@@ -903,3 +903,18 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 #v-pro #ptog.lng{font-size:16px;letter-spacing:0}
 .dlist .pill,#pstm .pill,#pstm2 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
 #v-pro .drive>.pill .pav{display:none}#v-pro .drive>.pill{justify-content:space-between;padding:6px 8px 6px 16px}[dir=rtl] #v-pro .drive>.pill{padding:6px 16px 6px 8px}#v-pro .drive>.pill .pst{flex:1;min-width:0;overflow:hidden}#v-pro .drive>.pill .pst b{overflow:hidden;text-overflow:ellipsis}
+/* Offre de course : panneau en bas, la carte reste visible au-dessus (itinéraire) ; boutons Refuser / Accepter */
+#v-pro.hasoffer .sheet{max-height:66%;padding-bottom:0}
+.sheetoff{display:flex;flex-direction:column;gap:10px;animation:offin .25s ease}
+.sheetoff .ofh{display:flex;align-items:center;gap:14px}
+.sheetoff .ring{width:64px;height:64px;flex:none}.sheetoff .ring span{font-size:20px}
+.sheetoff .ofm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sheetoff .ofm .tag{align-self:flex-start;background:#009de0;color:#fff}
+.sheetoff .earn{font-size:30px;font-weight:900;line-height:1.1}
+.sheetoff .route2{background:var(--card);border-radius:14px;padding:12px;margin:0}
+.ofbtns{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:10px 0 calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+.ofbtns button{min-height:58px;border-radius:16px;font-size:17px;font-weight:800}
+.ofref{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.ofacc{background:#009de0;color:#fff;border:0}
+.refwarn .ofbtns{grid-template-columns:1fr 1fr}.refwarn .txtb{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.refwarn{border-radius:14px;padding:12px 12px 0;background:rgba(229,72,77,.14)}.refwarn p{margin:0 0 6px}
