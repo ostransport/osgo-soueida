@@ -546,7 +546,7 @@ function renderPro() {
   $('#pday').textContent = eur(dayE);
   const okP = proSt === 'approved'; if (proSt && !okP && me.online) { me.online = false; gps(false); } // seulement si le statut est connu
   if (WEBPRO && me.online) { me.online = false; gps(false); }
-  $('#ptog').textContent = t('goOnline'); $('#ptog').hidden = WEBPRO || !!cur.length || me.online || !okP; { const ps = $('#pslide'); ps.hidden = $('#ptog').hidden; if (ps.dataset.l !== lang) { ps.innerHTML = slideBtn(t('slideOn'), 'goOn', '', 'goslide'); ps.dataset.l = lang; } } $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
+  $('#ptog').textContent = 'GO'; $('#ptog').setAttribute('aria-label', t('goOnline')); $('#ptog').hidden = WEBPRO || !!cur.length || me.online || !okP; { const ps = $('#pslide'); ps.hidden = $('#ptog').hidden; if (ps.dataset.l !== lang) { ps.innerHTML = slideBtn(t('slideOn'), 'goOn', '', 'goslide'); ps.dataset.l = lang; } } $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
@@ -1219,12 +1219,13 @@ async function checkUpdate() {
     bar.innerHTML = `<b>⬆️ ${esc(t('updT'))}</b><p>${esc(t('updS'))}</p><p class="updv">1.0.${cur} → <b>1.0.${v}</b></p><div><button class="pri" data-upd>${esc(t('updBtn'))}</button><button data-updl>${esc(t('updLater'))}</button></div>`;
     bar.querySelector('[data-upd]').onclick = async () => {
       const btn = bar.querySelector('[data-upd]');
-      if (!SL || !SL.update) { location.href = url; return; }
+      if (!SL || cur < 17) { location.href = url; return; } // la méthode native de mise à jour existe depuis la 1.0.17
       bar.dataset.busy = '1'; btn.disabled = true; btn.textContent = t('updDl');
       let h = null; try { h = await SL.addListener('update', p => { if (p && p.pct >= 0) btn.textContent = t('updDl') + ' ' + p.pct + ' %'; }); } catch (e) {}
-      try { const res = await SL.update({ url });
+      const tmo = setTimeout(() => { if (bar.dataset.busy) { delete bar.dataset.busy; btn.disabled = false; btn.textContent = t('updBtn'); location.href = url; } }, 90000);
+      try { const res = await SL.update({ url }); clearTimeout(tmo);
         btn.textContent = res && res.needPerm ? t('updPerm') : t('updBtn');
-      } catch (e) { btn.textContent = t('updBtn'); location.href = url; }
+      } catch (e) { clearTimeout(tmo); btn.textContent = t('updBtn'); location.href = url; }
       try { h && h.remove(); } catch (e) {}
       delete bar.dataset.busy; btn.disabled = false;
     };
