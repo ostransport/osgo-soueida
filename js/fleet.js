@@ -62,7 +62,7 @@ export function initFleet(ctx) {
 
   // ---------- pages ----------
   const pitch = () => `<div class="fleethero"><span class="kick"><img src="icons/fleet.svg" alt="" width="28" height="28"> ${esc(f('kick'))}</span><h1>${esc(f('h1'))}</h1><p class="lead">${esc(f('lead'))}</p>
-    <a class="dlapp3 big" href="apk/SpeedFleet.apk" download="SpeedFleet.apk" rel="noopener"><img src="icons/fleet.svg" alt="" width="48" height="48"><span><b>${esc(f('dl'))}</b><small>${esc(f('dlN'))}</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
+    ${ctx.native ? '' : `<a class="dlapp3 big" href="apk/SpeedFleet.apk" download="SpeedFleet.apk" rel="noopener"><img src="icons/fleet.svg" alt="" width="48" height="48"><span><b>${esc(f('dl'))}</b><small>${esc(f('dlN'))}</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>`}
     <div class="ptnw">${['p1', 'p2', 'p3', 'p4'].map(k => { const [e, a, b] = f(k); return `<div class="ptncard"><span class="pe">${e}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`; }).join('')}</div></div>`;
   const regForm = () => `<div class="card fleetreg"><h2>${esc(f('regT'))}</h2>
     <div class="row"><label><span>${esc(f('fn'))}</span><input data-fr="fn" maxlength="40"></label><label><span>${esc(f('ln'))}</span><input data-fr="ln" maxlength="40"></label></div>

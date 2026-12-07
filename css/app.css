@@ -4,7 +4,10 @@
    PICTURE: carte de la région de Soueïda tracée à partir des coordonnées réelles.
    COLOUR and TYPE: noir, or #d4a72c, blanc ; Schibsted Grotesk / Cairo.
    LAYOUT: écran de téléphone, onglets en bas, carte plein écran côté chauffeur. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#f4f1ea);--mut:light-dark(#666,#a9a39a);--card:light-dark(#f6f4ef,#171615);--line:light-dark(#e4e0d6,#2a2826);--gold:#d4a72c;--blk:#0b0b0b}
+/* Couleurs clair / sombre sans light-dark() : les WebView Android anciennes (Huawei sans Google) ne le comprennent pas */
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--mut:#666;--card:#f6f4ef;--line:#e4e0d6;--bar:rgba(255,255,255,.86);--gold:#d4a72c;--blk:#0b0b0b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0b0b;--ink:#f4f1ea;--mut:#a9a39a;--card:#171615;--line:#2a2826;--bar:rgba(11,11,11,.86)}}
+:root[data-theme=dark]{--bg:#0b0b0b;--ink:#f4f1ea;--mut:#a9a39a;--card:#171615;--line:#2a2826;--bar:rgba(11,11,11,.86)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--blk);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Cairo",system-ui,sans-serif;overflow-x:clip}
@@ -233,7 +236,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .badge{color:#e5484d}
 .inc{border:2px solid var(--gold);gap:10px}
 .chatm{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:grid;place-items:end center}
-.chatin{width:min(560px,100%);height:min(88dvh,720px);background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:8px}
+.chatin{width:min(560px,100%);height:min(88vh,720px);height:min(88dvh,720px);background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:8px}
 .chath{display:flex;align-items:center;gap:10px}.chath b{flex:1;font-size:18px}.chatx{min-width:44px}
 .chatl{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
 .msg{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -436,7 +439,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .thtog{min-width:46px;font-size:18px;padding:0 10px}
 /* ================= Page d'accueil colorée ================= */
 .home.lp{background:var(--bg);color:var(--ink)}
-.lp .lpbar{background:light-dark(rgba(255,255,255,.86),rgba(11,11,11,.86));backdrop-filter:blur(10px);color:var(--ink);border-bottom:1px solid var(--line)}
+.lp .lpbar{background:var(--bar);backdrop-filter:blur(10px);color:var(--ink);border-bottom:1px solid var(--line)}
 .lp .lpbar .logo span{color:var(--ink)}
 .lp .lang{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .lp .hero{position:relative;overflow:hidden;border-radius:0 0 34px 34px;
@@ -471,7 +474,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 .lpfoot{background:var(--card);color:var(--ink)}
 .lpfoot .logo span{color:var(--ink)}
 /* infos verrouillées (chauffeur, restaurant) */
-input.ro{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mut);cursor:not-allowed}
+input.ro{background:var(--card);background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mut);cursor:not-allowed}
 .idlock{display:grid;gap:8px;margin:2px 0 6px}
 .idlock textarea{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .idlock .row{display:flex;gap:8px}
@@ -518,7 +521,7 @@ html[data-app] [data-back]{display:none!important}
 .dlapp3 img{border-radius:10px;flex:none}.dlapp3 span{display:grid;flex:1;line-height:1.2}.dlapp3 small{color:#ffffffb0}
 .app3 .appic{width:44px;height:44px;border-radius:12px}.app3 .appn{font-weight:800;letter-spacing:.2px;opacity:.75}
 /* pages « Devenir partenaire » */
-.ptnhero .kick{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px 6px 6px;border-radius:999px;background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.ptnhero .kick{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(212,167,44,.22);background:color-mix(in srgb,var(--gold) 22%,transparent)}
 .ptnhero .kick img{border-radius:8px}.ptnhero .herotxt{max-width:680px}
 .dlapp3.big{max-width:460px;margin:18px 0 8px;padding:14px 18px}.dlapp3.big b{font-size:18px}
 .ptnw{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
@@ -633,4 +636,4 @@ button.lnk:hover{color:var(--ink)}
 .asec .acts{gap:6px}.asec .acts button,.asec .acts .btn{min-height:38px;font-size:14px;padding:0 12px}
 .asec .card>.oh>span:first-child{font-weight:700}
 .asec>*,.amain>*{min-width:0;max-width:100%}
-#adminbody,.amain{max-width:100%;overflow-x:clip}.asec .card{min-width:0}
+#adminbody,.amain{max-width:100%;overflow-x:hidden;overflow-x:clip}.asec .card{min-width:0}
