@@ -139,6 +139,7 @@ async function authGo(box, btn) {
   try { if (fcode) sessionStorage.setItem('osgo-fcode', fcode); else sessionStorage.removeItem('osgo-fcode'); } catch (x) {}
   btn.disabled = true; err.textContent = '';
   try {
+    try { localStorage.setItem('osgo-known', '1'); } catch (e) {}
     if (m === 'up') { const nu = await store.userRegister(em, pw); if (nu && nu !== UID) { location.reload(); return; } const role = box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, 'set').catch(e => console.warn(e)); } box.dataset.k = ''; render(); }
     else { await store.userLogin(em, pw); location.reload(); }
   } catch (e) { console.warn(e); err.textContent = t(AUERR[e && e.code] || 'auErrNet'); }
@@ -617,14 +618,18 @@ function renderPro() {
 // Appli Android (Capacitor) : module natif « SpeedLocation » = GPS sans services Google, continue écran verrouillé
 const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 // Le site ne charge pas la bibliothèque @capacitor/core : on appelle la passerelle native directement
-const SL = !NATIVE ? null : CAP.registerPlugin ? CAP.registerPlugin('SpeedLocation') : {
-  start: o => CAP.nativePromise('SpeedLocation', 'start', o || {}),
-  stop: () => CAP.nativePromise('SpeedLocation', 'stop', {}),
-  isRunning: () => CAP.nativePromise('SpeedLocation', 'isRunning', {}),
-  getCurrent: o => CAP.nativePromise('SpeedLocation', 'getCurrent', o || {}),
-  battery: o => CAP.nativePromise('SpeedLocation', 'battery', o || {}),
-  addListener: (ev, cb) => CAP.addListener('SpeedLocation', ev, cb)
-};
+// Toutes les méthodes natives passent par la passerelle (appInfo, update, alert, setDriver, bgStart…) :
+// l'ancienne liste fixe ne contenait que 5 méthodes → version installée lue « 0 » → mise à jour proposée en boucle
+const SL = !NATIVE ? null : (() => {
+  if (CAP.registerPlugin) { try { return CAP.registerPlugin('SpeedLocation'); } catch (e) {} }
+  const P = CAP.Plugins && CAP.Plugins.SpeedLocation;
+  return new Proxy({}, { get: (_, m) => {
+    if (m === 'then') return undefined;
+    if (m === 'addListener') return (ev, cb) => P && P.addListener ? P.addListener(ev, cb) : CAP.addListener('SpeedLocation', ev, cb);
+    if (P && typeof P[m] === 'function') return o => P[m](o || {});
+    return o => CAP.nativePromise('SpeedLocation', m, o || {});
+  } });
+})();
 window.SpeedNative = SL; // utilisé aussi par le test automatique de l'appli Android
 let slHandle = null;
 function onPos(lat, lon) {
@@ -738,9 +743,9 @@ const ring = on => { if (on && !ringT) { beep(); ringT = setInterval(beep, 2500)
 document.addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }, { once: true });
 // heure de pointe : signal public lu par les applis chauffeur (même fermées, toutes les 15 min)
 const sendRush = vil => store && store.put('rush', 'now', { at: Date.now(), vil: String(vil || '').slice(0, 60) }).catch(e => console.warn(e));
-Object.assign(T.fr, { updT: 'Nouvelle version disponible', updS: 'Touchez « Mettre à jour », puis « Installer » : l’appli se met à jour sans la désinstaller, vos données restent.', updBtn: 'Mettre à jour', updLater: 'Plus tard' });
-Object.assign(T.ar, { updT: 'إصدار جديد متوفر', updS: 'اضغط «تحديث» ثم «تثبيت»: يتحدّث التطبيق بدون حذفه وتبقى بياناتك.', updBtn: 'تحديث', updLater: 'لاحقاً' });
-Object.assign(T.en, { updT: 'New version available', updS: 'Tap “Update”, then “Install”: the app updates without uninstalling, your data stays.', updBtn: 'Update', updLater: 'Later' });
+Object.assign(T.fr, { updT: 'Nouvelle version disponible', updS: 'Touchez « Mettre à jour », puis « Installer » : l’appli se met à jour sans la désinstaller, vos données restent.', updBtn: 'Mettre à jour', updLater: 'Plus tard', updDl: 'Téléchargement…', updPerm: 'Autorisez Speed puis touchez à nouveau', ver: 'Version' });
+Object.assign(T.ar, { updT: 'إصدار جديد متوفر', updS: 'اضغط «تحديث» ثم «تثبيت»: يتحدّث التطبيق بدون حذفه وتبقى بياناتك.', updBtn: 'تحديث', updLater: 'لاحقاً', updDl: 'جارٍ التنزيل…', updPerm: 'اسمح لـ Speed ثم اضغط مجدداً', ver: 'الإصدار' });
+Object.assign(T.en, { updT: 'New version available', updS: 'Tap “Update”, then “Install”: the app updates without uninstalling, your data stays.', updBtn: 'Update', updLater: 'Later', updDl: 'Downloading…', updPerm: 'Allow Speed, then tap again', ver: 'Version' });
 Object.assign(T.fr, { slideOn: 'Glisser pour passer en ligne', slideAcc: 'Glisser pour accepter', slideGo: l => `Glisser : ${l}`, wkT: 'Cette semaine', wkTrips: n => `${n} course${n > 1 ? 's' : ''}` });
 Object.assign(T.ar, { slideOn: 'اسحب لبدء العمل', slideAcc: 'اسحب للقبول', slideGo: l => `اسحب: ${l}`, wkT: 'هذا الأسبوع', wkTrips: n => `${n} رحلة` });
 Object.assign(T.en, { slideOn: 'Slide to go online', slideAcc: 'Slide to accept', slideGo: l => `Slide: ${l}`, wkT: 'This week', wkTrips: n => `${n} trip${n > 1 ? 's' : ''}` });
@@ -886,7 +891,7 @@ function renderReg(role) {
     const accL = store && !store.anon && store.email ? `<div class="accl"><span class="note">${esc(t('accAs', idShow(store.email)))}</span><button type="button" data-acc-out>${esc(t('accOut'))}</button></div>` : '';
     if (mode === 'wait') box.innerHTML = `<div class="pend"><div class="pendico">⏳</div></div>`;
     else if (mode === 'webok') box.innerHTML = `<div class="pend"><div class="pendico">✅</div><h2>${esc(t('webOk'))}</h2><p class="note">${esc(t('webOkS'))}</p>${webDlBtn()}${accL}</div>`;
-    else if (mode === 'auth') box.innerHTML = authHtml(box.dataset.amode || 'up', role);
+    else if (mode === 'auth') box.innerHTML = authHtml(box.dataset.amode || (ls.get('osgo-known') ? 'in' : 'up'), role);
     else if (mode === 'wrong') box.innerHTML = `<div class="pend"><div class="pendico">🔒</div><h2>${esc(t('wrongT'))}</h2><p class="note">${esc(store.isAdmin ? t('wrongA') : t('wrongS', (T[lang].roleN || T.fr.roleN)[acctRole()], (T[lang].roleN || T.fr.roleN)[role]))}</p>${store.isAdmin ? '' : `<div class="note">${esc(idShow(store.email))}</div>`}<button class="pri" data-acc-out style="min-height:54px">${esc(t('wrongOut'))}</button></div>`;
     else if (mode === 'lock') {
       const pv = acct.pro, rej = proSt === 'rejected' || proSt === 'suspended';
@@ -1182,17 +1187,32 @@ $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$(
 if (NATIVE) document.documentElement.classList.add('native');
 // Mise à jour des applis Android sans désinstaller : version publiée (apk/version.json) comparée à la version installée
 const APKF = { go: 'SpeedGo.apk', driver: 'SpeedDriver.apk', store: 'SpeedStore.apk', fleet: 'SpeedFleet.apk' };
-let updLater = 0;
+let updLater = 0, APPVER = 0;
 async function checkUpdate() {
   if (!NATIVE || Date.now() < updLater) return;
   try {
     const r = await fetch('apk/version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
-    const v = +(await r.json()).v || 0, info = SL && SL.appInfo ? await SL.appInfo().catch(() => null) : null, cur = info ? +info.versionCode || 0 : 0;
-    if (!(v > cur)) return;
+    const j = await r.json(), v = +j.v || 0, tag = String(j.tag || '');
+    const info = SL && SL.appInfo ? await SL.appInfo().catch(() => null) : null, cur = info ? +info.versionCode || 0 : 0;
+    APPVER = cur;
+    if (!cur || !(v > cur)) { const b = document.getElementById('updbar'); if (b) b.remove(); return; }
     let bar = document.getElementById('updbar'); if (!bar) { bar = document.createElement('div'); bar.id = 'updbar'; document.body.appendChild(bar); }
+    if (bar.dataset.busy) return;
     const f = APKF[APP] || 'SpeedGo.apk';
-    bar.innerHTML = `<b>⬆️ ${esc(t('updT'))}</b><p>${esc(t('updS'))}</p><div><button class="pri" data-upd>${esc(t('updBtn'))}</button><button data-updl>${esc(t('updLater'))}</button></div>`;
-    bar.querySelector('[data-upd]').onclick = () => { location.href = 'https://github.com/speedsweida/speed/releases/latest/download/' + f; };
+    // lien de la version exacte (pas « latest ») : jamais un ancien fichier gardé en cache
+    const url = /^android-v[\d.]+$/.test(tag) ? `https://github.com/speedsweida/speed/releases/download/${tag}/${f}` : 'https://github.com/speedsweida/speed/releases/latest/download/' + f;
+    bar.innerHTML = `<b>⬆️ ${esc(t('updT'))}</b><p>${esc(t('updS'))}</p><p class="updv">1.0.${cur} → <b>1.0.${v}</b></p><div><button class="pri" data-upd>${esc(t('updBtn'))}</button><button data-updl>${esc(t('updLater'))}</button></div>`;
+    bar.querySelector('[data-upd]').onclick = async () => {
+      const btn = bar.querySelector('[data-upd]');
+      if (!SL || !SL.update) { location.href = url; return; }
+      bar.dataset.busy = '1'; btn.disabled = true; btn.textContent = t('updDl');
+      let h = null; try { h = await SL.addListener('update', p => { if (p && p.pct >= 0) btn.textContent = t('updDl') + ' ' + p.pct + ' %'; }); } catch (e) {}
+      try { const res = await SL.update({ url });
+        btn.textContent = res && res.needPerm ? t('updPerm') : t('updBtn');
+      } catch (e) { btn.textContent = t('updBtn'); location.href = url; }
+      try { h && h.remove(); } catch (e) {}
+      delete bar.dataset.busy; btn.disabled = false;
+    };
     bar.querySelector('[data-updl]').onclick = () => { updLater = Date.now() + 6 * 3600e3; bar.remove(); };
   } catch (e) {}
 }

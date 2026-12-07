@@ -5,7 +5,7 @@ out = sys.argv[1] if len(sys.argv) > 1 else f'{R}/_site'; V = sys.argv[2] if len
 shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
 for f in ['index.html', 'manifest.webmanifest', 'sw.js']: shutil.copy(f'{R}/{f}', out)
 for d in ['css', 'js', 'icons', 'img']: shutil.copytree(f'{R}/{d}', f'{out}/{d}')
-APPS = {'go': ('Speed Go', 'client', '#d4a72c', 'Taxi, repas, colis et services à Soueïda.'),
+APPS = {'go': ('Speed Go', 'client', '#009de0', 'Taxi, repas, colis et services à Soueïda.'),
         'driver': ('Speed Driver', 'pro', '#0b0b0b', 'L’application des chauffeurs et prestataires Speed.'),
         'store': ('Speed Store', 'resto', '#0f5a3a', 'L’application des restaurants et commerces Speed.'),
         'fleet': ('Speed Fleet', 'fleet', '#1d3fbf', 'L’espace des propriétaires de flotte Speed.')}

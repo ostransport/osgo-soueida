@@ -221,7 +221,7 @@ export function initAdmin(ctx) {
     if (!amap || amap.getContainer() !== el) { amap = L.map(el).setView([32.709, 36.566], 10); baseLayers(amap); amk = {}; afit = false; }
     setTimeout(() => amap.invalidateSize(), 60);
     const ps = onlinePros(), now = Date.now(), seen = new Set();
-    ps.forEach(p => { seen.add(p.id); const c = p.busy ? '#d4a72c' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(p.busy ? t('map_busy') : t('map_free'));
+    ps.forEach(p => { seen.add(p.id); const c = p.busy ? '#009de0' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(p.busy ? t('map_busy') : t('map_free'));
       if (amk[p.id]) { amk[p.id].setLatLng([p.lat, p.lon]).setStyle({ color: c, fillColor: c }); amk[p.id].setTooltipContent(tip); }
       else amk[p.id] = L.circleMarker([p.lat, p.lon], { radius: 9, color: c, fillColor: c, fillOpacity: .9, weight: 2 }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -8] }); });
     Object.keys(amk).forEach(id => { if (!seen.has(id)) { amk[id].remove(); delete amk[id]; } });

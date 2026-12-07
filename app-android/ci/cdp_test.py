@@ -1,6 +1,6 @@
 # Pilote la page de l'appli (WebView) via le protocole de débogage Chrome, et vérifie le GPS natif :
 # démarrage du service, positions reçues pendant que l'appli est en arrière-plan et l'écran verrouillé.
-import json, subprocess, sys, time, urllib.request
+import os, json, subprocess, sys, time, urllib.request
 import websocket  # pip install websocket-client
 
 OUT = sys.argv[1]
@@ -41,6 +41,11 @@ res['download_button_hidden'] = ev("(()=>{const b=document.querySelector('.dlapp
 res['site_text'] = ev("document.body.innerText.slice(0,160)")
 log('page :', res['url'], '|', res['title'], '| natif :', res['native'])
 
+# version installée lue par la passerelle native (sert à la mise à jour sans désinstaller)
+res['appInfo'] = ev("Capacitor.nativePromise('SpeedLocation','appInfo',{})")
+res['appInfo_site'] = ev("SpeedNative.appInfo ? SpeedNative.appInfo() : null")
+log('version :', res['appInfo'], '| via le site :', res['appInfo_site'])
+
 # position ponctuelle
 res['getCurrent'] = ev("SpeedNative.getCurrent({timeout:15000})")
 log('position ponctuelle :', res['getCurrent'])
@@ -79,6 +84,6 @@ log(f"positions reçues : {len(locs)} dont {len(during)} pendant écran verrouil
 res['stop'] = ev("SpeedNative.stop().then(()=>SpeedNative.isRunning())")
 log('arrêt :', res['stop'])
 sh(f'adb exec-out screencap -p > {OUT}/4-retour.png')
-res['ok'] = bool(res['notification_posted'] and res['native'] and res['getCurrent'] and not (isinstance(res['getCurrent'], dict) and res['getCurrent'].get('error')) and res['positions_received_while_locked'] >= 3)
+res['ok'] = bool(isinstance(res.get('appInfo'), dict) and int(res['appInfo'].get('versionCode') or 0) == int(os.environ.get('GITHUB_RUN_NUMBER', '0') or 0) and res['notification_posted'] and res['native'] and res['getCurrent'] and not (isinstance(res['getCurrent'], dict) and res['getCurrent'].get('error')) and res['positions_received_while_locked'] >= 3)
 json.dump(res, open(OUT + '/results.json', 'w'), indent=2, ensure_ascii=False)
 log('RÉSULTAT :', 'OK' if res['ok'] else 'ÉCHEC')

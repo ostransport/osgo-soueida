@@ -258,6 +258,51 @@ public class SpeedLocationPlugin extends Plugin {
     @PermissionCallback
     private void drvPerm(PluginCall call) { call.resolve(); }
 
+    /** Mise à jour dans l'appli : télécharge le nouvel APK puis ouvre l'installateur d'Android (sans désinstaller, données gardées) */
+    @PluginMethod
+    public void update(PluginCall call) {
+        final String url = call.getString("url", "");
+        if (!url.startsWith("https://")) { call.reject("url"); return; }
+        final Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            // Android demande d'autoriser « installer des applis inconnues » pour Speed, une seule fois
+            try {
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(s);
+            } catch (Exception e) {}
+            JSObject o = new JSObject(); o.put("needPerm", true); call.resolve(o); return;
+        }
+        new Thread(() -> {
+            File f = new File(ctx.getCacheDir(), "speed-update.apk");
+            try {
+                java.net.HttpURLConnection c = null; String u = url;
+                for (int i = 0; i < 6; i++) {   // suit les redirections (GitHub → serveur de fichiers)
+                    c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setInstanceFollowRedirects(false); c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                    c.setRequestProperty("Cache-Control", "no-cache");
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) { u = new java.net.URL(new java.net.URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    break;
+                }
+                long total = c.getContentLengthLong(), done = 0; int last = -1;
+                try (java.io.InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(f)) {
+                    byte[] b = new byte[65536]; int n;
+                    while ((n = in.read(b)) > 0) { out.write(b, 0, n); done += n;
+                        int pc = total > 0 ? (int) (done * 100 / total) : -1;
+                        if (pc != last) { last = pc; JSObject p = new JSObject(); p.put("pct", pc); notifyListeners("update", p); } }
+                }
+                c.disconnect();
+                Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(i);
+                JSObject o = new JSObject(); o.put("started", true); call.resolve(o);
+            } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+        }).start();
+    }
+
     /** Version installée (pour proposer la mise à jour sans désinstaller) */
     @PluginMethod
     public void appInfo(PluginCall call) {

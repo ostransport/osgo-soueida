@@ -3,11 +3,11 @@ import re, subprocess, os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(f'{R}/icons/icon.svg').read()
 inner = re.search(r'<rect[^>]*/>(.*)</svg>', src, re.S).group(1)
-APPS = {'go': ('#d4a72c', '#0b0b0b'), 'driver': ('#0b0b0b', '#d4a72c'), 'store': ('#0f5a3a', '#ffffff'), 'fleet': ('#1d3fbf', '#ffffff')}
+APPS = {'go': ('#009de0', '#ffffff'), 'driver': ('#ffffff', '#009de0'), 'store': ('#0f5a3a', '#ffffff'), 'fleet': ('#1d3fbf', '#ffffff')}
 def png(svg, out, size):
     p = subprocess.run(['rsvg-convert', '-w', str(size), '-h', str(size), '-o', out], input=svg.encode(), check=True)
 for app, (bg, fg) in APPS.items():
-    body = inner.replace('#d4a72c', fg)
+    body = inner.replace('#ffffff', fg)
     full = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="{bg}"/>{body}</svg>'
     mask = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 640 640"><rect x="-64" y="-64" width="640" height="640" fill="{bg}"/>{body}</svg>'
     fgnd = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136 -136 784 784">{body}</svg>'

@@ -43,10 +43,10 @@ export function draw(map, s, key) {
   const pts = [];
   if (s.route && s.route.length > 1) {
     L.polyline(s.route, { color: '#0b0b0b', weight: 9, opacity: .55 }).addTo(layer);
-    L.polyline(s.route, { color: '#d4a72c', weight: 5 }).addTo(layer);
+    L.polyline(s.route, { color: '#009de0', weight: 5 }).addTo(layer);
     s.route.forEach(p => pts.push(p));
   }
-  (s.dots || []).forEach(d => L.circleMarker([d.lat, d.lon], { radius: 6, color: '#0b0b0b', weight: 2, fillColor: '#d4a72c', fillOpacity: 1 }).addTo(layer));
+  (s.dots || []).forEach(d => L.circleMarker([d.lat, d.lon], { radius: 6, color: '#0b0b0b', weight: 2, fillColor: '#009de0', fillOpacity: 1 }).addTo(layer));
   if (s.from) { L.marker([s.from.lat, s.from.lon], { icon: placeIcon(s.from.label, 'a') }).addTo(layer); pts.push([s.from.lat, s.from.lon]); }
   if (s.to) { L.marker([s.to.lat, s.to.lon], { icon: placeIcon(s.to.label, 'b') }).addTo(layer); pts.push([s.to.lat, s.to.lon]); }
   (s.pins || []).forEach(p => {
