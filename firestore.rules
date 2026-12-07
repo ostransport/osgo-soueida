@@ -18,7 +18,9 @@ service cloud.firestore {
     match /orders/{id} {
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
       allow read: if authed() && (resource.data.status == 0 || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me() || can('orders') || can('finance'));
-      allow create: if authed() && request.resource.data.cid == me() && request.resource.data.status == 0;
+      // commander : seulement avec un compte Speed Go (client), jamais avec un compte chauffeur, restaurant ou admin
+      allow create: if authed() && request.resource.data.cid == me() && request.resource.data.status == 0
+                    && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client';
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
         // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
@@ -97,9 +99,14 @@ service cloud.firestore {
     match /private/{uid} {
       allow read: if authed() && (uid == me() || can('clients') || can('drivers') || can('restos'));
       // Un compte = un seul rôle : « role » (client, pro ou resto) ne peut plus changer une fois fixé
-      allow create: if authed() && uid == me() && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto'];
+      // Un e-mail = une seule plateforme : seul le profil du rôle choisi peut exister ; le compte admin ne s'inscrit nulle part
+      function oneRole(d, old) { let r = d.get('role', 'client');
+        return (!('client' in d) || r == 'client' || 'client' in old) && (!('pro' in d) || r == 'pro' || 'pro' in old) && (!('resto' in d) || r == 'resto' || 'resto' in old); }
+      allow create: if authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me()))
+                    && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto'] && oneRole(request.resource.data, {});
       // Infos chauffeur / restaurant verrouillées après l'inscription : seuls les admins « drivers » / « restos » les changent
-      allow update: if (authed() && uid == me() && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role)
+      allow update: if (authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me())) && oneRole(request.resource.data, resource.data)
+                        && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role)
                         && (!('pro' in resource.data) || request.resource.data.get('pro', null) == resource.data.pro)
                         && (!('resto' in resource.data) || request.resource.data.get('resto', null) == resource.data.resto))
                     || ((can('drivers') || can('restos')) && request.resource.data.get('role', '') == resource.data.get('role', ''));
