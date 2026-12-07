@@ -102,3 +102,7 @@ Object.assign(ADM.en, { asg_btn: 'Offer', asg_none: 'No online, free driver righ
 Object.assign(ADM.fr, { s_map: 'Carte en direct', sd_map: 'Les chauffeurs en ligne en ce moment, mis à jour en direct.', map_n: n => `${n} chauffeur(s) en ligne`, map_none: 'Aucun chauffeur en ligne avec une position pour le moment.', map_busy: 'en course', map_free: 'libre', map_seen: m => `vu il y a ${m} min` });
 Object.assign(ADM.ar, { s_map: 'الخريطة المباشرة', sd_map: 'السائقون المتصلون الآن، تُحدّث مباشرة.', map_n: n => `${n} سائق متصل`, map_none: 'لا يوجد سائق متصل مع موقع حالياً.', map_busy: 'في رحلة', map_free: 'متاح', map_seen: m => `آخر ظهور قبل ${m} د` });
 Object.assign(ADM.en, { s_map: 'Live map', sd_map: 'Drivers online right now, updated live.', map_n: n => `${n} driver(s) online`, map_none: 'No online driver with a position right now.', map_busy: 'on a trip', map_free: 'free', map_seen: m => `seen ${m} min ago` });
+
+Object.assign(ADM.fr, { rv_title: (n, a) => `${n} avis clients · ${a} ★` });
+Object.assign(ADM.ar, { rv_title: (n, a) => `${n} تقييمات الزبائن · ${a} ★` });
+Object.assign(ADM.en, { rv_title: (n, a) => `${n} client reviews · ${a} ★` });

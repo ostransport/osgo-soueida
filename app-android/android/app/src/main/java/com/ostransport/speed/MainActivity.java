@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         ws.setBuiltInZoomControls(false);
         ws.setDisplayZoomControls(false);
         ws.setTextZoom(100);
+        ws.setMediaPlaybackRequiresUserGesture(false); // sonnerie des nouvelles courses
         wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         wv.setHorizontalScrollBarEnabled(false);
         wv.setVerticalScrollBarEnabled(false);

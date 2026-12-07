@@ -11,7 +11,7 @@ const TX = {
     pendT: 'Demande envoyée', pendS: 'Speed vérifie votre flotte. Votre tableau de bord s’ouvre dès la validation.', rejT: 'Flotte non validée', rejS: 'Contactez le support Speed.',
     tabs: ['Aperçu', 'Chauffeurs', 'Carte', 'Véhicules', 'Relevés'],
     kOn: 'En ligne', kDr: 'Chauffeurs', kTd: 'Courses aujourd’hui', kTdE: 'Gains aujourd’hui', kWk: 'Gains cette semaine',
-    code: 'Code d’invitation', codeS: 'Donnez ce code à vos chauffeurs : dans Speed Driver › Profil › Flotte, ils le tapent pour rejoindre votre flotte.', codeNew: 'Créer un code', codeRe: 'Nouveau code', copy: 'Copier', copied: 'Copié',
+    code: 'Code d’invitation', codeS: 'Donnez ce code à vos chauffeurs : dans Speed Driver › Profil › Flotte, ils le tapent pour rejoindre votre flotte.', codeNew: 'Créer un code', codeRe: 'Nouveau code', copy: 'Copier', copied: 'Copié', revT: (n, a) => `${n} avis clients · ${a} ★`,
     none: 'Aucun chauffeur pour le moment. Partagez votre code d’invitation.', on: 'en ligne', off: 'hors ligne', busy: 'en course', st: { pending: 'en attente de validation', approved: 'validé', suspended: 'suspendu', rejected: 'refusé' },
     veh: 'Véhicule', noVeh: '— aucun —', rm: 'Retirer de la flotte', rmQ: 'Retirer ce chauffeur de votre flotte ?', cur: 'Course en cours', today: 'aujourd’hui', week: 'semaine',
     vAdd: 'Ajouter le véhicule', vPlate: 'Plaque', vModel: 'Marque / modèle', vType: 'Type', vTypes: ['Voiture', 'Moto', 'Camionnette', 'Camion', 'Vélo'], vNone: 'Aucun véhicule.', vDel: 'Supprimer', vWho: 'Chauffeur',
@@ -24,7 +24,7 @@ const TX = {
     pendT: 'تم إرسال الطلب', pendS: 'تتحقق Speed من أسطولك. تُفتح لوحة التحكم بعد الموافقة.', rejT: 'لم تتم الموافقة على الأسطول', rejS: 'تواصل مع دعم Speed.',
     tabs: ['نظرة عامة', 'السائقون', 'الخريطة', 'المركبات', 'الكشوف'],
     kOn: 'متصل', kDr: 'السائقون', kTd: 'رحلات اليوم', kTdE: 'أرباح اليوم', kWk: 'أرباح هذا الأسبوع',
-    code: 'رمز الدعوة', codeS: 'أعطِ هذا الرمز لسائقيك: في Speed Driver › الملف › الأسطول يكتبونه للانضمام.', codeNew: 'إنشاء رمز', codeRe: 'رمز جديد', copy: 'نسخ', copied: 'تم النسخ',
+    code: 'رمز الدعوة', codeS: 'أعطِ هذا الرمز لسائقيك: في Speed Driver › الملف › الأسطول يكتبونه للانضمام.', codeNew: 'إنشاء رمز', codeRe: 'رمز جديد', copy: 'نسخ', copied: 'تم النسخ', revT: (n, a) => `${n} تقييمات · ${a} ★`,
     none: 'لا يوجد سائقون بعد. شارك رمز الدعوة.', on: 'متصل', off: 'غير متصل', busy: 'في رحلة', st: { pending: 'بانتظار الموافقة', approved: 'موافق عليه', suspended: 'موقوف', rejected: 'مرفوض' },
     veh: 'المركبة', noVeh: '— لا شيء —', rm: 'إزالة من الأسطول', rmQ: 'إزالة هذا السائق من أسطولك؟', cur: 'رحلة جارية', today: 'اليوم', week: 'الأسبوع',
     vAdd: 'إضافة المركبة', vPlate: 'اللوحة', vModel: 'الماركة / الطراز', vType: 'النوع', vTypes: ['سيارة', 'دراجة نارية', 'فان', 'شاحنة', 'دراجة'], vNone: 'لا توجد مركبات.', vDel: 'حذف', vWho: 'السائق',
@@ -37,7 +37,7 @@ const TX = {
     pendT: 'Request sent', pendS: 'Speed is checking your fleet. Your dashboard opens once approved.', rejT: 'Fleet not approved', rejS: 'Contact Speed support.',
     tabs: ['Overview', 'Drivers', 'Map', 'Vehicles', 'Statements'],
     kOn: 'Online', kDr: 'Drivers', kTd: 'Trips today', kTdE: 'Earnings today', kWk: 'Earnings this week',
-    code: 'Invitation code', codeS: 'Give this code to your drivers: in Speed Driver › Profile › Fleet they type it to join your fleet.', codeNew: 'Create a code', codeRe: 'New code', copy: 'Copy', copied: 'Copied',
+    code: 'Invitation code', codeS: 'Give this code to your drivers: in Speed Driver › Profile › Fleet they type it to join your fleet.', codeNew: 'Create a code', codeRe: 'New code', copy: 'Copy', copied: 'Copied', revT: (n, a) => `${n} client reviews · ${a} ★`,
     none: 'No drivers yet. Share your invitation code.', on: 'online', off: 'offline', busy: 'on a trip', st: { pending: 'awaiting approval', approved: 'approved', suspended: 'suspended', rejected: 'refused' },
     veh: 'Vehicle', noVeh: '— none —', rm: 'Remove from fleet', rmQ: 'Remove this driver from your fleet?', cur: 'Trip in progress', today: 'today', week: 'week',
     vAdd: 'Add vehicle', vPlate: 'Plate', vModel: 'Make / model', vType: 'Type', vTypes: ['Car', 'Motorbike', 'Van', 'Truck', 'Bicycle'], vNone: 'No vehicles.', vDel: 'Delete', vWho: 'Driver',
@@ -69,12 +69,13 @@ function copyTxt(txt) {
 export function initFleet(ctx) {
   const { $, esc } = ctx;
   const f = (k, ...x) => { const v = (TX[ctx.lang()] || TX.fr)[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...x) : v; };
-  let F = null, drivers = [], tab = 0, map = null, marks = {}, uid = null;
+  let F = null, drivers = [], revs = [], tab = 0, map = null, marks = {}, uid = null;
   const st = () => ctx.store();
   function start(id) {
     uid = id;
     st().watchDoc('fleets', uid, d => { F = d; ctx.rerender(); });
     st().watch('pros', [['fleet', '==', uid]], d => { drivers = d; ctx.rerender(); });
+    st().watch('reviews', [['fleet', '==', uid]], d => { revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
   }
   const net = o => ctx.net(o);
   const DAY = 864e5;
@@ -119,6 +120,7 @@ export function initFleet(ctx) {
       return `<div class="fpanel fdrv"><div class="fdh"><span class="fav">${esc((d.name || '?').trim().charAt(0).toUpperCase())}<i class="sd ${stt}"></i></span><div class="fdn"><b>${esc(d.name || '')}</b><span class="note">${esc(f(stt))} · ${esc(f('st')[d.status] || d.status || '')}</span></div></div>
         <div class="fdst"><div><span class="note">${esc(f('today'))}</span><b>${esc(ctx.money(td.reduce((a, o) => a + net(o), 0)))}</b><span class="note">${esc(f('trips', td.length))}</span></div><div><span class="note">${esc(f('week'))}</span><b>${esc(ctx.money(wk.reduce((a, o) => a + net(o), 0)))}</b><span class="note">${esc(f('trips', wk.length))}</span></div></div>
         ${cur ? `<div class="fcur">${fi('pin', 16)} ${esc(f('cur'))} : ${esc(ctx.where(cur))}</div>` : ''}
+        ${(() => { const l = revs.filter(r => r.pid === d.id); return l.length ? `<details class="revs"><summary>💬 ${esc(f('revT', l.length, (l.reduce((a, r) => a + (+r.stars || 0), 0) / l.length).toFixed(1)))}</summary>${l.slice(0, 10).map(r => `<div class="rv"><b>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</b><p>${esc(r.txt || '')}</p></div>`).join('')}</details>` : ''; })()}
         <label><span>${esc(f('veh'))}</span><select data-fv="${esc(d.id)}"><option value="">${esc(f('noVeh'))}</option>${vs.map(v => `<option value="${esc(v.id)}" ${d.fleetVeh === v.id ? 'selected' : ''}>${esc(v.plate + ' · ' + v.model)}</option>`).join('')}</select></label>
         <button class="fghost fdanger" data-fl="rm" data-id="${esc(d.id)}">${esc(f('rm'))}</button></div>`;
     }).join('')}</div>`;

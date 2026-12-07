@@ -146,6 +146,11 @@ await t('client cannot cancel once a driver took the order', cli.doc('orders/s6'
 await t('client cancels a waiting order', cli.doc('orders/s5').update({ status: -1 }), true);
 await t('anyone signed in can signal rush hour', cli.doc('rush/now').set({ at: Date.now(), vil: 'shahba' }), true);
 await t('rush signal must be recent', cli.doc('rush/now').set({ at: 1, vil: 'x' }), false);
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/s7').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', fleet: 'fl' }));
+await t('client reviews a completed order', cli.doc('reviews/s7').set({ oid: 's7', cid: 'cli', pid: 'drv', pname: 'K', fleet: 'fl', stars: 4, txt: 'ok', at: 1 }), true);
+await t('driver cannot read comments about him', drv.doc('reviews/s7').get(), false);
+await t('fleet owner reads comments on his driver', fl.doc('reviews/s7').get(), true);
+await t('admin reads comments', boss.doc('reviews/s7').get(), true);
 await t('user cannot delete own private file', drv.doc('private/drv').delete(), false);
 await t('approved driver cannot replace ID photo', drv.doc('ids/drv/photos/id').set({ img: 'data:image/png;base64,AA' }), false);
 await t('new client account ok', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' } }), true);

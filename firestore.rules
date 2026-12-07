@@ -31,7 +31,7 @@ service cloud.firestore {
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
         // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
-        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer'])
+        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer','rev'])
             && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
             // le client annule, ou choisit une vraie offre (même prestataire, même prix) ; il ne peut ni terminer ni attribuer lui-même
             && (request.resource.data.status == resource.data.status || (request.resource.data.status == -1 && resource.data.status == 0)
@@ -267,6 +267,16 @@ service cloud.firestore {
     match /stmts/{id} {
       allow read: if authed() && (resource.data.uid == me() || can('finance'));
       allow write: if can('finance');
+    }
+    // Avis du client sur le chauffeur : commentaire lu seulement par l'équipe et le propriétaire de flotte du chauffeur (pas par le chauffeur)
+    match /reviews/{oid} {
+      function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
+      allow read: if authed() && (resource.data.cid == me() || resource.data.get('fleet', '') == me() || can('drivers') || can('orders'));
+      allow create: if authed() && request.resource.data.cid == me() && ord().cid == me() && ord().status == 3 && request.resource.data.pid == ord().pid
+                    && request.resource.data.fleet == ord().get('fleet', '') && request.resource.data.oid == oid
+                    && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+                    && request.resource.data.txt is string && request.resource.data.txt.size() <= 300;
+      allow delete: if can('drivers') || can('orders');
     }
     // Heure de pointe : signal public lu par les applis chauffeur ; écrit par un client qui attend ou par l'équipe
     match /rush/{id} {
