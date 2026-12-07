@@ -171,6 +171,15 @@ await t('no dispatch before the restaurant accepts', drv.doc('orders/q2').update
 await t('driver cannot jump straight to delivered', drv.doc('orders/q3').update({ status: 3, doneAt: 1 }), false);
 await t('driver advances one step', drv.doc('orders/q3').update({ status: 2 }), true);
 await t('no pickup before the restaurant hands over', drv.doc('orders/q4').update({ status: 2 }), false);
+// --- code de livraison ---
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/k1').set({ cid: 'cli', pid: 'drv', status: 2, total: 5, service: 'food', rid: 'sampleR', sub: 4, fee: 1 }));
+await t('client stores the delivery code', cli.doc('dcodes/k1').set({ cid: 'cli', c: '4821' }), true);
+await t('driver cannot read the delivery code', drv.doc('dcodes/k1').get(), false);
+await t('client cannot change the code later', cli.doc('dcodes/k1').set({ cid: 'cli', c: '0000' }), false);
+await t('driver cannot deliver without the code', drv.doc('orders/k1').update({ status: 3, doneAt: 1 }), false);
+await t('driver cannot deliver with a wrong code', drv.doc('orders/k1').update({ status: 3, doneAt: 1, dc: '1111' }), false);
+await t('driver delivers with the client code', drv.doc('orders/k1').update({ status: 3, doneAt: 1, dc: '4821' }), true);
+await t('taxi trip ends without a code', drv.doc('orders/q3').update({ status: 3, doneAt: 1 }), true);
 // --- demande habituelle par heure ---
 await t('order adds 1 to its hour (first)', cli.doc('demand/h13').set({ n: 1 }), true);
 await t('order adds 1 to its hour', cli.doc('demand/h13').set({ n: 2 }), true);

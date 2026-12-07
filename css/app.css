@@ -1028,3 +1028,20 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .rstog.on{background:transparent}
 
 #v-pro #ptog:not([hidden]){color:#04222b!important}
+
+/* Offre de course simple (style appli de livreur) : montant, restaurant, un seul gros bouton ; « Refuser » en haut de la carte */
+.prefuse{position:absolute;z-index:530;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;min-height:50px;padding:0 22px;border-radius:14px;border:0;background:var(--bg);color:#ff4d4d;font-size:17px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.prefuse[hidden]{display:none}
+.sheetoff.simple{gap:6px;padding-top:2px}
+.ofbar{position:relative;height:6px;border-radius:99px;background:var(--line);margin:0 0 10px}.ofbar i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:99px;background:var(--lava,#00c2ff);transition:width 1s linear}.ofbar span{position:absolute;inset-inline-end:0;top:10px;font-size:12px;color:var(--mut)}
+.ofamt{font-size:40px;font-weight:900;line-height:1.05;letter-spacing:-.01em}
+.ofsub{margin:0 0 6px;color:var(--mut);font-size:15px}
+.ofline{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line);font-size:17px}.ofline b{color:#3ddcff;font-size:19px}
+.ofacc.big{width:100%;min-height:62px;border-radius:16px;font-size:20px;margin-top:6px}
+.stk.seq{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--card)}
+.sq{display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:center;font-size:14px}.sq i{font-style:normal;grid-row:span 2;text-align:center}.sq small{color:var(--mut);font-size:12px}
+.sq.on span{font-weight:800;color:#3ddcff}.sq.lock{opacity:.55}
+
+/* Fond « nuit » façon Apple Plans : gris foncé teinté vert-bleu (routes plus claires), noms des lieux par-dessus */
+.tl-night{filter:sepia(1) hue-rotate(118deg) saturate(1.7) brightness(1.35)}
+.leaflet-container[data-sty=night]{background:#1f3a36}

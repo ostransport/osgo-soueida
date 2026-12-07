@@ -4,18 +4,27 @@ import { TILES, ROUTER, START } from './config.js?v=__V__';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Fond de carte : satellite par défaut (photos Esri + noms des lieux), avec bouton pour revenir au plan
-let SAT = true; try { SAT = localStorage.getItem('osgo-map') !== 'plan'; } catch (e) {}
+// Fond de carte : « nuit » (style Apple Plans : vert-bleu foncé, routes claires) par défaut, satellite, ou plan clair
+const STY = ['night', 'sat', 'plan'];
+let STYLE = 'night'; try { const v = localStorage.getItem('osgo-map'); if (STY.includes(v)) STYLE = v; } catch (e) {}
 export function baseLayers(m) {
-  const plan = L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution });
-  const sat = L.layerGroup([
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery © Esri' }),
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })]);
-  (SAT ? sat : plan).addTo(m);
+  const E = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const L3 = {
+    night: L.layerGroup([
+      L.tileLayer(E + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, className: 'tl-night', attribution: '© Esri' }),
+      L.tileLayer(E + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 })]),
+    sat: L.layerGroup([
+      L.tileLayer(E + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery © Esri' }),
+      L.tileLayer(E + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })]),
+    plan: L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution })
+  };
+  L3[STYLE].addTo(m); m.getContainer().dataset.sty = STYLE;
+  const ICO = { night: '🌙', sat: '🛰️', plan: '🗺️' };
   const C = L.Control.extend({ options: { position: 'bottomleft' }, onAdd() {
-    const b = L.DomUtil.create('button', 'mapsw'); b.type = 'button'; b.textContent = SAT ? '🗺️' : '🛰️'; b.title = 'Plan / Satellite';
+    const b = L.DomUtil.create('button', 'mapsw'); b.type = 'button'; b.title = 'Nuit / Satellite / Plan';
+    const nx = () => STY[(STY.indexOf(STYLE) + 1) % STY.length]; b.textContent = ICO[nx()];
     L.DomEvent.disableClickPropagation(b);
-    b.onclick = () => { SAT = !SAT; try { localStorage.setItem('osgo-map', SAT ? 'sat' : 'plan'); } catch (e) {} if (SAT) { m.removeLayer(plan); sat.addTo(m); } else { m.removeLayer(sat); plan.addTo(m); } b.textContent = SAT ? '🗺️' : '🛰️'; };
+    b.onclick = () => { m.removeLayer(L3[STYLE]); STYLE = nx(); try { localStorage.setItem('osgo-map', STYLE); } catch (e) {} L3[STYLE].addTo(m); m.getContainer().dataset.sty = STYLE; b.textContent = ICO[nx()]; };
     return b; } });
   new C().addTo(m);
 }
