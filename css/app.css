@@ -842,7 +842,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 #v-pro .recenter{top:calc(74px + env(safe-area-inset-top))}
 .hasoffer .rnd{visibility:hidden}
 #v-pro .sheet{background:var(--bg);color:var(--ink);max-height:62%}
-#v-pro .sheet.mini{max-height:132px!important;overflow:hidden}
+#v-pro .sheet.mini{max-height:96px!important;overflow:hidden}
 #v-pro .sheet .grab{cursor:pointer;padding:6px 0}
 #v-pro.dk .drive>.pill,#v-pro.dk .recenter{background:var(--card);color:var(--ink)}
 /* demande */
@@ -1080,3 +1080,18 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 #v-pro .sheet.mini .gooff{position:absolute;inset-inline:14px;bottom:10px;width:auto;margin:0}
 #v-pro .sheet.mini .doff.on{display:none}
 #v-pro .sheet .grab,#v-pro .sheet.mini{user-select:none;-webkit-user-select:none}#v-pro .sheet.mini{touch-action:none}
+
+/* ligne « recherche » : alterne avec le niveau de demande, jamais tout ensemble */
+.seekr{position:relative;flex:1;min-height:40px}
+.seekr>span{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;animation:skA 8s infinite}
+.seekr>.sk2{animation-name:skB;opacity:0}
+.seekr .dlv{vertical-align:middle}
+@keyframes skA{0%,42%{opacity:1;transform:none}50%,92%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+@keyframes skB{0%,42%{opacity:0;transform:translateY(6px)}50%,92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.seekr>span{animation:none}.seekr>.sk2{display:none}}
+/* arrêter le travail : glisser (rouge), tout en bas, caché quand le panneau est réduit */
+.gooffw{position:sticky;bottom:0;z-index:2;padding-top:10px;background:var(--bg)}
+.slide.offslide{background:#3a1420;color:#ff8a8a;height:58px}
+.slide.offslide .slk{background:#ff5a5a;color:#fff;width:48px;height:48px}
+#v-pro .sheet.mini .gooffw{display:none}
+.leaflet-control-attribution{display:none!important}

@@ -645,8 +645,8 @@ function renderPro() {
     else if (!me.online) h += (sheetAuto(), '') + `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) h += offerHtml(incM, here, incGrp);
-    else if (!av.length) h += `<div class="seekc"><span class="radar" aria-hidden="true"></span><div><b>${esc(t('seekTitle'))}</b><small>${esc(nm(me.at) + ' · ' + t('radius', me.rad))}</small></div></div><div class="doff on">${demandHtml()}</div><button class="gooff" data-a="goOff">${esc(t('goOffline'))}</button>`;
-    else h += `<div class="seekc"><span class="radar" aria-hidden="true"></span><div><b>${esc(t('seekTitle'))}</b><small>${esc(nm(me.at) + ' · ' + t('radius', me.rad))}</small></div></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button><div class="doff on">${demandHtml()}</div><button class="gooff" data-a="goOff">${esc(t('goOffline'))}</button>`;
+    else if (!av.length) h += `${seekLine()}<div class="doff on">${demandHtml(true)}</div><div class="gooffw">${slideBtn(t('slideOff'), 'goOff', '', 'offslide')}</div>`;
+    else h += `${seekLine()}<button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button><div class="doff on">${demandHtml(true)}</div><div class="gooffw">${slideBtn(t('slideOff'), 'goOff', '', 'offslide')}</div>`;
     if (okP && ready && me.online && !inc && !me.chkDue && me.refAt && Date.now() - me.refAt < REF_MS && !busyNow()) h += `<p class="note refdone">${esc(t('refDone', Math.ceil((REF_MS - (Date.now() - me.refAt)) / 60e3)))}</p>`;
     setKeep($('#psheet'), h);
     const so = incM, A0 = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
@@ -841,9 +841,9 @@ const sendRush = vil => store && store.put('rush', 'now', { at: Date.now(), vil:
 Object.assign(T.fr, { updT: 'Nouvelle version disponible', updS: 'Touchez « Mettre à jour », puis « Installer » : l’appli se met à jour sans la désinstaller, vos données restent.', updBtn: 'Mettre à jour', updLater: 'Plus tard', updDl: 'Téléchargement…', updPerm: 'Autorisez Speed puis touchez à nouveau', ver: 'Version' });
 Object.assign(T.ar, { updT: 'إصدار جديد متوفر', updS: 'اضغط «تحديث» ثم «تثبيت»: يتحدّث التطبيق بدون حذفه وتبقى بياناتك.', updBtn: 'تحديث', updLater: 'لاحقاً', updDl: 'جارٍ التنزيل…', updPerm: 'اسمح لـ Speed ثم اضغط مجدداً', ver: 'الإصدار' });
 Object.assign(T.en, { updT: 'New version available', updS: 'Tap “Update”, then “Install”: the app updates without uninstalling, your data stays.', updBtn: 'Update', updLater: 'Later', updDl: 'Downloading…', updPerm: 'Allow Speed, then tap again', ver: 'Version' });
-Object.assign(T.fr, { slideOn: 'Glisser pour passer en ligne', slideAcc: 'Glisser pour accepter', slideGo: l => `Glisser : ${l}`, wkT: 'Cette semaine', wkTrips: n => `${n} course${n > 1 ? 's' : ''}` });
-Object.assign(T.ar, { slideOn: 'اسحب لبدء العمل', slideAcc: 'اسحب للقبول', slideGo: l => `اسحب: ${l}`, wkT: 'هذا الأسبوع', wkTrips: n => `${n} رحلة` });
-Object.assign(T.en, { slideOn: 'Slide to go online', slideAcc: 'Slide to accept', slideGo: l => `Slide: ${l}`, wkT: 'This week', wkTrips: n => `${n} trip${n > 1 ? 's' : ''}` });
+Object.assign(T.fr, { slideOn: 'Glisser pour passer en ligne', slideOff: 'Glisser pour arrêter le travail', mapCr: 'Cartes : Leaflet · © Esri · © OpenStreetMap', slideAcc: 'Glisser pour accepter', slideGo: l => `Glisser : ${l}`, wkT: 'Cette semaine', wkTrips: n => `${n} course${n > 1 ? 's' : ''}` });
+Object.assign(T.ar, { slideOn: 'اسحب لبدء العمل', slideOff: 'اسحب لإيقاف العمل', mapCr: 'الخرائط: Leaflet · © Esri · © OpenStreetMap', slideAcc: 'اسحب للقبول', slideGo: l => `اسحب: ${l}`, wkT: 'هذا الأسبوع', wkTrips: n => `${n} رحلة` });
+Object.assign(T.en, { slideOn: 'Slide to go online', slideOff: 'Slide to stop working', mapCr: 'Maps: Leaflet · © Esri · © OpenStreetMap', slideAcc: 'Slide to accept', slideGo: l => `Slide: ${l}`, wkT: 'This week', wkTrips: n => `${n} trip${n > 1 ? 's' : ''}` });
 // Bouton à glisser (comme les applis de livraison) : évite les touches par erreur ; au bout, il « clique » le bouton caché
 const slideBtn = (label, a, id, cls) => `<div class="slide ${cls || ''}" role="button" aria-label="${esc(label)}"><span class="slt">${esc(label)}</span><i class="slk">›</i><button hidden data-a="${esc(a)}" data-id="${esc(id || '')}"></button></div>`;
 (() => { let sl = null, x0 = 0, w = 0;
@@ -1298,10 +1298,14 @@ function demandInfo() {
   const bars = Array.from({ length: 24 }, (_, i) => { const h = H - 5 + i; return { h: (h % 24 + 24) % 24, v: max ? val(h) / max : 0, now: i === 5, past: i < 5 }; });
   return { lvl, bars, max, rush, open };
 }
-function demandHtml() {
+function seekLine() {
+  const D = demandInfo(), L = ['', t('dLow'), t('dMid'), t('dHigh')][D.lvl];
+  return `<div class="seekc"><span class="radar" aria-hidden="true"></span><div class="seekr"><span class="sk1"><b>${esc(t('seekTitle'))}</b><small>${esc(nm(me.at) + ' · ' + t('radius', me.rad))}</small></span><span class="sk2" aria-hidden="true"><b>${esc(t(['', 'dCalm', 'dNorm', 'dBusy'][D.lvl]))}</b><small>${esc(t('dDemand'))} <span class="dlv l${D.lvl}"><i></i><i></i><i></i></span> ${esc(L)}</small></span></div></div>`;
+}
+function demandHtml(online) {
   const D = demandInfo(), L = ['', t('dLow'), t('dMid'), t('dHigh')][D.lvl];
   const lv = `<span class="dlv l${D.lvl}"><i></i><i></i><i></i></span>`;
-  let h = `<h2 class="dtitle">${esc(t(['', 'dCalm', 'dNorm', 'dBusy'][D.lvl]))}</h2><div class="dsub">${esc(t('dDemand'))} ${lv} <b>${esc(L)}</b></div>`;
+  let h = online ? '' : `<h2 class="dtitle">${esc(t(['', 'dCalm', 'dNorm', 'dBusy'][D.lvl]))}</h2><div class="dsub">${esc(t('dDemand'))} ${lv} <b>${esc(L)}</b></div>`;
   if (D.max) {
     h += `<div class="dchart">${D.bars.map(b => `<span class="${b.now ? 'now' : ''}${b.past ? ' past' : ''}${b.v >= .75 ? ' peak' : ''}" style="height:${Math.max(4, Math.round(b.v * 100))}%">${b.now ? `<em>${esc(t('dNow'))}</em>` : ''}</span>`).join('')}</div>
     <div class="dax">${[0, 6, 12, 18, 23].map(i => `<span>${String(D.bars[i].h).padStart(2, '0')}:00</span>`).join('')}</div>
@@ -1341,7 +1345,7 @@ function renderDrvPages() {
   const rec = orders.filter(o => o.pid === UID && o.status >= 1).sort((a, b) => (b.doneAt || b.createdAt || 0) - (a.doneAt || a.createdAt || 0)).slice(0, 6);
   setKeep($('#phelp'), `<p class="hhi">${esc(t('dHi'))} 👋</p><h2 class="hq">${esc(t('dHowHelp'))}</h2>
     ${rec.length ? `<h3 class="dsec">${esc(t('dRecent'))}</h3><div class="hcards">${rec.map(o => `<div class="hcard"><div><b>${esc(o.rname || sname(o))}</b><small>${esc(new Date(o.doneAt || o.createdAt || 0).toLocaleString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></div><div><span>${esc((o.cname || '').split(' ')[0])}</span><b>n° ${esc(o.no || '')}</b></div></div>`).join('')}</div>` : ''}
-    <div class="dlist faq">${['q1', 'q2', 'q3', 'q4', 'q5'].map(k => `<details><summary>${esc(t('dF' + k))}</summary><p>${esc(t('dA' + k))}</p></details>`).join('')}</div>`);
+    <div class="dlist faq">${['q1', 'q2', 'q3', 'q4', 'q5'].map(k => `<details><summary>${esc(t('dF' + k))}</summary><p>${esc(t('dA' + k))}</p></details>`).join('')}</div><p class="note mapcr">${esc(t('mapCr'))}</p>`);
 }
 $('#pstseg').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { statPer = b.dataset.per; renderDrvPages(); } });
 $('#v-pro').addEventListener('change', e => { const x = e.target.closest('[data-set]'); if (!x) return;

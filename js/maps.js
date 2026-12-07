@@ -29,7 +29,7 @@ export function baseLayers(m) {
   new C().addTo(m);
 }
 export function makeMap(el) {
-  const m = L.map(el, { zoomControl: false, attributionControl: true }).setView([START.lat, START.lon], START.zoom);
+  const m = L.map(el, { zoomControl: false, attributionControl: false }).setView([START.lat, START.lon], START.zoom);
   baseLayers(m);
   const layer = L.layerGroup().addTo(m);
   return { m, layer, key: '' };
