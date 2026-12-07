@@ -65,6 +65,8 @@ export function draw(map, s, key) {
     if (s.onHeat) mk.on('click', () => s.onHeat(h));
     if (s.fitHeat) pts.push([h.lat, h.lon]);
   });
+  // étapes numérotées : restaurants en bleu, clients en vert
+  (s.stops || []).forEach(p => { L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'mk stp ' + p.kind, html: `${p.label ? `<b>${esc(p.label)}</b>` : ''}<i>${p.kind === 'r' && !p.n ? '<svg viewBox="0 0 24 24"><path d="M4 10h16l-1-5H5zM5 10v9h14v-9M10 19v-5h4v5"/></svg>' : esc(p.n)}</i>`, iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 600 }).addTo(layer); pts.push([p.lat, p.lon]); });
   if (s.from) { L.marker([s.from.lat, s.from.lon], { icon: placeIcon(s.from.label, 'a') }).addTo(layer); pts.push([s.from.lat, s.from.lon]); }
   if (s.to) { L.marker([s.to.lat, s.to.lon], { icon: placeIcon(s.to.label, 'b') }).addTo(layer); pts.push([s.to.lat, s.to.lon]); }
   (s.pins || []).forEach(p => {

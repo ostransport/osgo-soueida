@@ -1045,3 +1045,19 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 /* Fond « nuit » façon Apple Plans : gris foncé teinté vert-bleu (routes plus claires), noms des lieux par-dessus */
 .tl-night{filter:sepia(1) hue-rotate(118deg) saturate(1.7) brightness(1.35)}
 .leaflet-container[data-sty=night]{background:#1f3a36}
+
+/* étapes numérotées sur la carte du chauffeur */
+.mk.stp{position:relative}
+.mk.stp i{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:16px;color:#fff;border:4px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.mk.stp.r i{background:#1e88ff}.mk.stp.c i{background:#22c55e}
+.mk.stp i svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linejoin:round}
+.mk.stp b{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111827;color:#fff;font-size:13px;font-weight:800;padding:6px 12px;border-radius:99px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.mk.stp b::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#111827;border-bottom:0}
+.doff.on{margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}.doff.on .dtitle{font-size:22px}
+
+/* code de livraison du client : bien visible, chiffres dans des carrés */
+.dcode{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0;padding:14px;border-radius:16px;background:var(--bg);border:2px solid #00c2ff;text-align:center}
+.dcode>span{font-weight:800;font-size:15px}
+.dcd{display:flex;gap:8px;direction:ltr}
+.dcd b{width:48px;height:56px;border-radius:12px;display:grid;place-items:center;font-size:30px;font-weight:900;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}
+.dcode small{color:var(--mut);font-size:12.5px;line-height:1.4}

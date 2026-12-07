@@ -467,7 +467,7 @@ const needCode = o => o.service !== 'taxi';
 function dcodeLine(o) {
   if (!needCode(o) || o.status < 0 || o.status > 2) return '';
   if (!DC[o.id]) { const l = ls.get('osgo-dc-' + o.id); if (l) DC[o.id] = l; else if (!dcAsk.has(o.id) && store) { dcAsk.add(o.id); store.get('dcodes', o.id).then(d => { if (d && d.c) { DC[o.id] = d.c; render(); } }).catch(() => {}); } }
-  return DC[o.id] ? `<div class="dcode"><span>${esc(t('dcT'))}</span><b>${esc(DC[o.id])}</b><small>${esc(t('dcS'))}</small></div>` : '';
+  return DC[o.id] ? `<div class="dcode"><span>🔑 ${esc(t('dcT'))}</span><div class="dcd">${String(DC[o.id]).split('').map(d => `<b>${esc(d)}</b>`).join('')}</div><small>${esc(t('dcS'))}</small></div>` : '';
 }
 function renderClient() {
   fillRestoSel(); renderMenu(); renderClientForm();
@@ -483,7 +483,7 @@ function renderClient() {
       ${o.rating ? (o.rev ? `<p class="note">✓ ${esc(t('revSent'))}</p>` : `<textarea id="rev-${esc(o.id)}" data-rev="${esc(o.id)}" maxlength="300" rows="2" placeholder="${esc(t('revPh'))}"></textarea><button data-a="rev" data-id="${esc(o.id)}">${esc(t('revSend'))}</button><p class="note">${esc(t('revPriv'))}</p>`) : ''}</div>` : '';
     const can = o.status === 0 ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>`
       : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div></div>` : '';
-    return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${items(o)}${rstLine(o)}${pro}${dcodeLine(o)}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
+    return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${dcodeLine(o)}${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
@@ -539,6 +539,25 @@ function restoHeat() {
     return { lat, lon, lvl: n >= 2 ? 2 : n === 1 ? 1 : 0, label: r.name || '' };
   });
 }
+// ordre des étapes : d'abord les retraits (du plus proche), puis les livraisons de la plus proche à la plus lointaine
+const dropPt = o => pt(o, (o.to !== o.from || o.toPos) ? 'to' : 'from');
+function buildTasks(items, here) {
+  const L = [], dist = (a, b) => a && b ? haversine(a, b) : 0; let at = here;
+  const picks = items.filter(x => !x.picked).sort((a, b) => dist(at, pt(a.o, 'from')) - dist(at, pt(b.o, 'from')) || (a.o.createdAt || 0) - (b.o.createdAt || 0));
+  picks.forEach(x => { L.push({ o: x.o, k: 'p' }); at = pt(x.o, 'from') || at; });
+  const rest = items.slice();
+  while (rest.length) { rest.sort((a, b) => dist(at, dropPt(a.o)) - dist(at, dropPt(b.o))); const x = rest.shift(); L.push({ o: x.o, k: 'd' }); at = dropPt(x.o) || at; }
+  return L;
+}
+// points numérotés sur la carte : restaurants en bleu (1, 2… s'ils sont différents), clients en vert (1, 2, 3…)
+function stopsOf(tasks) {
+  const rids = [], st = []; let c = 0;
+  tasks.forEach(x => { if (x.k === 'p') { const key = x.o.rid || ('p' + x.o.id); let i = rids.indexOf(key); if (i < 0) { rids.push(key); i = rids.length - 1; st.push({ ...pt(x.o, 'from'), kind: 'r', n: i + 1, label: x.o.service === 'food' && x.o.rid ? (x.o.rstatus === 'ready' ? t('ofReady') : t('ofColl', readyLeft(x.o) || 0)) : '' }); } }
+    else { c++; const P = dropPt(x.o); if (P) st.push({ ...P, kind: 'c', n: c, label: '' }); } });
+  const nr = rids.length; st.forEach(x => { if (x.kind === 'r' && nr < 2) x.n = ''; });
+  return st.filter(x => x.lat != null);
+}
+function legsLine(here, stops, cb) { let line = [], prev = here, real = true; stops.forEach(s2 => { if (prev) { const r = route(prev, s2, cb); line = line.concat(r.line || []); real = real && r.real; } prev = s2; }); return { line, real }; }
 function renderPro() {
   if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
   // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
@@ -586,21 +605,16 @@ function renderPro() {
   if (cur.length) {
     if (inc) h += offerHtml(incM, here, incGrp);
     // ordre imposé (étapes bloquées) : d'abord tous les retraits, puis les livraisons de la plus proche à la plus lointaine
-    const tasks = (() => { const L = [], dist = (a, b) => a && b ? haversine(a, b) : 0; let at = here;
-      const picks = cur.filter(x => x.status === 1).sort((a, b) => dist(at, pt(a, 'from')) - dist(at, pt(b, 'from')) || (a.createdAt || 0) - (b.createdAt || 0));
-      picks.forEach(x => { L.push({ o: x, k: 'p' }); at = pt(x, 'from') || at; });
-      const rest = cur.slice(); const out = [];
-      while (rest.length) { rest.sort((a, b) => dist(at, pt(a, (a.to !== a.from || a.toPos) ? 'to' : 'from')) - dist(at, pt(b, (b.to !== b.from || b.toPos) ? 'to' : 'from'))); const x = rest.shift(); out.push({ o: x, k: 'd' }); at = pt(x, (x.to !== x.from || x.toPos) ? 'to' : 'from') || at; }
-      return L.concat(out); })();
+    const tasks = buildTasks(cur.map(x => ({ o: x, picked: x.status === 2 })), here);
     curSel = tasks[0].o.id;
-    if (tasks.length > 1) h += `<div class="stk seq">${tasks.map((x, i) => `<div class="sq ${i === 0 ? 'on' : 'lock'}"><i>${i === 0 ? '▶' : '🔒'}</i><span>${esc(x.k === 'p' ? t('sqPick') : t('sqDrop'))} · n° ${esc(x.o.no || '')}</span><small>${esc(x.k === 'p' ? (x.o.rname || placeLabel(x.o, 'from')) : placeLabel(x.o, 'to'))}</small></div>`).join('')}</div>`;
+    if (tasks.length > 1 && !inc) h += `<div class="stk seq">${tasks.map((x, i) => `<div class="sq ${i === 0 ? 'on' : 'lock'}"><i>${i === 0 ? '▶' : '🔒'}</i><span>${esc(x.k === 'p' ? t('sqPick') : t('sqDrop'))} · n° ${esc(x.o.no || '')}</span><small>${esc(x.k === 'p' ? (x.o.rname || placeLabel(x.o, 'from')) : placeLabel(x.o, 'to'))}</small></div>`).join('')}</div>`;
     const o = cur.find(x => x.id === curSel) || cur[0], S = SV[o.service], A = pt(o, 'from'), B = o.to !== o.from || o.toPos ? pt(o, 'to') : null;
     const target = o.status === 1 ? A : (B || A), rt = route(here, target, renderPro);
     const nx = o.status === 1 ? (S.k === 'now' ? (o.service === 'taxi' ? t('onboard') : t('picked')) : t('start')) : t('finish');
     const ph = (curCT && curCT.cphone) || o.cphone, tgt = o.status === 1 ? A : (B || A), two = !!B;
     const title = o.status === 1 ? (S.k === 'job' ? t('stPickJob') : o.service === 'taxi' ? t('stPickTaxi') : o.service === 'food' ? t('stPickFood') : t('stPickJob')) : (B ? t('stDrop') : t('stJobRun'));
     const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-    h += `<div class="task">
+    if (!inc) h += `<div class="task">
     <div class="tstep"><span class="note">${esc(two ? t('stepOf', o.status, 2) : sname(o))} · ${esc(sname(o))}${o.no ? ' · n° ' + esc(o.no) : ''}</span><h3>${esc(title)}</h3><span class="note">${esc(t('eta', kmf(rt.km), rt.min))}</span></div>
     <div class="tplace"><span class="tdot ${o.status === 1 ? 'a' : 'b'}"></span><div><b>${esc(tgt.label || '')}</b>${o.note ? `<div class="note">📍 ${esc(o.note)}</div>` : ''}${o.status === 1 && o.rname ? `<div class="note">${esc(o.rname)}</div>` : ''}</div><b class="tearn">${eur(net(o))}</b></div>
     <div class="tacts">
@@ -619,6 +633,8 @@ function renderPro() {
     setKeep($('#psheet'), h);
     if (navOn && (navOn.oid !== o.id || navOn.st !== o.status)) { navOn = null; renderNav(); }
     if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
+    else if (cur.length > 1 || inc) { const all = buildTasks([...cur.map(x => ({ o: x, picked: x.status === 2 })), ...(inc ? incGrp.map(x => ({ o: x, picked: false })) : [])], here), st = stopsOf(all), lg = legsLine(here, st, renderPro);
+      draw(getMap('pmap'), { me: here, stops: st, route: lg.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'multi' + all.map(x => x.o.id + x.k).join('') + lg.real); }
     else draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, dots: cur.filter(x => x.id !== o.id).flatMap(x => [x.status === 1 ? pt(x, 'from') : null, pt(x, 'to')]).filter(Boolean), fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real + cur.length);
   } else {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
@@ -627,18 +643,19 @@ function renderPro() {
     else if (!me.online) h += (sheetAuto(), '') + `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) h += offerHtml(incM, here, incGrp);
-    else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
-    else h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button>`;
+    else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>` + `<div class="doff on">${demandHtml()}</div>`;
+    else h += `<div class="seek mini"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div><button class="jobsgo" data-a="jobsTab">${esc(t('jobsGo', av.length))}</button><div class="doff on">${demandHtml()}</div>`;
     if (okP && ready && me.online && !inc && !me.chkDue && me.refAt && Date.now() - me.refAt < REF_MS && !busyNow()) h += `<p class="note refdone">${esc(t('refDone', Math.ceil((REF_MS - (Date.now() - me.refAt)) / 60e3)))}</p>`;
     setKeep($('#psheet'), h);
     const so = incM, A0 = so && pt(so, 'from'), B = so && (so.to !== so.from || so.toPos) ? pt(so, 'to') : null;
     const A = A0 && so.service === 'food' && so.rid ? { ...A0, label: so.rstatus === 'ready' ? t('ofReady') : t('ofColl', readyLeft(so) || 0) } : A0;
-    const rt = A && B ? route(A, B, renderPro) : null;
+    const ost = inc ? stopsOf(buildTasks(incGrp.map(x => ({ o: x, picked: false })), here)) : [];
+    const rt = inc ? legsLine(here, ost, renderPro) : null;
     draw(getMap('pmap'), {
-      me: here, from: A, to: B, route: rt && rt.line, dots: incGrp.slice(1).map(x => pt(x, x.to !== x.from || x.toPos ? 'to' : 'from')).filter(Boolean),
+      me: here, stops: ost, route: rt && rt.line,
       pins: me.online ? av.filter(x => x.o.id !== sel).map(({ o }) => ({ id: o.id, ...pt(o, 'from'), label: o.total ? eur(o.total) : t('quote') })) : [],
       heat: inc ? [] : restoHeat(), fitHeat: !inc, onPin: () => $('#v-pro .tabs [data-t="p-jobs"]').click(), fitPad: [90, 90, sheetH() + 110, 40], zoom: 12
-    }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real) + 'h' + restos.length + ($('#psheet').classList.contains('mini') ? 'm' : ''));
+    }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real) + ost.length + 'h' + restos.length + ($('#psheet').classList.contains('mini') ? 'm' : ''));
   }
   $('.drive').style.setProperty('--sheet', sheetH() + 'px');
   $('#tjobsn').textContent = av.length ? String(av.length) : '';
@@ -1526,6 +1543,7 @@ function dispatchTick() {
     const sib = !amC && c && c.p.id === UID && !orders.some(x => x.pid === UID && (x.status === 1 || x.status === 2)) ? batchSib(o, now) : null;
     lastW[o.id] = now;
     put('orders', o.id, { disp: c ? { pid: c.p.id, until: now + OFFER_MS, ...(sib ? { grp: o.id } : {}) } : null, tried }, true);
+    if (sib) { lastW[sib.o.id] = now; sib.o.disp = { pid: UID, until: now + OFFER_MS }; }
     if (sib) put('orders', sib.o.id, { disp: { pid: UID, until: now + OFFER_MS, stack: 1, sp: sib.sp, xkm: Math.round(sib.xkm * 10) / 10, grp: o.id }, tried: sib.o.tried || [] }, true);
   }
 }
@@ -1535,8 +1553,9 @@ function batchSib(o, now) {
   const A = pt(o, 'from'), D1 = pt(o, o.to !== o.from || o.toPos ? 'to' : 'from'); if (!A || !D1) return null;
   let best = null;
   orders.forEach(x => {
-    if (x.id === o.id || x.status !== 0 || x.service !== 'food' || x.rid !== o.rid || x.cid === UID || !['accepted', 'ready'].includes(x.rstatus) || (x.disp && x.disp.until > now) || myRefused(x.id)) return;
-    const D2 = pt(x, x.to !== x.from || x.toPos ? 'to' : 'from'); if (!D2) return;
+    if (x.id === o.id || x.status !== 0 || x.service !== 'food' || !x.rid || x.cid === UID || !['accepted', 'ready'].includes(x.rstatus) || (x.disp && x.disp.until > now) || myRefused(x.id)) return;
+    const A2 = pt(x, 'from'), D2 = pt(x, x.to !== x.from || x.toPos ? 'to' : 'from'); if (!D2 || !A2) return;
+    if (x.rid !== o.rid && haversine(A, A2) > 1.5) return; // un autre restaurant tout près (sur le chemin)
     const via = Math.min(haversine(A, D1) + haversine(D1, D2), haversine(A, D2) + haversine(D2, D1)), far = Math.max(haversine(A, D1), haversine(A, D2));
     if (via > far * 1.35 + 2) return;
     const xkm = haversine(D1, D2) * 1.25, extra = cfg.fb + cfg.fk * xkm, sp = x.fee > 0 ? Math.min(100, Math.max(10, Math.round(100 * extra / +x.fee))) : stackPct();
