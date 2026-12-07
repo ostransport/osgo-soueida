@@ -684,9 +684,9 @@ let ptnKind = PAGE || 'driver';
 const view = () => {
   const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin';
   // Speed Driver sur le web : inscription et suivi du dossier possibles (#pro), mais pas de travail (seulement dans l'appli)
-  if (PAGE) { ptnKind = PAGE; return PAGE === 'driver' && h === 'pro' ? 'pro' : 'partner'; }
+  // Speed Store sur le web : le restaurant / magasin utilise son compte complet (#resto), comme dans l'appli
+  if (PAGE) { ptnKind = PAGE; return PAGE === 'driver' && h === 'pro' ? 'pro' : PAGE === 'store' && h === 'resto' ? 'resto' : 'partner'; }
   const v = APP ? APPV[APP] : ['client', 'pro', 'resto', 'fleet'].includes(h) ? h : 'home';
-  if (APPONLY && v === 'resto') { ptnKind = 'store'; return 'partner'; }
   return v;
 };
 function renderPartner() {
