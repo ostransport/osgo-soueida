@@ -118,7 +118,7 @@ HOME.en = {
 // ---- Page d'accueil simplifiée ----
 Object.assign(HOME.fr, {
   heroT: 'Taxi, repas, livraisons et services à Soueïda.', heroS: 'Commandez en quelques secondes : une personne vérifiée, près de chez vous, s’en occupe.',
-  ctaC: 'Commander', ctaP: 'Devenir chauffeur', ctaR: 'Restaurant ou magasin', svcT: 'Nos services',
+  ctaC: 'Commander', ctaP: 'Devenir partenaire chauffeur', ctaR: 'Devenir partenaire restaurant', svcT: 'Nos services',
   dlGo: 'Clients', dlDriver: 'Chauffeurs', dlStore: 'Restaurants, commerces', k1t: 'Clients', k1d: 'Taxi, repas, colis, déménagement, travaux. Le prix s’affiche avant de commander.',
   k2t: 'Chauffeurs et prestataires', k2d: 'Inscription avec photos en direct, validation par Speed, puis les demandes arrivent sur votre téléphone.',
   k3t: 'Restaurants, magasins, entreprises', k3d: 'Recevez des commandes ou faites livrer vos clients (meubles, électronique…) en camionnette jusqu’à 2 t.',
@@ -127,7 +127,7 @@ Object.assign(HOME.fr, {
 });
 Object.assign(HOME.ar, {
   heroT: 'تكسي، طعام، توصيل وخدمات في السويداء.', heroS: 'اطلب بثوانٍ: شخص موثوق وقريب منك يتولى الأمر.',
-  ctaC: 'اطلب الآن', ctaP: 'كن سائقاً', ctaR: 'مطعم أو متجر', svcT: 'خدماتنا',
+  ctaC: 'اطلب الآن', ctaP: 'كن شريكاً سائقاً', ctaR: 'كن شريكاً: مطعم أو متجر', svcT: 'خدماتنا',
   dlGo: 'للزبائن', dlDriver: 'للسائقين', dlStore: 'للمطاعم والمتاجر', k1t: 'الزبائن', k1d: 'تكسي، طعام، طرود، نقل أثاث، أعمال. يظهر السعر قبل الطلب.',
   k2t: 'السائقون ومقدمو الخدمات', k2d: 'تسجيل مع صور مباشرة، موافقة Speed، ثم تصلك الطلبات على هاتفك.',
   k3t: 'مطاعم، متاجر، شركات', k3d: 'استقبل الطلبات أو وصّل لزبائنك (مفروشات، إلكترونيات…) بفان حتى 2 طن.',
@@ -136,7 +136,7 @@ Object.assign(HOME.ar, {
 });
 Object.assign(HOME.en, {
   heroT: 'Taxi, food, deliveries and services in Sweida.', heroS: 'Order in seconds: a verified person near you takes care of it.',
-  ctaC: 'Order now', ctaP: 'Become a driver', ctaR: 'Restaurant or shop', svcT: 'Our services',
+  ctaC: 'Order now', ctaP: 'Become a driver partner', ctaR: 'Become a restaurant partner', svcT: 'Our services',
   dlGo: 'Clients', dlDriver: 'Drivers', dlStore: 'Restaurants, shops', k1t: 'Clients', k1d: 'Taxi, food, parcels, moving, jobs. The price shows before you order.',
   k2t: 'Drivers and providers', k2d: 'Sign up with live photos, approval by Speed, then requests come to your phone.',
   k3t: 'Restaurants, shops, companies', k3d: 'Receive orders or deliver to your customers (furniture, electronics…) by van up to 2 t.',

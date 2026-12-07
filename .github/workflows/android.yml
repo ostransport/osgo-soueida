@@ -79,8 +79,8 @@ jobs:
             cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/$(echo "$2" | tr -d ' ').apk"
           }
           build go     "Speed Go"     com.ostransport.speed.go    "${BASE}?app=go"  "assembleRelease"
-          build store  "Speed Store"  com.ostransport.speed.store "${BASE}store/"   "assembleRelease"
-          build driver "Speed Driver" com.ostransport.speed       "${BASE}driver/"  "assembleRelease assembleDebug"
+          build store  "Speed Store"  com.ostransport.speed.store "${BASE}?app=store" "assembleRelease"
+          build driver "Speed Driver" com.ostransport.speed       "${BASE}?app=driver" "assembleRelease assembleDebug"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Speed-test.apk"
           # ancien lien « Speed.apk » : même appli que Speed Driver (les téléphones déjà installés se mettent à jour)
           cp "$GITHUB_WORKSPACE/out/SpeedDriver.apk" "$GITHUB_WORKSPACE/out/Speed.apk"

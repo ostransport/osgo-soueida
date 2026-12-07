@@ -16,7 +16,8 @@ for app, (name, view, color, desc) in APPS.items():
                          {'src': f'icons/{app}-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]},
               open(f'{out}/manifest-{app}.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if app == 'go': continue
-    h = base.replace('<head>', f'<head>\n<base href="../">\n<script>window.SPEED_APP = "{app}";</script>', 1)
+    # /driver/ et /store/ : pages de présentation « Devenir partenaire » (l'appli elle-même est dans l'APK)
+    h = base.replace('<head>', f'<head>\n<base href="../">\n<script>window.SPEED_PAGE = "{app}";</script>', 1)
     h = re.sub(r'<title>[^<]*</title>', f'<title>{name} – Soueïda</title>', h, count=1)
     h = h.replace('href="manifest.webmanifest"', f'href="manifest-{app}.webmanifest"').replace('href="icons/icon-192.png"', f'href="icons/{app}-192.png"')
     os.makedirs(f'{out}/{app}'); open(f'{out}/{app}/index.html', 'w').write(h)

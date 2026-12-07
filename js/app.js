@@ -11,6 +11,7 @@ import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
 import { initWallet } from './wallet.js?v=__V__';
 import { initStatements } from './statements.js?v=__V__';
+import { partnerHtml } from './partner.js?v=__V__';
 import { initChat } from './chat.js?v=__V__';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -631,7 +632,23 @@ const APP = (() => { const q = new URLSearchParams(location.search).get('app'); 
 if (APP) { document.documentElement.dataset.app = APP; document.title = APPN[APP] + ' – Soueïda'; }
 // page /driver/ ou /store/ : les liens « #… » restent sur la même page (la balise <base> les enverrait vers l'accueil)
 if (document.querySelector('base')) document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); location.hash = a.getAttribute('href').slice(1); } });
-const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin'; if (APP) return APPV[APP]; return ['client', 'pro', 'resto'].includes(h) ? h : 'home'; };
+// Sur le web, Speed Driver et Speed Store ne sont que des pages de présentation (« Devenir partenaire ») :
+// recevoir des courses ou des commandes se fait seulement dans les applis Android (sauf en test local).
+const APPONLY = !NATIVE && !['localhost', '127.0.0.1'].includes(location.hostname);
+const PAGE = window.SPEED_PAGE || null;
+let ptnKind = PAGE || 'driver';
+const view = () => {
+  const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin';
+  if (PAGE) { ptnKind = PAGE; return 'partner'; }
+  const v = APP ? APPV[APP] : ['client', 'pro', 'resto'].includes(h) ? h : 'home';
+  if (APPONLY && (v === 'pro' || v === 'resto')) { ptnKind = v === 'pro' ? 'driver' : 'store'; return 'partner'; }
+  return v;
+};
+function renderPartner() {
+  $('#ptn').innerHTML = partnerHtml(ptnKind, lang, esc, comm, rcomm(), './');
+  $('#ptnlogo').src = `icons/${ptnKind}.svg`; $('#ptnname').textContent = ptnKind === 'store' ? 'Store' : 'Driver';
+  document.title = (ptnKind === 'store' ? 'Speed Store' : 'Speed Driver') + ' – ' + (lang === 'ar' ? 'السويداء' : 'Soueïda');
+}
 // ---------- portail d'administration ----------
 const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
 const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, rcomm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
@@ -737,7 +754,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.authbox input')) { const b = e.target.closest('.reg').querySelector('[data-au="go"]'); if (b) b.click(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
 const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
-function render() { const v = view(); if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
+function render() { const v = view(); if (v === 'partner') { renderPartner(); return; } if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
 function route_() { const v = view(); $$('body>[id^=v-]').forEach(e => e.hidden = e.id !== 'v-' + v); window.scrollTo(0, 0); render(); }
 window.addEventListener('hashchange', route_);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { Object.values(maps).forEach(m => m.m.invalidateSize()); render(); }, 150); });
