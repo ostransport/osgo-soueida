@@ -551,3 +551,84 @@ html[data-app] [data-back]{display:none!important}
 .webdl,.ptnreg{display:flex;align-items:center;justify-content:center;min-height:52px;text-decoration:none;font-weight:700}
 .ptnreg{margin:6px 0 4px;max-width:420px}
 .fleetadm{display:flex;flex-direction:column;gap:8px}.fleetadm details summary{cursor:pointer;font-weight:600}.fldrv{margin:8px 0 0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}
+/* ============ Portail admin : mise en page pro ============ */
+#v-admin.app{max-width:1320px}
+#v-admin .top{gap:10px}
+.aacc{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--gold,#d4a72c);color:#111;border-color:transparent;font-weight:800;font-size:16px}
+.amenu{position:fixed;top:64px;inset-inline-end:12px;z-index:30;width:min(300px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.25);gap:8px}
+.amenu button{width:100%;justify-content:flex-start}
+.admgrid{display:flex;flex-direction:column;gap:16px}
+.amain{display:flex;flex-direction:column;gap:16px;min-width:0}
+.aside{position:sticky;top:60px;z-index:5;background:var(--bg);margin:0 -16px;padding:6px 16px 8px;border-bottom:1px solid var(--line)}
+.anav{position:static;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0;background:none}
+.anav::-webkit-scrollbar{display:none}
+.anav button{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:10px;border:0;background:none;color:var(--mut);font-size:14px;font-weight:600}
+.anav button:hover{background:var(--card);color:var(--ink)}
+.anav button.on,:root[data-theme=dark] .anav button.on{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.anav button.on .aico{color:var(--gold,#d4a72c)}
+.anav i{font-style:normal;background:#d4a72c;color:#111;border-radius:99px;min-width:20px;height:20px;line-height:20px;padding:0 6px;font-size:11.5px;font-weight:800;text-align:center;margin:0}
+.ahead h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.ahead .note{margin:4px 0 0}
+.asec{gap:14px}
+.asec h3{margin:0;font-size:15px;font-weight:700}
+.apanel{display:flex;flex-direction:column;gap:10px}
+.aph{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button.lnk{border:0;background:none;color:var(--mut);min-height:32px;padding:0 4px;font-size:14px}
+button.lnk:hover{color:var(--ink)}
+.todo{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.tdrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;min-height:52px;padding:0 14px;font-weight:600;text-align:start}
+.tdrow+.tdrow{border-top:1px solid var(--line)}
+.tdrow span:first-child{flex:1}
+.tdrow:hover{background:var(--bg)}
+.chev{color:var(--mut);font-size:20px;line-height:1}
+.cnt{display:inline-block;min-width:26px;height:24px;line-height:24px;padding:0 8px;border-radius:99px;background:#d4a72c;color:#111;font-size:13px;text-align:center}
+.cnt.warn{background:#b42318;color:#fff}
+.allok{margin:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--mut)}
+.alerts{border:1px solid rgba(180,35,24,.45);border-radius:14px;overflow:hidden}
+.alh{padding:10px 14px;font-weight:700;background:rgba(180,35,24,.08);display:flex;align-items:center;gap:8px}
+.alrow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.alrow>div{flex:1;min-width:0}
+.alrow button{min-height:36px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:84px;padding:12px 14px;border-radius:14px;text-align:start;font-weight:500}
+.tile span{font-size:13px;color:var(--mut)}
+.tile strong{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.tile:disabled{cursor:default;opacity:1}
+.tile.gold{background:#d4a72c;color:#111;border-color:#d4a72c}.tile.gold span{color:#3a2e0e}
+.fbar{display:flex;flex-direction:column;gap:10px}
+.frow{display:flex;gap:8px;flex-wrap:wrap}.frow>*{flex:1 1 200px}
+.fchips{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card);width:max-content;max-width:100%}
+.fchips::-webkit-scrollbar{display:none}
+.fchips button{flex:none;min-height:34px;border:0;border-radius:9px;background:none;font-size:13.5px;padding:0 12px;color:var(--mut)}
+.fchips button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.asearch{min-height:42px}
+.cntl{margin:-4px 0 0}
+.olist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.orow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;font-size:14px}
+.orow+.orow{border-top:1px solid var(--line)}
+.orow>div{display:flex;flex-direction:column;min-width:0}
+.oc1{grid-column:1/-1;flex-direction:row!important;gap:8px;align-items:baseline}
+.ono{font-weight:800}
+.oc2{grid-column:1}.oc3{grid-column:1}
+.oc4{grid-column:2;grid-row:2/4;align-items:flex-end;gap:6px}
+.oc5{grid-column:1/-1;flex-direction:row!important;gap:6px;flex-wrap:wrap;margin-top:4px}
+.oc5 button{min-height:34px;font-size:13px;padding:0 10px}
+.st.s0{background:rgba(212,167,44,.18);color:inherit}.st.s1{background:rgba(37,99,235,.15)}.st.s3{background:rgba(31,157,85,.16)}.st.s9{background:rgba(180,35,24,.15)}
+.asec .card{border-radius:14px}
+.alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+@media (min-width:960px){
+  .admgrid{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px;align-items:start}
+  .aside{top:76px;margin:0;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+  .anav{flex-direction:column;overflow:visible;gap:2px}
+  .anav button{width:100%;min-height:42px;justify-content:flex-start}
+  .anav button span{flex:1;text-align:start}
+  .anav button.on{background:var(--bg)}
+  .ahead h2{font-size:28px}
+  .orow{grid-template-columns:110px minmax(0,1.3fr) minmax(0,1fr) 150px auto;align-items:center}
+  .oc1{grid-column:auto;flex-direction:column!important;gap:0}
+  .oc2,.oc3{grid-column:auto}
+  .oc4{grid-column:auto;grid-row:auto}
+  .oc5{grid-column:auto;margin:0;justify-content:flex-end}
+}
+.asec .acts{gap:6px}.asec .acts button,.asec .acts .btn{min-height:38px;font-size:14px;padding:0 12px}
+.asec .card>.oh>span:first-child{font-weight:700}

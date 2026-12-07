@@ -74,3 +74,23 @@ ADM.en = {
   myAcc: 'My account', newPw: 'New password', changePw: 'Change the password', pwChanged: 'Password changed.', pwRelogin: 'To change the password, sign out, sign in again, then retry.',
   lockSuspended: 'Your account is suspended. Contact Speed.', restoSuspended: 'Restaurant suspended by Speed.'
 };
+
+// Portail admin : en-têtes de section, liste « À traiter », indicateurs
+Object.assign(ADM.fr, {
+  sd_dash: 'Ce qui demande votre attention et l’activité du jour.', sd_orders: 'Toutes les commandes, filtrées par état et par service.', sd_drivers: 'Dossiers des chauffeurs et prestataires : validation, documents, suspension.', sd_fleets: 'Propriétaires de flotte, leurs véhicules et leurs chauffeurs.', sd_restos: 'Restaurants et commerces : validation, menus, ouverture.', sd_clients: 'Comptes clients et historique de commandes.', sd_finance: 'Chiffre d’affaires, commissions, solde Speed et relevés.', sd_settings: 'Tarifs, commissions, paiement et zones desservies.', sd_team: 'Membres de l’équipe et leurs accès.',
+  todo: 'À traiter', todoNone: 'Tout est à jour : rien n’attend votre action.', td_drv: 'Chauffeurs à valider', td_rest: 'Restaurants à valider', td_fleet: 'Flottes à valider', td_req: 'Demandes de modification', td_buy: 'Achats de solde à vérifier', td_wd: 'Retraits à verser', td_al: 'Alertes zones fermées',
+  kToday: 'Aujourd’hui', kNow: 'En ce moment', k_ordT: 'Commandes', k_revT: 'Montant terminé', k_comT: 'Commission', k_liveN: 'En cours', k_waitN: 'En attente', allSvc: 'Tous les services', acct: 'Compte', st_open: 'Ouvert', st_closed: 'Fermé'
+});
+Object.assign(ADM.ar, {
+  sd_dash: 'ما يحتاج متابعتك ونشاط اليوم.', sd_orders: 'كل الطلبات، حسب الحالة والخدمة.', sd_drivers: 'ملفات السائقين ومقدمي الخدمات: التوثيق، الوثائق، الإيقاف.', sd_fleets: 'أصحاب الأساطيل ومركباتهم وسائقوهم.', sd_restos: 'المطاعم والمتاجر: التوثيق، القوائم، الفتح.', sd_clients: 'حسابات الزبائن وسجل طلباتهم.', sd_finance: 'المبيعات، العمولات، رصيد Speed والكشوف.', sd_settings: 'الأسعار، العمولات، الدفع والمناطق المخدومة.', sd_team: 'أعضاء الفريق وصلاحياتهم.',
+  todo: 'بانتظار إجراء', todoNone: 'كل شيء محدّث: لا شيء ينتظر إجراءك.', td_drv: 'سائقون بانتظار التوثيق', td_rest: 'مطاعم بانتظار التوثيق', td_fleet: 'أساطيل بانتظار التوثيق', td_req: 'طلبات تعديل', td_buy: 'شراء رصيد للتحقق', td_wd: 'سحوبات للتحويل', td_al: 'تنبيهات القرى المغلقة',
+  kToday: 'اليوم', kNow: 'الآن', k_ordT: 'الطلبات', k_revT: 'قيمة المنجز', k_comT: 'العمولة', k_liveN: 'قيد التنفيذ', k_waitN: 'بالانتظار', allSvc: 'كل الخدمات', acct: 'الحساب', st_open: 'مفتوح', st_closed: 'مغلق'
+});
+Object.assign(ADM.en, {
+  sd_dash: 'What needs your attention and today’s activity.', sd_orders: 'All orders, filtered by status and service.', sd_drivers: 'Driver and provider files: approval, documents, suspension.', sd_fleets: 'Fleet owners, their vehicles and drivers.', sd_restos: 'Restaurants and shops: approval, menus, opening.', sd_clients: 'Client accounts and order history.', sd_finance: 'Revenue, commissions, Speed balance and statements.', sd_settings: 'Rates, commissions, payment and served areas.', sd_team: 'Team members and their access.',
+  todo: 'To do', todoNone: 'All up to date: nothing is waiting for you.', td_drv: 'Drivers to approve', td_rest: 'Restaurants to approve', td_fleet: 'Fleets to approve', td_req: 'Change requests', td_buy: 'Balance purchases to check', td_wd: 'Withdrawals to pay', td_al: 'Closed-zone alerts',
+  kToday: 'Today', kNow: 'Right now', k_ordT: 'Orders', k_revT: 'Completed value', k_comT: 'Commission', k_liveN: 'In progress', k_waitN: 'Waiting', allSvc: 'All services', acct: 'Account', st_open: 'Open', st_closed: 'Closed'
+});
+Object.assign(ADM.fr, { setCommT: 'Commissions Speed', setBlkT: 'Zones desservies' });
+Object.assign(ADM.ar, { setCommT: 'عمولات Speed', setBlkT: 'المناطق المخدومة' });
+Object.assign(ADM.en, { setCommT: 'Speed commissions', setBlkT: 'Served areas' });

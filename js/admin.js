@@ -25,40 +25,57 @@ export function initAdmin(ctx) {
   // téléphone du client : plus dans la commande (protégé), on le prend dans ses coordonnées privées
   const cph = o => o.cphone || (priv(o.cid).client && priv(o.cid).client.ph) || '';
   const qmatch = (k, ...vals) => { const q = (S.q[k] || '').trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); };
+  // icônes de navigation (traits simples)
+  const IC = { dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    orders: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', drivers: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18.5" r="1.5"/><circle cx="16" cy="18.5" r="1.5"/><path d="M9 11l1-3h4l1 3"/>',
+    fleets: '<rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>', restos: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/>',
+    clients: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/>', finance: '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2"/>',
+    settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', team: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>' };
+  const ico = k => `<svg class="aico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
   const chips = (k, opts) => `<div class="fchips">${opts.map(([v, l]) => `<button data-af="${k}" data-v="${v}" class="${S.f[k] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
   const searchBox = k => `<input class="asearch" data-aq="${k}" value="${esc(S.q[k] || '')}" placeholder="${esc(t('search'))}">`;
   const del2 = (kind, id) => S.confirm === kind + id ? `<button class="danger" data-aa="${kind}-del" data-id="${esc(id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="${kind}" data-id="${esc(id)}">${esc(t('a_delete'))}</button>`;
 
   // ---------- sections ----------
+  // tâches qui attendent une action (affichées en tête du tableau de bord)
+  function todoItems() {
+    const pros = S.allPros, rs = ctx.restos().filter(r => !String(r.id).startsWith('sample')), L = [];
+    const add = (ok, key, n, go) => { if (ok && n) L.push({ key, n, go }); };
+    add(can('drivers'), 'td_drv', pros.filter(p => (p.status || 'pending') === 'pending').length, 'drivers');
+    add(can('restos'), 'td_rest', rs.filter(r => (r.status || 'pending') === 'pending').length, 'restos');
+    add(can('drivers'), 'td_fleet', S.fleets.filter(x => (x.status || 'pending') === 'pending').length, 'fleets');
+    add(can('drivers') || can('restos'), 'td_req', S.reqs.filter(r => !r.done).length, S.reqs.some(r => !r.done && r.role === 'resto') && !S.reqs.some(r => !r.done && r.role === 'pro') ? 'restos' : 'drivers');
+    add(can('finance'), 'td_buy', S.buys.filter(x => x.status === 'pending').length, 'finance');
+    add(can('finance'), 'td_wd', S.wds.filter(x => x.status === 'pending').length, 'finance');
+    return L;
+  }
   function dash() {
-    const o = ctx.orders(), pros = S.allPros.length ? S.allPros : ctx.pros(), rs = ctx.restos();
-    const done = o.filter(x => x.status === 3);
-    const pend = pros.filter(p => (p.status || 'pending') === 'pending').length + rs.filter(r => (r.status || 'pending') === 'pending').length;
-    const k = (l, v, go) => `<div class="card kpi" ${go ? `data-ago="${go}"` : ''}><span class="note">${esc(t(l))}</span><strong>${esc(v)}</strong></div>`;
-    const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at);
-    const alH = al.length ? `<div class="card reqs alerts"><b>🚨 ${esc(t('al_title', al.length))}</b>${al.map(x => `<div class="rq"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[ctx.lang()] && T[ctx.lang()].svc && T[ctx.lang()].svc[x.service]) || x.service) : ''} · ${esc(fdt(x.at))}</div></div><div class="acts"><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div></div>`).join('')}</div>` : '';
-    let h = alH + `<div class="kpis4">
-      ${can('orders') || can('finance') ? k('k_today', o.filter(x => new Date(x.createdAt || 0).toDateString() === today()).length, 'orders') + k('k_live', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') + k('k_done', done.length, 'orders') + k('k_vol', eur(done.reduce((s, x) => s + (+x.total || 0), 0)), 'finance') + k('k_comm', eur(done.reduce((s, x) => s + commOf(x), 0)), 'finance') : ''}
-      ${k('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}
-      ${k('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}
-      ${can('drivers') || can('restos') ? k('k_pend', pend, can('drivers') ? 'drivers' : 'restos') : ''}</div>`;
-    if (can('orders')) h += `<div class="oh"><h3>${esc(t('recent'))}</h3><button data-ago="orders">${esc(t('seeAll'))}</button></div>` + orderTable(o.slice(0, 6), false);
+    const o = ctx.orders(), rs = ctx.restos();
+    const isT = x => new Date(x.createdAt || 0).toDateString() === today(), doneT = o.filter(x => x.status === 3 && day(x).toDateString() === today());
+    const tile = (l, v, go, cls) => `<button class="tile ${cls || ''}" ${go ? `data-ago="${go}"` : 'disabled'}><span>${esc(t(l))}</span><strong>${esc(v)}</strong></button>`;
+    const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at), td = todoItems();
+    let h = `<section class="apanel"><h3>${esc(t('todo'))}</h3>${td.length || al.length ? `<div class="todo">${td.map(x => `<button class="tdrow" data-ago="${x.go}"><span>${esc(t(x.key))}</span><b class="cnt">${x.n}</b><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : `<p class="allok">✓ ${esc(t('todoNone'))}</p>`}
+      ${al.length ? `<div class="alerts"><div class="alh">${esc(t('td_al'))} <b class="cnt warn">${al.length}</b></div>${al.map(x => `<div class="alrow"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[lang()].svc || {})[x.service] || x.service) : ''} · ${esc(fdt(x.at))}</div></div><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div>`).join('')}</div>` : ''}</section>`;
+    if (can('orders') || can('finance')) h += `<section class="apanel"><h3>${esc(t('kToday'))}</h3><div class="tiles">${tile('k_ordT', o.filter(isT).length, can('orders') ? 'orders' : '')}${tile('k_revT', eur(doneT.reduce((s, x) => s + (+x.total || 0), 0)), can('finance') ? 'finance' : '')}${tile('k_comT', eur(doneT.reduce((s, x) => s + commOf(x), 0)), can('finance') ? 'finance' : '', 'gold')}</div></section>`;
+    h += `<section class="apanel"><h3>${esc(t('kNow'))}</h3><div class="tiles">${can('orders') ? tile('k_waitN', o.filter(x => x.status === 0).length, 'orders') + tile('k_liveN', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') : ''}${tile('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}${tile('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}</div></section>`;
+    if (can('orders')) h += `<section class="apanel"><div class="aph"><h3>${esc(t('recent'))}</h3><button class="lnk" data-ago="orders">${esc(t('seeAll'))} ›</button></div>${orderTable(o.slice(0, 6), false)}</section>`;
     return h;
   }
+  const oCls = o => o.status === -1 ? 's9' : o.status === 3 ? 's3' : o.status === 0 ? 's0' : 's1';
   function orderTable(list, actions) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
-    return `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th_date'))}</th><th>${esc(t('thS'))}</th><th>${esc(t('client'))}</th><th>${esc(t('provider'))}</th><th>${esc(t('th_route'))}</th><th>${esc(t('thSt'))}</th><th>${esc(t('thT'))}</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>${list.map(o => `<tr>
-      <td data-l="${esc(t('th_date'))}">${esc(fdt(o.createdAt))}${o.no ? '<br><b>n° ' + esc(o.no) + '</b>' : ''}</td><td data-l="${esc(t('thS'))}">${esc(T[lang()].svc[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}${o.biz && o.biz.n ? ' · ' + esc(o.biz.n) : ''}</td>
-      <td data-l="${esc(t('client'))}">${esc(o.cname)}${cph(o) ? '<br><span class="note">' + esc(cph(o)) + '</span>' : ''}</td><td data-l="${esc(t('provider'))}">${esc(o.pname || '—')}</td>
-      <td data-l="${esc(t('th_route'))}">${esc(nm(o.from))}${o.to && o.to !== o.from ? ' → ' + esc(nm(o.to)) : ''}</td><td data-l="${esc(t('thSt'))}">${esc(ordSt(o))}</td><td class="n" data-l="${esc(t('thT'))}">${o.total ? eur(o.total) : '—'}</td>
-      ${actions ? `<td>${o.status >= 0 && o.status < 3 ? `<button data-aa="o-cancel" data-id="${esc(o.id)}">${esc(t('a_cancelOrder'))}</button> ` : ''}${del2('o', o.id)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="olist">${list.map(o => `<div class="orow">
+      <div class="oc1"><span class="ono">${o.no ? 'n° ' + esc(o.no) : ''}</span><span class="note">${esc(fdt(o.createdAt))}</span></div>
+      <div class="oc2"><b>${esc((T[lang()].svc || {})[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}${o.biz && o.biz.n ? ' · ' + esc(o.biz.n) : ''}</b><span class="note">${esc(nm(o.from))}${o.to && o.to !== o.from ? ' → ' + esc(nm(o.to)) : ''}</span></div>
+      <div class="oc3"><span>${esc(o.cname || '')}${cph(o) ? ` <span class="note">${esc(cph(o))}</span>` : ''}</span><span class="note">${esc(t('provider'))} : ${esc(o.pname || '—')}</span></div>
+      <div class="oc4"><b class="n">${o.total ? eur(o.total) : '—'}</b><span class="st ${oCls(o)}">${esc(ordSt(o))}</span></div>
+      ${actions ? `<div class="oc5">${o.status >= 0 && o.status < 3 ? `<button data-aa="o-cancel" data-id="${esc(o.id)}">${esc(t('a_cancelOrder'))}</button>` : ''}${del2('o', o.id)}</div>` : ''}</div>`).join('')}</div>`;
   }
   function orders() {
     const f = S.f.orders, sv = S.f.svc;
     const list = ctx.orders().filter(o => (f === 'all' || (f === 'pending' && o.status === 0) || (f === 'live' && (o.status === 1 || o.status === 2)) || (f === 'done' && o.status === 3) || (f === 'cancel' && o.status === -1))
       && (sv === 'all' || o.service === sv) && qmatch('orders', o.no, o.cname, cph(o), o.pname, o.rname, o.biz && o.biz.n));
-    return chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])
-      + chips('svc', [['all', t('all')], ...Object.keys(SV).map(k => [k, T[lang()].svc[k]])]) + searchBox('orders') + orderTable(list, true);
+    return `<div class="fbar">${chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])}<div class="frow"><select data-afs="svc"><option value="all">${esc(t('allSvc'))}</option>${Object.keys(SV).map(k => `<option value="${k}" ${sv === k ? 'selected' : ''}>${esc(T[lang()].svc[k])}</option>`).join('')}</select>${searchBox('orders')}</div></div>` + `<p class="note cntl">${esc(t('s_orders'))} : ${list.length}</p>` + orderTable(list, true);
   }
   function dossier(kind, x) {
     const o = S.open && S.open.id === x.id ? S.open : null;
@@ -91,16 +108,10 @@ export function initAdmin(ctx) {
         <details><summary>${esc(t('fl_drv'))} (${dr.length})</summary>${dr.length ? `<ul class="fldrv">${dr.map(p => `<li>${esc(p.name || '')} · <span class="note">${esc(stLabel(p.status || 'pending'))}${p.online ? ' · 🟢' : ''}</span></li>`).join('')}</ul>` : `<p class="note">${esc(t('fl_nodrv'))}</p>`}</details></div>`;
     }).join('');
   }
-  function fleetList() {
-    if (!S.fleets.length) return '';
-    const n = id => S.allPros.filter(p => p.fleet === id).length;
-    return `<div class="card reqs"><b>🚖 ${esc(t('fl_title'))} (${S.fleets.length})</b>${S.fleets.slice().sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1)).map(x => `<div class="rq"><div><b>${esc(x.name || '')}</b> · ${esc(x.owner || '')} · ${esc(x.phone || '')}<div class="note">${esc(t('fl_n', x.nv || 0, n(x.id)))} · ${esc(stLabel(x.status))}</div></div>
-      <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}</div></div>`).join('')}</div>`;
-  }
   function drivers() {
     const f = S.f.drivers, o = ctx.orders();
     const list = S.allPros.filter(p => (f === 'all' || (p.status || 'pending') === f) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em, priv(p.id).pro && priv(p.id).pro.ph));
-    return reqList('pro', 'd-file') + chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
+    return reqList('pro', 'd-file') + `<div class="fbar">${chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]])}${searchBox('drivers')}</div>`
       + (list.length ? `<div class="alist">${list.map(p => {
         const done = o.filter(x => x.pid === p.id && x.status === 3), rated = done.filter(x => x.rating), avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) + ' ★' : '';
         return `<div class="card"><div class="oh"><span>${esc(p.name || '')}</span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
@@ -113,7 +124,7 @@ export function initAdmin(ctx) {
   function restos() {
     const f = S.f.restos, o = ctx.orders();
     const list = ctx.restos().filter(r => (f === 'all' || (f === 'open' ? r.open && r.status === 'approved' : (r.status || 'pending') === f)) && qmatch('restos', r.name, r.owner, r.phone));
-    return reqList('resto', 'r-file') + chips('restos', [['pending', t('f_pending')], ['approved', t('f_approved')], ['open', t('f_open')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('restos')
+    return reqList('resto', 'r-file') + `<div class="fbar">${chips('restos', [['pending', t('f_pending')], ['approved', t('f_approved')], ['open', t('f_open')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]])}${searchBox('restos')}</div>`
       + (list.length ? `<div class="alist">${list.map(r => {
         const sales = o.filter(x => x.rid === r.id && x.status >= 0 && ['accepted', 'ready'].includes(x.rstatus) && new Date(x.createdAt || 0).toDateString() === today()).reduce((s, x) => s + (+x.sub || 0), 0);
         return `<div class="card"><div class="oh"><span>${esc(r.name || '')}</span><span class="st ${stCls(r.status)}">${esc(stLabel(r.status))}</span></div>
@@ -126,7 +137,7 @@ export function initAdmin(ctx) {
   function clients() {
     const o = ctx.orders();
     const list = S.privs.filter(p => p.client && qmatch('clients', p.client.fn, p.client.ln, p.client.em, p.client.ph));
-    return searchBox('clients') + (list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('team_name'))}</th><th>${esc(t('em'))}</th><th>${esc(t('ph'))}</th><th>${esc(t('vil'))}</th><th>${esc(t('s_orders'))}</th><th>${esc(t('lastOrder'))}</th></tr></thead><tbody>${list.map(p => {
+    return `<div class="fbar">${searchBox('clients')}</div>` + (list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('team_name'))}</th><th>${esc(t('em'))}</th><th>${esc(t('ph'))}</th><th>${esc(t('vil'))}</th><th>${esc(t('s_orders'))}</th><th>${esc(t('lastOrder'))}</th></tr></thead><tbody>${list.map(p => {
       const c = p.client, mine = o.filter(x => x.cid === p.id);
       return `<tr><td data-l="${esc(t('team_name'))}">${esc(c.fn + ' ' + c.ln)}</td><td data-l="${esc(t('em'))}">${esc(c.em)}</td><td data-l="${esc(t('ph'))}">${esc(c.ph)}</td><td data-l="${esc(t('vil'))}">${esc(nm(c.vil))}</td><td class="n" data-l="${esc(t('s_orders'))}">${mine.length}</td><td data-l="${esc(t('lastOrder'))}">${esc(fdt(mine[0] && mine[0].createdAt))}</td></tr>`;
     }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`);
@@ -158,13 +169,13 @@ export function initAdmin(ctx) {
     const group = (key, label) => { const m = new Map(); list.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { l: label(o), n: 0, v: 0, c: 0, d: 0, r: 0 }; g.n++; g.v += +o.total || 0; g.c += commOf(o); g.d += base(o) - dcomm(o); g.r += o.service === 'food' ? (+o.sub || 0) - rcomOf(o) : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b.v - a.v); };
     const tbl = (rows, cols) => rows.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}" data-l="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`;
     const ppl = people(); const sm = ctx.stm && ctx.stm(); if (sm) setTimeout(() => sm.freeze(ppl), 0);
-    return (sm ? sm.adminHtml(ppl) : '') + walletAdmin() + chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])
+    return `<div class="fbar">${chips('per', [['today', t('per_today')], ['7', t('per_7')], ['30', t('per_30')], ['all', t('per_all')]])}</div>`
       + `<div class="kpis4"><div class="card kpi"><span class="note">${esc(t('fin_count'))}</span><strong>${list.length}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_vol'))}</span><strong>${eur(vol)}</strong></div><div class="card kpi gold"><span class="note">${esc(t('fin_comm'))} (${comm()} %)</span><strong>${eur(cm)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_drv'))}</span><strong>${eur(drv)}</strong></div><div class="card kpi"><span class="note">${esc(t('fin_rest'))}</span><strong>${eur(rest)}</strong></div></div>`
       + `<p class="note">${esc(t('fin_note'))}</p>`
       + `<h3>${esc(t('fin_bySvc'))}</h3>` + tbl(group(o => o.service, o => T[lang()].svc[o.service]), [[t('thS'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_vol'), r => eur(r.v), 1], [t('fin_comm'), r => eur(r.c), 1]])
       + `<h3>${esc(t('fin_byDrv'))}</h3>` + tbl(group(o => o.pid, o => o.pname), [[t('provider'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_drv'), r => eur(r.d), 1], [t('fin_comm'), r => eur(r.c), 1]])
       + `<h3>${esc(t('fin_byRest'))}</h3>` + tbl(group(o => o.rid, o => o.rname), [[t('resto'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_rest'), r => eur(r.r), 1]])
-      + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>`;
+      + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>` + walletAdmin() + (sm ? sm.adminHtml(ppl) : '');
   }
   function team() {
     const permBoxes = (perms, idp) => `<div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>`;
@@ -188,20 +199,24 @@ export function initAdmin(ctx) {
   function render() {
     const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
     const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
-    $('#anav').innerHTML = ss.map(s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}">${esc(t('s_' + s))}${s === 'drivers' && pendD ? ` <i>${pendD}</i>` : ''}${s === 'restos' && pendR ? ` <i>${pendR}</i>` : ''}${s === 'fleets' && pendF ? ` <i>${pendF}</i>` : ''}</button>`).join('');
+    const pendFin = S.buys.filter(x => x.status === 'pending').length + S.wds.filter(x => x.status === 'pending').length, pendDash = todoItems().reduce((a, x) => a + x.n, 0) + S.alerts.filter(x => !x.seen).length;
+    const badge = { dash: pendDash, drivers: pendD, restos: pendR, fleets: pendF, finance: pendFin };
+    $('#anav').innerHTML = ss.map(s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}" ${s === S.sec ? 'aria-current="page"' : ''}>${ico(s)}<span>${esc(t('s_' + s))}</span>${badge[s] ? `<i>${badge[s]}</i>` : ''}</button>`).join('');
+    $('#ahead').innerHTML = `<h2>${esc(t('s_' + S.sec))}</h2><p class="note">${esc(t('sd_' + S.sec))}</p>`;
     $$('.asec').forEach(e => e.hidden = e.id !== 'as-' + S.sec);
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
     const fn = { dash, orders, drivers, fleets, restos, clients, finance, team }[S.sec];
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
     else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
-    const bk = $('#v-admin .back'); if (bk) bk.hidden = S.sec === 'dash';
+    const bk = $('#v-admin .back'); if (bk) bk.hidden = true;
     if (focus) { const i = el.querySelector(`[data-aq="${focus}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
 
   // ---------- actions ----------
   document.addEventListener('change', e => { const c = e.target.closest('#v-admin [data-perm]'); if (c) { (S.edit[c.dataset.pid] = S.edit[c.dataset.pid] || {})[c.dataset.perm] = c.checked; } });
   document.addEventListener('input', e => { const q = e.target.closest('[data-aq]'); if (q) { S.q[q.dataset.aq] = q.value; render(); } });
+  document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-afs]'); if (f) { S.f[f.dataset.afs] = f.value; render(); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('#v-admin button, #v-admin [data-ago]'); if (!b) return;
     if (b.dataset.asec || b.dataset.ago) { S.sec = b.dataset.asec || b.dataset.ago; S.open = null; S.confirm = null; render(); window.scrollTo(0, 0); return; }
