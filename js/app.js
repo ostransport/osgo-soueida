@@ -504,7 +504,8 @@ function renderPro() {
   $('#pzone').innerHTML = esc(ready ? `${live ? t('gpsOn') : nm(me.at)} · ${t('radius', me.rad)}` : t('completeProfile'));
   $('#pday').textContent = eur(dayE);
   const okP = proSt === 'approved'; if (proSt && !okP && me.online) { me.online = false; gps(false); } // seulement si le statut est connu
-  $('#ptog').textContent = t('goOnline'); $('#ptog').hidden = !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
+  if (WEBPRO && me.online) { me.online = false; gps(false); }
+  $('#ptog').textContent = t('goOnline'); $('#ptog').hidden = WEBPRO || !!cur.length || me.online || !okP; $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
@@ -535,7 +536,8 @@ function renderPro() {
     setKeep($('#psheet'), h);
     draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
   } else {
-    if (!okP) h += stBanner(proSt);
+    if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
+    else if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
     else if (!me.online) h += `<div class="seek off"><b>${esc(t('offTitle'))}</b><span class="note">${esc(t('offSub'))}</span><div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
@@ -664,12 +666,19 @@ if (document.querySelector('base')) document.addEventListener('click', e => { co
 // recevoir des courses ou des commandes se fait seulement dans les applis Android (sauf en test local).
 const APPONLY = !NATIVE && !['localhost', '127.0.0.1'].includes(location.hostname);
 const PAGE = window.SPEED_PAGE || null;
+const WEBPRO = APPONLY; // sur le web, le chauffeur ne peut pas passer en ligne
+const DRV_APK = 'apk/SpeedDriver.apk';
+Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
+Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
+Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
+const webDlBtn = () => `<a class="btn gold webdl" href="${DRV_APK}" download="SpeedDriver.apk" rel="noopener">⬇️ ${esc(t('webDl'))}</a>`;
 let ptnKind = PAGE || 'driver';
 const view = () => {
   const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin';
-  if (PAGE) { ptnKind = PAGE; return 'partner'; }
+  // Speed Driver sur le web : inscription et suivi du dossier possibles (#pro), mais pas de travail (seulement dans l'appli)
+  if (PAGE) { ptnKind = PAGE; return PAGE === 'driver' && h === 'pro' ? 'pro' : 'partner'; }
   const v = APP ? APPV[APP] : ['client', 'pro', 'resto', 'fleet'].includes(h) ? h : 'home';
-  if (APPONLY && (v === 'pro' || v === 'resto')) { ptnKind = v === 'pro' ? 'driver' : 'store'; return 'partner'; }
+  if (APPONLY && v === 'resto') { ptnKind = 'store'; return 'partner'; }
   return v;
 };
 function renderPartner() {
@@ -987,7 +996,7 @@ async function runCheck() {
   } catch (e) { console.warn(e); }
   chkRunning = false; if (view() === 'pro') renderPro();
 }
-$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
+$('#ptog').addEventListener('click', async () => { if (proSt !== 'approved' || WEBPRO) return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
 function fillCfg() { if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });

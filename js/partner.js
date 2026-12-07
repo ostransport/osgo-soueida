@@ -17,7 +17,7 @@ const TX = {
       need: 'Ce qu’il vous faut', n: ['Un téléphone Android avec Internet', 'Un établissement à Soueïda ou dans le gouvernorat', 'Votre menu ou vos produits avec leurs prix'],
       faq: [['Combien coûte Speed ?', c => `L’inscription est gratuite. Speed prend une commission de ${c} % sur le prix des plats ou produits vendus.`], ['Comment suis-je payé ?', 'En espèces par le chauffeur à la remise de la commande, ou sur votre solde Speed quand le client paie avec son solde (retrait vers Sham Cash).'], ['Qui livre ?', 'Les chauffeurs Speed. Les meubles et l’électroménager peuvent partir en camionnette jusqu’à 2 t.'], ['Et sur iPhone ?', 'L’application Speed Store est pour l’instant disponible sur Android uniquement.']]
     },
-    dl: n => `Télécharger ${n}`, dlN: 'Android, Huawei compris · fichier APK, sans Google Play', how: 'Installer l’application', hw: ['Appuyez sur « Télécharger ».', 'Ouvrez le fichier téléchargé.', 'Autorisez « Installer des applis inconnues » pour votre navigateur, puis installez.'], appOnly: 'Les courses et commandes se reçoivent uniquement dans l’application.', faqT: 'Questions fréquentes', back: '← Accueil Speed', client: 'Vous êtes client ? Commander'
+    dl: n => `Télécharger ${n}`, dlN: 'Android, Huawei compris · fichier APK, sans Google Play', how: 'Installer l’application', hw: ['Appuyez sur « Télécharger ».', 'Ouvrez le fichier téléchargé.', 'Autorisez « Installer des applis inconnues » pour votre navigateur, puis installez.'], appOnly: 'Les courses et commandes se reçoivent uniquement dans l’application.', reg: 'S’inscrire en ligne', regN: 'Inscription et documents sur le site ; le travail commence dans l’appli après validation.', faqT: 'Questions fréquentes', back: '← Accueil Speed', client: 'Vous êtes client ? Commander'
   },
   ar: {
     driver: {
@@ -34,7 +34,7 @@ const TX = {
       need: 'ما تحتاجه', n: ['هاتف أندرويد مع إنترنت', 'منشأة في السويداء أو المحافظة', 'قائمتك أو منتجاتك مع الأسعار'],
       faq: [['كم تكلّف Speed؟', c => `التسجيل مجاني. تأخذ Speed عمولة ${c}٪ من سعر الوجبات أو المنتجات المباعة.`], ['كيف أقبض؟', 'نقداً من السائق عند تسليم الطلب، أو في رصيدك في Speed عندما يدفع الزبون من رصيده (سحب إلى شام كاش).'], ['من يوصّل؟', 'سائقو Speed. المفروشات والأجهزة يمكن نقلها بفان حتى 2 طن.'], ['وعلى آيفون؟', 'تطبيق Speed Store متوفر حالياً على أندرويد فقط.']]
     },
-    dl: n => `تحميل ${n}`, dlN: 'أندرويد، يعمل على هواوي · ملف APK بدون Google Play', how: 'تثبيت التطبيق', hw: ['اضغط «تحميل».', 'افتح الملف الذي تم تحميله.', 'اسمح «بتثبيت تطبيقات غير معروفة» لمتصفحك، ثم ثبّت.'], appOnly: 'الطلبات تُستقبل فقط داخل التطبيق.', faqT: 'أسئلة شائعة', back: '→ صفحة Speed الرئيسية', client: 'أنت زبون؟ اطلب الآن'
+    dl: n => `تحميل ${n}`, dlN: 'أندرويد، يعمل على هواوي · ملف APK بدون Google Play', how: 'تثبيت التطبيق', hw: ['اضغط «تحميل».', 'افتح الملف الذي تم تحميله.', 'اسمح «بتثبيت تطبيقات غير معروفة» لمتصفحك، ثم ثبّت.'], appOnly: 'الطلبات تُستقبل فقط داخل التطبيق.', reg: 'التسجيل عبر الموقع', regN: 'التسجيل والوثائق على الموقع؛ يبدأ العمل في التطبيق بعد التوثيق.', faqT: 'أسئلة شائعة', back: '→ صفحة Speed الرئيسية', client: 'أنت زبون؟ اطلب الآن'
   },
   en: {
     driver: {
@@ -51,7 +51,7 @@ const TX = {
       need: 'What you need', n: ['An Android phone with Internet', 'A business in Sweida or the governorate', 'Your menu or products with prices'],
       faq: [['How much does Speed cost?', c => `Signing up is free. Speed takes a ${c}% commission on the price of dishes or products sold.`], ['How am I paid?', 'In cash by the driver when the order is handed over, or on your Speed balance when the customer pays with theirs (withdraw to Sham Cash).'], ['Who delivers?', 'Speed drivers. Furniture and appliances can go by van up to 2 t.'], ['What about iPhone?', 'The Speed Store app is available on Android only for now.']]
     },
-    dl: n => `Download ${n}`, dlN: 'Android, Huawei included · APK file, no Google Play', how: 'Installing the app', hw: ['Tap “Download”.', 'Open the downloaded file.', 'Allow “Install unknown apps” for your browser, then install.'], appOnly: 'Trips and orders are received only in the app.', faqT: 'Frequently asked questions', back: '← Speed home', client: 'Are you a client? Order now'
+    dl: n => `Download ${n}`, dlN: 'Android, Huawei included · APK file, no Google Play', how: 'Installing the app', hw: ['Tap “Download”.', 'Open the downloaded file.', 'Allow “Install unknown apps” for your browser, then install.'], appOnly: 'Trips and orders are received only in the app.', reg: 'Sign up online', regN: 'Sign-up and documents on the website; work starts in the app after approval.', faqT: 'Frequently asked questions', back: '← Speed home', client: 'Are you a client? Order now'
   }
 };
 
@@ -61,7 +61,7 @@ export function partnerHtml(kind, lang, esc, comm, rcomm, homeHref) {
   const file = kind === 'store' ? 'SpeedStore.apk' : 'SpeedDriver.apk';
   const dl = `<a class="dlapp3 big" href="${DL}${file}" download="${file}" rel="noopener"><img src="icons/${kind}.svg" alt="" width="48" height="48"><span><b>${esc(L.dl(K.app))}</b><small>${esc(L.dlN)}</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>`;
   return `<div class="lpin hero ptnhero ${kind}"><div class="herotxt"><span class="kick"><img src="icons/${kind}.svg" alt="" width="28" height="28"> ${esc(K.app)} · ${esc(K.kick)}</span>
-      <h1>${esc(K.h1)}</h1><p class="lead">${esc(K.lead)}</p>${dl}<p class="note">🔒 ${esc(L.appOnly)}</p></div></div>
+      <h1>${esc(K.h1)}</h1><p class="lead">${esc(K.lead)}</p>${kind === 'driver' ? `<a class="btn gold ptnreg" href="#pro">✍️ ${esc(L.reg)}</a><p class="note">${esc(L.regN)}</p>` : ''}${dl}<p class="note">🔒 ${esc(L.appOnly)}</p></div></div>
     <div class="lpband light"><div class="lpin"><h2>${esc(K.why)}</h2><div class="ptnw">${K.w.map(([e, t, d]) => `<div class="ptncard"><span class="pe">${e}</span><b>${esc(t)}</b><p>${esc(v(d))}</p></div>`).join('')}</div></div></div>
     <div class="lpband"><div class="lpin"><h2>${esc(K.steps)}</h2><ol class="ptnsteps">${K.s.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ol>${dl}</div></div>
     <div class="lpband light"><div class="lpin ptn2"><div><h2>${esc(K.need)}</h2><ul class="ticks big">${K.n.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>

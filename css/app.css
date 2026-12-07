@@ -544,3 +544,9 @@ html[data-app] [data-back]{display:none!important}
 .refwarn p{margin:0;line-height:1.5}
 .refwarn .danger{min-height:48px}
 .refdone{text-align:center;padding:10px 14px;border-radius:12px;background:rgba(212,166,46,.12)}
+/* Speed Driver sur le web : inscription seulement, travail dans l'appli */
+.webapp{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--line,#333);margin:8px 0}
+.webapp.ok{border-color:#1f9d55;background:rgba(31,157,85,.08)}
+.webapp p{margin:0;line-height:1.5}
+.webdl,.ptnreg{display:flex;align-items:center;justify-content:center;min-height:52px;text-decoration:none;font-weight:700}
+.ptnreg{margin:6px 0 4px;max-width:420px}
