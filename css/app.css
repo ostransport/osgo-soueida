@@ -778,3 +778,4 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .hasoffer .leaflet-control-container,.hasoffer .recenter,.hasoffer .pill,.hasoffer .goslidew{visibility:hidden}
 .rateb{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .revs summary{cursor:pointer;font-weight:600;font-size:14px}.revs .rv{padding:8px 0;border-top:1px solid var(--line)}.revs .rv b{color:#d4a72c}.revs .rv p{margin:4px 0 0}
+.sheet .slide.tmain{position:sticky;bottom:0;z-index:3;flex:none;box-shadow:0 -6px 16px rgba(0,0,0,.12)}.sheet .tmain[disabled]{position:sticky;bottom:0;z-index:3}
