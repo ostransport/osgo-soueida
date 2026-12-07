@@ -80,6 +80,7 @@ jobs:
           }
           build go     "Speed Go"     com.speedsweida.go    "${BASE}?app=go"  "assembleRelease"
           build store  "Speed Store"  com.speedsweida.store "${BASE}?app=store" "assembleRelease"
+          build fleet  "Speed Fleet"  com.speedsweida.fleet "${BASE}?app=fleet" "assembleRelease"
           build driver "Speed Driver" com.speedsweida.driver "${BASE}?app=driver" "assembleRelease assembleDebug"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Speed-test.apk"
           # « Speed.apk » : copie de Speed Driver (lien court)
@@ -88,7 +89,7 @@ jobs:
       - name: Vérifier la signature
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          for f in SpeedGo SpeedDriver SpeedStore; do $BT/apksigner verify --verbose --print-certs out/$f.apk | tee -a out/signature.txt; $BT/aapt2 dump badging out/$f.apk | grep -E "^package|application-label:" ; done
+          for f in SpeedGo SpeedDriver SpeedStore SpeedFleet; do $BT/apksigner verify --verbose --print-certs out/$f.apk | tee -a out/signature.txt; $BT/aapt2 dump badging out/$f.apk | grep -E "^package|application-label:" ; done
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -162,16 +163,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v1.0.${{ github.run_number }}
-          name: Speed Go · Speed Driver · Speed Store 1.0.${{ github.run_number }}
+          name: Speed Go · Speed Driver · Speed Store · Speed Fleet 1.0.${{ github.run_number }}
           make_latest: true
           files: |
             out/SpeedGo.apk
             out/SpeedDriver.apk
             out/SpeedStore.apk
+            out/SpeedFleet.apk
             out/Speed.apk
           body: |
             3 applications Android (compatibles Huawei, sans Google Play) :
             - Speed Go (clients) : https://speedsweida.com/apk/SpeedGo.apk
             - Speed Driver (chauffeurs) : https://speedsweida.com/apk/SpeedDriver.apk
             - Speed Store (restaurants, commerces) : https://speedsweida.com/apk/SpeedStore.apk
+            - Speed Fleet (propriétaires de flotte) : https://speedsweida.com/apk/SpeedFleet.apk
             Installation : ouvrez le fichier téléchargé et autorisez « Installer des applis inconnues » pour votre navigateur.

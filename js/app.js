@@ -12,6 +12,7 @@ import { initAdmin } from './admin.js?v=__V__';
 import { initWallet } from './wallet.js?v=__V__';
 import { initStatements } from './statements.js?v=__V__';
 import { partnerHtml } from './partner.js?v=__V__';
+import { initFleet, driverFleetHtml, driverFleetAction } from './fleet.js?v=__V__';
 import { initChat } from './chat.js?v=__V__';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -145,10 +146,10 @@ Object.assign(T.fr, { tJobs: 'Demandes', jobsT: 'Demandes à prix libre', jobsSu
 Object.assign(T.ar, { tJobs: 'الطلبات', jobsT: 'طلبات بسعر مفتوح', jobsSub: 'طرود، نقل أثاث، أعمال… أرسل سعرك: الزبون يقبل أو يفاوض.', jobsGo: n => `📦 ${n} طلب بسعر مفتوح · عرض`, jobsNone: 'لا توجد طلبات لنشاطاتك في منطقتك حالياً.', negoBtn: 'اقتراح سعر آخر', negoPh: 'سعرك', negoSend: 'إرسال', negoWait: p => `اقترحت ${p} · بانتظار الرد`, negoFrom: p => `الزبون يقترح ${p}`, negoOk: p => `قبول ${p}`, negoNo: 'الإبقاء على سعري', negoNew: p => `السعر الجديد: ${p}` });
 Object.assign(T.en, { tJobs: 'Requests', jobsT: 'Open-price requests', jobsSub: 'Parcels, moving, jobs… Send your price: the client accepts or negotiates.', jobsGo: n => `📦 ${n} open-price request${n > 1 ? 's' : ''} · view`, jobsNone: 'No requests for your activities in your area right now.', negoBtn: 'Suggest another price', negoPh: 'Your price', negoSend: 'Send', negoWait: p => `You suggest ${p} · waiting for an answer`, negoFrom: p => `The client suggests ${p}`, negoOk: p => `Accept ${p}`, negoNo: 'Keep my price', negoNew: p => `New price: ${p}` });
 // ---- Un compte = un seul rôle (client, chauffeur/prestataire ou restaurant) ----
-Object.assign(T.fr, { roleN: { client: 'client', pro: 'chauffeur / prestataire', resto: 'restaurant / magasin' }, wrongT: 'Ce compte ne peut pas être utilisé ici', wrongS: (a, b) => `Ce compte est un compte ${a}. Chaque e-mail ou numéro ne sert qu’à une seule plateforme (Speed Go, Speed Driver ou Speed Store) : pour l’appli ${b}, créez un autre compte avec un autre e-mail ou numéro.`, wrongA: 'Ce compte est le compte administrateur : il sert uniquement à la gestion et ne peut pas être utilisé dans les applis Speed. Utilisez un autre e-mail.', wrongOut: 'Se déconnecter et créer un autre compte' });
-Object.assign(T.ar, { roleN: { client: 'زبون', pro: 'سائق / مقدّم خدمة', resto: 'مطعم / متجر' }, wrongT: 'لا يمكن استخدام هذا الحساب هنا', wrongS: (a, b) => `هذا حساب ${a}. كل بريد أو رقم يُستخدم في منصة واحدة فقط (Speed Go أو Speed Driver أو Speed Store): لتطبيق ${b} أنشئ حساباً آخر ببريد أو رقم مختلف.`, wrongA: 'هذا حساب الإدارة: يُستخدم للإدارة فقط ولا يمكن استخدامه في تطبيقات Speed. استخدم بريداً آخر.', wrongOut: 'تسجيل الخروج وإنشاء حساب آخر' });
-Object.assign(T.en, { roleN: { client: 'client', pro: 'driver / provider', resto: 'restaurant / shop' }, wrongT: 'This account cannot be used here', wrongS: (a, b) => `This is a ${a} account. Each e-mail or number works on one platform only (Speed Go, Speed Driver or Speed Store): for the ${b} app, create another account with another e-mail or number.`, wrongA: 'This is the administrator account: it is only for management and cannot be used in the Speed apps. Use another e-mail.', wrongOut: 'Sign out and create another account' });
-const acctRole = () => acct ? (acct.role || ['pro', 'resto', 'client'].find(r => acct[r]) || null) : null;
+Object.assign(T.fr, { roleN: { client: 'client', pro: 'chauffeur / prestataire', resto: 'restaurant / magasin' , fleet: 'propriétaire de flotte' }, wrongT: 'Ce compte ne peut pas être utilisé ici', wrongS: (a, b) => `Ce compte est un compte ${a}. Chaque e-mail ou numéro ne sert qu’à une seule plateforme (Speed Go, Speed Driver ou Speed Store) : pour l’appli ${b}, créez un autre compte avec un autre e-mail ou numéro.`, wrongA: 'Ce compte est le compte administrateur : il sert uniquement à la gestion et ne peut pas être utilisé dans les applis Speed. Utilisez un autre e-mail.', wrongOut: 'Se déconnecter et créer un autre compte' });
+Object.assign(T.ar, { roleN: { client: 'زبون', pro: 'سائق / مقدّم خدمة', resto: 'مطعم / متجر' , fleet: 'صاحب أسطول' }, wrongT: 'لا يمكن استخدام هذا الحساب هنا', wrongS: (a, b) => `هذا حساب ${a}. كل بريد أو رقم يُستخدم في منصة واحدة فقط (Speed Go أو Speed Driver أو Speed Store): لتطبيق ${b} أنشئ حساباً آخر ببريد أو رقم مختلف.`, wrongA: 'هذا حساب الإدارة: يُستخدم للإدارة فقط ولا يمكن استخدامه في تطبيقات Speed. استخدم بريداً آخر.', wrongOut: 'تسجيل الخروج وإنشاء حساب آخر' });
+Object.assign(T.en, { roleN: { client: 'client', pro: 'driver / provider', resto: 'restaurant / shop' , fleet: 'fleet owner' }, wrongT: 'This account cannot be used here', wrongS: (a, b) => `This is a ${a} account. Each e-mail or number works on one platform only (Speed Go, Speed Driver or Speed Store): for the ${b} app, create another account with another e-mail or number.`, wrongA: 'This is the administrator account: it is only for management and cannot be used in the Speed apps. Use another e-mail.', wrongOut: 'Sign out and create another account' });
+const acctRole = () => acct ? (acct.role || ['pro', 'resto', 'fleet', 'client'].find(r => acct[r]) || null) : null;
 // l'appli client est ouverte à tous les comptes (un chauffeur ou un restaurant peut aussi commander) ; chauffeur et restaurant restent séparés
 // Un e-mail (ou numéro) = une seule plateforme : Speed Go, Speed Driver OU Speed Store. Le compte administrateur ne sert à aucune.
 const roleOk = role => !acctRole() || acctRole() === role;
@@ -190,7 +191,7 @@ const SAMPLES = [
   { id: 'r4', cui: 'sweets', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
-let acct = null, proSt = null, restoSt = null;
+let acct = null, proSt = null, restoSt = null; const fleetTag = new Set();
 const isReg = role => !!(acct && acct[role]);
 // Infos d'inscription verrouillées (chauffeur, restaurant) : seul l'administrateur peut les modifier, sur demande
 const lockedId = role => { const p = acct && acct[role]; if (!p) return null; return { name: role === 'resto' ? (p.rn || '') : ((p.fn || '') + ' ' + (p.ln || '')).trim(), phone: p.ph || '' }; };
@@ -208,6 +209,7 @@ function lockBox(role) {
     : `<button data-chopen="1" data-role="${role}">✏️ ${esc(t('chAsk'))}</button>`);
 }
 document.addEventListener('click', async e => {
+  const df = e.target.closest('[data-dfl]'); if (df) { df.disabled = true; try { const r = await driverFleetAction(df.dataset.dfl, store, UID, me, lang); if (r) { Object.assign(me, r); render(); } } catch (x) { console.warn(x); } df.disabled = false; return; }
   const o = e.target.closest('[data-chopen]'); if (o) { const el = o.closest('.idlock'); el.dataset.open = o.dataset.chopen; lockBox(el.id.slice(7)); return; }
   const b = e.target.closest('[data-chsend]'); if (!b) return; const role = b.dataset.chsend, ta = $('#chmsg-' + role), msg = ta.value.trim().slice(0, 400);
   if (!msg) { ta.focus(); return; } b.disabled = true;
@@ -235,7 +237,7 @@ function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = 
 let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
 let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
-const W = { mine: [], open: [], pro: [], all: [], resto: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
+const W = { mine: [], open: [], pro: [], all: [], resto: [], fleet: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
 // commission sur les restaurants (sur le prix des plats) : réglage à part, par défaut la même que la commission générale
 const rcomm = () => cfg && cfg.rcomm != null ? +cfg.rcomm : comm;
@@ -250,7 +252,7 @@ const proPos = () => inZone(live) ? live : { lat: P[me.at].lat, lon: P[me.at].lo
 const prosPos = p => p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P[p.at] ? { lat: P[p.at].lat, lon: P[p.at].lon } : null;
 
 function mergeOrders() {
-  const m = new Map();[...W.all, ...W.open, ...W.mine, ...W.pro, ...W.resto].forEach(o => { if (P[o.from]) m.set(o.id, o); });
+  const m = new Map();[...W.all, ...W.open, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
   orders = [...m.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const f = new Map();[...offA, ...offB].forEach(o => f.set(o.id, o)); offers = [...f.values()];
   render();
@@ -453,6 +455,9 @@ function setKeep(el, html) {
 }
 document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
 function renderPro() {
+  if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
+  // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
+  if (isReg('pro') && me.fleet) orders.filter(o => o.pid === UID && [1, 2, 3].includes(o.status) && o.fleet !== me.fleet && !fleetTag.has(o.id)).forEach(o => { fleetTag.add(o.id); put('orders', o.id, { fleet: me.fleet }, true); });
   if (isReg('pro')) walBox('#pstm', STM.listHtml(UID, 'pro'), 's' + lang + STM.key() + orders.filter(o => o.pid === UID && o.status === 3).length);
   if (isReg('pro')) walBox('#pwal', WAL.proCard(), 'p' + lang + WAL.bal() + JSON.stringify(WALk()));
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
@@ -628,7 +633,7 @@ function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 // 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
 // /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
-const APPV = { go: 'client', driver: 'pro', store: 'resto' }, APPN = { go: 'Speed Go', driver: 'Speed Driver', store: 'Speed Store' };
+const APPV = { go: 'client', driver: 'pro', store: 'resto', fleet: 'fleet' }, APPN = { go: 'Speed Go', driver: 'Speed Driver', store: 'Speed Store', fleet: 'Speed Fleet' };
 const APP = (() => { const q = new URLSearchParams(location.search).get('app'); const a = window.SPEED_APP || q; return APPV[a] ? a : null; })();
 if (APP) { document.documentElement.dataset.app = APP; document.title = APPN[APP] + ' – Soueïda'; }
 // page /driver/ ou /store/ : les liens « #… » restent sur la même page (la balise <base> les enverrait vers l'accueil)
@@ -641,7 +646,7 @@ let ptnKind = PAGE || 'driver';
 const view = () => {
   const h = location.hash.slice(1); if (h === ADMIN_ROUTE) return 'admin';
   if (PAGE) { ptnKind = PAGE; return 'partner'; }
-  const v = APP ? APPV[APP] : ['client', 'pro', 'resto'].includes(h) ? h : 'home';
+  const v = APP ? APPV[APP] : ['client', 'pro', 'resto', 'fleet'].includes(h) ? h : 'home';
   if (APPONLY && (v === 'pro' || v === 'resto')) { ptnKind = v === 'pro' ? 'driver' : 'store'; return 'partner'; }
   return v;
 };
@@ -661,6 +666,11 @@ const STM = initStatements({ esc, lang: () => lang, store: () => store, comm: ()
   native: () => NATIVE ? o => CAP.nativePromise('SpeedLocation', 'savePdf', o) : null, canFreeze: () => store && store.isAdmin && ADMIN.can('finance'), people: () => ADMIN.people(),
   info: (uid, role, fz) => fz && fz.name ? { name: fz.name, phone: fz.phone } : uid === UID && lockedId(role) ? lockedId(role) : (ADMIN.people().find(p => p.id === uid) || {}),
   rerender: () => { if (['pro', 'resto'].includes(view())) render(); else if (view() === 'admin') renderAdmin(); } });
+const FLEET = initFleet({ $, esc, t, lang: () => lang, store: () => store, orders: () => orders, money: n => eur2(n), net: o => net(o), where: o => placeLabel(o, 'from') + (o.to ? ' → ' + placeLabel(o, 'to') : ''),
+  weekStart: ts => STM.weekStart(ts), reg: () => isReg('fleet'), rerender: () => { if (view() === 'fleet') FLEET.render(); },
+  state: () => { if (!store || acct === null) return 'auth'; if (store.anon && !store.isAdmin) return 'auth'; return store.isAdmin || !roleOk('fleet') ? 'wrong' : 'ok'; },
+  authHtml: am => authHtml(am), stmHtml: people => STM.adminHtml(people),
+  wrongHtml: () => `<div class="pend"><div class="pendico">🔒</div><h2>${esc(t('wrongT'))}</h2><p class="note">${esc(store && store.isAdmin ? t('wrongA') : t('wrongS', (T[lang].roleN || T.fr.roleN)[acctRole()], (T[lang].roleN || T.fr.roleN).fleet))}</p><div class="note">${esc(idShow(store && store.email))}</div><button class="pri" data-acc-out style="min-height:54px">${esc(t('wrongOut'))}</button></div>` });
 const WALk_ = 0; const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
 function walBox(id, html, key) {
   const el = $(id); if (!el || el.dataset.k === key) return;
@@ -755,7 +765,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.authbox input')) { const b = e.target.closest('.reg').querySelector('[data-au="go"]'); if (b) b.click(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
 const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
-function render() { const v = view(); if (v === 'partner') { renderPartner(); return; } if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
+function render() { const v = view(); if (v === 'partner') { renderPartner(); return; } if (v === 'fleet') { FLEET.render(); return; } if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
 function route_() { const v = view(); $$('body>[id^=v-]').forEach(e => e.hidden = e.id !== 'v-' + v); window.scrollTo(0, 0); render(); }
 window.addEventListener('hashchange', route_);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { Object.values(maps).forEach(m => m.m.invalidateSize()); render(); }, 150); });
@@ -792,7 +802,7 @@ document.addEventListener('click', async e => {
   if (a === 'rate') put('orders', id, { rating: +b.dataset.r }, true);
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
   if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price }, true); }
-  if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '' }); } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
+  if (a === 'take') { b.disabled = true; let ok = false; try { ok = await store.take(id, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}) }); } catch (e) { console.warn(e); } if (!ok) b.textContent = t('taken'); }
   if (a === 'rhand') {
     const v = ($('#hc-' + id).value || '').trim(), c = RC[id];
     if (!c || !c.pcode || v !== String(c.pcode)) { $('#he-' + id).textContent = t('badCode'); $('#hc-' + id).focus(); return; }
@@ -974,10 +984,11 @@ route_();
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
   WAL.start(UID);
+  FLEET.start(UID);
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
-    proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || '';
+    proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || ''; me.fleet = (d && d.fleet) || ''; me.fleetName = (d && d.fleetName) || '';
     if (d) { let ch = false; if (!me.name && d.name) { me.name = d.name; ch = true; } if ((!me.skills || !me.skills.length) && d.skills && d.skills.length) { me.skills = d.skills; ch = true; }
       if (d.veh != null && me.veh !== d.veh) { me.veh = d.veh; ch = true; } if (d.at && P[d.at] && me.at !== d.at && !me.atSet) { me.at = d.at; ch = true; } if (d.rad && !me.radSet) { me.rad = d.rad; }
       if (!me.phone && acct && acct.pro && acct.pro.ph) { me.phone = acct.pro.ph; ch = true; }
@@ -999,6 +1010,7 @@ route_();
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   store.watch('pros', [['online', '==', true]], d => { pros = d.filter(p => P[p.at]); render(); });
   store.watch('orders', [['rid', '==', UID]], d => { W.resto = d; mergeOrders(); });
+  if (acctRole() === 'fleet' || view() === 'fleet') store.watch('orders', [['fleet', '==', UID]], d => { W.fleet = d; mergeOrders(); });
   store.watch('restos', [], d => { restos = d; render(); });
   if (rme.name && view() === 'resto') saveResto();
   store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });

@@ -94,8 +94,9 @@ export function initStatements(ctx) {
       <button data-stpdf="${x.wk}" data-uid="${esc(uid)}" data-role="${role}">⬇️ ${esc(s('pdf'))}</button></div>`).join('')}</div>`;
   }
   // ---- admin : semaine choisie, tous les comptes ----
-  let aw = null;
+  let aw = null, lastPeople = [];
   function adminHtml(people) {
+    lastPeople = people;
     const w0 = weekStart(Date.now()); if (aw == null) aw = w0 - 7 * DAY;
     const list = people.map(p => ({ info: p, st: get(p.id, p.role, aw) })).filter(x => x.st.lines.length).sort((a, b) => b.st.gross - a.st.gross);
     return `<div class="card stlist"><h3>📄 ${esc(s('list'))}</h3><div class="fchips">${weeks(8).map(wk => `<button data-stwk="${wk}" class="${wk === aw ? 'on' : ''}">${esc(dfmt(wk))}${wk === w0 ? ' · ' + esc(s('cur')) : ''}</button>`).join('')}</div>
@@ -123,9 +124,9 @@ export function initStatements(ctx) {
   document.addEventListener('click', e => {
     const w = e.target.closest('[data-stwk]'); if (w) { aw = +w.dataset.stwk; ctx.rerender(); return; }
     const b = e.target.closest('[data-stpdf]');
-    if (b) { const st = get(b.dataset.uid, b.dataset.role, +b.dataset.stpdf), info = ctx.info(b.dataset.uid, b.dataset.role, frozen[b.dataset.stpdf + '_' + b.dataset.uid]); makePdf(docHtml(st, info), fname(st, info), b); return; }
+    if (b) { const st = get(b.dataset.uid, b.dataset.role, +b.dataset.stpdf), info0 = ctx.info(b.dataset.uid, b.dataset.role, frozen[b.dataset.stpdf + '_' + b.dataset.uid]), info = info0 && info0.name ? info0 : (lastPeople.find(p => p.id === b.dataset.uid) || info0 || {}); makePdf(docHtml(st, info), fname(st, info), b); return; }
     const a = e.target.closest('[data-stall]');
-    if (a) { const wk = +a.dataset.stall, list = ctx.people().map(p => ({ info: p, st: get(p.id, p.role, wk) })).filter(x => x.st.lines.length).sort((x, y) => y.st.gross - x.st.gross);
+    if (a) { const wk = +a.dataset.stall, list = (lastPeople.length ? lastPeople : ctx.people()).map(p => ({ info: p, st: get(p.id, p.role, wk) })).filter(x => x.st.lines.length).sort((x, y) => y.st.gross - x.st.gross);
       makePdf(sumHtml(wk, list), `Speed-releves-${new Date(wk + TZ).toISOString().slice(0, 10)}.pdf`, a); }
   });
   return { listHtml, adminHtml, freeze, watch, compute, weekStart, key: () => Object.keys(frozen).length + '' + aw };

@@ -4,7 +4,7 @@ import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -78,10 +78,17 @@ export function initAdmin(ctx) {
   };
   // demandes de modification des infos verrouillées (envoyées depuis l'appli chauffeur ou restaurant)
   const reqList = (role, act) => { const l = S.reqs.filter(r => r.role === role && !r.done).sort((a, b) => b.at - a.at); return l.length ? `<div class="card reqs"><b>✏️ ${esc(t('rq_title', l.length))}</b>${l.map(r => `<div class="rq"><div><b>${esc(r.name || '')}</b> · <span class="note">${esc(r.phone || '')} · ${esc(fdt(r.at))}</span><div>${esc(r.msg || '')}</div></div><div class="acts"><button data-aa="${act}" data-rq="${esc(r.name || '')}" data-id="${esc(r.uid || r.id)}">${esc(t('a_dossier'))}</button><button data-aa="q-done" data-id="${esc(r.id)}">${esc(t('rq_done'))}</button></div></div>`).join('')}</div>` : ''; };
+  // Speed Fleet : propriétaires de flotte à valider
+  function fleetList() {
+    if (!S.fleets.length) return '';
+    const n = id => S.allPros.filter(p => p.fleet === id).length;
+    return `<div class="card reqs"><b>🚖 ${esc(t('fl_title'))} (${S.fleets.length})</b>${S.fleets.slice().sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1)).map(x => `<div class="rq"><div><b>${esc(x.name || '')}</b> · ${esc(x.owner || '')} · ${esc(x.phone || '')}<div class="note">${esc(t('fl_n', x.nv || 0, n(x.id)))} · ${esc(stLabel(x.status))}</div></div>
+      <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}</div></div>`).join('')}</div>`;
+  }
   function drivers() {
     const f = S.f.drivers, o = ctx.orders();
     const list = S.allPros.filter(p => (f === 'all' || (p.status || 'pending') === f) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em, priv(p.id).pro && priv(p.id).pro.ph));
-    return reqList('pro', 'd-file') + chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
+    return fleetList() + reqList('pro', 'd-file') + chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
       + (list.length ? `<div class="alist">${list.map(p => {
         const done = o.filter(x => x.pid === p.id && x.status === 3), rated = done.filter(x => x.rating), avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) + ' ★' : '';
         return `<div class="card"><div class="oh"><span>${esc(p.name || '')}</span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
@@ -216,6 +223,8 @@ export function initAdmin(ctx) {
       b.disabled = true; const wl = await st.get('wallets', x.uid).catch(() => null);
       await st.batch([['wd', id, { status: 'rejected', doneAt: Date.now() }], ['wallets', x.uid, { bal: ((wl && +wl.bal) || 0) + x.amt, op: 'adm', ref: id, at: Date.now() }]]).catch(e => console.warn(e));
     }
+    if (a === 'f-ok') await ctx.put('fleets', id, { status: 'approved', okAt: Date.now() }, true);
+    if (a === 'f-no') await ctx.put('fleets', id, { status: 'suspended' }, true);
     if (a === 'q-done') await ctx.put('chreq', id, { done: true, doneAt: Date.now() }, true);
     if (a === 'x-edit') { if (S.open && S.open.id === id) { S.open.ed = !S.open.ed; render(); } return; }
     if (a === 'x-save') {
@@ -281,6 +290,7 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('pros', [], d => { S.allPros = d.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); });
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
     if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); }
+    if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
   }

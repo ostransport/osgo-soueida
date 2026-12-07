@@ -7,7 +7,8 @@ for f in ['index.html', 'manifest.webmanifest', 'sw.js']: shutil.copy(f'{R}/{f}'
 for d in ['css', 'js', 'icons', 'img']: shutil.copytree(f'{R}/{d}', f'{out}/{d}')
 APPS = {'go': ('Speed Go', 'client', '#d4a72c', 'Taxi, repas, colis et services à Soueïda.'),
         'driver': ('Speed Driver', 'pro', '#0b0b0b', 'L’application des chauffeurs et prestataires Speed.'),
-        'store': ('Speed Store', 'resto', '#0f5a3a', 'L’application des restaurants et commerces Speed.')}
+        'store': ('Speed Store', 'resto', '#0f5a3a', 'L’application des restaurants et commerces Speed.'),
+        'fleet': ('Speed Fleet', 'fleet', '#1d3fbf', 'L’espace des propriétaires de flotte Speed.')}
 base = open(f'{out}/index.html').read()
 for app, (name, view, color, desc) in APPS.items():
     json.dump({'name': name + ' – Soueïda', 'short_name': name, 'description': desc, 'id': f'./{app}/', 'start_url': f'./{"" if app == "go" else app + "/"}?app={app}#{view}',
@@ -17,7 +18,8 @@ for app, (name, view, color, desc) in APPS.items():
               open(f'{out}/manifest-{app}.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if app == 'go': continue
     # /driver/ et /store/ : pages de présentation « Devenir partenaire » (l'appli elle-même est dans l'APK)
-    h = base.replace('<head>', f'<head>\n<base href="../">\n<script>window.SPEED_PAGE = "{app}";</script>', 1)
+    # Speed Fleet : le tableau de bord lui-même (ce n'est pas « recevoir des courses »)
+    h = base.replace('<head>', f'<head>\n<base href="../">\n<script>window.{"SPEED_APP" if app == "fleet" else "SPEED_PAGE"} = "{app}";</script>', 1)
     h = re.sub(r'<title>[^<]*</title>', f'<title>{name} – Soueïda</title>', h, count=1)
     h = h.replace('href="manifest.webmanifest"', f'href="manifest-{app}.webmanifest"').replace('href="icons/icon-192.png"', f'href="icons/{app}-192.png"')
     os.makedirs(f'{out}/{app}'); open(f'{out}/{app}/index.html', 'w').write(h)

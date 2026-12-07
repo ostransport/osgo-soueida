@@ -83,6 +83,25 @@ await t('driver cannot write a statement', drv.doc('stmts/w_drv').set({ uid: 'dr
 await t('admin freezes a statement', boss.doc('stmts/w_drv').set({ uid: 'drv', role: 'pro', net: 10 }), true);
 await t('driver reads his statement', drv.doc('stmts/w_drv').get(), true);
 await t('other user cannot read it', thief.doc('stmts/w_drv').get(), false);
+// --- Speed Fleet ---
+const fl = as('fl');
+await env.withSecurityRulesDisabled(c => c.firestore().doc('private/fl').set({ role: 'fleet', fleet: { fn: 'F' } }));
+await t('fleet owner registers (pending)', fl.doc('fleets/fl').set({ name: 'Taxi Abou', status: 'pending', vehicles: [] }), true);
+await t('fleet owner cannot approve himself', fl.doc('fleets/fl').update({ status: 'approved' }), false);
+await t('pending fleet cannot create invite code', fl.doc('fleetcodes/ABC123').set({ fleet: 'fl', name: 'Taxi Abou' }), false);
+await t('admin approves fleet', boss.doc('fleets/fl').update({ status: 'approved' }), true);
+await t('approved fleet creates invite code', fl.doc('fleetcodes/ABC123').set({ fleet: 'fl', name: 'Taxi Abou' }), true);
+await t('driver cannot join a fleet with a wrong code', drv.doc('pros/drv').update({ fleet: 'fl', fleetCode: 'ZZZ999' }), false);
+await t('driver joins with the code', drv.doc('pros/drv').update({ fleet: 'fl', fleetName: 'Taxi Abou', fleetCode: 'ABC123' }), true);
+await t('fleet assigns a vehicle', fl.doc('pros/drv').update({ fleetVeh: 'v1' }), true);
+await t('fleet cannot rename driver', fl.doc('pros/drv').update({ name: 'X' }), false);
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/o5').set({ cid: 'cli', pid: 'drv', status: 2, total: 5, service: 'taxi' }));
+await t('driver tags his trip with his fleet', drv.doc('orders/o5').update({ fleet: 'fl' }), true);
+await t('driver cannot tag with another fleet', drv.doc('orders/o5').update({ fleet: 'other' }), false);
+await t('fleet reads its drivers trips', fl.doc('orders/o5').get(), true);
+await t('fleet cannot read other trips', fl.doc('orders/o1').get(), false);
+await t('stranger cannot read fleet', thief.doc('fleets/fl').get(), false);
+await t('fleet removes driver', fl.doc('pros/drv').update({ fleet: '', fleetName: '', fleetCode: '', fleetVeh: '' }), true);
 // --- infos verrouillées ---
 await t('driver cannot change his name (pros)', drv.doc('pros/drv').update({ name: 'Faux' }), false);
 await t('driver can still go online', drv.doc('pros/drv').update({ online: true }), true);

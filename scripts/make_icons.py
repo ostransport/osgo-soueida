@@ -3,7 +3,7 @@ import re, subprocess, os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(f'{R}/icons/icon.svg').read()
 inner = re.search(r'<rect[^>]*/>(.*)</svg>', src, re.S).group(1)
-APPS = {'go': ('#d4a72c', '#0b0b0b'), 'driver': ('#0b0b0b', '#d4a72c'), 'store': ('#0f5a3a', '#ffffff')}
+APPS = {'go': ('#d4a72c', '#0b0b0b'), 'driver': ('#0b0b0b', '#d4a72c'), 'store': ('#0f5a3a', '#ffffff'), 'fleet': ('#1d3fbf', '#ffffff')}
 def png(svg, out, size):
     p = subprocess.run(['rsvg-convert', '-w', str(size), '-h', str(size), '-o', out], input=svg.encode(), check=True)
 for app, (bg, fg) in APPS.items():

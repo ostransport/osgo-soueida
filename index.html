@@ -46,6 +46,7 @@
       <a class="app3" href="#client"><img class="appic" src="icons/go.svg" alt=""><small class="appn">Speed Go</small><b data-i="k1t"></b><span data-i="k1d"></span><em data-i="ctaC"></em></a>
       <a class="app3 gold" href="driver/" data-applink="pro"><img class="appic" src="icons/driver.svg" alt=""><small class="appn">Speed Driver</small><b data-i="k2t"></b><span data-i="k2d"></span><em data-i="ctaP"></em></a>
       <a class="app3" href="store/" data-applink="resto"><img class="appic" src="icons/store.svg" alt=""><small class="appn">Speed Store</small><b data-i="k3t"></b><span data-i="k3d"></span><em data-i="ctaR"></em></a>
+      <a class="app3" href="fleet/"><img class="appic" src="icons/fleet.svg" alt=""><small class="appn">Speed Fleet</small><b data-i="k4t"></b><span data-i="k4d"></span><em data-i="ctaF"></em></a>
     </div>
   </div></div>
 
@@ -144,6 +145,7 @@
       <h2 style="font-size:28px" data-i="proProfile"></h2>
       <label><span data-i="pname"></span><input id="pname" data-ip="pnamePh"></label>
       <label><span data-i="phone"></span><input id="pphone" type="tel" placeholder="09xx xxx xxx"></label>
+      <div id="pfleet"></div>
       <div><div style="font-weight:600;font-size:14px;margin-bottom:6px" data-i="activities"></div><div class="chips" id="pskills"></div></div>
       <div class="row"><label><span data-i="zone"></span><select id="pat"></select></label><label><span data-i="rad"></span><select id="prad"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label></div>
       <label><span data-i="veh"></span><select id="pveh"></select></label>
@@ -157,6 +159,10 @@
 </div>
 
 <!-- ============ APPLI RESTAURANT ============ -->
+<div class="app" id="v-fleet" hidden>
+  <div class="top"><div class="tl"><span class="logo" style="font-size:20px"><img class="lgi" src="icons/fleet.svg" alt=""><span>Speed</span> <i class="appn">Fleet</i></span></div><div class="tl"><button class="lang" data-lang></button></div></div>
+  <div class="body fleetb" id="fleetbody"></div>
+</div>
 <div class="app" id="v-resto" hidden>
   <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px"><img class="lgi" src="icons/store.svg" alt=""><span>Speed</span> <i class="appn">Store</i></span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
   <div class="body">
