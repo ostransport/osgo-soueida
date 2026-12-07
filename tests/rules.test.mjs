@@ -146,6 +146,15 @@ await t('client cannot cancel once a driver took the order', cli.doc('orders/s6'
 await t('client cancels a waiting order', cli.doc('orders/s5').update({ status: -1 }), true);
 await t('anyone signed in can signal rush hour', cli.doc('rush/now').set({ at: Date.now(), vil: 'shahba' }), true);
 await t('rush signal must be recent', cli.doc('rush/now').set({ at: 1, vil: 'x' }), false);
+// --- demande habituelle par heure ---
+await t('order adds 1 to its hour (first)', cli.doc('demand/h').set({ h13: 1 }), true);
+await t('order adds 1 to its hour', cli.doc('demand/h').update({ h13: 2 }), true);
+await t('new hour starts at 1', drv.doc('demand/h').update({ h7: 1 }), true);
+await t('cannot jump the counter', cli.doc('demand/h').update({ h13: 50 }), false);
+await t('one hour at a time', cli.doc('demand/h').update({ h13: 3, h14: 1 }), false);
+await t('no other fields', cli.doc('demand/h').update({ x: 1 }), false);
+await t('no other docs', cli.doc('demand/z').set({ h1: 1 }), false);
+await t('anyone can read demand', drv.doc('demand/h').get(), true);
 await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/s7').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', fleet: 'fl' }));
 await t('client reviews a completed order', cli.doc('reviews/s7').set({ oid: 's7', cid: 'cli', pid: 'drv', pname: 'K', fleet: 'fl', stars: 4, txt: 'ok', at: 1 }), true);
 await t('driver cannot read comments about him', drv.doc('reviews/s7').get(), false);

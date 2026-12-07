@@ -67,6 +67,7 @@ async function firebaseStore() {
     // merge === 'set' : fusion qui crée le document s'il n'existe pas encore (updateDoc échoue sur un document absent)
     async put(c, id, data, merge) { const r = F.doc(db, c, id); merge === 'set' ? await F.setDoc(r, data, { merge: true }) : merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
     async del(c, id) { await F.deleteDoc(F.doc(db, c, id)); },
+    async bump(c, id, k) { await F.setDoc(F.doc(db, c, id), { [k]: F.increment(1) }, { merge: true }); },
     // Écritures liées (portefeuille) : tout passe ou rien ne passe ; chaque document est fusionné
     async batch(ops) { const b = F.writeBatch(db); ops.forEach(([c, id, d]) => b.set(F.doc(db, c, id), d, { merge: true })); await b.commit(); },
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
@@ -137,6 +138,7 @@ function demoStore() {
     watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     async put(c, id, d, merge) { fresh(); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
     async del(c, id) { fresh(); if (data[c]) delete data[c][id]; save(); },
+    async bump(c, id, k) { fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },
     async batch(ops) { fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },
     async get(c, id) { fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
     async nextNo() { fresh(); const c = (data.counters = data.counters || {}); const cur = c.orders; const n = cur ? ((+cur.n || 0) + 1) % 1000 : 0; c.orders = { n }; save(); return n; },

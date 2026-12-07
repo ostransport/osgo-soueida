@@ -120,32 +120,41 @@
 </div>
 
 <!-- ============ APPLI CHAUFFEUR / PRESTATAIRE ============ -->
-<div class="app" id="v-pro" hidden>
-  <div class="top"><div class="tl"><button class="hmb" id="phmb" type="button" aria-label="Menu"><i></i><i></i><i></i></button><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px"><img class="lgi" src="icons/driver.svg" alt=""><span>Speed</span> <i class="appn">Driver</i></span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
+<div class="app drv" id="v-pro" hidden>
+  <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px"><img class="lgi" src="icons/driver.svg" alt=""><span>Speed</span> <i class="appn">Driver</i></span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
   <div class="body">
     <div class="reg" id="reg-pro" hidden></div>
     <div class="pane on" id="p-map">
       <div class="drive">
         <div id="pmap" class="lmap"></div><button class="recenter" id="precenter" data-i="recenter"></button>
+        <button class="rnd hmb" id="phmb" type="button" aria-label="Menu"><i></i><i></i><i></i></button>
+        <button class="rnd" id="pdem" type="button" aria-label="Demande"><svg viewBox="0 0 24 24"><path d="M5 20v-5M12 20V9M19 20V4"/></svg></button>
         <div class="pill"><button type="button" class="pav" id="pav" aria-label="Profil"></button><div class="pst"><span class="sdot" id="pdot"></span><b id="ponl"></b></div><span class="earnchip" id="pday"></span><div class="note" id="pzone" hidden></div><button class="back" id="pstop" hidden></button></div>
         <button class="go" id="ptog"></button><div id="pslide" class="goslidew" hidden></div>
         <div class="sheet" id="psheet"></div>
       </div>
     </div>
     <div class="pane" id="p-jobs">
-      <h2 style="font-size:28px" data-i="jobsT"></h2><p class="note" data-i="jobsSub"></p>
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="jobsT"></h2></div><p class="note" data-i="jobsSub"></p>
       <div id="pjobs" style="display:flex;flex-direction:column;gap:12px"></div>
     </div>
     <div class="pane" id="p-earn">
-      <h2 style="font-size:28px" data-i="earnTitle"></h2>
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dFin"></h2></div>
+      <div class="fintop"><span class="note" data-i="dGross"></span><strong id="pearn"></strong><span class="note" id="pcount"></span></div>
       <div id="pwal"></div>
+      <h3 class="dsec" data-i="dReports"></h3>
       <div id="pstm"></div>
-      <div class="card price"><div><div class="note" data-i="net"></div><div class="note" id="pcount"></div></div><strong id="pearn"></strong></div>
-      <div class="card"><div class="note" data-i="avgRate"></div><b id="prate" style="font-size:24px"></b></div>
-      <div id="phist" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+    <div class="pane" id="p-stats">
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dStats"></h2></div>
+      <div class="seg" id="pstseg"><button type="button" data-per="d" class="on" data-i="dToday"></button><button type="button" data-per="w" data-i="dWeek"></button><button type="button" data-per="m" data-i="dMonth"></button><button type="button" data-per="a" data-i="dAll"></button></div>
+      <div id="pstats" class="dlist"></div>
+      <div class="dlist"><div class="drow"><span data-i="avgRate"></span><b id="prate"></b></div></div>
+      <h3 class="dsec" data-i="dLast"></h3>
+      <div id="phist" class="dlist"></div>
     </div>
     <div class="pane" id="p-me">
-      <h2 style="font-size:28px" data-i="proProfile"></h2>
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dDel"></h2></div>
       <label><span data-i="pname"></span><input id="pname" data-ip="pnamePh"></label>
       <label><span data-i="phone"></span><input id="pphone" type="tel" placeholder="09xx xxx xxx"></label>
       <div id="pfleet"></div>
@@ -153,12 +162,28 @@
       <div class="row"><label><span data-i="zone"></span><select id="pat"></select></label><label><span data-i="rad"></span><select id="prad"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>40</option></select></label></div>
       <label><span data-i="veh"></span><select id="pveh"></select></label>
       <button class="pri" id="psave" data-i="save"></button>
-      <div class="card acccard" data-acc hidden></div>
-      <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
       <p class="note" id="psaved"></p>
     </div>
+    <div class="pane" id="p-prof">
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dProf"></h2></div>
+      <h3 class="dsec" data-i="dPers"></h3>
+      <div id="pprof" class="dinfo"></div>
+      <h3 class="dsec" data-i="dReports"></h3>
+      <p class="note" data-i="dRepS"></p>
+      <div id="pstm2"></div>
+    </div>
+    <div class="pane" id="p-set">
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dSet"></h2></div>
+      <div id="pset"></div>
+      <div class="card acccard" data-acc hidden></div>
+    </div>
+    <div class="pane" id="p-help">
+      <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dHelp"></h2></div>
+      <div id="phelp"></div>
+      <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
+    </div>
   </div>
-  <nav class="tabs"><button data-t="p-map" aria-selected="true"><b></b><span data-i="tMap"></span></button><button data-t="p-jobs" aria-selected="false"><b></b><span data-i="tJobs"></span><em class="tbadge" id="tjobsn"></em></button><button data-t="p-earn" aria-selected="false"><b></b><span data-i="tEarn"></span></button><button data-t="p-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
+  <nav class="tabs"><button data-t="p-map" aria-selected="true"><b></b><span data-i="tMap"></span></button><button data-t="p-me" aria-selected="false"><b></b><span data-i="dDel"></span></button><button data-t="p-earn" aria-selected="false"><b></b><span data-i="dFin"></span></button><button data-t="p-stats" aria-selected="false"><b></b><span data-i="dStats"></span></button><button data-t="p-jobs" aria-selected="false"><b></b><span data-i="tJobs"></span><em class="tbadge" id="tjobsn"></em></button><button data-t="p-set" aria-selected="false"><b></b><span data-i="dSet"></span></button><button data-t="p-help" aria-selected="false"><b></b><span data-i="dHelp"></span></button><button data-t="p-prof" aria-selected="false"><b></b><span data-i="dProf"></span></button></nav>
 </div>
 
 <!-- ============ APPLI RESTAURANT ============ -->

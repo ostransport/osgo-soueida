@@ -516,7 +516,7 @@ function renderPro() {
   if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
   // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
   if (isReg('pro') && me.fleet) orders.filter(o => o.pid === UID && [1, 2, 3].includes(o.status) && o.fleet !== me.fleet && !fleetTag.has(o.id)).forEach(o => { fleetTag.add(o.id); put('orders', o.id, { fleet: me.fleet }, true); });
-  if (isReg('pro')) walBox('#pstm', STM.listHtml(UID, 'pro'), 's' + lang + STM.key() + orders.filter(o => o.pid === UID && o.status === 3).length);
+  if (isReg('pro')) { const sk = 's' + lang + STM.key() + orders.filter(o => o.pid === UID && o.status === 3).length; walBox('#pstm', STM.listHtml(UID, 'pro'), sk); walBox('#pstm2', STM.listHtml(UID, 'pro'), sk); }
   if (isReg('pro')) walBox('#pwal', WAL.proCard(), 'p' + lang + WAL.bal() + JSON.stringify(WALk()));
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
   if (isReg('pro')) { const L = lockedId('pro'); if (L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
@@ -546,7 +546,7 @@ function renderPro() {
   $('#pday').textContent = eur(dayE);
   const okP = proSt === 'approved'; if (proSt && !okP && me.online) { me.online = false; gps(false); } // seulement si le statut est connu
   if (WEBPRO && me.online) { me.online = false; gps(false); }
-  $('#ptog').textContent = 'GO'; $('#ptog').setAttribute('aria-label', t('goOnline')); $('#ptog').hidden = WEBPRO || !!cur.length || me.online || !okP; { const ps = $('#pslide'); ps.hidden = $('#ptog').hidden; if (ps.dataset.l !== lang) { ps.innerHTML = slideBtn(t('slideOn'), 'goOn', '', 'goslide'); ps.dataset.l = lang; } } $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
+  $('#ptog').textContent = t('goBtn'); $('#ptog').classList.toggle('lng', t('goBtn').length > 4); $('#ptog').setAttribute('aria-label', t('goOnline')); $('#ptog').hidden = WEBPRO || !!cur.length || me.online || !okP; { const ps = $('#pslide'); ps.hidden = $('#ptog').hidden; if (ps.dataset.l !== lang) { ps.innerHTML = slideBtn(t('slideOn'), 'goOn', '', 'goslide'); ps.dataset.l = lang; } } $('#pstop').textContent = t('stop'); $('#pstop').hidden = !me.online || !!cur.length;
   let h = '<div class="grab"></div>';
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
@@ -586,7 +586,7 @@ function renderPro() {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
-    else if (!me.online) h += `<div class="seek off"><b>${esc(t('offTitle'))}</b><span class="note">${esc(t('offSub'))}</span><div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
+    else if (!me.online) h += `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div>${quickLinks()}</div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) h += offerHtml(inc, here);
     else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
@@ -598,7 +598,7 @@ function renderPro() {
     draw(getMap('pmap'), {
       me: here, from: A, to: B, route: rt && rt.line,
       pins: me.online ? av.filter(x => x.o.id !== sel).map(({ o }) => ({ id: o.id, ...pt(o, 'from'), label: o.total ? eur(o.total) : t('quote') })) : [],
-      onPin: () => $$('#v-pro .tabs button')[1].click(), fitPad: [90, 30, sheetH() + 20, 30], zoom: 12
+      onPin: () => $('#v-pro .tabs [data-t="p-jobs"]').click(), fitPad: [90, 30, sheetH() + 20, 30], zoom: 12
     }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real));
   }
   $('.drive').style.setProperty('--sheet', sheetH() + 'px');
@@ -611,7 +611,8 @@ function renderPro() {
   }).join('') : `<div class="empty">${esc(t('jobsNone'))}</div>`);
   $('#pearn').textContent = eur(done.reduce((s, o) => s + net(o), 0)); $('#pcount').textContent = t('doneN', done.length);
   $('#prate').textContent = proRate() || t('noRate');
-  $('#phist').innerHTML = done.slice(0, 20).map(o => `<div class="card price"><span>${esc(sname(o))} · ${where(o)}</span><b>${eur(net(o))}</b></div>`).join('');
+  if (!$('#p-map').classList.contains('on')) renderDrvPages();
+  setKeep($('#phist'), done.length ? done.slice(0, 20).map(o => `<div class="drow"><span>${esc(o.rname || sname(o))}<small>${where(o)} · ${esc(new Date(o.doneAt || o.createdAt || 0).toLocaleDateString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short' }))}</small></span><b>${eur(net(o))}</b></div>`).join('') : `<p class="note">${esc(t('dNone'))}</p>`);
 }
 
 // GPS du chauffeur : actif seulement quand il est en ligne
@@ -733,13 +734,18 @@ const readyLine = o => o.service === 'food' && o.rid && ['accepted', 'ready'].in
 Object.assign(T.fr, { ntNew: 'Nouvelle course pour vous', ntNewB: (s, a) => `${s} · ${a} — ouvrez Speed Driver pour accepter`, ntResto: 'Nouvelle commande', ntRestoB: 'Un client vient de commander : ouvrez Speed Store pour l’accepter.', rushBtn: '📣 Alerter les chauffeurs (heure de pointe)', rushDone: 'Alerte envoyée aux chauffeurs hors ligne.' });
 Object.assign(T.ar, { ntNew: 'طلب جديد لك', ntNewB: (s, a) => `${s} · ${a} — افتح Speed Driver للقبول`, ntResto: 'طلب جديد', ntRestoB: 'زبون طلب الآن: افتح Speed Store لقبول الطلب.', rushBtn: '📣 تنبيه السائقين (وقت الذروة)', rushDone: 'تم إرسال التنبيه للسائقين غير المتصلين.' });
 Object.assign(T.en, { ntNew: 'New trip for you', ntNewB: (s, a) => `${s} · ${a} — open Speed Driver to accept`, ntResto: 'New order', ntRestoB: 'A client just ordered: open Speed Store to accept.', rushBtn: '📣 Alert drivers (rush hour)', rushDone: 'Alert sent to offline drivers.' });
+Object.assign(T.fr, { goBtn: 'Démarrer', dFin: "Finances", dGross: "Gains nets", dReports: "Relevés", dStats: "Statistiques", dToday: "Aujourd’hui", dWeek: "Semaine", dMonth: "Mois", dAll: "Tout", dLast: "Dernières courses", dDel: "Paramètres de livraison", dProf: "Profil", dPers: "Informations personnelles", dRepS: "Vos relevés hebdomadaires de gains, à télécharger en PDF.", dSet: "Réglages", dHelp: "Assistance", dLow: "Faible", dMid: "Moyenne", dHigh: "Forte", dCalm: "C’est calme en ce moment", dNorm: "Activité normale", dBusy: "Beaucoup de commandes", dDemand: "Demande de livraison", dNow: "Maintenant", dLegF: "Demande habituelle", dLegP: "Heures fortes", dNoData: "Les prévisions apparaîtront après les premières commandes.", dRushT: "Heure de pointe", dRushS: v => v ? `Beaucoup de clients attendent à ${v} : passez en ligne.` : 'Beaucoup de clients attendent : passez en ligne.', dQuick: "Liens rapides", dLastT: "Dernières courses", dDone: "Courses terminées", dKm: "Distance des courses", dRev: "Revenus nets", dTips: "Pourboires", dFull: "Nom complet", dMail: "Adresse e-mail", dId: "ID du chauffeur", dSince: "Inscrit le", dNavT: "Navigation", dNavApp: "Application de navigation", dShow: "Affichage", dLook: "Apparence", dDark: "Sombre", dLight: "Clair", dLang: "Langue", dSnd: "Son de la course", dSndS: "Le son joué quand une nouvelle course arrive", dShort: "Court", dLong: "Long", dMute: "Muet (vibration seulement)", dFreqS: "Quand jouer le son", dRep: "Répéter jusqu’à ma réponse", dOnce: "Une seule fois à la réception", dComm: "Communication", dNotif: "Notifications et batterie", dHi: "Bonjour", dHowHelp: "Comment pouvons-nous vous aider ?", dRecent: "Courses récentes", dNone: "Aucune course pour le moment.", dFq1: "Je ne reçois pas de courses, pourquoi ?", dAq1: "Vérifiez que vous êtes « En ligne », que le GPS est activé et que vous êtes dans votre zone. Les courses vont au chauffeur libre le plus proche. Sur Huawei, autorisez Speed à fonctionner en arrière-plan (Réglages → Notifications et batterie).", dFq2: "Comment suis-je payé ?", dAq2: "En espèces, le client paie à la livraison. Avec le solde Speed, l’argent arrive sur votre solde à la fin de la course ; vous pouvez le retirer vers Sham Cash depuis Finances.", dFq3: "Comment changer mon nom ou mon téléphone ?", dAq3: "Après la validation, ces informations sont verrouillées pour la sécurité. Contactez l’assistance ci-dessous pour les modifier.", dFq4: "Que se passe-t-il si je refuse une course ?", dAq4: "Vous pouvez refuser, mais pendant 10 minutes les nouvelles courses iront d’abord aux autres chauffeurs.", dFq5: "Comment rejoindre une flotte ?", dAq5: "Dans Paramètres de livraison, entrez le code d’invitation donné par le propriétaire de la flotte." });
+Object.assign(T.ar, { goBtn: 'ابدأ', dFin: "المالية", dGross: "صافي الأرباح", dReports: "الكشوفات", dStats: "الإحصائيات", dToday: "اليوم", dWeek: "الأسبوع", dMonth: "الشهر", dAll: "الكل", dLast: "آخر الرحلات", dDel: "إعدادات التوصيل", dProf: "الملف الشخصي", dPers: "المعلومات الشخصية", dRepS: "كشوفات أرباحك الأسبوعية، للتنزيل بصيغة PDF.", dSet: "الإعدادات", dHelp: "المساعدة", dLow: "منخفض", dMid: "متوسط", dHigh: "مرتفع", dCalm: "الوضع هادئ الآن", dNorm: "نشاط عادي", dBusy: "طلبات كثيرة", dDemand: "الطلب على التوصيل", dNow: "الآن", dLegF: "الطلب المعتاد", dLegP: "ساعات الذروة", dNoData: "ستظهر التوقعات بعد أول الطلبات.", dRushT: "ساعة الذروة", dRushS: v => v ? `زبائن كثيرون ينتظرون في ${v}: اتصل الآن.` : 'زبائن كثيرون ينتظرون: اتصل الآن.', dQuick: "روابط سريعة", dLastT: "آخر الرحلات", dDone: "رحلات مكتملة", dKm: "مسافة الرحلات", dRev: "صافي الدخل", dTips: "الإكراميات", dFull: "الاسم الكامل", dMail: "البريد الإلكتروني", dId: "رقم السائق", dSince: "تاريخ التسجيل", dNavT: "الملاحة", dNavApp: "تطبيق الملاحة", dShow: "العرض", dLook: "المظهر", dDark: "داكن", dLight: "فاتح", dLang: "اللغة", dSnd: "صوت الطلب", dSndS: "الصوت عند وصول طلب جديد", dShort: "قصير", dLong: "طويل", dMute: "صامت (اهتزاز فقط)", dFreqS: "متى يُشغَّل الصوت", dRep: "تكرار حتى أرد", dOnce: "مرة واحدة عند الاستلام", dComm: "التواصل", dNotif: "الإشعارات والبطارية", dHi: "مرحباً", dHowHelp: "كيف يمكننا مساعدتك؟", dRecent: "رحلات حديثة", dNone: "لا توجد رحلات بعد.", dFq1: "لا تصلني طلبات، لماذا؟", dAq1: "تأكد أنك «متصل» وأن GPS مفعّل وأنك داخل منطقتك. تذهب الطلبات لأقرب سائق متاح. على هواوي اسمح لـ Speed بالعمل في الخلفية (الإعدادات ← الإشعارات والبطارية).", dFq2: "كيف أحصل على أجري؟", dAq2: "نقداً: يدفع الزبون عند التسليم. برصيد Speed: يصل المبلغ لرصيدك عند انتهاء الرحلة ويمكنك سحبه إلى شام كاش من المالية.", dFq3: "كيف أغيّر اسمي أو رقمي؟", dAq3: "بعد القبول تُقفل هذه المعلومات للأمان. تواصل مع المساعدة أدناه لتعديلها.", dFq4: "ماذا يحدث إذا رفضت طلباً؟", dAq4: "يمكنك الرفض، لكن لمدة 10 دقائق تذهب الطلبات الجديدة أولاً لسائقين آخرين.", dFq5: "كيف أنضم إلى أسطول؟", dAq5: "في إعدادات التوصيل أدخل رمز الدعوة من صاحب الأسطول." });
+Object.assign(T.en, { goBtn: 'GO', dFin: "Finances", dGross: "Net earnings", dReports: "Statements", dStats: "Statistics", dToday: "Today", dWeek: "Week", dMonth: "Month", dAll: "All", dLast: "Latest trips", dDel: "Delivery settings", dProf: "Profile", dPers: "Personal information", dRepS: "Your weekly earnings statements, as PDF.", dSet: "Settings", dHelp: "Support", dLow: "Low", dMid: "Medium", dHigh: "High", dCalm: "It’s quiet right now", dNorm: "Normal activity", dBusy: "Lots of orders", dDemand: "Delivery demand", dNow: "Now", dLegF: "Usual demand", dLegP: "Peak hours", dNoData: "Forecasts appear after the first orders.", dRushT: "Rush hour", dRushS: v => v ? `Many clients are waiting in ${v}: go online.` : 'Many clients are waiting: go online.', dQuick: "Quick links", dLastT: "Latest trips", dDone: "Completed trips", dKm: "Trip distance", dRev: "Net income", dTips: "Tips", dFull: "Full name", dMail: "E-mail", dId: "Driver ID", dSince: "Joined", dNavT: "Navigation", dNavApp: "Navigation app", dShow: "Display", dLook: "Appearance", dDark: "Dark", dLight: "Light", dLang: "Language", dSnd: "Trip sound", dSndS: "Sound played when a new trip arrives", dShort: "Short", dLong: "Long", dMute: "Silent (vibrate only)", dFreqS: "When to play it", dRep: "Repeat until I answer", dOnce: "Once when received", dComm: "Communication", dNotif: "Notifications & battery", dHi: "Hello", dHowHelp: "How can we help?", dRecent: "Recent trips", dNone: "No trips yet.", dFq1: "I don’t get trips — why?", dAq1: "Make sure you are Online, GPS is on and you are in your zone. Trips go to the nearest free driver. On Huawei, allow Speed to run in the background (Settings → Notifications & battery).", dFq2: "How am I paid?", dAq2: "Cash: the client pays on delivery. Speed balance: the money reaches your balance when the trip ends; withdraw to Sham Cash from Finances.", dFq3: "How do I change my name or phone?", dAq3: "After approval this info is locked for safety. Contact support below to change it.", dFq4: "What if I refuse a trip?", dAq4: "You can refuse, but for 10 minutes new trips go to other drivers first.", dFq5: "How do I join a fleet?", dAq5: "In Delivery settings, enter the invite code from the fleet owner." });
 let ntInc = '', drvKey = '', rushSent = new Set();
 // Sonnerie de nouvelle course / commande (comme les applis de livraison) : bips répétés tant que l'offre attend
 let actx = null, ringT = null;
-const beep = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
-  [0, .22, .44].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 990; o.connect(g); g.connect(actx.destination); const t0 = actx.currentTime + d; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.6, t0 + .02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + .18); o.start(t0); o.stop(t0 + .2); });
-  navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch (e) {} };
-const ring = on => { if (on && !ringT) { beep(); ringT = setInterval(beep, 2500); } else if (!on && ringT) { clearInterval(ringT); ringT = null; } };
+// son d'une nouvelle course : « court » (3 bips) ou « long » (mélodie de ~2 s) ; répété jusqu'à la réponse ou une seule fois
+const beep = () => { try { if (ls.get('osgo-sndt') === 'off') return; actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+  const lng = ls.get('osgo-sndt') === 'long', seq = lng ? [[0, 880], [.25, 1100], [.5, 1320], [.75, 1100], [1, 880], [1.25, 1100], [1.5, 1320], [1.75, 1760]] : [[0, 990], [.22, 990], [.44, 1320]];
+  seq.forEach(([d, f]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination); const t0 = actx.currentTime + d; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2); o.start(t0); o.stop(t0 + 0.22); });
+  navigator.vibrate && navigator.vibrate(lng ? [400, 150, 400, 150, 400] : [300, 120, 300]); } catch (e) {} };
+const ring = on => { const once = ls.get('osgo-sndf') === 'once'; if (on && !ringT) { beep(); ringT = once ? -1 : setInterval(beep, ls.get('osgo-sndt') === 'long' ? 3200 : 2500); } else if (!on && ringT) { if (ringT !== -1) clearInterval(ringT); ringT = null; } };
 document.addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }, { once: true });
 // heure de pointe : signal public lu par les applis chauffeur (même fermées, toutes les 15 min)
 const sendRush = vil => store && store.put('rush', 'now', { at: Date.now(), vil: String(vil || '').slice(0, 60) }).catch(e => console.warn(e));
@@ -1004,7 +1010,9 @@ document.addEventListener('click', async e => {
   if (a === 'refuse') { refAsk = id; renderPro(); return; }
   if (a === 'refNo') { refAsk = null; renderPro(); return; }
   if (a === 'cursel') { curSel = id; navOn = null; renderNav(); renderPro(); return; }
-  if (a === 'nav') { const o = orders.find(x => x.id === id); if (o) navStart(o); return; }
+  if (a === 'nav') { const o = orders.find(x => x.id === id); if (!o) return;
+    if (ls.get('osgo-nav') === 'gmaps') { const P = o.status === 1 ? pt(o, 'from') : (o.to && (o.to !== o.from || o.toPos) ? pt(o, 'to') : pt(o, 'from')); if (P) { location.href = `https://www.google.com/maps/dir/?api=1&destination=${P.lat},${P.lon}&travelmode=driving`; return; } }
+    navStart(o); return; }
   if (a === 'navq') { navOn = null; renderNav(); renderPro(); return; }
   if (a === 'refuse2') { refAsk = null; markRefused(id); const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); me.refAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); if (store && isReg('pro')) put('pros', UID, { refAt: me.refAt }, true); renderPro(); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
@@ -1016,7 +1024,7 @@ document.addEventListener('click', async e => {
   if (a === 'counter') { const inp = $('#nc-' + b.dataset.f), p = (+(inp && inp.value)) / R(); if (!(p > 0)) { inp && inp.focus(); return; } put('offers', b.dataset.f, { counter: +p.toFixed(4), cAt: Date.now() }, true); return; }
   if (a === 'nego-ok') { const f = offers.find(x => x.id === b.dataset.f); if (f && f.counter) put('offers', f.id, { price: f.counter, counter: null, nAt: Date.now() }, true); return; }
   if (a === 'nego-no') { put('offers', b.dataset.f, { counter: null, nAt: Date.now() }, true); return; }
-  if (a === 'jobsTab') { $$('#v-pro .tabs button')[1].click(); return; }
+  if (a === 'jobsTab') { $('#v-pro .tabs [data-t="p-jobs"]').click(); return; }
   if (a === 'unoffer') { try { await store.del('offers', b.dataset.f); } catch (e) {} }
 });
 $('#mypos').addEventListener('click', () => {
@@ -1074,7 +1082,7 @@ $('#csend').addEventListener('click', async () => {
   let no; try { no = await store.nextNo(); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
   cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list';
-  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
+  const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok && store.bump) store.bump('demand', 'h', 'h' + new Date().getHours()).catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
 });
 ['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
@@ -1140,20 +1148,101 @@ $('#psave').addEventListener('click', () => {
   me = { ...me, name: L ? L.name : $('#pname').value.trim().slice(0, 60), phone: L ? L.phone : $('#pphone').value.trim().slice(0, 30), at: $('#pat').value, rad: +$('#prad').value, veh: +$('#pveh').value, skills: $$('#pskills input:checked').map(i => i.value) };
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
-// Menu ☰ du chauffeur (style Wolt) : remplace les onglets du bas
-const PDI = { 'p-map': '<path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/>', 'p-jobs': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>', 'p-earn': '<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/>', 'p-me': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' };
+// Menu ☰ du chauffeur : pages Paramètres de livraison, Finances, Statistiques, Demandes, Réglages, Assistance, Profil
+const PDI = {
+  'p-me': '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8h5l3 8M10 9l-1-3H7"/>',
+  'p-earn': '<path d="M8 4h8l-2 4h-4z"/><path d="M6 20a6 6 0 0 1 0-9h12a6 6 0 0 1 0 9z"/>',
+  'p-stats': '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/>',
+  'p-jobs': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  'p-set': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  'p-help': '<path d="M21 12a9 9 0 1 1-4-7.5L21 3v6h-6"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+  'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
+};
+const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${PDI[k] || ''}</svg>`;
+const goPage = id => { const tb = $(`#v-pro .tabs [data-t="${id}"]`); if (tb) tb.click(); try { document.querySelector('#v-pro .body').scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} if (id !== 'p-map') renderDrvPages(); };
 function pdOpen() {
-  const tabs = [...document.querySelectorAll('#v-pro .tabs [data-t]')];
-  $('#pdhead').innerHTML = `<span class="pav">${avImg(myAv, me.name)}</span><div><b>${esc(me.name || 'Speed Driver')}</b><small>${esc(me.online ? t('online') : t('offline'))}</small></div>`;
-  $('#pdnav').innerHTML = tabs.map(b => { const n = (b.querySelector('em') || {}).textContent || ''; return `<button type="button" data-pd="${b.dataset.t}" class="${b.getAttribute('aria-selected') === 'true' ? 'on' : ''}"><svg viewBox="0 0 24 24">${PDI[b.dataset.t] || ''}</svg><span>${esc(b.querySelector('span').textContent)}</span>${n ? `<em>${esc(n)}</em>` : ''}</button>`; }).join('');
-  $('#pdfoot').textContent = 'Speed Driver' + (APPVER ? ' · ' + t('ver') + ' 1.0.' + APPVER : '');
+  const jobs = ($('#tjobsn') || {}).textContent || '';
+  $('#pdhead').innerHTML = `<button type="button" class="pdme" data-pd="p-prof">${svgI('user')}<div><b>${esc(me.name || 'Speed Driver')}</b><small class="${me.online ? 'on' : ''}">${esc(me.online ? t('online') : t('offline'))}</small></div></button>`;
+  $('#pdnav').innerHTML = ['p-me', 'p-earn', 'p-stats', 'p-jobs', 'p-set', 'p-help'].map(id => `<button type="button" data-pd="${id}">${svgI(id)}<span>${esc(t({ 'p-me': 'dDel', 'p-earn': 'dFin', 'p-stats': 'dStats', 'p-jobs': 'tJobs', 'p-set': 'dSet', 'p-help': 'dHelp' }[id]))}</span>${id === 'p-jobs' && jobs ? `<em>${esc(jobs)}</em>` : ''}</button>`).join('');
+  $('#pdfoot').textContent = 'Speed Driver · ' + t('ver') + ' 1.0.' + (APPVER || '—');
   $('#pdrawer').hidden = false;
 }
 const pdClose = () => { $('#pdrawer').hidden = true; };
 $('#phmb').addEventListener('click', pdOpen);
 $('#pav').addEventListener('click', pdOpen);
-$('#pdrawer').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b) { const tb = $(`#v-pro .tabs [data-t="${b.dataset.pd}"]`); if (tb) tb.click(); pdClose(); } else if (e.target.closest('[data-pdx]')) pdClose(); });
+$('#pdem').addEventListener('click', () => { const sh = $('#psheet'); sh.classList.remove('mini'); sh.scrollTop = 0; });
+$('#pdrawer').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b) { pdClose(); goPage(b.dataset.pd); } else if (e.target.closest('[data-pdx]')) pdClose(); });
+$('#v-pro').addEventListener('click', e => { if (e.target.closest('[data-pback]')) goPage('p-map'); const q = e.target.closest('[data-ql]'); if (q) goPage(q.dataset.ql); const g = e.target.closest('.sheet .grab'); if (g) g.closest('.sheet').classList.toggle('mini'); });
 setInterval(() => { const h = $('#phmb'); if (h) h.classList.toggle('dotn', !!($('#tjobsn') || {}).textContent); }, 2000);
+// apparence de l'appli chauffeur : sombre par défaut
+const drvTheme = () => ls.get('osgo-drvth') || 'dark';
+function applyDrvTheme() { const d = drvTheme() === 'dark'; $('#v-pro').classList.toggle('dk', d); $('#pdrawer').classList.toggle('dk', d); }
+applyDrvTheme();
+// demande habituelle par heure (compteurs publics h0…h23) + heure de pointe
+let DEM = null, RUSH = null, statPer = 'd';
+function demandInfo() {
+  const H = new Date().getHours(), val = h => DEM ? +DEM['h' + ((h % 24 + 24) % 24)] || 0 : 0;
+  const max = Math.max(0, ...Array.from({ length: 24 }, (_, i) => val(i)));
+  const open = orders.filter(o => o.status === 0 && SV[o.service]?.k === 'now').length;
+  const rush = RUSH && Date.now() - (+RUSH.at || 0) < 20 * 60e3;
+  const r = max ? val(H) / max : 0;
+  const lvl = rush || open >= 3 ? 3 : open >= 1 || r >= .5 ? 2 : 1;
+  const bars = Array.from({ length: 24 }, (_, i) => { const h = H - 5 + i; return { h: (h % 24 + 24) % 24, v: max ? val(h) / max : 0, now: i === 5, past: i < 5 }; });
+  return { lvl, bars, max, rush, open };
+}
+function demandHtml() {
+  const D = demandInfo(), L = ['', t('dLow'), t('dMid'), t('dHigh')][D.lvl];
+  const lv = `<span class="dlv l${D.lvl}"><i></i><i></i><i></i></span>`;
+  let h = `<h2 class="dtitle">${esc(t(['', 'dCalm', 'dNorm', 'dBusy'][D.lvl]))}</h2><div class="dsub">${esc(t('dDemand'))} ${lv} <b>${esc(L)}</b></div>`;
+  if (D.max) {
+    h += `<div class="dchart">${D.bars.map(b => `<span class="${b.now ? 'now' : ''}${b.past ? ' past' : ''}${b.v >= .75 ? ' peak' : ''}" style="height:${Math.max(4, Math.round(b.v * 100))}%">${b.now ? `<em>${esc(t('dNow'))}</em>` : ''}</span>`).join('')}</div>
+    <div class="dax">${[0, 6, 12, 18, 23].map(i => `<span>${String(D.bars[i].h).padStart(2, '0')}:00</span>`).join('')}</div>
+    <div class="dleg"><span><i></i>${esc(t('dLegF'))}</span><span><i class="b"></i>${esc(t('dLegP'))}</span></div>`;
+  } else h += `<p class="note">${esc(t('dNoData'))}</p>`;
+  if (D.rush) h += `<div class="drush"><b>🔥 ${esc(t('dRushT'))}</b><span>${esc(t('dRushS', RUSH.vil || ''))}</span></div>`;
+  return h;
+}
+const qlink = (k, ico, lbl) => `<button type="button" class="ql" data-ql="${k}">${svgI(ico)}<span>${esc(lbl)}</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`;
+function quickLinks() { return `<h3 class="dsec">${esc(t('dQuick'))}</h3><div class="qls">${qlink('p-stats', 'p-stats', t('dLastT'))}${qlink('p-me', 'p-me', t('dDel'))}${qlink('p-help', 'p-help', t('dHelp'))}</div>`; }
+// pages du menu
+function renderDrvPages() {
+  const mine = orders.filter(o => o.pid === UID && o.status === 3).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const from = { d: t0, w: t0 - ((now.getDay() + 6) % 7) * 864e5, m: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), a: 0 }[statPer];
+  const sel = mine.filter(o => (o.doneAt || o.createdAt || 0) >= from);
+  const km = sel.reduce((s, o) => { const A = pt(o, 'from'), B = o.to && (o.to !== o.from || o.toPos) ? pt(o, 'to') : null; return s + (A && B ? haversine(A, B) : 0); }, 0);
+  const tips = sel.reduce((s, o) => s + (+o.tip || 0), 0);
+  $$('#pstseg [data-per]').forEach(b => b.classList.toggle('on', b.dataset.per === statPer));
+  setKeep($('#pstats'), `<div class="drow"><span>${esc(t('dDone'))}</span><b>${sel.length}</b></div><div class="drow"><span>${esc(t('dKm'))}</span><b>${kmf(km)}</b></div><div class="drow"><span>${esc(t('dRev'))}</span><b>${eur(sel.reduce((s, o) => s + net(o), 0))}</b></div>${tips ? `<div class="drow"><span>${esc(t('dTips'))}</span><b>${eur(tips)}</b></div>` : ''}`);
+  // profil (lecture seule)
+  const P = (acct && acct.pro) || {}, em = (store && store.email) || P.em || '';
+  setKeep($('#pprof'), [[t('dFull'), me.name || [P.fn, P.ln].filter(Boolean).join(' ')], [t('phone'), me.phone || P.ph], [t('dMail'), em], [t('dId'), String(UID || '').slice(0, 8).toUpperCase()], [t('dSince'), P.at ? new Date(P.at).toLocaleDateString(lang === 'ar' ? 'ar' : lang) : '']].filter(r => r[1]).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join(''));
+  // réglages
+  setKeep($('#pset'), `<h3 class="dsec">${esc(t('dNavT'))}</h3><div class="dlist">
+    <div class="drow"><span>${esc(t('dNavApp'))}</span><select data-set="nav"><option value="in"${ls.get('osgo-nav') !== 'gmaps' ? ' selected' : ''}>Speed</option><option value="gmaps"${ls.get('osgo-nav') === 'gmaps' ? ' selected' : ''}>Google Maps</option></select></div></div>
+    <h3 class="dsec">${esc(t('dShow'))}</h3><div class="dlist">
+    <div class="drow"><span>${esc(t('dLook'))}</span><select data-set="th"><option value="dark"${drvTheme() === 'dark' ? ' selected' : ''}>${esc(t('dDark'))}</option><option value="light"${drvTheme() === 'light' ? ' selected' : ''}>${esc(t('dLight'))}</option></select></div>
+    <div class="drow"><span>${esc(t('dLang'))}</span><select data-set="lang"><option value="fr"${lang === 'fr' ? ' selected' : ''}>Français</option><option value="ar"${lang === 'ar' ? ' selected' : ''}>العربية</option><option value="en"${lang === 'en' ? ' selected' : ''}>English</option></select></div>
+    </div><h3 class="dsec">${esc(t('dSnd'))}</h3><p class="note">${esc(t('dSndS'))}</p><div class="dlist">
+    ${[['short', t('dShort')], ['long', t('dLong')], ['off', t('dMute')]].map(([v, l]) => `<button type="button" class="drow chk${(ls.get('osgo-sndt') || 'short') === v ? ' on' : ''}" data-set="sndt" data-v="${v}"><span>${esc(l)}</span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></button>`).join('')}</div>
+    <p class="note">${esc(t('dFreqS'))}</p><div class="dlist">
+    ${[['rep', t('dRep')], ['once', t('dOnce')]].map(([v, l]) => `<button type="button" class="drow chk${(ls.get('osgo-sndf') || 'rep') === v ? ' on' : ''}" data-set="sndf" data-v="${v}"><span>${esc(l)}</span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></button>`).join('')}</div>
+    <h3 class="dsec">${esc(t('dComm'))}</h3><div class="dlist">
+    <button type="button" class="drow" data-set="notif"><span>${esc(t('dNotif'))}</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>`);
+  // assistance
+  const rec = orders.filter(o => o.pid === UID && o.status >= 1).sort((a, b) => (b.doneAt || b.createdAt || 0) - (a.doneAt || a.createdAt || 0)).slice(0, 6);
+  setKeep($('#phelp'), `<p class="hhi">${esc(t('dHi'))} 👋</p><h2 class="hq">${esc(t('dHowHelp'))}</h2>
+    ${rec.length ? `<h3 class="dsec">${esc(t('dRecent'))}</h3><div class="hcards">${rec.map(o => `<div class="hcard"><div><b>${esc(o.rname || sname(o))}</b><small>${esc(new Date(o.doneAt || o.createdAt || 0).toLocaleString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></div><div><span>${esc((o.cname || '').split(' ')[0])}</span><b>n° ${esc(o.no || '')}</b></div></div>`).join('')}</div>` : ''}
+    <div class="dlist faq">${['q1', 'q2', 'q3', 'q4', 'q5'].map(k => `<details><summary>${esc(t('dF' + k))}</summary><p>${esc(t('dA' + k))}</p></details>`).join('')}</div>`);
+}
+$('#pstseg').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { statPer = b.dataset.per; renderDrvPages(); } });
+$('#v-pro').addEventListener('change', e => { const x = e.target.closest('[data-set]'); if (!x) return;
+  if (x.dataset.set === 'th') { ls.set('osgo-drvth', x.value); applyDrvTheme(); }
+  if (x.dataset.set === 'nav') ls.set('osgo-nav', x.value);
+  if (x.dataset.set === 'lang') { const lb = $('#v-pro [data-lang]'); let n = 0; while (lang !== x.value && lb && n++ < 3) lb.click(); renderDrvPages(); } });
+$('#v-pro').addEventListener('click', async e => { const x = e.target.closest('button[data-set]'); if (!x) return;
+  if (x.dataset.set === 'sndt' || x.dataset.set === 'sndf') { ls.set('osgo-' + x.dataset.set, x.dataset.v); renderDrvPages(); if (x.dataset.set === 'sndt' && x.dataset.v !== 'off') beep(); }
+  if (x.dataset.set === 'notif') { try { if (SL) { await SL.setDriver({ active: proSt === 'approved', online: !!me.online, lang }); await SL.battery({}); } else if (window.Notification) await Notification.requestPermission(); } catch (err) {} } });
 // le bouton « glisser pour passer en ligne » reste toujours au-dessus du panneau du bas
 if (window.ResizeObserver) { const sh = $('#psheet'), dr = sh && sh.closest('.drive'); if (sh && dr) new ResizeObserver(() => dr.style.setProperty('--sheeth', sh.offsetHeight + 'px')).observe(sh); }
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
@@ -1259,6 +1348,7 @@ route_();
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
   WAL.start(UID);
+  if (APP === 'driver' || view() === 'pro') { store.watchDoc('demand', 'h', d => { DEM = d; if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
   FLEET.start(UID);
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
