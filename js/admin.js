@@ -4,7 +4,7 @@ import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -35,7 +35,9 @@ export function initAdmin(ctx) {
     const done = o.filter(x => x.status === 3);
     const pend = pros.filter(p => (p.status || 'pending') === 'pending').length + rs.filter(r => (r.status || 'pending') === 'pending').length;
     const k = (l, v, go) => `<div class="card kpi" ${go ? `data-ago="${go}"` : ''}><span class="note">${esc(t(l))}</span><strong>${esc(v)}</strong></div>`;
-    let h = `<div class="kpis4">
+    const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at);
+    const alH = al.length ? `<div class="card reqs alerts"><b>🚨 ${esc(t('al_title', al.length))}</b>${al.map(x => `<div class="rq"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[ctx.lang()] && T[ctx.lang()].svc && T[ctx.lang()].svc[x.service]) || x.service) : ''} · ${esc(fdt(x.at))}</div></div><div class="acts"><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div></div>`).join('')}</div>` : '';
+    let h = alH + `<div class="kpis4">
       ${can('orders') || can('finance') ? k('k_today', o.filter(x => new Date(x.createdAt || 0).toDateString() === today()).length, 'orders') + k('k_live', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') + k('k_done', done.length, 'orders') + k('k_vol', eur(done.reduce((s, x) => s + (+x.total || 0), 0)), 'finance') + k('k_comm', eur(done.reduce((s, x) => s + commOf(x), 0)), 'finance') : ''}
       ${k('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}
       ${k('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}
@@ -225,6 +227,7 @@ export function initAdmin(ctx) {
     }
     if (a === 'f-ok') await ctx.put('fleets', id, { status: 'approved', okAt: Date.now() }, true);
     if (a === 'f-no') await ctx.put('fleets', id, { status: 'suspended' }, true);
+    if (a === 'al-seen') await ctx.put('alerts', id, { seen: true, seenAt: Date.now() }, true);
     if (a === 'q-done') await ctx.put('chreq', id, { done: true, doneAt: Date.now() }, true);
     if (a === 'x-edit') { if (S.open && S.open.id === id) { S.open.ed = !S.open.ed; render(); } return; }
     if (a === 'x-save') {
@@ -291,6 +294,7 @@ export function initAdmin(ctx) {
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
     if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); }
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
+    st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
   }

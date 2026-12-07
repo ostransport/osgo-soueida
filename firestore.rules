@@ -156,6 +156,13 @@ service cloud.firestore {
                         && (request.resource.data.open == false || resource.data.status == 'approved'));
       allow delete: if can('restos');
     }
+    // Alertes zones fermées : la personne crée une alerte à son nom, seule l'équipe la lit et la marque vue
+    match /alerts/{id} {
+      allow create: if authed() && request.resource.data.uid == me() && request.resource.data.seen == false
+                    && request.resource.data.kind in ['order', 'reg'] && request.resource.data.vil is string && request.resource.data.vil.size() <= 80
+                    && request.resource.data.keys().hasOnly(['kind', 'uid', 'vil', 'vname', 'seen', 'at', 'service', 'from', 'to', 'name', 'ph', 'role']);
+      allow read, update, delete: if isAdmin();
+    }
     // Demandes de modification des infos verrouillées : la personne écrit la sienne, l'équipe autorisée la lit et la traite
     match /chreq/{uid} {
       allow read: if authed() && (uid == me() || can('drivers') || can('restos'));

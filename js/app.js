@@ -53,6 +53,9 @@ T.fr.hint.biz = 'Magasins et sociétés : faites livrer vos clients ou transport
 T.ar.hint.biz = 'للمتاجر والشركات: وصّل طلبات زبائنك أو انقل بضائعك. اختر المركبة (فان حتى 2 طن).';
 T.en.hint.biz = 'Shops and companies: deliver to your customers or move your goods. Choose the vehicle (van up to 2 t).';
 T.fr.sv_biz = 'Magasins de meubles, électronique, sociétés : livraison de vos marchandises.'; T.ar.sv_biz = 'متاجر المفروشات والإلكترونيات والشركات: توصيل بضائعكم.'; T.en.sv_biz = 'Furniture and electronics shops, companies: delivery of your goods.';
+Object.assign(T.fr, { blkMsg: v => `Speed ne dessert pas ${v} pour le moment. Votre demande a été transmise à l'administration.`, blkL: 'Villages fermés (un nom arabe par ligne) : pas de commande vers ou depuis ces villages', blkH: "Toute tentative de commande ou inscription depuis ces villages apparaît dans les alertes de l'admin." });
+Object.assign(T.ar, { blkMsg: v => `خدمة Speed غير متاحة حالياً في ${v}. تم إبلاغ الإدارة بطلبك.`, blkL: 'القرى المغلقة (اسم واحد في كل سطر): لا طلبات منها أو إليها', blkH: 'كل محاولة طلب أو تسجيل من هذه القرى تظهر في تنبيهات الإدارة.' });
+Object.assign(T.en, { blkMsg: v => `Speed does not serve ${v} at the moment. Your request was sent to the administration.`, blkL: 'Closed villages (one Arabic name per line): no orders to or from them', blkH: 'Any order attempt or sign-up from these villages shows in the admin alerts.' });
 Object.assign(T.fr, { rcommL: 'Commission Speed sur les restaurants (% du prix des plats)' });
 Object.assign(T.ar, { rcommL: 'عمولة Speed على المطاعم (٪ من سعر الوجبات)' });
 Object.assign(T.en, { rcommL: 'Speed commission on restaurants (% of food price)' });
@@ -170,6 +173,17 @@ const kmf = d => (+d).toFixed(1).replace('.', ',');
 const PL = PLD.map(([id, n, a, lat, lon, g]) => ({ id, n, a, lat, lon, g }));
 const P = Object.fromEntries(PL.map(p => [p.id, p]));
 const nm = id => P[id] ? (lang === 'ar' ? P[id].a : P[id].n) : '';
+// Zones interdites (villages de l'ouest occupés) : aucune commande vers ou depuis ces villages.
+// Une tentative de commande ou une inscription depuis l'un d'eux crée une alerte pour l'admin (collection alerts).
+// Liste réglable par l'admin (cfg.blk, noms arabes) ; sinon la liste par défaut ci-dessous.
+const BLK_DEF = ['ولغا', 'المزرعة', 'الطيرة', 'الثعلة', 'سميع', 'الدور', 'قراصة', 'تعارة', 'الدويرة', 'حران', 'لبين', 'جرين', 'داما', 'أم الزيتون', 'السومرية', 'المتونة', 'عمرة', 'الهيات', 'الخالدية', 'لاهثة', 'رضيمة اللوا', 'السالمية', 'الصورة الصغيرة', 'خلخلة', 'أم حارتين', 'الصورة الكبيرة', 'الحقف', 'ذكير', 'وقم', 'صميد', 'البثينة', 'عراجي', 'دوما', 'تيما', 'براق'];
+const nAr = x => String(x || '').replace(/\(.*?\)/g, '').replace(/[\u064B-\u065F\u0640\u200E\u200F]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ء$/, '').replace(/\s+/g, ' ').trim().split(' ').map(w => w.replace(/^ال(?=..)/, '')).join(' ');
+const blkList = () => Array.isArray(cfg.blk) ? cfg.blk : BLK_DEF;
+const isBlk = id => { const p = P[id]; if (!p) return false; const s = new Set(blkList().map(nAr).filter(Boolean)); return s.has(nAr(p.a)); };
+async function blkAlert(kind, vil, extra) {
+  if (!store || !UID || !vil) return;
+  try { await store.put('alerts', newId('al'), { kind, uid: UID, vil, vname: (P[vil] || {}).a || vil, seen: false, at: Date.now(), ...extra }); } catch (e) { console.warn(e); }
+}
 const nearest = (lat, lon) => PL.reduce((b, p) => { const d = haversine({ lat, lon }, p); return d < b.d ? { p, d } : b; }, { p: PL[0], d: 1e9 }).p;
 // Point d'une commande : position GPS exacte si fournie, sinon le centre du lieu choisi
 const pt = (o, w) => { const g = o[w + 'Pos'], id = o[w]; if (g) return { lat: g.lat, lon: g.lon, label: t('myPosNear', nm(id)) }; return P[id] ? { lat: P[id].lat, lon: P[id].lon, label: nm(id) } : null; };
@@ -310,6 +324,7 @@ function renderMenu() { const r = curResto(); $('#menu').innerHTML = !r ? `<div 
 function renderClientForm() {
   if (view() !== 'client') return;
   const S = SV[svc], q = quote(), job = S.k === 'job';
+  { const m = $('#cblk'); if (m && !isBlk(q.from) && !isBlk(q.to)) m.hidden = true; }
   $$('#cgrid button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === svc));
   $('#cfood').hidden = true; $('#cjob').hidden = !job; $('#lfrom').hidden = svc === 'food'; $('#lto').hidden = job && !ROUTED(svc);
   const food = svc === 'food'; $('#fui').hidden = !food; $('#cgen').hidden = food && fstep !== 'cart'; $('#cnear').hidden = food;
@@ -743,6 +758,8 @@ async function submitReg(role, box, btn) {
     priv[role] = { fn: d.fn, ln: d.ln, em: d.em, ph: d.ph, ...(role === 'pro' ? { plate: d.plate || '' } : {}), ...(d.vil ? { vil: d.vil } : {}), ...(d.rn ? { rn: d.rn, ra: d.ra } : {}), at: now };
     await store.put('private', UID, priv);
     acct = priv;
+    { const rv = role === 'client' ? d.vil : role === 'resto' ? d.ra : role === 'pro' ? (() => { try { const q = proPos(); return nearest(q.lat, q.lon).id; } catch (e) { return me.at; } })() : null;
+      if (isBlk(rv)) blkAlert('reg', rv, { role, name: ((d.fn || '') + ' ' + (d.ln || '')).trim() + (d.rn ? ' · ' + d.rn : ''), ph: d.ph || '' }); }
     if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
     if (role === 'pro') { me.av = await thumb(regPhotos.selfie); me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
     if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(true); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
@@ -853,6 +870,9 @@ $('#csend').addEventListener('click', async () => {
   const S = SV[svc], q = quote(), r = curResto(); if (svc === 'food' && !r) return;
   const its = svc === 'food' ? r.menu.filter(m => cart[r.id + ':' + m.id]).map(m => ({ n: m.n, p: m.p, q: cart[r.id + ':' + m.id] })) : [];
   const cph = $('#cphone').value.trim();
+  { const bv = isBlk(q.from) ? q.from : isBlk(q.to) ? q.to : null; const m = $('#cblk');
+    if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
+    m.hidden = true; }
   const o = { service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
@@ -959,7 +979,7 @@ async function runCheck() {
   chkRunning = false; if (view() === 'pro') renderPro();
 }
 $('#ptog').addEventListener('click', async () => { if (proSt !== 'approved') return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
-function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
+function fillCfg() { if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
 $('#rate').addEventListener('input', () => { const v = +$('#rate').value; if (v > 0) { cfg.rate = v; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); render(); } });
@@ -970,6 +990,7 @@ $('#scqr').addEventListener('change', async e => {
   SUP = { ...SUP, qr: cv.toDataURL('image/jpeg', 0.85) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); e.target.value = '';
 });
 $$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); WAL.refresh(); }));
+$('#blk').addEventListener('change', () => { cfg.blk = $('#blk').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 300); put('config', 'tarifs', { ...cfg, comm }); render(); });
 $('#rcomm').addEventListener('input', () => { const v = +$('#rcomm').value; if (v >= 0 && v <= 50) { cfg.rcomm = v; put('config', 'tarifs', { ...cfg, comm }); render(); } });
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
