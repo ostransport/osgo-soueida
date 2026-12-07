@@ -132,7 +132,7 @@ async function authGo(box, btn) {
   if (m === 'up' && pw !== g('pw2')) { err.textContent = t('auErrPw2'); return; }
   btn.disabled = true; err.textContent = '';
   try {
-    if (m === 'up') { const nu = await store.userRegister(em, pw); if (nu && nu !== UID) { location.reload(); return; } const role = box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, true).catch(() => {}); } box.dataset.k = ''; render(); }
+    if (m === 'up') { const nu = await store.userRegister(em, pw); if (nu && nu !== UID) { location.reload(); return; } const role = box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, 'set').catch(e => console.warn(e)); } box.dataset.k = ''; render(); }
     else { await store.userLogin(em, pw); location.reload(); }
   } catch (e) { console.warn(e); err.textContent = t(AUERR[e && e.code] || 'auErrNet'); }
   btn.disabled = false;

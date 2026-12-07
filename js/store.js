@@ -64,7 +64,8 @@ async function firebaseStore() {
       else q = F.query(q, F.limit(300));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(c, e.code));
     },
-    async put(c, id, data, merge) { const r = F.doc(db, c, id); merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
+    // merge === 'set' : fusion qui crée le document s'il n'existe pas encore (updateDoc échoue sur un document absent)
+    async put(c, id, data, merge) { const r = F.doc(db, c, id); merge === 'set' ? await F.setDoc(r, data, { merge: true }) : merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
     async del(c, id) { await F.deleteDoc(F.doc(db, c, id)); },
     // Écritures liées (portefeuille) : tout passe ou rien ne passe ; chaque document est fusionné
     async batch(ops) { const b = F.writeBatch(db); ops.forEach(([c, id, d]) => b.set(F.doc(db, c, id), d, { merge: true })); await b.commit(); },

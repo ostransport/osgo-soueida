@@ -144,7 +144,7 @@ export function initFleet(ctx) {
     const me = st().uid || uid; if (me !== uid) start(me); // identifiant du compte actuel (après une inscription)
     let step = 1;
     try {
-      await st().put('private', me, { role: 'fleet', fleet: d }, true);
+      await st().put('private', me, { role: 'fleet', fleet: d }, 'set');
       step = 2;
       await st().put('fleets', me, { name: d.co, owner: (d.fn + ' ' + d.ln).trim(), phone: d.ph, nv: d.nv, status: 'pending', vehicles: [], at: Date.now() });
     } catch (e) {
