@@ -603,7 +603,7 @@ function renderPro() {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
     else if (!ready) h += `<div class="empty">${esc(t('goProfile'))}</div>`;
-    else if (!me.online) h += (sheetAuto(), '') + `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div>${quickLinks()}</div>`;
+    else if (!me.online) h += (sheetAuto(), '') + `<div class="doff">${demandHtml()}<div class="todayrow"><span>${esc(t('todayE'))}</span><b>${eur(dayE)}</b></div></div>`;
     else if (me.chkDue) h += chkCard;
     else if (inc) h += offerHtml(inc, here);
     else if (!av.length) h += `<div class="seek"><span class="radar" aria-hidden="true"></span><b>${esc(t('seekTitle'))}</b><span class="note">${esc(t('seekSub', nm(me.at) + ' · ' + t('radius', me.rad)))}</span><button class="txtbtn" data-a="goOff">${esc(t('goOffline'))}</button></div>`;
@@ -1218,7 +1218,7 @@ function demandHtml() {
     <div class="dax">${[0, 6, 12, 18, 23].map(i => `<span>${String(D.bars[i].h).padStart(2, '0')}:00</span>`).join('')}</div>
     <div class="dleg"><span><i></i>${esc(t('dLegF'))}</span><span><i class="b"></i>${esc(t('dLegP'))}</span></div>`;
   } else h += `<p class="note">${esc(t('dNoData'))}</p>`;
-  if (D.rush) h += `<div class="drush"><b>🔥 ${esc(t('dRushT'))}</b><span>${esc(t('dRushS', RUSH.vil || ''))}</span></div>`;
+  if (D.rush) h += `<div class="drush"><b>🔥 ${esc(t('dRushT'))}</b><span>${esc(t('dRushS', RUSH.vil ? (P[RUSH.vil] ? nm(RUSH.vil) : RUSH.vil) : ''))}</span></div>`;
   return h;
 }
 const qlink = (k, ico, lbl) => `<button type="button" class="ql" data-ql="${k}">${svgI(ico)}<span>${esc(lbl)}</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`;
