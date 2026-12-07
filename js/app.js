@@ -420,7 +420,7 @@ function renderFood(q) {
     const row = m => { const k = r.id + ':' + m.id, c = cart[k] || 0; return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b><span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
     if (fstep === 'menu') {
       if (!n && fstep === 'cart') fstep = 'menu';
-      h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span><button type="button" class="rfav${favs().includes(r.id) ? ' on' : ''}" data-fav="${esc(r.id)}" aria-label="♥">${favs().includes(r.id) ? '♥' : '♡'}</button></div><div class="rhead"><h2>${esc(r.name)}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
+      h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span></div><div class="rhead"><h2>${esc(r.name)}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
       <div class="mlist">${r.menu.map(row).join('')}</div>${n ? `<button type="button" class="cartbar" data-fc>${esc(t('fCart', t('fItems', n), eur2(q.sub)))}</button>` : ''}`;
     } else {
       if (!n) { fstep = 'menu'; return renderFood(q); }
@@ -436,61 +436,15 @@ const SVG_BG = { taxi: 'linear-gradient(135deg,#ffd54a,#f5a400)', food: 'linear-
 Object.assign(T.fr, { hHi: n => n ? `Salut ${n} 👋` : 'Salut 👋', hWhere: 'Où allez-vous ?', hTaxiS: 'Prix affiché avant de partir', hFoodS: 'Vos restos préférés, livrés chauds', hMore: 'Tout ce dont vous avez besoin', hPromo: '⚡ Rapide, local et sûr : des chauffeurs vérifiés partout à Soueïda.' });
 Object.assign(T.ar, { hHi: n => n ? `أهلاً ${n} 👋` : 'أهلاً 👋', hWhere: 'إلى أين؟', hTaxiS: 'السعر يظهر قبل الانطلاق', hFoodS: 'مطاعمك المفضّلة، توصيل ساخن', hMore: 'كل ما تحتاجه', hPromo: '⚡ سريع، محلي وآمن: سائقون موثّقون في كل السويداء.' });
 Object.assign(T.en, { hHi: n => n ? `Hi ${n} 👋` : 'Hi 👋', hWhere: 'Where to?', hTaxiS: 'Price shown before you go', hFoodS: 'Your favourite food, delivered hot', hMore: 'Everything you need', hPromo: '⚡ Fast, local and safe: verified drivers all over Sweida.' });
-// ---- Accueil Speed Go : style appli de livraison (catégories, bannières, restaurants par sections) ----
-const cTheme = () => ls.get('osgo-cth') || 'dark';
-const applyCTheme = () => { const v = $('#v-client'); if (v) v.classList.toggle('dk', cTheme() === 'dark'); };
-const favs = () => { try { return JSON.parse(ls.get('osgo-fav') || '[]'); } catch (e) { return []; } };
-let promoI = 0, promoT = null, homeVil = false;
-Object.assign(T.fr, { hSearch: "Rechercher", hTo: "Livrer à", hRestos: "Restaurants", hAll: "Tout voir", hAgain: "Commander à nouveau", hNoResto: "Aucun restaurant ouvert pour le moment.", hHello: n => n ? `Salut ${n} !` : 'Salut !', hHist: "Historique des commandes", hHistN: n => `${n} commande${n > 1 ? 's' : ''}`, hWal: "Portefeuille", hWalS: b => `Solde Speed : ${b} · recharger, payer`, hSupS: "Une question, un problème ?", hFavs: "Vos favoris", hFavsE: "Touchez le cœur ♡ dans le menu d’un restaurant pour l’ajouter ici.", hPromos: [['SPEED GO', 'Repas livrés chauds', 'Les restaurants de Soueïda, livrés chez vous.', '🍔'], ['TAXI', 'Le prix avant de partir', 'Chauffeurs vérifiés, partout à Soueïda.', '🚕'], ['SOLDE SPEED', 'Payez sans espèces', 'Rechargez votre solde et payez en un geste.', '💳'], ['SERVICES', 'Colis, déménagement, dépannage', 'Recevez des prix et choisissez le meilleur.', '📦']] });
-Object.assign(T.ar, { hSearch: "بحث", hTo: "التوصيل إلى", hRestos: "المطاعم", hAll: "عرض الكل", hAgain: "اطلب مجدداً", hNoResto: "لا يوجد مطعم مفتوح حالياً.", hHello: n => n ? `أهلاً ${n}!` : 'أهلاً!', hHist: "سجل الطلبات", hHistN: n => `${n} طلب`, hWal: "المحفظة", hWalS: b => `رصيد Speed: ${b} · شحن، دفع`, hSupS: "سؤال أو مشكلة؟", hFavs: "مفضّلتك", hFavsE: "اضغط على القلب ♡ في قائمة المطعم لإضافته هنا.", hPromos: [['SPEED GO', 'وجبات ساخنة لبابك', 'مطاعم السويداء توصل إليك.', '🍔'], ['تاكسي', 'السعر قبل الانطلاق', 'سائقون موثّقون في كل السويداء.', '🚕'], ['رصيد Speed', 'ادفع بدون نقود', 'اشحن رصيدك وادفع بلمسة.', '💳'], ['خدمات', 'طرود، نقل، إصلاح', 'استلم عروض الأسعار واختر الأفضل.', '📦']] });
-Object.assign(T.en, { hSearch: "Search", hTo: "Deliver to", hRestos: "Restaurants", hAll: "See all", hAgain: "Order again", hNoResto: "No restaurant open right now.", hHello: n => n ? `Hi ${n}!` : 'Hi!', hHist: "Order history", hHistN: n => `${n} order${n > 1 ? 's' : ''}`, hWal: "Wallet", hWalS: b => `Speed balance: ${b} · top up, pay`, hSupS: "A question or a problem?", hFavs: "Your favourites", hFavsE: "Tap the heart ♡ in a restaurant menu to add it here.", hPromos: [['SPEED GO', 'Food delivered hot', 'Sweida restaurants, delivered to you.', '🍔'], ['TAXI', 'Price before you go', 'Verified drivers all over Sweida.', '🚕'], ['SPEED BALANCE', 'Pay without cash', 'Top up and pay in one tap.', '💳'], ['SERVICES', 'Parcels, moving, repairs', 'Get prices and pick the best.', '📦']] });
-function rcardH(r, w) {
-  const tov = $('#to').value, dest = toPin || P[tov] || P['soueida-centre'], km = haversine(P[r.at] || dest, dest) * 1.3, m = 15 + Math.round(km * 2);
-  const ph = (r.menu || []).map(x => x.ph).find(okImg), cuiN = (T[lang].cui || T.fr.cui)[r.cui] || '';
-  return `<button type="button" class="hcard2${w ? ' w' : ''}${r.open ? '' : ' closed'}" data-hr="${esc(r.id)}"${r.open ? '' : ' disabled'}>
-    <div class="hcimg" style="background:${grad(r.name)}">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : `<span>${CUIS[r.cui] || '🥘'}</span>`}${!r.open ? `<em>${esc(t('fClosed'))}</em>` : ''}${favs().includes(r.id) ? '<i class="hfav">♥</i>' : ''}</div>
-    <div class="hcb"><b>${esc(r.name)}</b><span class="note">${esc(cuiN)} · ${esc(short(r.at))}</span></div>
-    <div class="hcf"><span>🛵 <b>${esc(eur(cfg.fb + cfg.fk * km))}</b></span><span>· ${m}–${m + 10} min</span></div></button>`;
-}
 function renderHome() {
-  const fn = acct && acct.client && acct.client.fn, all = restoCards(), open = all.filter(r => r.open);
-  if (!homeVil && acct && acct.client && P[acct.client.vil]) { homeVil = true; $('#to').value = acct.client.vil; }
-  const tov = $('#to').value || 'soueida-centre';
-  const act = orders.filter(o => o.cid === UID && o.status >= 0 && o.status < 3).length;
-  const cats = ['food', 'taxi', 'parcel', 'move', 'mech', 'handy', 'clean', 'garden', 'biz', 'other'].filter(k => SV[k]);
-  const mine = orders.filter(o => o.cid === UID && o.service === 'food' && o.rid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const again = [...new Set(mine.map(o => o.rid))].map(id => all.find(r => r.id === id)).filter(Boolean).slice(0, 8);
-  const byCui = Object.keys(CUIS).map(k => [k, open.filter(r => r.cui === k)]).filter(([, l]) => l.length);
-  const PR = t('hPromos');
-  const row = (title, list, cat) => `<div class="hsec"><div class="hsh"><h3>${esc(title)}</h3>${cat ? `<button type="button" class="hall" data-hcat="${cat}">${esc(t('hAll'))}</button>` : ''}</div><div class="hrow">${list.map(r => rcardH(r)).join('')}</div></div>`;
-  setKeep($('#cgrid'), `<div class="htop"><button type="button" class="rnd2" data-hme aria-label="Profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button>
-    <button type="button" class="haddr" data-fa><span>${esc(t('hTo'))}</span><b>${esc(toPin ? t('nearP', nm(tov)) : nm(tov))}</b><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-    <button type="button" class="rnd2" data-horders aria-label="Commandes"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>${act ? `<em>${act}</em>` : ''}</button></div>
-    <div class="hcats">${cats.map(k => `<button type="button" data-s="${k}" class="hcat"><span style="background:${SVG_BG[k]}">${EMO[k]}</span><b>${esc(k === 'food' ? t('hRestos') : T[lang].svc[k])}</b></button>`).join('')}</div>
-    <div class="hpromo" id="hpromo">${PR.map((x, i) => `<button type="button" class="hslide s${i}${i === promoI ? ' on' : ''}" data-hp="${i}"><small>${esc(x[0])}</small><b>${esc(x[1])}</b><span>${esc(x[2])}</span><i>${x[3]}</i></button>`).join('')}</div>
-    <div class="hdots">${PR.map((_, i) => `<i class="${i === promoI ? 'on' : ''}"></i>`).join('')}</div>
-    ${again.length ? row(t('hAgain'), again) : ''}
-    ${open.length ? row(t('fNear'), open.slice(0, 10), 'all') : `<p class="note">${esc(t('hNoResto'))}</p>`}
-    ${byCui.map(([k, l]) => row(((T[lang].cui || T.fr.cui)[k] || '') + ' ' + CUIS[k], l, k)).join('')}
-    <div style="height:90px"></div>`);
-  const n = Object.values(cart).reduce((a, b) => a + b, 0); $('#cbagn').textContent = n ? String(n) : '';
-  if (!promoT) promoT = setInterval(() => { const h = $('#hpromo'); if (!h || !h.offsetParent) return; promoI = (promoI + 1) % t('hPromos').length; h.querySelectorAll('.hslide').forEach((x, i) => x.classList.toggle('on', i === promoI)); $$('.hdots i').forEach((x, i) => x.classList.toggle('on', i === promoI)); }, 5000);
-}
-function renderCMe() {
-  const C = (acct && acct.client) || {}, fn = C.fn || ($('#cname') && $('#cname').value) || '';
-  $('#chi').textContent = t('hHello', fn);
-  $('#cini').textContent = ((C.fn || fn || 'S')[0] + (C.ln ? C.ln[0] : '')).toUpperCase();
-  const mine = orders.filter(o => o.cid === UID), all = restoCards();
-  const chev = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
-  setKeep($('#cplist'), `<button type="button" data-horders><div><b>${esc(t('hHist'))}</b><span>${esc(t('hHistN', mine.length))}</span></div>${chev}</button>
-    <button type="button" data-hwal><div><b>${esc(t('hWal'))}</b><span>${esc(t('hWalS', eur2(WAL.bal() / 100)))}</span></div>${chev}</button>
-    <button type="button" data-hsup><div><b>${esc(t('supT'))}</b><span>${esc(t('hSupS'))}</span></div>${chev}</button>
-    <button type="button" data-hlang><div><b>${esc(t('dLang'))}</b><span>${esc({ fr: 'Français', ar: 'العربية', en: 'English' }[lang])}</span></div>${chev}</button>
-    <button type="button" data-hth><div><b>${esc(t('dLook'))}</b><span>${esc(t(cTheme() === 'dark' ? 'dDark' : 'dLight'))}</span></div>${chev}</button>`);
-  const again = [...new Set(mine.filter(o => o.rid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(o => o.rid))].map(id => all.find(r => r.id === id)).filter(Boolean).slice(0, 8);
-  const fv = favs().map(id => all.find(r => r.id === id)).filter(Boolean);
-  setKeep($('#cmex'), `${again.length ? `<h3 class="dsec">${esc(t('hAgain'))}</h3><div class="hrow">${again.map(r => rcardH(r)).join('')}</div>` : ''}
-    <h3 class="dsec">${esc(t('hFavs'))}</h3>${fv.length ? `<div class="hrow">${fv.map(r => rcardH(r)).join('')}</div>` : `<p class="note">${esc(t('hFavsE'))}</p>`}`);
+  const fn = acct && acct.client && acct.client.fn;
+  const tile = k => `<button data-s="${k}" class="st"><span class="se" style="background:${SVG_BG[k]}">${EMO[k]}</span><b>${esc(T[lang].svc[k])}</b></button>`;
+  $('#cgrid').innerHTML = `<div class="chi"><b>${esc(t('hHi', fn))}</b></div>
+  <button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
+  <div class="cbig"><button data-s="taxi" class="bt taxi"><b>${esc(T[lang].svc.taxi)}</b><span>${esc(t('hTaxiS'))}</span><i>🚕</i></button><button data-s="food" class="bt food"><b>${esc(T[lang].svc.food)}</b><span>${esc(t('hFoodS'))}</span><i>🍔</i></button></div>
+  <div class="cpromo">${esc(t('hPromo'))}</div>
+  <h3 class="fh3">${esc(t('hMore'))}</h3>
+  <div class="cmini">${Object.keys(SV).filter(k => k !== 'taxi' && k !== 'food').map(tile).join('')}</div>`;
 }
 function info(o) {
   const x = [];
@@ -506,7 +460,7 @@ function _items(o) { return `<div class="note">${o.rname ? '<b>' + esc(o.rname) 
 const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.status < 2 ? `<div class="note"><b>${esc(T[lang].rst[o.rstatus] || '')}</b>${o.rstatus === 'accepted' && o.prep ? ' · ' + esc(t('readyIn', readyLeft(o))) : ''}</div>` : '';
 const sname = o => T[lang].svc[o.service] || '';
 function renderClient() {
-  fillRestoSel(); renderMenu(); renderClientForm(); renderHome(); renderCMe();
+  fillRestoSel(); renderMenu(); renderClientForm();
   walBox('#cwal', WAL.card(), WAL.key('c' + lang));
   const mine = orders.filter(o => o.cid === UID);
   setKeep($('#cmine'), mine.length ? mine.map(o => {
@@ -1045,21 +999,6 @@ document.addEventListener('click', async e => {
   if ('back' in b.dataset && view() === 'client' && cstep === 'form' && !$('#c-new').hidden && $('#c-new').classList.contains('on')) { $('#cfback').click(); return; }
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
-  { const tab = id => { const tb = $(`#v-client .tabs [data-t="${id}"]`); if (tb) tb.click(); };
-    const goFood = () => { svc = 'food'; cstep = 'form'; pinFrozen = false; toPin = toPin || null; if (acct && acct.client && P[acct.client.vil] && !$('#to').value) $('#to').value = acct.client.vil; tab('c-new'); };
-    if ('hme' in b.dataset) { tab('c-me'); return; }
-    if ('hlang' in b.dataset) { const lb = $('#v-client .top [data-lang]'); if (lb) lb.click(); renderCMe(); return; }
-    if ('hth' in b.dataset) { ls.set('osgo-cth', cTheme() === 'dark' ? 'light' : 'dark'); applyCTheme(); renderCMe(); return; }
-    if ('horders' in b.dataset) { tab('c-list'); return; }
-    if ('cback' in b.dataset) { tab('c-new'); return; }
-    if ('hwal' in b.dataset) { const w = $('#cwal'); w.classList.toggle('show'); if (w.classList.contains('show')) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if ('hsup' in b.dataset) { const x = $('#c-me .supcard'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (b.dataset.hr) { goFood(); $('#resto').value = b.dataset.hr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.hr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
-    if (b.dataset.hcat) { goFood(); fcat = b.dataset.hcat; fstep = 'list'; fq = ''; renderClientForm(); window.scrollTo(0, 0); return; }
-    if ('hsearch' in b.dataset) { goFood(); fcat = 'all'; fstep = 'list'; renderClientForm(); window.scrollTo(0, 0); setTimeout(() => { const q = $('#fq'); if (q) q.focus(); }, 60); return; }
-    if ('hbag' in b.dataset) { goFood(); const r = curResto(), n = r ? r.menu.reduce((a, m) => a + (cart[r.id + ':' + m.id] || 0), 0) : 0; fstep = n ? 'cart' : 'list'; renderClientForm(); window.scrollTo(0, 0); return; }
-    if (b.dataset.hp) { const k = ['food', 'taxi', null, 'parcel'][+b.dataset.hp]; if (k === 'food') { goFood(); fstep = 'list'; renderClientForm(); } else if (k) { const x = $(`#cgrid [data-s="${k}"]`); if (x) x.click(); } else { tab('c-me'); setTimeout(() => { $('#cwal').classList.add('show'); $('#cwal').scrollIntoView({ block: 'start' }); }, 50); } return; }
-    if (b.dataset.fav) { const f = favs(), i = f.indexOf(b.dataset.fav); if (i >= 0) f.splice(i, 1); else f.push(b.dataset.fav); ls.set('osgo-fav', JSON.stringify(f)); renderClientForm(); renderHome(); return; } }
   if ('fa' in b.dataset) { openPicker('to'); return; }
   if ('where' in b.dataset) { svc = 'taxi'; cstep = 'form'; toPin = null; myPos = null; pinFrozen = false; renderClientForm(); openPicker('to'); return; }
   if (b.dataset.fcat) { fcat = b.dataset.fcat; renderClientForm(); return; }
@@ -1258,7 +1197,6 @@ setInterval(() => { const h = $('#phmb'); if (h) h.classList.toggle('dotn', !!($
 const drvTheme = () => ls.get('osgo-drvth') || 'dark';
 function applyDrvTheme() { const d = drvTheme() === 'dark'; $('#v-pro').classList.toggle('dk', d); $('#pdrawer').classList.toggle('dk', d); }
 applyDrvTheme();
-applyCTheme();
 // demande habituelle par heure (compteurs publics h0…h23) + heure de pointe
 let DEM = null, RUSH = null, statPer = 'd';
 function demandInfo() {
