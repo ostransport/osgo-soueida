@@ -772,6 +772,8 @@ async function submitReg(role, box, btn) {
   err.textContent = ''; btn.disabled = true; btn.textContent = t('sending');
   const d = r.data, now = Date.now();
   try {
+    let fc = null; // code de flotte : vérifié avant d'envoyer le dossier
+    if (role === 'pro' && d.fcode) { fc = await store.get('fleetcodes', d.fcode).catch(() => null); if (!fc) { err.textContent = t('errFcode'); wzShow(box, 2); return; } }
     if (role === 'pro') { for (const k of d.need) await store.put('ids/' + UID + '/photos', k, { img: regPhotos[k], at: now }); }
     const priv = { ...(acct || {}) }; delete priv.id;
     priv.role = priv.role || role;
@@ -781,7 +783,8 @@ async function submitReg(role, box, btn) {
     { const rv = role === 'client' ? d.vil : role === 'resto' ? d.ra : role === 'pro' ? (() => { try { const q = proPos(); return nearest(q.lat, q.lon).id; } catch (e) { return me.at; } })() : null;
       if (isBlk(rv)) blkAlert('reg', rv, { role, name: ((d.fn || '') + ' ' + (d.ln || '')).trim() + (d.rn ? ' · ' + d.rn : ''), ph: d.ph || '' }); }
     if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
-    if (role === 'pro') { me.av = await thumb(regPhotos.selfie); me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true); $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
+    if (role === 'pro') { me.av = await thumb(regPhotos.selfie); me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true);
+      if (fc) { me.fleet = fc.fleet; me.fleetName = fc.name || ''; ls.set('osgo-pro', JSON.stringify(me)); for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 700)); try { await store.put('pros', UID, { fleet: fc.fleet, fleetName: fc.name || '', fleetCode: d.fcode }, true); break; } catch (e) { console.warn(e); } } } $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
     if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(true); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
     const resume = role === 'client' && clientRegOpen; clientRegOpen = false;
     render();

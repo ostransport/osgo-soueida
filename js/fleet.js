@@ -43,6 +43,20 @@ const TX = {
     mapNone: 'No online driver with a position.', out: 'Sign out', dl: 'Download Speed Fleet', dlN: 'Android, Huawei included · or use this page directly'
   }
 };
+Object.assign(TX.fr, { cta: 'Inscrire ma flotte', how: 'Comment ça marche', steps: [['Inscrivez votre flotte', 'Créez votre compte et décrivez votre flotte en 2 minutes.'], ['Speed valide', 'Notre équipe vérifie votre demande, en général sous 24 h.'], ['Invitez vos chauffeurs', 'Partagez votre code : ils rejoignent la flotte depuis Speed Driver.']], feat: 'Tout pour gérer votre flotte',
+  regS: 'Étape 2 sur 3 : les informations de votre flotte.', authS: 'Étape 1 sur 3 : créez votre compte ou connectez-vous.', pSteps: ['Demande envoyée', 'Vérification par Speed', 'Accès au tableau de bord'], sum: 'Votre demande', share: 'Partager sur WhatsApp', shareMsg: (n, c) => `Rejoignez ma flotte ${n} sur Speed : ouvrez Speed Driver › Profil › Flotte et tapez le code ${c}`,
+  topT: 'Activité des chauffeurs aujourd’hui', noTrip: 'Aucune course terminée aujourd’hui.', trips: n => `${n} course${n > 1 ? 's' : ''}`, kVeh: 'Véhicules', vList: 'Vos véhicules', vNew: 'Nouveau véhicule', menu: 'Menu' });
+Object.assign(TX.ar, { cta: 'سجّل أسطولك', how: 'كيف يعمل', steps: [['سجّل أسطولك', 'أنشئ حسابك وصِف أسطولك في دقيقتين.'], ['توثيق Speed', 'يتحقق فريقنا من طلبك، عادة خلال 24 ساعة.'], ['ادعُ سائقيك', 'شارك رمزك: ينضمون إلى الأسطول من Speed Driver.']], feat: 'كل ما تحتاجه لإدارة أسطولك',
+  regS: 'الخطوة 2 من 3: معلومات أسطولك.', authS: 'الخطوة 1 من 3: أنشئ حسابك أو سجّل الدخول.', pSteps: ['تم إرسال الطلب', 'تحقق Speed', 'الدخول إلى لوحة التحكم'], sum: 'طلبك', share: 'مشاركة عبر واتساب', shareMsg: (n, c) => `انضم إلى أسطولي ${n} على Speed: افتح Speed Driver › الملف › الأسطول واكتب الرمز ${c}`,
+  topT: 'نشاط السائقين اليوم', noTrip: 'لا توجد رحلات منجزة اليوم.', trips: n => `${n} رحلة`, kVeh: 'المركبات', vList: 'مركباتك', vNew: 'مركبة جديدة', menu: 'القائمة' });
+Object.assign(TX.en, { cta: 'Register my fleet', how: 'How it works', steps: [['Register your fleet', 'Create your account and describe your fleet in 2 minutes.'], ['Speed approves', 'Our team checks your request, usually within 24 h.'], ['Invite your drivers', 'Share your code: they join the fleet from Speed Driver.']], feat: 'Everything to run your fleet',
+  regS: 'Step 2 of 3: your fleet details.', authS: 'Step 1 of 3: create your account or sign in.', pSteps: ['Request sent', 'Checked by Speed', 'Dashboard access'], sum: 'Your request', share: 'Share on WhatsApp', shareMsg: (n, c) => `Join my fleet ${n} on Speed: open Speed Driver › Profile › Fleet and type the code ${c}`,
+  topT: 'Driver activity today', noTrip: 'No completed trip today.', trips: n => `${n} trip${n > 1 ? 's' : ''}`, kVeh: 'Vehicles', vList: 'Your vehicles', vNew: 'New vehicle', menu: 'Menu' });
+// icônes au trait
+const FI = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/>', pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  car: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18.5" r="1.5"/><circle cx="16" cy="18.5" r="1.5"/><path d="M9 11l1-3h4l1 3"/>', doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>', grid: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>' };
+const fi = (k, s) => `<svg class="fico" viewBox="0 0 24 24" width="${s || 22}" height="${s || 22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FI[k] || ''}</svg>`;
 const CODEA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const fleetCode = () => [...crypto.getRandomValues(new Uint32Array(6))].map(x => CODEA[x % CODEA.length]).join('');
 
@@ -61,44 +75,53 @@ export function initFleet(ctx) {
   const myOrders = () => ctx.orders().filter(o => o.fleet === uid);
 
   // ---------- pages ----------
-  const pitch = () => `<div class="fleethero"><span class="kick"><img src="icons/fleet.svg" alt="" width="28" height="28"> ${esc(f('kick'))}</span><h1>${esc(f('h1'))}</h1><p class="lead">${esc(f('lead'))}</p>
-    ${ctx.native ? '' : `<a class="dlapp3 big" href="apk/SpeedFleet.apk" download="SpeedFleet.apk" rel="noopener"><img src="icons/fleet.svg" alt="" width="48" height="48"><span><b>${esc(f('dl'))}</b><small>${esc(f('dlN'))}</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>`}
-    <div class="ptnw">${['p1', 'p2', 'p3', 'p4'].map(k => { const [e, a, b] = f(k); return `<div class="ptncard"><span class="pe">${e}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`; }).join('')}</div></div>`;
-  const regForm = () => `<div class="card fleetreg"><h2>${esc(f('regT'))}</h2>
-    <div class="row"><label><span>${esc(f('fn'))}</span><input data-fr="fn" maxlength="40"></label><label><span>${esc(f('ln'))}</span><input data-fr="ln" maxlength="40"></label></div>
-    <label><span>${esc(f('co'))}</span><input data-fr="co" maxlength="60"></label>
-    <div class="row"><label><span>${esc(f('ph'))}</span><input data-fr="ph" type="tel" maxlength="30" placeholder="09xx xxx xxx"></label><label><span>${esc(f('nv'))}</span><input data-fr="nv" type="number" min="1" max="500" value="2"></label></div>
-    <button class="pri" data-fl="reg">${esc(f('go'))}</button><p class="err" id="frerr"></p></div>`;
-  const pend = (t1, t2) => `<div class="pend"><div class="pendico">⏳</div><h2>${esc(t1)}</h2><p class="note">${esc(t2)}</p><button data-acc-out>${esc(f('out'))}</button></div>`;
-
+  const pitch = () => `<section class="fhero"><span class="fkick"><img src="icons/fleet.svg" alt="" width="22" height="22"> ${esc(f('kick'))}</span><h1>${esc(f('h1'))}</h1><p class="flead">${esc(f('lead'))}</p>
+    <div class="fcta"><a class="btn fpri" href="#freg" data-fl="goreg">${esc(f('cta'))}</a>${ctx.native ? '' : `<a class="btn fsec" href="apk/SpeedFleet.apk" download="SpeedFleet.apk" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> ${esc(f('dl'))}</a>`}</div></section>
+    <section class="fsect"><h2>${esc(f('how'))}</h2><ol class="fsteps">${f('steps').map(([a, b], i) => `<li><span class="fn">${i + 1}</span><div><b>${esc(a)}</b><p>${esc(b)}</p></div></li>`).join('')}</ol></section>
+    <section class="fsect"><h2>${esc(f('feat'))}</h2><div class="ffeat">${[['p1', 'users'], ['p2', 'pin'], ['p3', 'car'], ['p4', 'doc']].map(([k, ic]) => { const [, a, b] = f(k); return `<div class="ffc"><span class="ffi">${fi(ic)}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`; }).join('')}</div></section>`;
+  const stepper = n => `<ol class="fstep3">${[f('pSteps')[0], f('pSteps')[1], f('pSteps')[2]].map((x, i) => `<li class="${i < n ? 'done' : i === n ? 'cur' : ''}"><span>${i < n ? fi('check', 14) : i + 1}</span></li>`).join('')}</ol>`;
+  const regForm = () => `<section class="fpanel fleetreg" id="freg"><h2>${esc(f('regT'))}</h2><p class="note">${esc(f('regS'))}</p>
+    <div class="row"><label><span>${esc(f('fn'))}</span><input data-fr="fn" maxlength="40" autocomplete="given-name"></label><label><span>${esc(f('ln'))}</span><input data-fr="ln" maxlength="40" autocomplete="family-name"></label></div>
+    <label><span>${esc(f('co'))}</span><input data-fr="co" maxlength="60" autocomplete="organization"></label>
+    <div class="row"><label><span>${esc(f('ph'))}</span><input data-fr="ph" type="tel" maxlength="30" placeholder="09xx xxx xxx" autocomplete="tel"></label><label><span>${esc(f('nv'))}</span><input data-fr="nv" type="number" min="1" max="500" value="2" inputmode="numeric"></label></div>
+    <button class="pri fbig" data-fl="reg">${esc(f('go'))}</button><p class="err" id="frerr" role="alert"></p></section>`;
+  const pend = (t1, t2, rej) => `<section class="fpanel fpend"><div class="fpi ${rej ? 'no' : ''}">${fi(rej ? 'out' : 'clock', 30)}</div><h2>${esc(t1)}</h2><p class="note">${esc(t2)}</p>
+    ${rej ? '' : `<ol class="ftl">${f('pSteps').map((x, i) => `<li class="${i === 0 ? 'done' : i === 1 ? 'cur' : ''}"><span>${i === 0 ? fi('check', 14) : i + 1}</span>${esc(x)}</li>`).join('')}</ol>`}
+    ${F ? `<div class="fsum"><b>${esc(f('sum'))}</b><dl><dt>${esc(f('co'))}</dt><dd>${esc(F.name || '')}</dd><dt>${esc(f('fn'))}</dt><dd>${esc(F.owner || '')}</dd><dt>${esc(f('ph'))}</dt><dd>${esc(F.phone || '')}</dd><dt>${esc(f('nv'))}</dt><dd>${esc(F.nv || '')}</dd></dl></div>` : ''}
+    <button class="fghost" data-acc-out>${fi('out', 18)} ${esc(f('out'))}</button></section>`;
   function kpis() {
     const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const done = myOrders().filter(o => o.status === 3);
     const td = done.filter(o => (o.doneAt || 0) >= +d0), wk = done.filter(o => (o.doneAt || 0) >= ctx.weekStart(now));
     const sum = l => l.reduce((a, o) => a + net(o), 0);
     const on = drivers.filter(d => d.online && now - (d.seen || 0) < 4 * 60e3).length;
-    return `<div class="kpis4"><div class="card kpi"><span class="note">${esc(f('kOn'))}</span><strong>${on} / ${drivers.length}</strong></div><div class="card kpi"><span class="note">${esc(f('kTd'))}</span><strong>${td.length}</strong></div>
-      <div class="card kpi"><span class="note">${esc(f('kTdE'))}</span><strong>${esc(ctx.money(sum(td)))}</strong></div><div class="card kpi gold"><span class="note">${esc(f('kWk'))}</span><strong>${esc(ctx.money(sum(wk)))}</strong></div></div>
-      <div class="card"><b>🔑 ${esc(f('code'))}</b><p class="note">${esc(f('codeS'))}</p>${F.code ? `<div class="fcode">${esc(F.code)}</div><div class="row"><button data-fl="copy">${esc(f('copy'))}</button><button data-fl="code">${esc(f('codeRe'))}</button></div>` : `<button class="pri" data-fl="code">${esc(f('codeNew'))}</button>`}</div>`;
+    const tile = (l, v, cls) => `<div class="ftile ${cls || ''}"><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`;
+    const per = drivers.map(d => { const l = td.filter(o => o.pid === d.id); return { d, n: l.length, e: sum(l) }; }).filter(x => x.n).sort((a, b) => b.e - a.e);
+    const msg = F.code ? f('shareMsg', F.name || '', F.code) : '';
+    return `<div class="ftiles">${tile(f('kOn'), on + ' / ' + drivers.length)}${tile(f('kTd'), td.length)}${tile(f('kTdE'), ctx.money(sum(td)))}${tile(f('kWk'), ctx.money(sum(wk)), 'hi')}</div>
+      <section class="fpanel fcodep"><div class="fph">${fi('key')}<div><b>${esc(f('code'))}</b><p class="note">${esc(f('codeS'))}</p></div></div>
+      ${F.code ? `<div class="fcode">${esc(F.code)}</div><div class="fbtns"><button data-fl="copy">${esc(f('copy'))}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${esc(f('share'))}</a><button class="fghost" data-fl="code">${esc(f('codeRe'))}</button></div>` : `<button class="pri" data-fl="code">${esc(f('codeNew'))}</button>`}</section>
+      <section class="fpanel"><b>${esc(f('topT'))}</b>${per.length ? `<div class="frows">${per.map(x => `<div class="frow2"><span class="fav">${esc((x.d.name || '?').trim().charAt(0).toUpperCase())}</span><span class="fnm">${esc(x.d.name || '')}</span><span class="note">${esc(f('trips', x.n))}</span><b>${esc(ctx.money(x.e))}</b></div>`).join('')}</div>` : `<p class="note">${esc(f('noTrip'))}</p>`}</section>`;
   }
   function driverList() {
-    if (!drivers.length) return `<div class="empty">${esc(f('none'))}</div>`;
+    if (!drivers.length) return `<div class="fempty">${fi('users', 34)}<p>${esc(f('none'))}</p></div>`;
     const now = Date.now(), vs = F.vehicles || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
-    return drivers.map(d => {
+    return `<div class="fcards">${drivers.map(d => {
       const live = d.online && now - (d.seen || 0) < 4 * 60e3, cur = myOrders().find(o => o.pid === d.id && [1, 2].includes(o.status));
       const done = myOrders().filter(o => o.pid === d.id && o.status === 3), td = done.filter(o => (o.doneAt || 0) >= +d0), wk = done.filter(o => (o.doneAt || 0) >= ctx.weekStart(now));
-      return `<div class="card fdrv"><div class="fdh"><span class="sdot ${live ? 'on' : ''}"></span><b>${esc(d.name || '')}</b><span class="note">${esc(cur ? f('busy') : live ? f('on') : f('off'))} · ${esc(f('st')[d.status] || d.status || '')}</span></div>
-        <div class="note">${td.length} · ${esc(ctx.money(td.reduce((a, o) => a + net(o), 0)))} ${esc(f('today'))} — ${wk.length} · ${esc(ctx.money(wk.reduce((a, o) => a + net(o), 0)))} ${esc(f('week'))}</div>
-        ${cur ? `<div class="note">🚕 ${esc(f('cur'))} : ${esc(ctx.where(cur))}</div>` : ''}
-        <div class="row"><label><span>${esc(f('veh'))}</span><select data-fv="${esc(d.id)}"><option value="">${esc(f('noVeh'))}</option>${vs.map(v => `<option value="${esc(v.id)}" ${d.fleetVeh === v.id ? 'selected' : ''}>${esc(v.plate + ' · ' + v.model)}</option>`).join('')}</select></label>
-        <button data-fl="rm" data-id="${esc(d.id)}">${esc(f('rm'))}</button></div></div>`;
-    }).join('');
+      const stt = cur ? 'busy' : live ? 'on' : 'off';
+      return `<div class="fpanel fdrv"><div class="fdh"><span class="fav">${esc((d.name || '?').trim().charAt(0).toUpperCase())}<i class="sd ${stt}"></i></span><div class="fdn"><b>${esc(d.name || '')}</b><span class="note">${esc(f(stt))} · ${esc(f('st')[d.status] || d.status || '')}</span></div></div>
+        <div class="fdst"><div><span class="note">${esc(f('today'))}</span><b>${esc(ctx.money(td.reduce((a, o) => a + net(o), 0)))}</b><span class="note">${esc(f('trips', td.length))}</span></div><div><span class="note">${esc(f('week'))}</span><b>${esc(ctx.money(wk.reduce((a, o) => a + net(o), 0)))}</b><span class="note">${esc(f('trips', wk.length))}</span></div></div>
+        ${cur ? `<div class="fcur">${fi('pin', 16)} ${esc(f('cur'))} : ${esc(ctx.where(cur))}</div>` : ''}
+        <label><span>${esc(f('veh'))}</span><select data-fv="${esc(d.id)}"><option value="">${esc(f('noVeh'))}</option>${vs.map(v => `<option value="${esc(v.id)}" ${d.fleetVeh === v.id ? 'selected' : ''}>${esc(v.plate + ' · ' + v.model)}</option>`).join('')}</select></label>
+        <button class="fghost fdanger" data-fl="rm" data-id="${esc(d.id)}">${esc(f('rm'))}</button></div>`;
+    }).join('')}</div>`;
   }
   function vehicles() {
     const vs = F.vehicles || [], who = id => (drivers.find(d => d.fleetVeh === id) || {}).name || '—';
-    return `<div class="card"><div class="row"><label><span>${esc(f('vPlate'))}</span><input id="fvp" maxlength="20"></label><label><span>${esc(f('vModel'))}</span><input id="fvm" maxlength="40"></label></div>
-      <label><span>${esc(f('vType'))}</span><select id="fvt">${f('vTypes').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('')}</select></label><button class="pri" data-fl="vadd">${esc(f('vAdd'))}</button></div>
-      ${vs.length ? vs.map(v => `<div class="card fveh"><div><b>${esc(v.plate)}</b> · ${esc(v.model)} · <span class="note">${esc(f('vTypes')[v.type] || '')}</span><div class="note">${esc(f('vWho'))} : ${esc(who(v.id))}</div></div><button data-fl="vdel" data-id="${esc(v.id)}">${esc(f('vDel'))}</button></div>`).join('') : `<div class="empty">${esc(f('vNone'))}</div>`}`;
+    return `<section class="fpanel"><b>${esc(f('vNew'))}</b><div class="row"><label><span>${esc(f('vPlate'))}</span><input id="fvp" maxlength="20"></label><label><span>${esc(f('vModel'))}</span><input id="fvm" maxlength="40"></label></div>
+      <div class="row"><label><span>${esc(f('vType'))}</span><select id="fvt">${f('vTypes').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('')}</select></label><button class="pri" data-fl="vadd">${esc(f('vAdd'))}</button></div></section>
+      <section class="fpanel"><b>${esc(f('vList'))} (${vs.length})</b>${vs.length ? `<div class="frows">${vs.map(v => `<div class="frow2"><span class="fav sq">${fi('car', 18)}</span><span class="fnm"><b>${esc(v.plate)}</b> <span class="note">${esc(v.model)} · ${esc(f('vTypes')[v.type] || '')}</span></span><span class="note">${esc(who(v.id))}</span><button class="fghost" data-fl="vdel" data-id="${esc(v.id)}">${esc(f('vDel'))}</button></div>`).join('')}</div>` : `<p class="note">${esc(f('vNone'))}</p>`}</section>`;
   }
   function drawMap() {
     const el = $('#fmap'); if (!el || !window.L) return;
@@ -118,14 +141,16 @@ export function initFleet(ctx) {
     let html, key;
     if (S === 'auth' || S === 'wrong') {
       const am = (($('#reg-fleet') || {}).dataset || {}).amode || 'up'; key = S + ctx.lang() + am;
-      if (box.dataset.k !== key) { box.innerHTML = pitch() + `<div class="reg" id="reg-fleet" data-amode="${am}">${S === 'auth' ? ctx.authHtml(am) : ctx.wrongHtml()}</div>`; box.dataset.k = key; }
+      if (box.dataset.k !== key) { box.innerHTML = pitch() + `<section class="fpanel fauth" id="freg">${S === 'auth' ? `<p class="note fstp">${esc(f('authS'))}</p>` : ''}<div class="reg" id="reg-fleet" data-amode="${am}">${S === 'auth' ? ctx.authHtml(am) : ctx.wrongHtml()}</div></section>`; box.dataset.k = key; }
       return;
     }
-    if (!F || !ctx.reg()) { key = 'form' + ctx.lang() + (F ? F.status : ''); if (box.dataset.k !== key) { box.innerHTML = F ? pend(f('pendT'), f('pendS')) : pitch() + regForm(); box.dataset.k = key; } return; }
-    if (F.status !== 'approved') { key = 'st' + F.status + ctx.lang(); if (box.dataset.k !== key) { box.innerHTML = F.status === 'pending' ? pend(f('pendT'), f('pendS')) : pend(f('rejT'), f('rejS')); box.dataset.k = key; } return; }
+    if (!F || !ctx.reg()) { key = 'form' + ctx.lang() + (F ? F.status : ''); if (box.dataset.k !== key) { box.innerHTML = F ? pend(f('pendT'), f('pendS')) : regForm(); box.dataset.k = key; } return; }
+    if (F.status !== 'approved') { key = 'st' + F.status + ctx.lang(); if (box.dataset.k !== key) { box.innerHTML = F.status === 'pending' ? pend(f('pendT'), f('pendS')) : pend(f('rejT'), f('rejS'), true); box.dataset.k = key; } return; }
     // tableau de bord (redessiné sauf la carte et les champs en cours de saisie)
     if (box.dataset.k !== 'dash' + ctx.lang()) {
-      box.innerHTML = `<div class="ftabs">${f('tabs').map((x, i) => `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${esc(x)}</button>`).join('')}</div><div id="fpane"></div><div id="fmapw" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div>`;
+      const TI = ['grid', 'users', 'map', 'car', 'doc'];
+      box.innerHTML = `<header class="fdash"><div><span class="note">Speed Fleet</span><h1>${esc(F.name || '')}</h1></div><button class="fghost" data-acc-out title="${esc(f('out'))}">${fi('out', 18)}<span>${esc(f('out'))}</span></button></header>
+        <nav class="ftabs">${f('tabs').map((x, i) => `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${fi(TI[i], 18)}<span>${esc(x)}</span></button>`).join('')}</nav><div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div>`;
       box.dataset.k = 'dash' + ctx.lang();
     }
     box.querySelectorAll('[data-ft]').forEach(b => b.classList.toggle('on', +b.dataset.ft === tab));
@@ -163,6 +188,7 @@ export function initFleet(ctx) {
     const t = e.target.closest('[data-ft]'); if (t) { tab = +t.dataset.ft; render(); return; }
     const b = e.target.closest('[data-fl]'); if (!b) return;
     const a = b.dataset.fl;
+    if (a === 'goreg') { e.preventDefault(); const r = document.getElementById('freg'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'reg') register(b);
     if (a === 'code') { b.disabled = true; await newCode().catch(x => console.warn(x)); b.disabled = false; }
     if (a === 'copy') { try { await navigator.clipboard.writeText(F.code); b.textContent = '✓'; } catch (x) {} }
