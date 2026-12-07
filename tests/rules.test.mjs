@@ -9,6 +9,7 @@ await env.withSecurityRulesDisabled(async c => {
   await d.doc('admins/boss').set({ role: 'owner', active: true });
   await d.doc('config/tarifs').set({ comm: 10 });
   await d.doc('vouchers/h1').set({ code: 'SPD-X', amt: 2000, used: false, at: 1 });
+  await d.doc('vouchers/h3').set({ code: 'SPD-W', amt: 2000, used: false, at: 1 });
   await d.doc('vouchers/h2').set({ code: 'SPD-Y', amt: 500, used: true, usedBy: 'old', at: 1 });
   await d.doc('orders/o1').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, service: 'taxi' });
   await d.doc('orders/o2').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 1, total: 15, sub: 12, fee: 3, service: 'food' });
@@ -44,8 +45,14 @@ await t('pay without debiting the balance refused', pay(cli, 'o1', 1250, { drv: 
 await t('pay $12.50 taxi (driver 11.25, fee 1.25)', pay(cli, 'o1', 1250, { drv: 1125 }, 125, 750), true);
 await t('pay food with balance too low refused (no negative)', pay(cli, 'o2', 1500, { res: 1200, drv: 270 }, 30, -750), false);
 
-// --- part du chauffeur ---
 const claim = (db, u, oid, add, base) => { const b = db.batch(); b.set(db.doc('tx/' + oid), { cl: { [u]: true } }, { merge: true }); b.set(db.doc('wallets/' + u), { bal: base + add, op: 'claim', ref: oid, at: 5 }, { merge: true }); return b.commit(); };
+{ const b = cli.batch(); b.set(cli.doc('vouchers/h3'), { used: true, usedBy: 'cli', usedAt: 4 }, { merge: true }); b.set(cli.doc('wallets/cli'), { bal: 2750, op: 'redeem', ref: 'h3', at: 4 }, { merge: true });
+  await t('second card adds to existing balance', b.commit(), true); }
+await t('food: restaurant underpaid refused', pay(cli, 'o2', 1500, { res: 100, drv: 1265 }, 135, 1250), false);
+await t('food $15 paid (resto 12, driver 2.70, fee 0.30)', pay(cli, 'o2', 1500, { res: 1200, drv: 270 }, 30, 1250), true);
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/o2').update({ status: 3 }));
+await t('restaurant claims its $12', claim(res, 'res', 'o2', 1200, 0), true);
+// --- part du chauffeur ---
 await t('driver cannot claim before the order is done', claim(drv, 'drv', 'o1', 1125, 0), false);
 await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/o1').update({ status: 3 }));
 await t('driver cannot claim more than his share', claim(drv, 'drv', 'o1', 5000, 0), false);

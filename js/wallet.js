@@ -38,7 +38,7 @@ export const cents = usd => Math.round((+usd || 0) * 100);
 
 export function initWallet(ctx) {
   const { $, esc } = ctx;
-  const w = k => (TX[ctx.lang()] || TX.fr)[k] ?? TX.fr[k];
+  const w = (k, ...x) => { const v = (TX[ctx.lang()] || TX.fr)[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...x) : v; };
   const money = c => ctx.eur2((+c || 0) / 100);
   let W = { bal: 0 }, txs = [], wds = [], uid = null, busy = false, fails = [];
   const st = () => ctx.store();
@@ -127,7 +127,7 @@ export function initWallet(ctx) {
     <button class="pri" data-w="wd">${esc(w('wWdGo'))}</button><p class="note" id="wdmsg" aria-live="polite"></p></details>
     ${wds.length ? `<div class="note"><b>${esc(w('wHist'))}</b><br>${wds.slice(0, 8).map(x => `${new Date(x.at).toLocaleDateString()} · ${esc(money(x.amt))} · ${esc(w('wSt')[x.status] || x.status)}`).join('<br>')}</div>` : ''}</div>`;
   async function withdraw(btn) {
-    const a = cents($('#wdamt').value), to = $('#wdto').value.trim().slice(0, 60), m = $('#wdmsg');
+    const a = cents($('#wdamt').value), to = $('#wdto').value.trim().slice(0, 60), m = { set textContent(v) { $('#wdmsg').textContent = v; } };
     if (!(a > 0) || a > bal()) { m.textContent = w('wWdBad'); return; }
     if (!to) { m.textContent = w('wWdNo'); $('#wdto').focus(); return; }
     btn.disabled = true;
@@ -135,14 +135,14 @@ export function initWallet(ctx) {
       const b = await curBal(); if (a > b) throw new Error('low');
       const id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), now = Date.now();
       await st().batch([['wd', id, { uid, amt: a, to, name: ctx.myName(), role: ctx.view(), status: 'pending', at: now }], ['wallets', uid, { bal: b - a, op: 'wd', ref: id, at: now }]]);
-      m.textContent = w('wWdSent'); $('#wdamt').value = '';
+      m.textContent = w('wWdSent'); $('#wdamt').value = ''; $('#wdto').value = to;
     } catch (e) { console.warn(e); m.textContent = w('wErr'); }
     finally { btn.disabled = false; }
   }
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-w]'); if (!b) return;
-    if (b.dataset.w === 'redeem') { const i = $('#wcode'), m = $('#wmsg'); b.disabled = true; redeem(i.value, (txt, bad) => { m.textContent = txt; m.classList.toggle('err', !!bad); if (!bad) i.value = ''; b.disabled = false; }); }
+    if (b.dataset.w === 'redeem') { b.disabled = true; redeem($('#wcode').value, (txt, bad) => { const m = $('#wmsg'), i = $('#wcode'); m.textContent = txt; m.className = 'note' + (bad ? ' err' : ''); if (!bad) i.value = ''; b.disabled = false; }); }
     if (b.dataset.w === 'pay') { const o = ctx.orders().find(x => x.id === b.dataset.id); if (o) pay(o, b); }
     if (b.dataset.w === 'wd') withdraw(b);
   });

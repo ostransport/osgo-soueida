@@ -617,7 +617,13 @@ const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: ()
   myName: () => (view() === 'resto' ? (lockedId('resto') || {}).name : (lockedId('pro') || {}).name) || '', rerender: () => { if (['client', 'pro', 'resto'].includes(view())) render(); } });
 // carte du solde : redessinée seulement si le solde ou les retraits changent (garde la saisie et l'état ouvert)
 const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
-function walBox(id, html, key) { const el = $(id); if (!el || el.dataset.k === key) return; el.innerHTML = html; el.dataset.k = key; }
+function walBox(id, html, key) {
+  const el = $(id); if (!el || el.dataset.k === key) return;
+  const open = [...el.querySelectorAll('details')].map(d => d.open), msg = [...el.querySelectorAll('[aria-live]')].map(m => [m.id, m.textContent, m.className]);
+  el.innerHTML = html; el.dataset.k = key;
+  el.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
+  msg.forEach(([i, txt, cl]) => { const m = el.querySelector('#' + i); if (m && txt) { m.textContent = txt; m.className = cl; } });
+}
 const CHAT = initChat({ store: () => store, uid: () => UID, t: (k, ...x) => t(k, ...x), esc, avImg: (s, n) => avImg(s, n), order: id => orders.find(o => o.id === id), onChange: () => { if (['client', 'pro'].includes(view())) render(); } });
 $('#amyacc').addEventListener('click', () => { $('#amy').hidden = !$('#amy').hidden; });
 $('#achpw').addEventListener('click', async () => { const pw = $('#anewpw').value; if (pw.length < 10) { $('#apwmsg').textContent = t('team_errPw'); return; } try { await store.changePassword(pw); $('#apwmsg').textContent = t('pwChanged'); $('#anewpw').value = ''; } catch (e) { $('#apwmsg').textContent = t('pwRelogin'); } });
