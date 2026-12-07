@@ -170,10 +170,9 @@ const acctRole = () => acct ? (acct.role || ['pro', 'resto', 'fleet', 'client'].
 // l'appli client est ouverte à tous les comptes (un chauffeur ou un restaurant peut aussi commander) ; chauffeur et restaurant restent séparés
 // Un e-mail (ou numéro) = une seule plateforme : Speed Go, Speed Driver OU Speed Store. Le compte administrateur ne sert à aucune.
 const roleOk = role => !acctRole() || acctRole() === role;
-// le français reste seulement pour le portail administrateur (adresse secrète)
 const isAdmPg = () => location.hash.replace('#', '') === ADMIN_ROUTE;
 const LANGS_ALL = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
-const langs = () => isAdmPg() ? ['ar', 'en', 'fr'] : ['ar', 'en'];
+const langs = () => ['ar', 'en', 'fr']; // arabe à l'ouverture, puis anglais, puis français
 if (!langs().includes(lang)) lang = 'ar';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
