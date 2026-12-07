@@ -725,15 +725,16 @@ function renderResto() {
     ${act || ''}${hand(o)}</article>`;
   const empty = `<div class="rempty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
-  $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="racc"><span>${esc(t('rPrepQ'))}</span><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${m} ${esc(t('rMin'))}</button>`).join('')}</div><button class="rrej" data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button></div>`, 'is-new')).join('') : empty;
+  setKeep($('#rnew'), nw.length ? nw.map(o => card(o, `<div class="racc"><span>${esc(t('rPrepQ'))}</span><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${m} ${esc(t('rMin'))}</button>`).join('')}</div><button class="rrej" data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button></div>`, 'is-new')).join('') : empty);
   const cu = mine.filter(o => o.rstatus === 'accepted' && o.status >= 0 && o.status < 2);
   setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `${readyLine(o) || `<div class="note">${esc(t('prepIn', o.prep || 15))}</div>`}<button class="pri rreadyb" data-a="rready" data-id="${esc(o.id)}">✓ ${esc(t('readyBtn'))}</button>`, 'is-cur')).join('') : empty);
   const wt = mine.filter(o => o.rstatus === 'ready' && o.status >= 0 && o.status < 2);
   setKeep($('#rwait'), wt.length ? wt.map(o => card(o, '', 'is-wait')).join('') : empty);
   const dn = mine.filter(o => (o.status >= 2 || o.rstatus === 'picked') && isToday(o));
-  $('#rdone').innerHTML = dn.length ? dn.map(o => card(o, '', 'is-done')).join('') : empty;
+  setKeep($('#rdone'), dn.length ? dn.map(o => card(o, '', 'is-done')).join('') : empty);
   $('#rcn').textContent = nw.length || ''; $('#rcc').textContent = cu.length || ''; $('#rcw').textContent = wt.length || ''; $('#rcd').textContent = dn.length || '';
-  if (nw.length && !rfTouched) { $('#rboard').dataset.f = 'new'; $$('#rseg [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === 'new')); }
+  if (!rfTouched) { const f0 = nw.length ? 'new' : cu.length ? 'cur' : wt.length ? 'wait' : 'new'; $('#rboard').dataset.f = f0; $$('#rseg [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === f0)); }
+  if (nw.length && rfTouched && nw.length > lastNew) { rfTouched = false; $('#rboard').dataset.f = 'new'; $$('#rseg [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === 'new')); }
   { const td = mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)), sales = td.reduce((a, o) => a + (+o.sub || 0), 0), pr = td.filter(o => o.prep).map(o => +o.prep);
     $('#rkpi').innerHTML = [[t('rkSales'), eur(sales)], [t('rkOrders'), String(td.length)], [t('rkAvg'), td.length ? eur(sales / td.length) : '—'], [t('rkPrep'), pr.length ? Math.round(pr.reduce((a, b) => a + b, 0) / pr.length) + ' ' + t('rMin') : '—']].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join(''); }
   $('#rsav').textContent = CUIS[rme.cui] || '🍽️';
@@ -1038,6 +1039,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.q) { cart[b.dataset.q] = Math.max(0, (cart[b.dataset.q] || 0) + +b.dataset.d); renderMenu(); renderClientForm(); return; }
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
   if (a === 'cancel') { const o = orders.find(x => x.id === id); if (o && o.status === 0) put('orders', id, { status: -1 }, true); }
+  if (a === 'racc' || a === 'rready') { const f = a === 'racc' ? 'cur' : 'wait'; rfTouched = true; $('#rboard').dataset.f = f; $$('#rseg [data-rf]').forEach(x => x.classList.toggle('on', x.dataset.rf === f)); }
   if (a === 'racc') put('orders', id, { rstatus: 'accepted', prep: Math.min(45, Math.max(5, +b.dataset.m || 15)), prepAt: Date.now() }, true);
   if (a === 'rrej') put('orders', id, { rstatus: 'rejected', status: -1 }, true);
   if (a === 'rready') put('orders', id, { rstatus: 'ready' }, true);
