@@ -116,12 +116,12 @@ function idToEmail(id) {
 }
 const idShow = e => e && e.endsWith(TELDOM) ? '+963 ' + e.slice(0, -TELDOM.length) : (e || '');
 function authHtml(m, role) {
-  return `<div class="authbox"><div class="authlogo"><img src="icons/icon.svg" alt="" width="64" height="64"></div><h2>${esc(t('auTitle'))}</h2><p class="note">${esc(t('auSub'))}</p>${role === 'pro' ? `<div class="flhint">🚖 ${esc(t('flHint'))}</div>` : ''}
+  return `<div class="authbox"><div class="authlogo"><img src="icons/icon.svg" alt="" width="64" height="64"></div><h2>${esc(t('auTitle'))}</h2><p class="note">${esc(t('auSub'))}</p>
   <div class="seg wide"><button type="button" data-am="up" aria-pressed="${m === 'up'}">${esc(t('auUp'))}</button><button type="button" data-am="in" aria-pressed="${m === 'in'}">${esc(t('auIn'))}</button></div>
   <label><span>${esc(t('auId'))}</span><input data-au="id" autocomplete="username" inputmode="email" placeholder="exemple@mail.com / 09xx xxx xxx"></label>
   <label><span>${esc(t('auPw'))}</span><input data-au="pw" type="password" minlength="6" autocomplete="${m === 'up' ? 'new-password' : 'current-password'}"></label>
   ${m === 'up' ? `<label><span>${esc(t('auPw2'))}</span><input data-au="pw2" type="password" minlength="6" autocomplete="new-password"></label>` : ''}
-  <p class="err" data-au="err" role="alert"></p><button class="pri" data-au="go" style="min-height:54px">${esc(t('auGo'))}</button></div>`;
+  <p class="err" data-au="err" role="alert"></p>${role === 'pro' && m === 'up' ? `<div class="flbox"><label class="chk"><input type="checkbox" data-r="infl" data-au="infl"><span>🚖 ${esc(t('infl'))}</span></label><div data-r="fcw" hidden><label><span>${esc(t('fcode'))}</span><input data-au="fcode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="K7P2QX" style="text-transform:uppercase;letter-spacing:.12em"></label><p class="note" style="margin:4px 0 0">${esc(t('fcodeH'))}</p></div></div>` : ''}<button class="pri" data-au="go" style="min-height:54px">${esc(t('auGo'))}</button></div>`;
 }
 const AUERR = { 'auth/email-already-in-use': 'auErrExists', 'auth/credential-already-in-use': 'auErrExists', 'auth/invalid-credential': 'auErrBad', 'auth/invalid-login-credentials': 'auErrBad', 'auth/wrong-password': 'auErrBad', 'auth/user-not-found': 'auErrBad', 'auth/invalid-email': 'auErrId', 'auth/weak-password': 'auErrPw', 'auth/operation-not-allowed': 'auErrProv' };
 async function authGo(box, btn) {
@@ -130,6 +130,9 @@ async function authGo(box, btn) {
   if (!em) { err.textContent = t('auErrId'); return; }
   if (pw.length < 6) { err.textContent = t('auErrPw'); return; }
   if (m === 'up' && pw !== g('pw2')) { err.textContent = t('auErrPw2'); return; }
+  const flc = box.querySelector('[data-au="infl"]'), fcode = flc && flc.checked ? String(g('fcode')).toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+  if (flc && flc.checked && fcode.length !== 6) { err.textContent = t('errFcode'); return; }
+  try { if (fcode) sessionStorage.setItem('osgo-fcode', fcode); else sessionStorage.removeItem('osgo-fcode'); } catch (x) {}
   btn.disabled = true; err.textContent = '';
   try {
     if (m === 'up') { const nu = await store.userRegister(em, pw); if (nu && nu !== UID) { location.reload(); return; } const role = box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, 'set').catch(e => console.warn(e)); } box.dataset.k = ''; render(); }
@@ -763,6 +766,7 @@ function renderReg(role) {
       const keep = role === 'pro' ? { sk: [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh: (box.querySelector('[data-r="veh"]') || {}).value } : null;
       box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals, skills: SKS.map(k => [k, T[lang].sk[k]]), vehs: T[lang].vehs })
         + (role === 'client' ? `<button data-r="cancel">${esc(t('cancel'))}</button>` : '');
+      if (role === 'pro') { let fc0 = ''; try { fc0 = sessionStorage.getItem('osgo-fcode') || ''; } catch (x) {} const ci = box.querySelector('[data-r="infl"]'), fi = box.querySelector('[data-r="fcode"]'); if (fc0 && ci && fi && !fi.value) { ci.checked = true; fi.value = fc0; box.querySelector('[data-r="fcw"]').hidden = false; } }
       if (keep) { keep.sk.forEach(k => { const i = box.querySelector(`[data-r="sk"][value="${k}"]`); if (i) i.checked = true; }); if (keep.veh != null) box.querySelector('[data-r="veh"]').value = keep.veh; renderSlots(box); }
       // identifiant du compte déjà connu : e-mail ou téléphone pré-remplis
       if (store.email) { const em = box.querySelector('[data-r="em"]'), ph = box.querySelector('[data-r="ph"]'); if (store.email.endsWith(TELDOM)) { if (ph && !ph.value) ph.value = '0' + store.email.slice(0, -TELDOM.length); } else if (em && !em.value) em.value = store.email; }
