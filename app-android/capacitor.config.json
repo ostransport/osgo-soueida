@@ -1,9 +1,9 @@
 {
-  "appId": "com.ostransport.speed",
+  "appId": "com.speedsweida.driver",
   "appName": "Speed",
   "webDir": "www",
   "server": {
-    "url": "https://ostransport.github.io/osgo-soueida/",
+    "url": "https://speedsweida.github.io/speed/?app=driver",
     "cleartext": false
   },
   "android": {

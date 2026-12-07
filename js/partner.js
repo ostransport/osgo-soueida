@@ -1,6 +1,6 @@
 // Pages de présentation « Devenir partenaire » (web) : /driver/ (Speed Driver) et /store/ (Speed Store).
 // Sur le web, on présente et on explique ; les courses et commandes se reçoivent seulement dans les applis Android.
-const DL = 'https://github.com/ostransport/osgo-soueida/releases/latest/download/';
+const DL = 'apk/'; // fichiers APK publiés sur le site lui-même
 const TX = {
   fr: {
     driver: {

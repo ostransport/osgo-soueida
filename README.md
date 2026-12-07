@@ -17,11 +17,11 @@ Tout est gratuit pour démarrer : hébergement Firebase, base de données Fireba
 
 | Appli | Pour qui | Adresse web | Android |
 |---|---|---|---|
-| **Speed Go** | clients | `/` (accueil) ou `/?app=go` | `SpeedGo.apk` (com.ostransport.speed.go) |
-| **Speed Driver** | chauffeurs, prestataires | `/driver/` | `SpeedDriver.apk` (com.ostransport.speed) |
-| **Speed Store** | restaurants, commerces | `/store/` | `SpeedStore.apk` (com.ostransport.speed.store) |
+| **Speed Go** | clients | `/` (accueil) ou `/?app=go` | `SpeedGo.apk` (com.speedsweida.go) |
+| **Speed Driver** | chauffeurs, prestataires | `/driver/` | `SpeedDriver.apk` (com.speedsweida.driver) |
+| **Speed Store** | restaurants, commerces | `/store/` | `SpeedStore.apk` (com.speedsweida.store) |
 
-Liens de téléchargement : `https://github.com/ostransport/osgo-soueida/releases/latest/download/<fichier>.apk`.
+Liens de téléchargement : `https://speedsweida.com/apk/<fichier>.apk` (copiés depuis la dernière version publiée à chaque mise en ligne du site).
 Le site publié est préparé par `scripts/build_site.py` ; les icônes par `scripts/make_icons.py`.
 
 ## Page d'accueil
@@ -68,15 +68,15 @@ Le dépôt contient `.github/workflows/pages.yml` : à chaque modification de la
 
 1. Sur GitHub : **Settings → Pages → Source : GitHub Actions** (une seule fois).
 2. Poussez le code (ou modifiez un fichier directement sur github.com).
-3. L'adresse apparaît dans l'onglet **Actions**, du type `https://ostransport.github.io/osgo-soueida/`.
-4. Si vous utilisez Firebase, ajoutez ce domaine dans Firebase → Authentication → Settings → **Domaines autorisés** (`ostransport.github.io`).
+3. L'adresse apparaît dans l'onglet **Actions**, du type `https://speedsweida.com/`.
+4. Si vous utilisez Firebase, ajoutez ce domaine dans Firebase → Authentication → Settings → **Domaines autorisés** (`speedsweida.com`).
 
 Les règles de sécurité Firestore se publient alors à part : copiez le contenu de `firestore.rules` dans Firebase → Firestore → **Règles** → Publier.
 
 ## 4. Créer votre compte administrateur (caché et protégé)
 
 L'administration n'a **aucun lien** dans l'appli. Elle s'ouvre seulement avec l'adresse secrète :
-`https://ostransport.github.io/osgo-soueida/#gestion-be34863c`
+`https://speedsweida.com/#gestion-be34863c`
 (modifiable dans `js/config.js` → `ADMIN_ROUTE`). Ne la partagez pas.
 
 Pour vous connecter, il faut un e-mail et un mot de passe :
@@ -154,7 +154,7 @@ Pour un designer ou un développeur qui doit modifier le code : ajoutez-le comme
 
 ## Application Android (APK, sans Google Play)
 
-- Lien direct : https://github.com/ostransport/osgo-soueida/releases/latest/download/Speed.apk (bouton « Télécharger l'application » sur la page d'accueil).
+- Lien direct : https://speedsweida.com/apk/SpeedDriver.apk (bouton « Télécharger l'application » sur la page d'accueil).
 - Dossier `app-android/` : coque Capacitor qui ouvre le site ; les changements du site arrivent donc dans l'appli sans nouvel APK.
 - GPS natif (`SpeedLocationPlugin` + `LocationService`) : LocationManager d'Android, sans Google Play Services (compatible Huawei), service de premier plan qui continue écran verrouillé.
 - Chaque modification de `app-android/` relance `.github/workflows/android.yml` : construction, signature (secret `SPEED_KEYSTORE_PASSWORD`, clé `app-android/release.keystore`), test sur téléphone virtuel Android 14 sans services Google (résultats dans la branche `android-tests`), puis publication dans Releases.

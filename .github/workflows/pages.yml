@@ -4,9 +4,14 @@ name: Publier sur GitHub Pages
 on:
   push:
     branches: [main]
+  # après chaque nouvelle version des applis Android : republier le site avec les nouveaux APK
+  workflow_run:
+    workflows: ["Application Android"]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -24,6 +29,13 @@ jobs:
         run: |
           # Speed Go (racine), Speed Driver (/driver/), Speed Store (/store/) ; numéro de version unique à chaque publication
           python3 scripts/build_site.py _site ${GITHUB_SHA::8}
+      - name: Ajouter les applis Android au site (speedsweida.com/apk/…)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site/apk
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir _site/apk --clobber || echo "::warning::pas encore d'APK publié"
+          ls -la _site/apk
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

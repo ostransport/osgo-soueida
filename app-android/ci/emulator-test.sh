@@ -4,7 +4,7 @@
 # 2) APK de test (debug, même code) : GPS natif, appli en arrière-plan et écran verrouillé
 set -u
 OUT="${RESULTS:-/tmp/results}"; mkdir -p "$OUT"
-PKG=com.ostransport.speed
+PKG=com.speedsweida.driver
 log() { echo "[test] $*" | tee -a "$OUT/log.txt"; }
 adb wait-for-device
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
@@ -26,7 +26,7 @@ adb install -r "$APK_DEBUG" > "$OUT/install-debug.txt" 2>&1; log "installation t
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p 2>/dev/null; done
 adb emu geo fix 36.5660 32.7090 > /dev/null
 adb logcat -c
-adb shell am start -n $PKG/.MainActivity > /dev/null
+adb shell am start -n $PKG/com.ostransport.speed.MainActivity > /dev/null
 sleep 30
 adb exec-out screencap -p > "$OUT/2-accueil.png"
 python3 "$(dirname "$0")/cdp_test.py" "$OUT" 2>&1 | tee -a "$OUT/log.txt"
