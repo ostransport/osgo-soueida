@@ -529,7 +529,9 @@ function offerHtml(inc, here, grp) {
       : `<button type="button" class="pri ofacc big" data-a="take" data-id="${esc(inc.id)}" data-grp="${esc(grp.map(o => o.id).join(','))}">${esc(btn)}</button>`}</div>`;
 }
 let sheetTouched = false;
-const sheetAuto = () => { $('#psheet').classList.remove('mini'); }; // le panneau reste toujours ouvert (statistiques + heure de pointe visibles)
+// panneau du bas : le chauffeur peut le glisser vers le bas (carte plus grande) ou vers le haut ; une offre l'ouvre toujours
+let sheetMin = false;
+const sheetAuto = () => {};
 function restoHeat() {
   const open = orders.filter(o => o.status === 0 && o.service === 'food' && o.rid), rush = RUSH && Date.now() - (+RUSH.at || 0) < 20 * 60e3 ? String(RUSH.vil || '') : '';
   return restos.filter(r => r.status === 'approved' && r.open !== false && (r.pos || P[r.at])).map(r => {
@@ -601,7 +603,7 @@ function renderPro() {
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
   if (cur.length && me.chkDue) h += `<p class="chknote">📸 ${esc(t('chkAfter'))}</p>`;
-  if (cur.length || me.online || WEBPRO || proSt !== 'approved') $('#psheet').classList.remove('mini');
+  $('#psheet').classList.toggle('mini', sheetMin && !inc);
   if (cur.length) {
     if (inc) h += offerHtml(incM, here, incGrp);
     // ordre imposé (étapes bloquées) : d'abord tous les retraits, puis les livraisons de la plus proche à la plus lointaine
@@ -1267,7 +1269,16 @@ function pdOpen() {
 const pdClose = () => { $('#pdrawer').hidden = true; };
 $('#phmb').addEventListener('click', pdOpen);
 $('#pav').addEventListener('click', pdOpen);
-$('#pdem').addEventListener('click', () => { const sh = $('#psheet'); sh.classList.remove('mini'); sh.scrollTop = 0; });
+$('#pdem').addEventListener('click', () => { sheetMin = false; const sh = $('#psheet'); sh.classList.remove('mini'); sh.scrollTop = 0; renderPro(); });
+{ // glisser la poignée (ou le haut du panneau) : vers le bas = réduire, vers le haut = agrandir ; un simple toucher bascule
+  const sh = $('#psheet'); let y0 = null, moved = false;
+  const setMin = v => { if (sheetMin === v) return; sheetMin = v; sh.classList.toggle('mini', v); sh.scrollTop = 0; try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} renderPro(); };
+  sh.addEventListener('pointerdown', e => { if (!e.target.closest('.grab') && !(sh.classList.contains('mini') && !e.target.closest('button,a,input'))) return; y0 = e.clientY; moved = false; try { window.getSelection().removeAllRanges(); sh.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+  sh.addEventListener('pointermove', e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 8) moved = true; if (dy > 40) { y0 = null; setMin(true); } else if (dy < -40) { y0 = null; setMin(false); } });
+  const end = () => { if (y0 != null && !moved) setMin(!sheetMin); y0 = null; };
+  sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', () => { y0 = null; });
+  sh.addEventListener('touchmove', e => { if (y0 != null) e.preventDefault(); }, { passive: false });
+}
 $('#pdrawer').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b) { pdClose(); goPage(b.dataset.pd); } else if (e.target.closest('[data-pdx]')) pdClose(); });
 $('#v-pro').addEventListener('click', e => { if (e.target.closest('[data-pback]')) goPage('p-map'); const q = e.target.closest('[data-ql]'); if (q) goPage(q.dataset.ql);  });
 setInterval(() => { const h = $('#phmb'); if (h) h.classList.toggle('dotn', !!($('#tjobsn') || {}).textContent); }, 2000);

@@ -842,7 +842,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 #v-pro .recenter{top:calc(74px + env(safe-area-inset-top))}
 .hasoffer .rnd{visibility:hidden}
 #v-pro .sheet{background:var(--bg);color:var(--ink);max-height:62%}
-#v-pro .sheet.mini{max-height:96px;overflow:hidden}
+#v-pro .sheet.mini{max-height:132px!important;overflow:hidden}
 #v-pro .sheet .grab{cursor:pointer;padding:6px 0}
 #v-pro.dk .drive>.pill,#v-pro.dk .recenter{background:var(--card);color:var(--ink)}
 /* demande */
@@ -1073,3 +1073,10 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .gooff{width:100%;min-height:50px;margin-top:8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:#ff5a5a;font-weight:800;font-size:16px}
 #v-pro:not(.hasoffer) .sheet{max-height:48%}
 .gooff{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 14px var(--bg)}
+
+#v-pro .sheet .grab{touch-action:none;padding:10px 0 8px;margin:-6px auto 0;width:100%;height:auto;background:none;display:flex;justify-content:center;cursor:grab}
+#v-pro .sheet .grab::before{content:"";width:46px;height:5px;border-radius:99px;background:var(--line)}
+#v-pro .sheet{transition:max-height .25s ease}
+#v-pro .sheet.mini .gooff{position:absolute;inset-inline:14px;bottom:10px;width:auto;margin:0}
+#v-pro .sheet.mini .doff.on{display:none}
+#v-pro .sheet .grab,#v-pro .sheet.mini{user-select:none;-webkit-user-select:none}#v-pro .sheet.mini{touch-action:none}
