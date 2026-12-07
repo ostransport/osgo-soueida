@@ -144,7 +144,7 @@ export function initFleet(ctx) {
     try {
       await st().put('private', uid, { role: 'fleet', fleet: d }, true);
       await st().put('fleets', uid, { name: d.co, owner: (d.fn + ' ' + d.ln).trim(), phone: d.ph, nv: d.nv, status: 'pending', vehicles: [], at: Date.now() });
-    } catch (e) { console.warn(e); $('#frerr').textContent = ctx.t('refused'); b.disabled = false; }
+    } catch (e) { console.warn(e); $('#frerr').textContent = ctx.t('refused') + (e && e.code ? ' (' + e.code + ')' : ''); b.disabled = false; }
   }
   async function newCode() {
     const c = fleetCode();

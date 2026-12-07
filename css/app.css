@@ -597,7 +597,7 @@ button.lnk:hover{color:var(--ink)}
 .tile.gold{background:#d4a72c;color:#111;border-color:#d4a72c}.tile.gold span{color:#3a2e0e}
 .fbar{display:flex;flex-direction:column;gap:10px}
 .frow{display:flex;gap:8px;flex-wrap:wrap}.frow>*{flex:1 1 200px}
-.fchips{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card);width:max-content;max-width:100%}
+.fchips{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card);width:fit-content;max-width:100%;min-width:0}
 .fchips::-webkit-scrollbar{display:none}
 .fchips button{flex:none;min-height:34px;border:0;border-radius:9px;background:none;font-size:13.5px;padding:0 12px;color:var(--mut)}
 .fchips button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -632,3 +632,4 @@ button.lnk:hover{color:var(--ink)}
 }
 .asec .acts{gap:6px}.asec .acts button,.asec .acts .btn{min-height:38px;font-size:14px;padding:0 12px}
 .asec .card>.oh>span:first-child{font-weight:700}
+.asec>*,.amain>*{min-width:0;max-width:100%}
