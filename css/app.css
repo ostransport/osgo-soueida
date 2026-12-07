@@ -792,3 +792,33 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .stkoff{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:rgba(31,157,85,.18);border:1px solid rgba(31,157,85,.5)}
 .offer.full .stkoff{color:#fff}.stkoff span{font-size:14px;opacity:.9}
 .stk{display:flex;flex-direction:column;gap:8px}.stk>div{display:flex;gap:6px;flex-wrap:wrap}.stk button{min-height:38px;font-size:14px;border-radius:999px}.stk button.on{background:#009de0;color:#fff;border-color:#009de0}
+
+/* Chauffeur : menu ☰ en haut à gauche (style Wolt) au lieu des onglets en bas */
+#v-pro>.tabs{display:none!important}
+#v-pro .drive{bottom:0}
+#v-pro .body{padding-bottom:28px}
+.hmb{flex:none;width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:transparent;border:0}
+.hmb i{display:block;width:20px;height:2.5px;border-radius:2px;background:currentColor}
+.hmb .hb{position:absolute}
+#phmb{position:relative}#phmb.dotn::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#e5484d;border:2px solid #111}
+.pdrawer{position:fixed;inset:0;z-index:3000}
+.pdbg{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:pdf .2s ease}
+.pdpanel{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(84vw,330px);background:var(--bg);color:var(--ink);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.3);animation:pdin .22s ease;padding-top:env(safe-area-inset-top)}
+[dir=rtl] .pdpanel{animation-name:pdinr}
+@keyframes pdin{from{transform:translateX(-100%)}to{transform:none}}@keyframes pdinr{from{transform:translateX(100%)}to{transform:none}}@keyframes pdf{from{opacity:0}to{opacity:1}}
+.pdhead{display:flex;align-items:center;gap:12px;padding:22px 18px 18px;background:var(--gold);color:#fff}
+.pdhead .pav{width:56px;height:56px;min-width:56px;min-height:56px;border:3px solid rgba(255,255,255,.7)}
+.pdhead b{display:block;font-size:18px}.pdhead small{opacity:.9;font-size:13px}
+.pdnav{display:flex;flex-direction:column;padding:8px 0;flex:1;overflow:auto}
+.pdnav button{display:flex;align-items:center;gap:14px;border:0;border-radius:0;background:none;color:var(--ink);min-height:56px;padding:0 20px;font-size:16px;font-weight:600;text-align:start;justify-content:flex-start}
+.pdnav button svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.pdnav button.on{color:var(--gold);background:rgba(0,157,224,.09)}
+.pdnav button em{margin-inline-start:auto;font-style:normal;background:#e5484d;color:#fff;border-radius:99px;min-width:22px;height:22px;line-height:22px;text-align:center;font-size:12px;font-weight:800;padding:0 6px}
+.pdfoot{padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+/* Barre du haut claire (style Wolt) ; reste sombre en mode nuit grâce aux variables */
+.app>.top{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.app>.top .lang{background:var(--card);color:var(--ink);border-color:var(--line)}
+.app>.top .hmb{color:var(--ink)}
+.wcard{background:linear-gradient(135deg,#0077b3,#009de0 60%,#33b7ec)}
+.pill{background:var(--bg);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.18)}.pill .note{color:var(--mut)}
+.pill .pav{background:#e6f6fd}.pill .pav .av{background:#e6f6fd;color:#0077b3}

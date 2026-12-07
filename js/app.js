@@ -1140,7 +1140,22 @@ $('#psave').addEventListener('click', () => {
   me = { ...me, name: L ? L.name : $('#pname').value.trim().slice(0, 60), phone: L ? L.phone : $('#pphone').value.trim().slice(0, 30), at: $('#pat').value, rad: +$('#prad').value, veh: +$('#pveh').value, skills: $$('#pskills input:checked').map(i => i.value) };
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
-$('#pav').addEventListener('click', () => $('#v-pro .tabs [data-t="p-me"]').click());
+// Menu ☰ du chauffeur (style Wolt) : remplace les onglets du bas
+const PDI = { 'p-map': '<path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/>', 'p-jobs': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>', 'p-earn': '<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/>', 'p-me': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' };
+function pdOpen() {
+  const tabs = [...document.querySelectorAll('#v-pro .tabs [data-t]')];
+  $('#pdhead').innerHTML = `<span class="pav">${avImg(myAv, me.name)}</span><div><b>${esc(me.name || 'Speed Driver')}</b><small>${esc(me.online ? t('online') : t('offline'))}</small></div>`;
+  $('#pdnav').innerHTML = tabs.map(b => { const n = (b.querySelector('em') || {}).textContent || ''; return `<button type="button" data-pd="${b.dataset.t}" class="${b.getAttribute('aria-selected') === 'true' ? 'on' : ''}"><svg viewBox="0 0 24 24">${PDI[b.dataset.t] || ''}</svg><span>${esc(b.querySelector('span').textContent)}</span>${n ? `<em>${esc(n)}</em>` : ''}</button>`; }).join('');
+  $('#pdfoot').textContent = 'Speed Driver' + (APPVER ? ' · ' + t('ver') + ' 1.0.' + APPVER : '');
+  $('#pdrawer').hidden = false;
+}
+const pdClose = () => { $('#pdrawer').hidden = true; };
+$('#phmb').addEventListener('click', pdOpen);
+$('#pav').addEventListener('click', pdOpen);
+$('#pdrawer').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b) { const tb = $(`#v-pro .tabs [data-t="${b.dataset.pd}"]`); if (tb) tb.click(); pdClose(); } else if (e.target.closest('[data-pdx]')) pdClose(); });
+setInterval(() => { const h = $('#phmb'); if (h) h.classList.toggle('dotn', !!($('#tjobsn') || {}).textContent); }, 2000);
+// le bouton « glisser pour passer en ligne » reste toujours au-dessus du panneau du bas
+if (window.ResizeObserver) { const sh = $('#psheet'), dr = sh && sh.closest('.drive'); if (sh && dr) new ResizeObserver(() => dr.style.setProperty('--sheeth', sh.offsetHeight + 'px')).observe(sh); }
 $('#pstop').addEventListener('click', () => { me.online = false; gps(false); saveMe(); renderPro(); });
 // Selfie de contrôle SURPRISE : une fois par jour, juste après la 2e, 3e ou 4e commande acceptée (tirée au hasard chaque jour)
 const dayKey = () => new Date().toDateString();
@@ -1228,6 +1243,7 @@ if (NATIVE) {
   const overlay = () => { const cam = document.getElementById('cam'); if (cam && !cam.hidden) return () => cam.querySelector('.camclose').click();
     const ch = document.querySelector('.chatm:not([hidden])'); if (ch && ch.querySelector('.chatx')) return () => ch.querySelector('.chatx').click();
     const mp = document.getElementById('mpick'); if (mp && !mp.hidden) return () => document.getElementById('mpx').click();
+    const pd = document.getElementById('pdrawer'); if (pd && !pd.hidden) return () => { pd.hidden = true; };
     const am = document.getElementById('amenu'); if (am && !am.hidden) return () => { am.hidden = true; };
     return null; };
   history.replaceState({ sp: 0 }, ''); history.pushState({ sp: 1 }, '');
