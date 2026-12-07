@@ -10,7 +10,7 @@ export function initAdmin(ctx) {
   const adm = () => (store() && store().admin) || null;
   const isOwner = () => { const a = adm(); return !!a && (a.role === 'owner' || !a.role); };
   const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; return p === 'dash' || !!(a.perms && a.perms[p]); };
-  const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : s === 'fleets' ? can('drivers') : can(s));
+  const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : s === 'fleets' ? can('drivers') : s === 'map' ? can('drivers') || can('orders') : can(s));
   const comm = () => ctx.comm();
   const base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0);
   const dcomm = o => base(o) * comm() / 100, rcomOf = o => o.service === 'food' ? (+o.sub || 0) * ctx.rcomm() / 100 : 0;
@@ -30,6 +30,7 @@ export function initAdmin(ctx) {
     orders: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', drivers: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18.5" r="1.5"/><circle cx="16" cy="18.5" r="1.5"/><path d="M9 11l1-3h4l1 3"/>',
     fleets: '<rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>', restos: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/>',
     clients: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/>', finance: '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2"/>',
+    map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
     settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', team: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>' };
   const ico = k => `<svg class="aico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
   const chips = (k, opts) => `<div class="fchips">${opts.map(([v, l]) => `<button data-af="${k}" data-v="${v}" class="${S.f[k] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
@@ -62,6 +63,14 @@ export function initAdmin(ctx) {
     return h;
   }
   const oCls = o => o.status === -1 ? 's9' : o.status === 3 ? 's3' : o.status === 0 ? 's0' : 's1';
+  // commande sans chauffeur : l'équipe peut l'attribuer à un chauffeur validé (en ligne d'abord, puis ceux qui font ce service)
+  function assignBox(o) {
+    const sk = (SV[o.service] && SV[o.service].s) || [];
+    const ps = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && !p.busy)
+      .map(p => ({ p, k: (p.online ? 0 : 2) + ((p.skills || []).some(x => sk.includes(x)) ? 0 : 1) })).sort((a, b) => a.k - b.k || String(a.p.name).localeCompare(String(b.p.name)));
+    if (!ps.length) return `<div class="oc5 asg"><span class="note">${esc(t('asg_none'))}</span></div>`;
+    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.map(({ p }) => `<option value="${esc(p.id)}">${p.online ? '🟢 ' : '⚪ '}${esc(p.name || '')}${(p.skills || []).some(x => sk.includes(x)) ? '' : ' · ' + esc(t('asg_other'))}</option>`).join('')}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
+  }
   function orderTable(list, actions) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
     return `<div class="olist">${list.map(o => `<div class="orow">
@@ -69,6 +78,7 @@ export function initAdmin(ctx) {
       <div class="oc2"><b>${esc((T[lang()].svc || {})[o.service] || '')}${o.rname ? ' · ' + esc(o.rname) : ''}${o.biz && o.biz.n ? ' · ' + esc(o.biz.n) : ''}</b><span class="note">${esc(nm(o.from))}${o.to && o.to !== o.from ? ' → ' + esc(nm(o.to)) : ''}</span></div>
       <div class="oc3"><span>${esc(o.cname || '')}${cph(o) ? ` <span class="note">${esc(cph(o))}</span>` : ''}</span><span class="note">${esc(t('provider'))} : ${esc(o.pname || '—')}</span></div>
       <div class="oc4"><b class="n">${o.total ? eur(o.total) : '—'}</b><span class="st ${oCls(o)}">${esc(ordSt(o))}</span></div>
+      ${actions && o.status === 0 ? assignBox(o) : ''}
       ${actions ? `<div class="oc5">${o.status >= 0 && o.status < 3 ? `<button data-aa="o-cancel" data-id="${esc(o.id)}">${esc(t('a_cancelOrder'))}</button>` : ''}${del2('o', o.id)}</div>` : ''}</div>`).join('')}</div>`;
   }
   function orders() {
@@ -195,6 +205,23 @@ export function initAdmin(ctx) {
       <button class="pri" data-aa="t-new">${esc(t('team_create'))}</button></div>`;
   }
 
+  // ---------- carte en direct des chauffeurs en ligne ----------
+  let amap = null, amk = {}, afit = false;
+  const onlinePros = () => { const now = Date.now(); return (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.online && p.status === 'approved' && p.lat != null && now - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3); };
+  function drawMap() {
+    const el = document.getElementById('amap'); if (!el || !window.L) return;
+    if (!amap || amap.getContainer() !== el) { amap = L.map(el).setView([32.709, 36.566], 10); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(amap); amk = {}; afit = false; }
+    setTimeout(() => amap.invalidateSize(), 60);
+    const ps = onlinePros(), now = Date.now(), seen = new Set();
+    ps.forEach(p => { seen.add(p.id); const c = p.busy ? '#d4a72c' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(p.busy ? t('map_busy') : t('map_free'));
+      if (amk[p.id]) { amk[p.id].setLatLng([p.lat, p.lon]).setStyle({ color: c, fillColor: c }); amk[p.id].setTooltipContent(tip); }
+      else amk[p.id] = L.circleMarker([p.lat, p.lon], { radius: 9, color: c, fillColor: c, fillOpacity: .9, weight: 2 }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -8] }); });
+    Object.keys(amk).forEach(id => { if (!seen.has(id)) { amk[id].remove(); delete amk[id]; } });
+    if (!afit && ps.length) { amap.fitBounds(ps.map(p => [p.lat, p.lon]), { maxZoom: 14, padding: [40, 40] }); afit = true; }
+    const l = document.getElementById('amapl');
+    if (l) l.innerHTML = `<p class="note"><b>${esc(t('map_n', ps.length))}</b></p>` + (ps.length ? `<div class="frows">${ps.map(p => `<div class="frow2"><span class="sdot ${p.busy ? 'busy' : 'on'}"></span><span class="fnm">${esc(p.name || '')}</span><span class="note">${esc(p.busy ? t('map_busy') : t('map_free'))} · ${esc(t('map_seen', Math.max(0, Math.round((now - (p.seen || p.gpsAt || 0)) / 60e3))))}</span></div>`).join('')}</div>` : `<div class="empty">${esc(t('map_none'))}</div>`);
+  }
+
   // ---------- rendu ----------
   function render() {
     const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
@@ -206,7 +233,8 @@ export function initAdmin(ctx) {
     $$('.asec').forEach(e => e.hidden = e.id !== 'as-' + S.sec);
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
-    const fn = { dash, orders, drivers, fleets, restos, clients, finance, team }[S.sec];
+    if (S.sec === 'map') { if (!el.querySelector('#amap')) el.innerHTML = `<div class="amapw"><div id="amap"></div></div><div id="amapl" class="fpanel"></div>`; drawMap(); }
+    const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance, team }[S.sec];
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
     else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
     const bk = $('#v-admin .back'); if (bk) bk.hidden = true;
@@ -225,6 +253,12 @@ export function initAdmin(ctx) {
     const st = store();
     if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
     if (a === 'o-cancel') ctx.put('orders', id, { status: -1 }, true);
+    if (a === 'o-assign') {
+      const sel = document.querySelector(`[data-asg="${CSS.escape(id)}"]`), pid = sel && sel.value, p = (S.allPros.length ? S.allPros : ctx.pros()).find(x => x.id === pid), o = ctx.orders().find(x => x.id === id);
+      if (!p || !o || o.status !== 0) return;
+      b.disabled = true;
+      await ctx.put('orders', id, { status: 1, pid: p.id, pname: p.name || '', pveh: p.veh ?? '', pav: p.av || '', disp: null, assignedBy: (adm() && adm().name) || 'admin', assignedAt: Date.now() }, true);
+    }
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
     if (a === 'r-close') ctx.put('restos', id, { open: false }, true);

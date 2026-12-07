@@ -50,7 +50,7 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'settings', 'team'];
+export const SECTIONS = ['dash', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'settings', 'team'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings'];
 
 ADM.en = {
@@ -94,3 +94,11 @@ Object.assign(ADM.en, {
 Object.assign(ADM.fr, { setCommT: 'Commissions Speed', setBlkT: 'Zones desservies' });
 Object.assign(ADM.ar, { setCommT: 'عمولات Speed', setBlkT: 'المناطق المخدومة' });
 Object.assign(ADM.en, { setCommT: 'Speed commissions', setBlkT: 'Served areas' });
+
+Object.assign(ADM.fr, { asg_btn: 'Attribuer', asg_none: 'Aucun chauffeur validé disponible pour l’attribuer.', asg_other: 'autre service' });
+Object.assign(ADM.ar, { asg_btn: 'إسناد', asg_none: 'لا يوجد سائق موثّق متاح لإسناد الطلب.', asg_other: 'خدمة أخرى' });
+Object.assign(ADM.en, { asg_btn: 'Assign', asg_none: 'No approved driver available to assign.', asg_other: 'other service' });
+
+Object.assign(ADM.fr, { s_map: 'Carte en direct', sd_map: 'Les chauffeurs en ligne en ce moment, mis à jour en direct.', map_n: n => `${n} chauffeur(s) en ligne`, map_none: 'Aucun chauffeur en ligne avec une position pour le moment.', map_busy: 'en course', map_free: 'libre', map_seen: m => `vu il y a ${m} min` });
+Object.assign(ADM.ar, { s_map: 'الخريطة المباشرة', sd_map: 'السائقون المتصلون الآن، تُحدّث مباشرة.', map_n: n => `${n} سائق متصل`, map_none: 'لا يوجد سائق متصل مع موقع حالياً.', map_busy: 'في رحلة', map_free: 'متاح', map_seen: m => `آخر ظهور قبل ${m} د` });
+Object.assign(ADM.en, { s_map: 'Live map', sd_map: 'Drivers online right now, updated live.', map_n: n => `${n} driver(s) online`, map_none: 'No online driver with a position right now.', map_busy: 'on a trip', map_free: 'free', map_seen: m => `seen ${m} min ago` });

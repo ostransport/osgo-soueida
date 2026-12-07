@@ -742,3 +742,6 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .mitem .mimg{width:64px;height:64px}
 .card.mi{flex-wrap:nowrap}.card.mi button{flex:none;min-height:38px;padding:0 10px;font-size:13px}
 .mphb label.btn{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;cursor:pointer}
+.asg{display:flex;gap:6px;align-items:center}.asg select{flex:1;min-height:38px;font-size:14px}
+.amapw{border:1px solid var(--line);border-radius:16px;overflow:hidden}#amap{height:min(62vh,560px)}
+.sdot{flex:none;width:10px;height:10px;border-radius:50%;background:#9a968e}.sdot.on{background:#1f9d55}.sdot.busy{background:#d4a72c}
