@@ -719,3 +719,15 @@ button.fghost,.fghost{background:none;border:1px solid var(--line);color:var(--i
 .flhint{margin:4px 0 6px;padding:10px 12px;border-radius:12px;background:rgba(212,167,44,.14);font-size:14px;line-height:1.5;text-align:start}
 .flbox{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:14px}
 .pend .card{width:100%;text-align:start;margin-top:10px}
+/* ============ Applis Android : sensation d'appli native ============ */
+html.native,html.native body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+html.native body{overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.native input,html.native textarea,html.native select,html.native [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html.native img,html.native a{-webkit-user-drag:none;-webkit-touch-callout:none}
+html.native button,html.native a,html.native label,html.native [data-a],html.native [data-ago]{touch-action:manipulation}
+html.native .leaflet-container{touch-action:none}
+html.native button:active,html.native .btn:active{transform:scale(.98);transition:transform .08s}
+html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
+/* prix en deux monnaies : jamais plus large que l'écran */
+.price{flex-wrap:wrap;gap:8px}.price>div{min-width:0;flex:1 1 140px}
+#ptot{display:flex;flex-direction:column;align-items:flex-end;text-align:end;white-space:nowrap;line-height:1.15}#ptot small{font-size:14px;font-weight:600;color:var(--mut)}

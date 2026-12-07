@@ -139,6 +139,8 @@ await t('approved driver makes an offer', drv.doc('offers/of3').set({ oid: 's2',
 await t('client cannot create an already-assigned order', cli.doc('orders/s3').set({ cid: 'cli', status: 0, total: 5, pid: 'drv', service: 'taxi' }), false);
 await t('client cannot skip restaurant acceptance', cli.doc('orders/s4').set({ cid: 'cli', status: 0, total: 5, rid: 'res', rstatus: 'ready', service: 'food' }), false);
 await t('client creates a normal order', cli.doc('orders/s5').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', createdAt: 1 }), true);
+await t('unapproved driver cannot open a chat on an open order', np.doc('chats/s2_newp').set({ oid: 's2', cid: 'cli', pid: 'newp', at: 1 }), false);
+await t('approved driver opens a chat on an open order', drv.doc('chats/s2_drv').set({ oid: 's2', cid: 'cli', pid: 'drv', at: 1 }), true);
 await t('user cannot delete own private file', drv.doc('private/drv').delete(), false);
 await t('approved driver cannot replace ID photo', drv.doc('ids/drv/photos/id').set({ img: 'data:image/png;base64,AA' }), false);
 await t('new client account ok', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' } }), true);

@@ -354,9 +354,9 @@ function renderClientForm() {
   const np = nearPros(q.a, S.s).filter(p => vehOk(p, { nveh: VEHQ(svc) ? +$('#nveh').value : 0 })), n = np.length;
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
   $('#pdist').textContent = q.rt.km ? `${nm(q.from)} → ${nm(q.to)} · ${t('eta', kmf(q.rt.km), q.rt.min)}` : nm(q.from);
-  $('#pdet').textContent = q.det; $('#ptot').textContent = job && !q.sub ? t('quote') : eur2(q.total);
+  $('#pdet').textContent = q.det; { const pt2 = job && !q.sub ? t('quote') : eur2(q.total), [a1, a2] = pt2.split(' · '); $('#ptot').innerHTML = esc(a1) + (a2 ? `<small>${esc(a2)}</small>` : ''); }
   $('#csend').textContent = job ? t('publish') : t('send');
-  $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && q.from === q.to && !myPos) || (job && !$('#jtitle').value.trim()) || (svc === 'biz' && !$('#bizn').value.trim());
+  $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && svc !== 'food' && q.from === q.to && !myPos && !toPin) || (job && !$('#jtitle').value.trim()) || (svc === 'biz' && !$('#bizn').value.trim());
   const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? '📍 ' + nm(id) : nm(id) });
   draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from || (toPin && q.b === toPin) ? lab(q.b, q.to, q.b === toPin) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, (pinFrozen ? viewKey : (viewKey = [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'))));
 }
@@ -1033,6 +1033,21 @@ $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$(
 
 // ---------- démarrage ----------
 if (NATIVE) document.documentElement.classList.add('native');
+// Applis : pas de menu « copier / enregistrer l'image » au toucher long, pas d'images qu'on traîne, pas de zoom à deux doigts
+if (NATIVE) {
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
+  document.addEventListener('dragstart', e => { if (e.target.closest('img,a')) e.preventDefault(); });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('.leaflet-container')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  // Bouton « retour » d'Android : ferme d'abord la fenêtre ouverte (carte, discussion, caméra, menu) au lieu de quitter l'appli
+  const overlay = () => { const cam = document.getElementById('cam'); if (cam && !cam.hidden) return () => cam.querySelector('.camclose').click();
+    const ch = document.querySelector('.chatm:not([hidden])'); if (ch && ch.querySelector('.chatx')) return () => ch.querySelector('.chatx').click();
+    const mp = document.getElementById('mpick'); if (mp && !mp.hidden) return () => document.getElementById('mpx').click();
+    const am = document.getElementById('amenu'); if (am && !am.hidden) return () => { am.hidden = true; };
+    return null; };
+  history.replaceState({ sp: 0 }, ''); history.pushState({ sp: 1 }, '');
+  window.addEventListener('popstate', e => { const c = overlay(); if (c) { c(); history.pushState({ sp: 1 }, ''); } else if (e.state && e.state.sp === 0) { history.back(); } });
+}
 $('#cname').value = ls.get('osgo-cn') || ''; $('#cphone').value = ls.get('osgo-cp') || '';
 $('#jdate').value = new Date(Date.now() + 864e5).toLocaleDateString('sv');
 applyLang(); $('#from').value = 'soueida-centre'; $('#to').value = 'shahba';
