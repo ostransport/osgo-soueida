@@ -284,7 +284,8 @@ Object.assign(T.fr, { thDark: 'Mode sombre', thLight: 'Mode clair' }); Object.as
 const isDark = () => { const th = ls.get('osgo-theme'); return th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 function applyTheme() {
   const th = ls.get('osgo-theme'); if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme;
-  $$('[data-lang]').forEach(l => { let b = l.previousElementSibling; if (!b || !('themeTog' in b.dataset)) { b = document.createElement('button'); b.type = 'button'; b.className = 'lang thtog'; b.dataset.themeTog = ''; l.before(b); } });
+  $$('[data-theme-tog]').forEach(b => { const n = b.nextElementSibling; if (!n || n.tagName !== 'BUTTON' || !('lang' in n.dataset)) b.remove(); }); // boutons posés par erreur avant les sections admin (data-lang)
+  $$('button[data-lang]').forEach(l => { let b = l.previousElementSibling; if (!b || !('themeTog' in b.dataset)) { b = document.createElement('button'); b.type = 'button'; b.className = 'lang thtog'; b.dataset.themeTog = ''; l.before(b); } });
   const dk = isDark(); $$('[data-theme-tog]').forEach(b => { b.textContent = dk ? '☀️' : '🌙'; b.setAttribute('aria-label', t(dk ? 'thLight' : 'thDark')); b.title = t(dk ? 'thLight' : 'thDark'); });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-theme-tog]')) { ls.set('osgo-theme', isDark() ? 'light' : 'dark'); applyTheme(); } });
