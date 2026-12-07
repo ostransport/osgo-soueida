@@ -18,7 +18,7 @@ import { initChat } from './chat.js?v=__V__';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-let lang = ls.get('osgo-lang') || 'fr';
+let lang = ls.get('osgo-lang') || 'ar'; // langue officielle des plateformes : l'arabe ; 2e langue : l'anglais
 
 // Textes ajoutés pour la version publiée
 Object.assign(T.fr, { myPos: 'Ma position', myPosNear: p => `Ma position (près de ${p})`, gpsDenied: 'Position indisponible : autorisez la localisation.', track: 'Suivi du chauffeur', eta: (k, m) => `${k} km · ~${m} min`, gpsOn: 'GPS actif', gpsOff: 'GPS inactif : position de votre zone', recenter: 'Recentrer', yourUid: 'Votre identifiant (à ajouter dans « admins » pour gérer)', notAdmin: "Accès réservé à l'administrateur.", syncFb: 'En ligne' });
@@ -170,8 +170,11 @@ const acctRole = () => acct ? (acct.role || ['pro', 'resto', 'fleet', 'client'].
 // l'appli client est ouverte à tous les comptes (un chauffeur ou un restaurant peut aussi commander) ; chauffeur et restaurant restent séparés
 // Un e-mail (ou numéro) = une seule plateforme : Speed Go, Speed Driver OU Speed Store. Le compte administrateur ne sert à aucune.
 const roleOk = role => !acctRole() || acctRole() === role;
-const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
-if (!LANGS.includes(lang)) lang = 'fr';
+// le français reste seulement pour le portail administrateur (adresse secrète)
+const isAdmPg = () => location.hash.replace('#', '') === ADMIN_ROUTE;
+const LANGS_ALL = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
+const langs = () => isAdmPg() ? ['ar', 'en', 'fr'] : ['ar', 'en'];
+if (!langs().includes(lang)) lang = 'ar';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
 const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
@@ -304,7 +307,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appl
 function applyLang() {
   renderSupport(); applyTheme();
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); $$('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip)); $$('[data-lang]').forEach(b => b.textContent = t('langBtn'));
+  $$('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); $$('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip)); $$('[data-lang]').forEach(b => { const LL = langs(), nx = LL[(LL.indexOf(lang) + 1) % LL.length]; b.textContent = { ar: 'العربية', en: 'English', fr: 'Français' }[nx]; });
   const opts = Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
   ['#from', '#to', '#pat'].forEach(s => { const v = $(s).value; $(s).innerHTML = opts; if (v) $(s).value = v; });
   fillRestoSel(); $('#rat').innerHTML = opts; $('#rat').value = rme.at;
@@ -995,7 +998,7 @@ function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name &&
 document.addEventListener('click', async e => {
   const card = e.target.closest('[data-sel]'); if (card && !e.target.closest('button,input,a,label')) { sel = card.dataset.sel; renderPro(); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if ('lang' in b.dataset) { lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]; ls.set('osgo-lang', lang); applyLang(); return; }
+  if ('lang' in b.dataset) { const LL = langs(); lang = LL[(LL.indexOf(lang) + 1) % LL.length]; ls.set('osgo-lang', lang); applyLang(); return; }
   if ('back' in b.dataset && view() === 'client' && cstep === 'form' && !$('#c-new').hidden && $('#c-new').classList.contains('on')) { $('#cfback').click(); return; }
   if ('back' in b.dataset) { const app = b.closest('.app'), first = app.querySelector('.tabs button'); if (first && first.getAttribute('aria-selected') !== 'true') first.click(); else location.hash = 'accueil'; return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
@@ -1241,7 +1244,7 @@ function renderDrvPages() {
     <div class="drow"><span>${esc(t('dNavApp'))}</span><select data-set="nav"><option value="in"${ls.get('osgo-nav') !== 'gmaps' ? ' selected' : ''}>Speed</option><option value="gmaps"${ls.get('osgo-nav') === 'gmaps' ? ' selected' : ''}>Google Maps</option></select></div></div>
     <h3 class="dsec">${esc(t('dShow'))}</h3><div class="dlist">
     <div class="drow"><span>${esc(t('dLook'))}</span><select data-set="th"><option value="dark"${drvTheme() === 'dark' ? ' selected' : ''}>${esc(t('dDark'))}</option><option value="light"${drvTheme() === 'light' ? ' selected' : ''}>${esc(t('dLight'))}</option></select></div>
-    <div class="drow"><span>${esc(t('dLang'))}</span><select data-set="lang"><option value="fr"${lang === 'fr' ? ' selected' : ''}>Français</option><option value="ar"${lang === 'ar' ? ' selected' : ''}>العربية</option><option value="en"${lang === 'en' ? ' selected' : ''}>English</option></select></div>
+    <div class="drow"><span>${esc(t('dLang'))}</span><select data-set="lang">${langs().map(l => `<option value="${l}"${lang === l ? ' selected' : ''}>${{ ar: 'العربية', en: 'English', fr: 'Français' }[l]}</option>`).join('')}</select></div>
     </div><h3 class="dsec">${esc(t('dSnd'))}</h3><p class="note">${esc(t('dSndS'))}</p><div class="dlist">
     ${[['speed', 'Speed ⭐'], ['marimba', 'Marimba'], ['cloche', t('dBell')], ['court', t('dShort')], ['off', t('dMute')]].map(([v, l]) => `<button type="button" class="drow chk${sndName() === v ? ' on' : ''}" data-set="sndt" data-v="${v}"><span>${esc(l)}</span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></button>`).join('')}</div>
     <p class="note">${esc(t('dFreqS'))}</p><div class="dlist">
