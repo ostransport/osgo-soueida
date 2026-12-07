@@ -690,6 +690,21 @@ function renderAdmin() {
   ADMIN.render();
 }
 // ---------- restaurant ----------
+Object.assign(T.fr, { rMinAgo: m => `il y a ${m} min`, rsNew: "Nouvelles", rsCur: "Préparation", rsWait: "Prêtes", rsDone: "Terminées", rStats: "Statistiques", rStatsT: "Statistiques", rP1: "Aujourd’hui", rP7: "7 jours", rP30: "30 jours", rJustNow: "à l’instant", rSub: "Sous-total", rDrvRole: "Livreur Speed", rPrepQ: "Accepter — prête dans :", rMin: "min", rkSales: "Ventes", rkOrders: "Commandes", rkAvg: "Panier moyen", rkPrep: "Préparation moy.", rkCom: "Commission Speed", rTop: "Plats les plus vendus", rHours: "Commandes par heure", rNoData: "Pas encore de ventes sur cette période." });
+Object.assign(T.ar, { rMinAgo: m => `قبل ${m} د`, rsNew: "جديدة", rsCur: "تحضير", rsWait: "جاهزة", rsDone: "منجزة", rStats: "الإحصائيات", rStatsT: "الإحصائيات", rP1: "اليوم", rP7: "7 أيام", rP30: "30 يوماً", rJustNow: "الآن", rSub: "المجموع الفرعي", rDrvRole: "موصّل Speed", rPrepQ: "قبول — جاهز خلال:", rMin: "د", rkSales: "المبيعات", rkOrders: "الطلبات", rkAvg: "متوسط الطلب", rkPrep: "متوسط التحضير", rkCom: "عمولة Speed", rTop: "الأطباق الأكثر مبيعاً", rHours: "الطلبات حسب الساعة", rNoData: "لا مبيعات بعد في هذه الفترة." });
+Object.assign(T.en, { rMinAgo: m => `${m} min ago`, rsNew: "New", rsCur: "Preparing", rsWait: "Ready", rsDone: "Done", rStats: "Statistics", rStatsT: "Statistics", rP1: "Today", rP7: "7 days", rP30: "30 days", rJustNow: "just now", rSub: "Subtotal", rDrvRole: "Speed courier", rPrepQ: "Accept — ready in:", rMin: "min", rkSales: "Sales", rkOrders: "Orders", rkAvg: "Average order", rkPrep: "Avg. preparation", rkCom: "Speed commission", rTop: "Best-selling dishes", rHours: "Orders by hour", rNoData: "No sales in this period yet." });
+let rfTouched = false, rPer = 1;
+function renderRStats(mine) {
+  const since = Date.now() - rPer * 864e5, L = (mine || orders.filter(o => o.rid === UID)).filter(o => (o.createdAt || 0) >= since && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus));
+  const sales = L.reduce((a, o) => a + (+o.sub || 0), 0), dishes = {};
+  L.forEach(o => (o.items || []).forEach(i => { const k = i.n || '?'; dishes[k] = dishes[k] || { q: 0, v: 0 }; dishes[k].q += +i.q || 1; dishes[k].v += (+i.p || 0) * (+i.q || 1); }));
+  const top = Object.entries(dishes).sort((a, b) => b[1].q - a[1].q).slice(0, 6), mx = top.length ? top[0][1].q : 1;
+  const hrs = Array.from({ length: 24 }, (_, h) => L.filter(o => new Date(o.createdAt).getHours() === h).length), hm = Math.max(1, ...hrs);
+  $$('#rsper [data-rp]').forEach(b => b.classList.toggle('on', +b.dataset.rp === rPer));
+  setKeep($('#rstats'), `<div class="rkpi">${[[t('rkSales'), eur(sales)], [t('rkOrders'), String(L.length)], [t('rkAvg'), L.length ? eur(sales / L.length) : '—'], [t('rkCom'), eur(L.reduce((a, o) => a + (+o.sub || 0) * rcomm() / 100, 0))]].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <section class="rbox"><h3>${esc(t('rTop'))}</h3>${top.length ? top.map(([n, d]) => `<div class="rbar"><span>${esc(n)}</span><i style="width:${Math.round(d.q / mx * 100)}%"></i><b>${d.q}×</b></div>`).join('') : `<p class="note">${esc(t('rNoData'))}</p>`}</section>
+    <section class="rbox"><h3>${esc(t('rHours'))}</h3><div class="rhrs">${hrs.map((v, h) => `<span title="${h}h" style="height:${Math.max(3, Math.round(v / hm * 100))}%"></span>`).join('')}</div><div class="dax"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div></section>`);
+}
 function renderResto() {
   if (isReg('resto')) walBox('#rstm', STM.listHtml(UID, 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === UID && o.status === 3).length);
   if (isReg('resto')) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
@@ -698,19 +713,32 @@ function renderResto() {
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
   $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
-  $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = rme.open ? '' : 'pri'; $('#rneed').hidden = !!ready;
+  $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? `<div class="row hand"><label><span>${esc(t('pcodeAsk'))}</span><input id="hc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="pri" data-a="rhand" data-id="${esc(o.id)}">${esc(t('handover'))}</button></div><p class="err" id="he-${esc(o.id)}" role="alert"></p>` : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
-  const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}${WAL.restoLine(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="who"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('driverIs', o.pname))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<br><a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
-  const empty = `<div class="empty">${esc(t('rNone'))}</div>`;
+  const ago = o => { const m = Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60e3)); return m < 1 ? t('rJustNow') : m < 60 ? t('rMinAgo', m) : new Date(o.createdAt).toLocaleTimeString(LOC[lang], { hour: '2-digit', minute: '2-digit' }); };
+  const card = (o, act, st) => `<article class="rord ${st || ''}"><header><b class="rno">${o.no ? 'n° ' + esc(o.no) : ''}</b><span class="rago">${esc(ago(o))}</span><span class="rcli">${esc((o.cname || '').split(' ')[0])}</span></header>
+    <ul class="ritems">${(o.items || []).map(i => `<li><b>${esc(String(i.q || 1))}×</b><span>${esc(i.n || '')}</span>${i.p != null ? `<em>${eur((+i.p || 0) * (i.q || 1))}</em>` : ''}</li>`).join('')}</ul>
+    <div class="rsum"><span>${esc(t('rSub'))}</span><b>${eur(o.sub ?? o.total)}</b></div>${o.note ? `<div class="rnote">📝 ${esc(o.note)}</div>` : ''}
+    <div class="rto">📍 ${esc(placeLabel(o, 'to'))}</div>${WAL.restoLine(o)}
+    ${o.status >= 1 && o.pname ? `<div class="rdrv"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><b>${esc(o.pname)}</b><span class="note">${esc(t('rDrvRole'))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="rnodrv">${esc(t('noDriver'))}</div>` : ''}
+    ${act || ''}${hand(o)}</article>`;
+  const empty = `<div class="rempty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
-  $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="note">${esc(t('acceptQ'))}</div><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${esc(t('acceptPrep', m))}</button>`).join('')}</div><button data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button>`)).join('') : empty;
+  $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="racc"><span>${esc(t('rPrepQ'))}</span><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${m} ${esc(t('rMin'))}</button>`).join('')}</div><button class="rrej" data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button></div>`, 'is-new')).join('') : empty;
   const cu = mine.filter(o => o.rstatus === 'accepted' && o.status >= 0 && o.status < 2);
-  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `${readyLine(o) || `<div class="note">${esc(t('prepIn', o.prep || 15))}</div>`}<button class="pri" style="min-height:52px" data-a="rready" data-id="${esc(o.id)}">${esc(t('readyBtn'))}</button>`)).join('') : empty);
+  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `${readyLine(o) || `<div class="note">${esc(t('prepIn', o.prep || 15))}</div>`}<button class="pri rreadyb" data-a="rready" data-id="${esc(o.id)}">✓ ${esc(t('readyBtn'))}</button>`, 'is-cur')).join('') : empty);
   const wt = mine.filter(o => o.rstatus === 'ready' && o.status >= 0 && o.status < 2);
-  setKeep($('#rwait'), wt.length ? wt.map(o => card(o)).join('') : empty);
+  setKeep($('#rwait'), wt.length ? wt.map(o => card(o, '', 'is-wait')).join('') : empty);
   const dn = mine.filter(o => (o.status >= 2 || o.rstatus === 'picked') && isToday(o));
-  $('#rdone').innerHTML = dn.length ? dn.map(o => card(o)).join('') : empty;
+  $('#rdone').innerHTML = dn.length ? dn.map(o => card(o, '', 'is-done')).join('') : empty;
+  $('#rcn').textContent = nw.length || ''; $('#rcc').textContent = cu.length || ''; $('#rcw').textContent = wt.length || ''; $('#rcd').textContent = dn.length || '';
+  if (nw.length && !rfTouched) { $('#rboard').dataset.f = 'new'; $$('#rseg [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === 'new')); }
+  { const td = mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)), sales = td.reduce((a, o) => a + (+o.sub || 0), 0), pr = td.filter(o => o.prep).map(o => +o.prep);
+    $('#rkpi').innerHTML = [[t('rkSales'), eur(sales)], [t('rkOrders'), String(td.length)], [t('rkAvg'), td.length ? eur(sales / td.length) : '—'], [t('rkPrep'), pr.length ? Math.round(pr.reduce((a, b) => a + b, 0) / pr.length) + ' ' + t('rMin') : '—']].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join(''); }
+  $('#rsav').textContent = CUIS[rme.cui] || '🍽️';
+  $('#v-resto').classList.toggle('isopen', !!(okRs && rme.open));
+  renderRStats(mine);
   $('#rsales').textContent = eur(mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)).reduce((s, o) => s + (+o.sub || 0), 0));
   $('#rbadge').innerHTML = nw.length ? `<span class="tag">${nw.length}</span>` : '';
   if (nw.length > lastNew) { beep(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} if (SL && SL.alert && document.hidden) SL.alert({ id: 7003, title: t('ntResto'), body: t('ntRestoB') }).catch(() => {}); } lastNew = nw.length;
@@ -1070,7 +1098,9 @@ $('#iphg').addEventListener('change', async e => { mPhoto = await readImg(e.targ
 $('#iph').addEventListener('change', async e => { mPhoto = await readImg(e.target.files[0]); e.target.value = ''; $('#ierr').textContent = ''; showItemPhoto(); });
 document.addEventListener('change', async e => { const i = e.target.closest('input[data-mph]'); if (!i) return; const ph = await readImg(i.files[0]); const m = rme.menu.find(x => x.id === i.dataset.mph); if (m && okImg(ph)) { m.ph = ph; saveResto(); renderResto(); } });
 $('#rsave').addEventListener('click', () => { const L = isReg('resto') ? lockedId('resto') : null; rme = { ...rme, name: L ? L.name : $('#rnm').value.trim().slice(0, 60), phone: L ? L.phone : $('#rph').value.trim().slice(0, 30), at: $('#rat').value, cui: $('#rcui').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
-$('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
+$('#rseg').addEventListener('click', e => { const b = e.target.closest('[data-rf]'); if (!b) return; rfTouched = true; $('#rboard').dataset.f = b.dataset.rf; $$('#rseg [data-rf]').forEach(x => x.classList.toggle('on', x === b)); });
+$('#rsper').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (!b) return; rPer = +b.dataset.rp; renderRStats(); });
+$('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $(`#v-resto .tabs [data-t="${rme.name ? 'r-menu' : 'r-me'}"]`).click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
 $('#alog').addEventListener('submit', async e => {
   e.preventDefault(); if (!store) return;
   const b = $('#ago'); b.disabled = true; $('#aerr').textContent = '';

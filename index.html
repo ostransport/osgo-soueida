@@ -192,21 +192,29 @@
   <div class="body fleetb" id="fleetbody"></div>
 </div>
 <div class="pdrawer" id="pdrawer" hidden><div class="pdbg" data-pdx></div><aside class="pdpanel"><div class="pdhead" id="pdhead"></div><nav class="pdnav" id="pdnav"></nav><div class="pdfoot" id="pdfoot"></div></aside></div>
-<div class="app" id="v-resto" hidden>
+<div class="app rpro" id="v-resto" hidden>
   <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px"><img class="lgi" src="icons/store.svg" alt=""><span>Speed</span> <i class="appn">Store</i></span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
   <div class="body">
     <div class="reg" id="reg-resto" hidden></div>
     <div class="pane on" id="r-orders">
-      <div class="card price"><div><b id="rstate"></b><div class="note" id="rname2"></div></div><button id="ropen"></button></div>
-      <div class="card price"><div class="note" data-i="rSales"></div><strong id="rsales"></strong></div>
+      <div class="rsh"><div class="rsid"><span class="rsav" id="rsav">🍽️</span><div><b id="rname2"></b><span id="rstate"></span></div></div><button id="ropen" class="rstog"></button></div>
       <div id="rneed" class="empty" hidden data-i="rNeedProfile"></div>
-      <h3 data-i="rNew"></h3><div id="rnew" style="display:flex;flex-direction:column;gap:10px"></div>
-      <h3 data-i="rCur"></h3><div id="rcur" style="display:flex;flex-direction:column;gap:10px"></div>
-      <h3 data-i="rWait"></h3><div id="rwait" style="display:flex;flex-direction:column;gap:10px"></div>
-      <h3 data-i="rDone"></h3><div id="rdone" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="rkpi" id="rkpi"></div><strong id="rsales" hidden></strong>
+      <div class="rseg" id="rseg"><button type="button" data-rf="new" class="on"><span data-i="rsNew"></span><em id="rcn"></em></button><button type="button" data-rf="cur"><span data-i="rsCur"></span><em id="rcc"></em></button><button type="button" data-rf="wait"><span data-i="rsWait"></span><em id="rcw"></em></button><button type="button" data-rf="done"><span data-i="rsDone"></span><em id="rcd"></em></button></div>
+      <div class="rboard" id="rboard" data-f="new">
+        <section class="rcol" data-col="new"><h3><i class="dot n"></i><span data-i="rNew"></span></h3><div id="rnew" class="rlist2"></div></section>
+        <section class="rcol" data-col="cur"><h3><i class="dot c"></i><span data-i="rCur"></span></h3><div id="rcur" class="rlist2"></div></section>
+        <section class="rcol" data-col="wait"><h3><i class="dot w"></i><span data-i="rWait"></span></h3><div id="rwait" class="rlist2"></div></section>
+        <section class="rcol" data-col="done"><h3><i class="dot d"></i><span data-i="rDone"></span></h3><div id="rdone" class="rlist2"></div></section>
+      </div>
+    </div>
+    <div class="pane" id="r-stats">
+      <h2 class="rph" data-i="rStatsT"></h2>
+      <div class="rseg" id="rsper"><button type="button" data-rp="1" class="on" data-i="rP1"></button><button type="button" data-rp="7" data-i="rP7"></button><button type="button" data-rp="30" data-i="rP30"></button></div>
+      <div id="rstats"></div>
     </div>
     <div class="pane" id="r-menu">
-      <h2 style="font-size:28px" data-i="rMenu"></h2>
+      <h2 class="rph" data-i="rMenu"></h2>
       <div class="card"><b data-i="addItem"></b>
         <div class="row"><label><span data-i="itemName"></span><input id="inm" data-ip="itemNamePh" maxlength="60"></label><label><span data-i="itemPrice"></span><input id="ipr" type="number" min="0" step="any" inputmode="decimal"></label></div>
         <div class="mph" id="iphv"><span>📷</span><b data-i="itemPhoto"></b></div>
@@ -216,7 +224,7 @@
       <div id="rmenu" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
     <div class="pane" id="r-me">
-      <h2 style="font-size:28px" data-i="rProfile"></h2>
+      <h2 class="rph" data-i="rProfile"></h2>
       <label><span data-i="rName"></span><input id="rnm" data-ip="rNamePh" maxlength="60"></label>
       <label><span data-i="phone"></span><input id="rph" type="tel" placeholder="09xx xxx xxx"></label>
       <label><span data-i="rZone"></span><select id="rat"></select></label>
@@ -228,7 +236,7 @@
       <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
     </div>
   </div>
-  <nav class="tabs"><button data-t="r-orders" aria-selected="true"><b></b><span data-i="rOrders"></span><span id="rbadge"></span></button><button data-t="r-menu" aria-selected="false"><b></b><span data-i="rMenu"></span></button><button data-t="r-me" aria-selected="false"><b></b><span data-i="profile"></span></button></nav>
+  <nav class="tabs rtabs"><button data-t="r-orders" aria-selected="true"><svg class="ti" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span data-i="rOrders"></span><span id="rbadge"></span></button><button data-t="r-menu" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M9 3v6M17 21V3c-2 1-3 4-3 7h3"/></svg><span data-i="rMenu"></span></button><button data-t="r-stats" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="rStats"></span></button><button data-t="r-me" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span data-i="profile"></span></button></nav>
 </div>
 
 <!-- ============ ADMIN ============ -->
