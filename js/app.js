@@ -110,7 +110,7 @@ async function authGo(box, btn) {
   if (m === 'up' && pw !== g('pw2')) { err.textContent = t('auErrPw2'); return; }
   btn.disabled = true; err.textContent = '';
   try {
-    if (m === 'up') { await store.userRegister(em, pw); box.dataset.k = ''; render(); }
+    if (m === 'up') { await store.userRegister(em, pw); const role = box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, true).catch(() => {}); } box.dataset.k = ''; render(); }
     else { await store.userLogin(em, pw); location.reload(); }
   } catch (e) { console.warn(e); err.textContent = t(AUERR[e && e.code] || 'auErrNet'); }
   btn.disabled = false;
@@ -132,6 +132,11 @@ function wzErrStep(msg) {
 Object.assign(T.fr, { tJobs: 'Demandes', jobsT: 'Demandes à prix libre', jobsSub: 'Colis, déménagements, travaux… Envoyez votre prix : le client accepte ou négocie.', jobsGo: n => `📦 ${n} demande${n > 1 ? 's' : ''} à prix libre · voir`, jobsNone: 'Aucune demande pour vos activités dans votre zone pour le moment.', negoBtn: 'Proposer un autre prix', negoPh: 'Votre prix', negoSend: 'Envoyer', negoWait: p => `Vous proposez ${p} · en attente de réponse`, negoFrom: p => `Le client propose ${p}`, negoOk: p => `Accepter ${p}`, negoNo: 'Garder mon prix', negoNew: p => `Nouveau prix : ${p}` });
 Object.assign(T.ar, { tJobs: 'الطلبات', jobsT: 'طلبات بسعر مفتوح', jobsSub: 'طرود، نقل أثاث، أعمال… أرسل سعرك: الزبون يقبل أو يفاوض.', jobsGo: n => `📦 ${n} طلب بسعر مفتوح · عرض`, jobsNone: 'لا توجد طلبات لنشاطاتك في منطقتك حالياً.', negoBtn: 'اقتراح سعر آخر', negoPh: 'سعرك', negoSend: 'إرسال', negoWait: p => `اقترحت ${p} · بانتظار الرد`, negoFrom: p => `الزبون يقترح ${p}`, negoOk: p => `قبول ${p}`, negoNo: 'الإبقاء على سعري', negoNew: p => `السعر الجديد: ${p}` });
 Object.assign(T.en, { tJobs: 'Requests', jobsT: 'Open-price requests', jobsSub: 'Parcels, moving, jobs… Send your price: the client accepts or negotiates.', jobsGo: n => `📦 ${n} open-price request${n > 1 ? 's' : ''} · view`, jobsNone: 'No requests for your activities in your area right now.', negoBtn: 'Suggest another price', negoPh: 'Your price', negoSend: 'Send', negoWait: p => `You suggest ${p} · waiting for an answer`, negoFrom: p => `The client suggests ${p}`, negoOk: p => `Accept ${p}`, negoNo: 'Keep my price', negoNew: p => `New price: ${p}` });
+// ---- Un compte = un seul rôle (client, chauffeur/prestataire ou restaurant) ----
+Object.assign(T.fr, { roleN: { client: 'client', pro: 'chauffeur / prestataire', resto: 'restaurant / magasin' }, wrongT: 'Ce compte ne peut pas être utilisé ici', wrongS: (a, b) => `Ce compte est un compte ${a}. Les comptes sont personnels et séparés : pour l'appli ${b}, créez un autre compte avec un autre e-mail ou numéro.`, wrongOut: 'Se déconnecter et créer un autre compte' });
+Object.assign(T.ar, { roleN: { client: 'زبون', pro: 'سائق / مقدّم خدمة', resto: 'مطعم / متجر' }, wrongT: 'لا يمكن استخدام هذا الحساب هنا', wrongS: (a, b) => `هذا حساب ${a}. الحسابات شخصية ومنفصلة: لتطبيق ${b} أنشئ حساباً آخر ببريد أو رقم مختلف.`, wrongOut: 'تسجيل الخروج وإنشاء حساب آخر' });
+Object.assign(T.en, { roleN: { client: 'client', pro: 'driver / provider', resto: 'restaurant / shop' }, wrongT: 'This account cannot be used here', wrongS: (a, b) => `This is a ${a} account. Accounts are personal and separate: for the ${b} app, create another account with another e-mail or number.`, wrongOut: 'Sign out and create another account' });
+const acctRole = () => acct ? (acct.role || ['client', 'pro', 'resto'].find(r => acct[r]) || null) : null;
 const LANGS = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 if (!LANGS.includes(lang)) lang = 'fr';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
@@ -588,14 +593,15 @@ document.addEventListener('click', async e => {
 });
 function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
-  const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin;
+  const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin, wrong = ready && !authNeed && !store.isAdmin && acctRole() && acctRole() !== role;
   // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
-  const need = authNeed || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
+  const need = authNeed || wrong || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
   if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
-  const mode = authNeed ? 'auth' : role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '');
+  const mode = authNeed ? 'auth' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? 'lock' : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '');
   if (box.dataset.k !== k) {
     if (mode === 'auth') box.innerHTML = authHtml(box.dataset.amode || 'up');
+    else if (mode === 'wrong') box.innerHTML = `<div class="pend"><div class="pendico">🔒</div><h2>${esc(t('wrongT'))}</h2><p class="note">${esc(t('wrongS', (T[lang].roleN || T.fr.roleN)[acctRole()], (T[lang].roleN || T.fr.roleN)[role]))}</p><div class="note">${esc(idShow(store.email))}</div><button class="pri" data-acc-out style="min-height:54px">${esc(t('wrongOut'))}</button></div>`;
     else if (mode === 'lock') {
       const pv = acct.pro, rej = proSt === 'rejected' || proSt === 'suspended';
       box.innerHTML = rej ? `<div class="card" style="gap:14px;margin-top:20px"><h2 style="font-size:24px">${esc(t('lockTitle'))}</h2><div class="banner no">${esc(t(proSt === 'suspended' ? 'lockSuspended' : 'lockRejected'))}</div><div class="note">${esc(pv.fn + ' ' + pv.ln)} · ${esc(pv.ph)} · ${esc(pv.em)}</div></div>`
@@ -623,6 +629,7 @@ async function submitReg(role, box, btn) {
   try {
     if (role === 'pro') { for (const k of d.need) await store.put('ids/' + UID + '/photos', k, { img: regPhotos[k], at: now }); }
     const priv = { ...(acct || {}) }; delete priv.id;
+    priv.role = priv.role || role;
     priv[role] = { fn: d.fn, ln: d.ln, em: d.em, ph: d.ph, ...(role === 'pro' ? { plate: d.plate || '' } : {}), ...(d.vil ? { vil: d.vil } : {}), ...(d.rn ? { rn: d.rn, ra: d.ra } : {}), at: now };
     await store.put('private', UID, priv);
     acct = priv;

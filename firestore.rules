@@ -83,14 +83,17 @@ service cloud.firestore {
     // Profil public du chauffeur. Il ne peut pas se valider lui-même : seul l'admin (droit « drivers ») change « status ».
     match /pros/{uid} {
       allow read: if authed();
-      allow create: if authed() && uid == me() && request.resource.data.status == 'pending';
+      allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && get(/databases/$(db)/documents/private/$(uid)).data.get('role', 'pro') == 'pro';
       allow update: if can('drivers') || (authed() && uid == me() && request.resource.data.status == resource.data.status);
       allow delete: if can('drivers');
     }
     // Coordonnées privées (nom, e-mail, téléphone, village) : la personne et l'équipe autorisée
     match /private/{uid} {
       allow read: if authed() && (uid == me() || can('clients') || can('drivers') || can('restos'));
-      allow write: if authed() && uid == me();
+      // Un compte = un seul rôle : « role » (client, pro ou resto) ne peut plus changer une fois fixé
+      allow create: if authed() && uid == me() && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto'];
+      allow update: if authed() && uid == me() && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role);
+      allow delete: if authed() && uid == me();
     }
     // Photos d'inscription (identité, selfie, véhicule, carte grise, permis) : la personne (envoi) et l'admin « drivers »
     match /ids/{uid}/photos/{kind} {
@@ -102,7 +105,7 @@ service cloud.firestore {
     // Restaurant : visible par tous, mais n'apparaît aux clients qu'après validation (« status » changé par l'admin seulement)
     match /restos/{uid} {
       allow read: if true;
-      allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && request.resource.data.open == false;
+      allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && request.resource.data.open == false && get(/databases/$(db)/documents/private/$(uid)).data.get('role', 'resto') == 'resto';
       allow update: if can('restos') || (authed() && uid == me() && request.resource.data.status == resource.data.status
                         && (request.resource.data.open == false || resource.data.status == 'approved'));
       allow delete: if can('restos');
