@@ -1,4 +1,5 @@
 // Speed Fleet : les propriétaires de flotte gèrent leurs chauffeurs et véhicules (comme Uber Fleet).
+import { baseLayers } from './maps.js?v=__V__';
 // - inscription (compte « fleet »), validation par l'admin
 // - code d'invitation : le chauffeur le tape dans Speed Driver pour rejoindre la flotte
 // - tableau de bord : chauffeurs (en ligne, position, course en cours), gains, véhicules, relevés hebdomadaires PDF
@@ -130,7 +131,7 @@ export function initFleet(ctx) {
   }
   function drawMap() {
     const el = $('#fmap'); if (!el || !window.L) return;
-    if (!map || map.getContainer() !== el) { map = L.map(el, { zoomControl: true }).setView([32.709, 36.566], 10); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map); marks = {}; }
+    if (!map || map.getContainer() !== el) { map = L.map(el, { zoomControl: true }).setView([32.709, 36.566], 10); baseLayers(map); marks = {}; }
     setTimeout(() => map.invalidateSize(), 50);
     const now = Date.now(), pts = [];
     Object.values(marks).forEach(m => m.remove()); marks = {};

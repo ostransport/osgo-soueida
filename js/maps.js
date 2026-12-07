@@ -4,9 +4,24 @@ import { TILES, ROUTER, START } from './config.js?v=__V__';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Fond de carte : satellite par défaut (photos Esri + noms des lieux), avec bouton pour revenir au plan
+let SAT = true; try { SAT = localStorage.getItem('osgo-map') !== 'plan'; } catch (e) {}
+export function baseLayers(m) {
+  const plan = L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution });
+  const sat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery © Esri' }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })]);
+  (SAT ? sat : plan).addTo(m);
+  const C = L.Control.extend({ options: { position: 'bottomleft' }, onAdd() {
+    const b = L.DomUtil.create('button', 'mapsw'); b.type = 'button'; b.textContent = SAT ? '🗺️' : '🛰️'; b.title = 'Plan / Satellite';
+    L.DomEvent.disableClickPropagation(b);
+    b.onclick = () => { SAT = !SAT; try { localStorage.setItem('osgo-map', SAT ? 'sat' : 'plan'); } catch (e) {} if (SAT) { m.removeLayer(plan); sat.addTo(m); } else { m.removeLayer(sat); plan.addTo(m); } b.textContent = SAT ? '🗺️' : '🛰️'; };
+    return b; } });
+  new C().addTo(m);
+}
 export function makeMap(el) {
   const m = L.map(el, { zoomControl: false, attributionControl: true }).setView([START.lat, START.lon], START.zoom);
-  L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution }).addTo(m);
+  baseLayers(m);
   const layer = L.layerGroup().addTo(m);
   return { m, layer, key: '' };
 }

@@ -1,4 +1,5 @@
 // Portail d'administration : sections, droits par membre de l'équipe, gestion complète
+import { baseLayers } from './maps.js?v=__V__';
 import { SECTIONS, PERMS } from './admin-i18n.js?v=__V__';
 import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 
@@ -57,6 +58,7 @@ export function initAdmin(ctx) {
     const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at), td = todoItems();
     let h = `<section class="apanel"><h3>${esc(t('todo'))}</h3>${td.length || al.length ? `<div class="todo">${td.map(x => `<button class="tdrow" data-ago="${x.go}"><span>${esc(t(x.key))}</span><b class="cnt">${x.n}</b><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : `<p class="allok">✓ ${esc(t('todoNone'))}</p>`}
       ${al.length ? `<div class="alerts"><div class="alh">${esc(t('td_al'))} <b class="cnt warn">${al.length}</b></div>${al.map(x => `<div class="alrow"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[lang()].svc || {})[x.service] || x.service) : ''} · ${esc(fdt(x.at))}</div></div><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div>`).join('')}</div>` : ''}</section>`;
+    if (can('orders') || can('drivers')) h += `<section class="apanel"><button class="lnk rushb" data-aa="rush">${esc(t('rushBtn'))}</button><p class="note" id="rushmsg"></p></section>`;
     if (can('orders') || can('finance')) h += `<section class="apanel"><h3>${esc(t('kToday'))}</h3><div class="tiles">${tile('k_ordT', o.filter(isT).length, can('orders') ? 'orders' : '')}${tile('k_revT', eur(doneT.reduce((s, x) => s + (+x.total || 0), 0)), can('finance') ? 'finance' : '')}${tile('k_comT', eur(doneT.reduce((s, x) => s + commOf(x), 0)), can('finance') ? 'finance' : '', 'gold')}</div></section>`;
     h += `<section class="apanel"><h3>${esc(t('kNow'))}</h3><div class="tiles">${can('orders') ? tile('k_waitN', o.filter(x => x.status === 0).length, 'orders') + tile('k_liveN', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') : ''}${tile('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}${tile('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}</div></section>`;
     if (can('orders')) h += `<section class="apanel"><div class="aph"><h3>${esc(t('recent'))}</h3><button class="lnk" data-ago="orders">${esc(t('seeAll'))} ›</button></div>${orderTable(o.slice(0, 6), false)}</section>`;
@@ -66,10 +68,12 @@ export function initAdmin(ctx) {
   // commande sans chauffeur : l'équipe peut l'attribuer à un chauffeur validé (en ligne d'abord, puis ceux qui font ce service)
   function assignBox(o) {
     const sk = (SV[o.service] && SV[o.service].s) || [];
-    const ps = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && !p.busy)
+    if (o.service === 'food' && o.rid && !['accepted', 'ready'].includes(o.rstatus)) return `<div class="oc5 asg"><span class="note">${esc(t('asg_resto'))}</span></div>`;
+    if (o.disp && o.disp.adm && o.disp.until > Date.now()) return `<div class="oc5 asg"><span class="note">${esc(t('asg_wait', o.disp.pname || ''))}</span></div>`;
+    const now = Date.now(), ps = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && !p.busy && p.online && now - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3)
       .map(p => ({ p, k: (p.online ? 0 : 2) + ((p.skills || []).some(x => sk.includes(x)) ? 0 : 1) })).sort((a, b) => a.k - b.k || String(a.p.name).localeCompare(String(b.p.name)));
     if (!ps.length) return `<div class="oc5 asg"><span class="note">${esc(t('asg_none'))}</span></div>`;
-    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.map(({ p }) => `<option value="${esc(p.id)}">${p.online ? '🟢 ' : '⚪ '}${esc(p.name || '')}${(p.skills || []).some(x => sk.includes(x)) ? '' : ' · ' + esc(t('asg_other'))}</option>`).join('')}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
+    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.map(({ p }) => `<option value="${esc(p.id)}">🟢 ${esc(p.name || '')}${(p.skills || []).some(x => sk.includes(x)) ? '' : ' · ' + esc(t('asg_other'))}</option>`).join('')}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
   }
   function orderTable(list, actions) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
@@ -210,7 +214,7 @@ export function initAdmin(ctx) {
   const onlinePros = () => { const now = Date.now(); return (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.online && p.status === 'approved' && p.lat != null && now - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3); };
   function drawMap() {
     const el = document.getElementById('amap'); if (!el || !window.L) return;
-    if (!amap || amap.getContainer() !== el) { amap = L.map(el).setView([32.709, 36.566], 10); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(amap); amk = {}; afit = false; }
+    if (!amap || amap.getContainer() !== el) { amap = L.map(el).setView([32.709, 36.566], 10); baseLayers(amap); amk = {}; afit = false; }
     setTimeout(() => amap.invalidateSize(), 60);
     const ps = onlinePros(), now = Date.now(), seen = new Set();
     ps.forEach(p => { seen.add(p.id); const c = p.busy ? '#d4a72c' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(p.busy ? t('map_busy') : t('map_free'));
@@ -252,12 +256,14 @@ export function initAdmin(ctx) {
     const a = b.dataset.aa, id = b.dataset.id; if (!a) return;
     const st = store();
     if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
+    if (a === 'rush') { b.disabled = true; const ok = await ctx.put('rush', 'now', { at: Date.now(), vil: 'admin' }); const m = document.getElementById('rushmsg'); if (m) m.textContent = ok ? t('rushDone') : t('refused'); b.disabled = false; return; }
     if (a === 'o-cancel') ctx.put('orders', id, { status: -1 }, true);
     if (a === 'o-assign') {
       const sel = document.querySelector(`[data-asg="${CSS.escape(id)}"]`), pid = sel && sel.value, p = (S.allPros.length ? S.allPros : ctx.pros()).find(x => x.id === pid), o = ctx.orders().find(x => x.id === id);
       if (!p || !o || o.status !== 0) return;
       b.disabled = true;
-      await ctx.put('orders', id, { status: 1, pid: p.id, pname: p.name || '', pveh: p.veh ?? '', pav: p.av || '', disp: null, assignedBy: (adm() && adm().name) || 'admin', assignedAt: Date.now() }, true);
+      // proposée au chauffeur : il accepte ou refuse lui-même (2 minutes pour répondre)
+      await ctx.put('orders', id, { disp: { pid: p.id, pname: p.name || '', until: Date.now() + 120e3, adm: 1 }, tried: (o.tried || []).filter(x => x !== p.id) }, true);
     }
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);

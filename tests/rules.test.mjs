@@ -141,6 +141,11 @@ await t('client cannot skip restaurant acceptance', cli.doc('orders/s4').set({ c
 await t('client creates a normal order', cli.doc('orders/s5').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', createdAt: 1 }), true);
 await t('unapproved driver cannot open a chat on an open order', np.doc('chats/s2_newp').set({ oid: 's2', cid: 'cli', pid: 'newp', at: 1 }), false);
 await t('approved driver opens a chat on an open order', drv.doc('chats/s2_drv').set({ oid: 's2', cid: 'cli', pid: 'drv', at: 1 }), true);
+await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/s6').set({ cid: 'cli', pid: 'drv', status: 1, total: 5, service: 'taxi' }));
+await t('client cannot cancel once a driver took the order', cli.doc('orders/s6').update({ status: -1 }), false);
+await t('client cancels a waiting order', cli.doc('orders/s5').update({ status: -1 }), true);
+await t('anyone signed in can signal rush hour', cli.doc('rush/now').set({ at: Date.now(), vil: 'shahba' }), true);
+await t('rush signal must be recent', cli.doc('rush/now').set({ at: 1, vil: 'x' }), false);
 await t('user cannot delete own private file', drv.doc('private/drv').delete(), false);
 await t('approved driver cannot replace ID photo', drv.doc('ids/drv/photos/id').set({ img: 'data:image/png;base64,AA' }), false);
 await t('new client account ok', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' } }), true);

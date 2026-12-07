@@ -95,9 +95,9 @@ Object.assign(ADM.fr, { setCommT: 'Commissions Speed', setBlkT: 'Zones desservie
 Object.assign(ADM.ar, { setCommT: 'عمولات Speed', setBlkT: 'المناطق المخدومة' });
 Object.assign(ADM.en, { setCommT: 'Speed commissions', setBlkT: 'Served areas' });
 
-Object.assign(ADM.fr, { asg_btn: 'Attribuer', asg_none: 'Aucun chauffeur validé disponible pour l’attribuer.', asg_other: 'autre service' });
-Object.assign(ADM.ar, { asg_btn: 'إسناد', asg_none: 'لا يوجد سائق موثّق متاح لإسناد الطلب.', asg_other: 'خدمة أخرى' });
-Object.assign(ADM.en, { asg_btn: 'Assign', asg_none: 'No approved driver available to assign.', asg_other: 'other service' });
+Object.assign(ADM.fr, { asg_btn: 'Proposer', asg_none: 'Aucun chauffeur en ligne et libre pour le moment.', asg_resto: 'En attente de l’acceptation du restaurant.', asg_wait: n => `Proposée à ${n} : en attente de sa réponse (2 min).`, asg_other: 'autre service' });
+Object.assign(ADM.ar, { asg_btn: 'اقتراح', asg_none: 'لا يوجد سائق متصل ومتاح حالياً.', asg_resto: 'بانتظار قبول المطعم.', asg_wait: n => `مقترح على ${n}: بانتظار رده (دقيقتان).`, asg_other: 'خدمة أخرى' });
+Object.assign(ADM.en, { asg_btn: 'Offer', asg_none: 'No online, free driver right now.', asg_resto: 'Waiting for the restaurant to accept.', asg_wait: n => `Offered to ${n}: waiting for an answer (2 min).`, asg_other: 'other service' });
 
 Object.assign(ADM.fr, { s_map: 'Carte en direct', sd_map: 'Les chauffeurs en ligne en ce moment, mis à jour en direct.', map_n: n => `${n} chauffeur(s) en ligne`, map_none: 'Aucun chauffeur en ligne avec une position pour le moment.', map_busy: 'en course', map_free: 'libre', map_seen: m => `vu il y a ${m} min` });
 Object.assign(ADM.ar, { s_map: 'الخريطة المباشرة', sd_map: 'السائقون المتصلون الآن، تُحدّث مباشرة.', map_n: n => `${n} سائق متصل`, map_none: 'لا يوجد سائق متصل مع موقع حالياً.', map_busy: 'في رحلة', map_free: 'متاح', map_seen: m => `آخر ظهور قبل ${m} د` });

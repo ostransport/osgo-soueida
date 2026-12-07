@@ -278,6 +278,7 @@ const prosPos = p => p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P
 function mergeOrders() {
   const m = new Map();[...W.all, ...W.open, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
   orders = [...m.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  orders.forEach(o => { if (o.cid === UID && o.status === 0 && SV[o.service]?.k === 'now' && Date.now() - (o.createdAt || 0) > 90e3 && Date.now() - (o.createdAt || 0) < 30 * 60e3 && !rushSent.has(o.id) && (o.service !== 'food' || ['accepted', 'ready'].includes(o.rstatus))) { rushSent.add(o.id); sendRush(o.from); } });
   orders.forEach(o => { if (o.cid === UID && o.pay === 'wallet' && o.paid !== 'wallet' && o.pid && [1, 2, 3].includes(o.status) && o.total && !autoPaid.has(o.id)) { autoPaid.add(o.id); WAL.payNow(o); } });
   const f = new Map();[...offA, ...offB].forEach(o => f.set(o.id, o)); offers = [...f.values()];
   render();
@@ -379,14 +380,17 @@ function renderAcc() {
 }
 function renderSupport() {
   renderAcc();
+  const h = supInline();
+  $$('[data-sup]').forEach(x => { x.innerHTML = h; });
+  $$('[data-sc]').forEach(i => { if (document.activeElement !== i) i.value = SUP[i.dataset.sc] || ''; });
+  const qv = $('#scqrv'); if (qv) qv.innerHTML = SUP.qr ? `<img src="${esc(SUP.qr)}" alt="QR" class="scqr">` : '';
+}
+function supInline() {
   const d = s => String(s || '').replace(/[^\d+]/g, ''), wa = d(SUP.wa).replace(/^\+/, '').replace(/^00/, '');
   const b = [SUP.ph ? `<a class="btn gold" href="tel:${esc(d(SUP.ph))}">📞 ${esc(t('supCall'))} · ${esc(SUP.ph)}</a>` : '',
     wa ? `<a class="btn light" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : '',
     SUP.em ? `<a class="btn ghost" href="mailto:${esc(SUP.em)}">✉ ${esc(SUP.em)}</a>` : ''].join('');
-  const h = (b || `<span class="note">${esc(t('supSoon'))}</span>`) + (SUP.hr ? `<span class="note suphr">${esc(SUP.hr)}</span>` : '');
-  $$('[data-sup]').forEach(x => { x.innerHTML = h; });
-  $$('[data-sc]').forEach(i => { if (document.activeElement !== i) i.value = SUP[i.dataset.sc] || ''; });
-  const qv = $('#scqrv'); if (qv) qv.innerHTML = SUP.qr ? `<img src="${esc(SUP.qr)}" alt="QR" class="scqr">` : '';
+  return (b || `<span class="note">${esc(t('supSoon'))}</span>`) + (SUP.hr ? `<span class="note suphr">${esc(SUP.hr)}</span>` : '');
 }
 function renderFood(q) {
   const tov = $('#to').value, dest = toPin || P[tov] || P['soueida-centre'];
@@ -444,7 +448,7 @@ function info(o) {
 }
 function items(o) { if (!o.items || !o.items.length) return info(o); return info(o) + _items(o); }
 function _items(o) { return `<div class="note">${o.rname ? '<b>' + esc(o.rname) + '</b> · ' : ''}${o.items.map(i => { if (i.n != null) return esc(i.q + '× ' + i.n); const r = SAMPLES.find(r => r.id === i.r); if (!r) return ''; return i.m == null ? esc(L_(r.n)) : esc(i.q + '× ' + L_(r.m[i.m][0])); }).join(', ')}</div>`; }
-const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.status < 2 ? `<div class="note"><b>${esc(T[lang].rst[o.rstatus] || '')}</b>${o.rstatus === 'accepted' && o.prep ? ' · ' + esc(t('prepIn', o.prep)) : ''}</div>` : '';
+const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.status < 2 ? `<div class="note"><b>${esc(T[lang].rst[o.rstatus] || '')}</b>${o.rstatus === 'accepted' && o.prep ? ' · ' + esc(t('readyIn', readyLeft(o))) : ''}</div>` : '';
 const sname = o => T[lang].svc[o.service] || '';
 function renderClient() {
   fillRestoSel(); renderMenu(); renderClientForm();
@@ -457,7 +461,8 @@ function renderClient() {
     const live = o.pid && o.status >= 1 && o.status <= 2, pph = live ? (CT[o.id] && CT[o.id].pphone) || o.pphone : '';
     const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}${pph ? ` · <a href="tel:${esc(pph)}">${esc(pph)}</a>` : ''}</div></div>${live ? chatBtn(o.id, o.pid) : ''}</div>` : '';
     const rate = o.status === 3 ? `<div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>` : '';
-    const can = o.status === 0 || (o.status === 1 && S.k === 'job') ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>` : '';
+    const can = o.status === 0 ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>`
+      : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div></div>` : '';
     return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
@@ -504,6 +509,8 @@ function renderPro() {
   // course proposée automatiquement à ce chauffeur (taxi, repas)
   if (isReg('pro') && proSt === 'approved') countAccepted(cur);
   const inc = !cur.length && !me.chkDue && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now()) : null;
+  if (SL && SL.setDriver && APP === 'driver') { const k = proSt + '|' + !!me.online + '|' + lang; if (k !== drvKey) { drvKey = k; SL.setDriver({ active: proSt === 'approved', online: !!me.online, lang }).catch(() => {}); } }
+  if (inc && inc.id !== ntInc) { ntInc = inc.id; if (SL && SL.alert && document.hidden) SL.alert({ id: 7001, title: t('ntNew'), body: t('ntNewB', sname(inc), eur(net(inc))) }).catch(() => {}); }
   if (inc && inc.id !== lastInc) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} } lastInc = inc ? inc.id : null;
   const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && vehOk(me, o) && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
   const done = orders.filter(o => o.pid === UID && o.status === 3);
@@ -537,7 +544,7 @@ function renderPro() {
     </div>
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</div></div>
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
-    ${o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}
+    ${o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
     ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
     ${o.status === 1 && o.rid && !isSample(o.rid) && curCT && curCT.pcode ? `<div class="pcode"><span>${esc(t('pcode'))}</span><b>${esc(curCT.pcode)}</b><small>${esc(t('pcodeGive'))}</small></div>` : ''}
     ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
@@ -556,7 +563,7 @@ function renderPro() {
       <div class="ofh"><div class="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rbg"/><circle cx="22" cy="22" r="19" class="rfg" id="cdr" style="stroke-dashoffset:${(119.4 * (1 - sec / (OFFER_MS / 1000))).toFixed(1)}"/></svg><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
         <div><span class="tag">${esc(sname(inc))}</span><div class="note">${esc(t('youEarn'))}</div><b class="earn">${eur(net(inc))}</b><div class="note">${esc(t('toPickup', kmf(d)))}${inc.km ? ' · ' + esc(kmf(inc.km)) + ' km' : ''}</div></div></div>
       <ol class="route2"><li class="a"><span class="note">${esc(t('pickupL'))}</span><b>${esc(inc.rname || placeLabel(inc, 'from'))}</b></li>${B2 ? `<li class="b"><span class="note">${esc(t('dropL'))}</span><b>${esc(placeLabel(inc, 'to'))}</b></li>` : ''}</ol>
-      ${items(inc)}
+      ${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}${readyLine(inc)}${items(inc)}
       <button class="pri tmain" data-a="take" data-id="${esc(inc.id)}">${esc(t('accept', eur(net(inc))))}</button>
       ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button><button class="txtbtn" data-a="refNo">${esc(t('refNo'))}</button></div>` : `<button class="txtbtn" data-a="refuse" data-id="${esc(inc.id)}">${esc(t('refuse'))}</button>`}</div>`;
     }
@@ -650,16 +657,16 @@ function renderResto() {
   const card = (o, act) => `<div class="card"><div class="oh"><span>${esc(o.cname)}</span><span>${eur(o.sub ?? o.total)}</span></div>${info(o)}${WAL.restoLine(o)}<div class="note">${o.items.map(i => esc((i.q || 1) + '× ' + (i.n || ''))).join('<br>')}</div><div class="note">→ ${esc(placeLabel(o, 'to'))}</div>${o.status >= 1 && o.pname ? `<div class="who"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('driverIs', o.pname))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<br><a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="note">${esc(t('noDriver'))}</div>` : ''}${act || ''}${hand(o)}</div>`;
   const empty = `<div class="empty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
-  $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="note">${esc(t('acceptQ'))}</div><div class="prep">${[10, 20, 30].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${esc(t('acceptPrep', m))}</button>`).join('')}</div><button data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button>`)).join('') : empty;
+  $('#rnew').innerHTML = nw.length ? nw.map(o => card(o, `<div class="note">${esc(t('acceptQ'))}</div><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${esc(t('acceptPrep', m))}</button>`).join('')}</div><button data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button>`)).join('') : empty;
   const cu = mine.filter(o => o.rstatus === 'accepted' && o.status >= 0 && o.status < 2);
-  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `<div class="note">${esc(t('prepIn', o.prep || 15))}</div><button class="pri" style="min-height:52px" data-a="rready" data-id="${esc(o.id)}">${esc(t('readyBtn'))}</button>`)).join('') : empty);
+  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `${readyLine(o) || `<div class="note">${esc(t('prepIn', o.prep || 15))}</div>`}<button class="pri" style="min-height:52px" data-a="rready" data-id="${esc(o.id)}">${esc(t('readyBtn'))}</button>`)).join('') : empty);
   const wt = mine.filter(o => o.rstatus === 'ready' && o.status >= 0 && o.status < 2);
   setKeep($('#rwait'), wt.length ? wt.map(o => card(o)).join('') : empty);
   const dn = mine.filter(o => (o.status >= 2 || o.rstatus === 'picked') && isToday(o));
   $('#rdone').innerHTML = dn.length ? dn.map(o => card(o)).join('') : empty;
   $('#rsales').textContent = eur(mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)).reduce((s, o) => s + (+o.sub || 0), 0));
   $('#rbadge').innerHTML = nw.length ? `<span class="tag">${nw.length}</span>` : '';
-  if (nw.length > lastNew) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} } lastNew = nw.length;
+  if (nw.length > lastNew) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} if (SL && SL.alert && document.hidden) SL.alert({ id: 7003, title: t('ntResto'), body: t('ntRestoB') }).catch(() => {}); } lastNew = nw.length;
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
@@ -690,6 +697,18 @@ Object.assign(T.fr, { payT: 'Paiement', payCash: '💵 Espèces', payWal: b => `
 Object.assign(T.ar, { payT: 'الدفع', payCash: '💵 نقداً', payWal: b => `💳 رصيد Speed (${b})`, payLow: 'الرصيد غير كافٍ: اشحن رصيدك أو ادفع نقداً.', payWalN: 'يُدفع تلقائياً من رصيدك عند قبول السائق للطلب.' });
 Object.assign(T.en, { payT: 'Payment', payCash: '💵 Cash', payWal: b => `💳 Speed balance (${b})`, payLow: 'Balance too low: top up or pay in cash.', payWalN: 'Paid automatically from your balance once a driver accepts.' });
 let payM = ls.get('osgo-pay') === 'wallet' ? 'wallet' : 'cash'; const autoPaid = new Set();
+Object.assign(T.fr, { readyIn: m => m > 0 ? `🍳 Prête dans ${m} min` : '🍳 Prête maintenant', readyNow: '✅ Commande prête au restaurant', noCancel: 'Un chauffeur a déjà pris votre commande : pour l’annuler, contactez le support Speed.', supT2: 'Contacter le support', admOffer: '📣 Proposée par l’équipe Speed' });
+Object.assign(T.ar, { readyIn: m => m > 0 ? `🍳 جاهزة خلال ${m} د` : '🍳 جاهزة الآن', readyNow: '✅ الطلب جاهز في المطعم', noCancel: 'استلم سائق طلبك: لإلغائه تواصل مع دعم Speed.', supT2: 'تواصل مع الدعم', admOffer: '📣 اقتراح من فريق Speed' });
+Object.assign(T.en, { readyIn: m => m > 0 ? `🍳 Ready in ${m} min` : '🍳 Ready now', readyNow: '✅ Order ready at the restaurant', noCancel: 'A driver has taken your order: to cancel it, contact Speed support.', supT2: 'Contact support', admOffer: '📣 Offered by the Speed team' });
+// repas : minutes restantes avant que la commande soit prête (le restaurant a donné son temps de préparation)
+const readyLeft = o => o.rstatus === 'ready' ? 0 : o.prepAt && o.prep ? Math.max(0, Math.ceil((o.prepAt + o.prep * 60e3 - Date.now()) / 60e3)) : (o.prep || null);
+const readyLine = o => o.service === 'food' && o.rid && ['accepted', 'ready'].includes(o.rstatus) ? `<div class="readyl">${esc(o.rstatus === 'ready' ? t('readyNow') : t('readyIn', readyLeft(o)))}</div>` : '';
+Object.assign(T.fr, { ntNew: 'Nouvelle course pour vous', ntNewB: (s, a) => `${s} · ${a} — ouvrez Speed Driver pour accepter`, ntResto: 'Nouvelle commande', ntRestoB: 'Un client vient de commander : ouvrez Speed Store pour l’accepter.', rushBtn: '📣 Alerter les chauffeurs (heure de pointe)', rushDone: 'Alerte envoyée aux chauffeurs hors ligne.' });
+Object.assign(T.ar, { ntNew: 'طلب جديد لك', ntNewB: (s, a) => `${s} · ${a} — افتح Speed Driver للقبول`, ntResto: 'طلب جديد', ntRestoB: 'زبون طلب الآن: افتح Speed Store لقبول الطلب.', rushBtn: '📣 تنبيه السائقين (وقت الذروة)', rushDone: 'تم إرسال التنبيه للسائقين غير المتصلين.' });
+Object.assign(T.en, { ntNew: 'New trip for you', ntNewB: (s, a) => `${s} · ${a} — open Speed Driver to accept`, ntResto: 'New order', ntRestoB: 'A client just ordered: open Speed Store to accept.', rushBtn: '📣 Alert drivers (rush hour)', rushDone: 'Alert sent to offline drivers.' });
+let ntInc = '', drvKey = '', rushSent = new Set();
+// heure de pointe : signal public lu par les applis chauffeur (même fermées, toutes les 15 min)
+const sendRush = vil => store && store.put('rush', 'now', { at: Date.now(), vil: String(vil || '').slice(0, 60) }).catch(e => console.warn(e));
 Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
 Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
 Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
@@ -860,8 +879,8 @@ document.addEventListener('click', async e => {
   if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; toPin = null; myPos = null; fstep = 'list'; fq = ''; if (svc === 'food' && acct && acct.client && P[acct.client.vil]) $('#to').value = acct.client.vil; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
   if (b.dataset.q) { cart[b.dataset.q] = Math.max(0, (cart[b.dataset.q] || 0) + +b.dataset.d); renderMenu(); renderClientForm(); return; }
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
-  if (a === 'cancel') put('orders', id, { status: -1 }, true);
-  if (a === 'racc') put('orders', id, { rstatus: 'accepted', prep: +b.dataset.m }, true);
+  if (a === 'cancel') { const o = orders.find(x => x.id === id); if (o && o.status === 0) put('orders', id, { status: -1 }, true); }
+  if (a === 'racc') put('orders', id, { rstatus: 'accepted', prep: Math.min(45, Math.max(5, +b.dataset.m || 15)), prepAt: Date.now() }, true);
   if (a === 'rrej') put('orders', id, { rstatus: 'rejected', status: -1 }, true);
   if (a === 'rready') put('orders', id, { rstatus: 'ready' }, true);
   if (a === 'mav') { const m = rme.menu.find(x => x.id === id); if (m) { m.av = m.av === false; saveResto(); renderResto(); } }

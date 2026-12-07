@@ -17,6 +17,13 @@ import android.provider.Settings;
 import android.provider.MediaStore;
 import android.content.ContentValues;
 import android.util.Base64;
+import android.content.SharedPreferences;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.Constraints;
+import androidx.work.NetworkType;
+import java.util.concurrent.TimeUnit;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -224,4 +231,34 @@ public class SpeedLocationPlugin extends Plugin {
             call.resolve(r);
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
+
+    /** Notification immédiate (ex. nouvelle course pendant que l'appli est en arrière-plan) */
+    @PluginMethod
+    public void alert(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) { requestPermissionForAlias("notifications", call, "notifyPerm"); return; }
+        Alerts.show(getContext(), call.getInt("id", 7001), call.getString("title", "Speed"), call.getString("body", ""));
+        call.resolve();
+    }
+    @PermissionCallback
+    private void notifyPerm(PluginCall call) {
+        if (getPermissionState("notifications") == PermissionState.GRANTED) Alerts.show(getContext(), call.getInt("id", 7001), call.getString("title", "Speed"), call.getString("body", ""));
+        call.resolve();
+    }
+
+    /** Chauffeur validé : active la vérification « heure de pointe » toutes les 15 min (même appli fermée) */
+    @PluginMethod
+    public void setDriver(PluginCall call) {
+        boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
+        SharedPreferences sp = getContext().getSharedPreferences(RushWorker.PREFS, Context.MODE_PRIVATE);
+        sp.edit().putBoolean("active", active).putBoolean("online", Boolean.TRUE.equals(call.getBoolean("online", false))).putString("lang", call.getString("lang", "ar")).apply();
+        WorkManager wm = WorkManager.getInstance(getContext());
+        if (active) {
+            Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+            wm.enqueueUniquePeriodicWork("speed_rush", ExistingPeriodicWorkPolicy.KEEP, new PeriodicWorkRequest.Builder(RushWorker.class, 15, TimeUnit.MINUTES).setConstraints(cs).build());
+            if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) { requestPermissionForAlias("notifications", call, "drvPerm"); return; }
+        } else wm.cancelUniqueWork("speed_rush");
+        call.resolve();
+    }
+    @PermissionCallback
+    private void drvPerm(PluginCall call) { call.resolve(); }
 }

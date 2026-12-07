@@ -1,0 +1,52 @@
+package com.ostransport.speed;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import androidx.annotation.NonNull;
+import androidx.work.Worker;
+import androidx.work.WorkerParameters;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
+
+/**
+ * Toutes les 15 minutes (même appli fermée, sans services Google) : si Speed signale une heure de pointe
+ * (document public rush/now) et que le chauffeur validé est hors ligne, on lui envoie une notification.
+ */
+public class RushWorker extends Worker {
+    static final String PREFS = "speed_driver";
+    static final String URL_RUSH = "https://firestore.googleapis.com/v1/projects/osgo-soueida/databases/(default)/documents/rush/now";
+
+    public RushWorker(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
+
+    @NonNull @Override
+    public Result doWork() {
+        Context ctx = getApplicationContext();
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!sp.getBoolean("active", false) || sp.getBoolean("online", false)) return Result.success();
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(URL_RUSH).openConnection();
+            c.setConnectTimeout(15000); c.setReadTimeout(15000);
+            if (c.getResponseCode() != 200) return Result.success();
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) { String l; while ((l = r.readLine()) != null) sb.append(l); }
+            JSONObject f = new JSONObject(sb.toString()).optJSONObject("fields");
+            if (f == null || f.optJSONObject("at") == null) return Result.success();
+            JSONObject at = f.getJSONObject("at");
+            long t = at.has("integerValue") ? Long.parseLong(at.getString("integerValue")) : (long) at.optDouble("doubleValue", 0);
+            long now = System.currentTimeMillis();
+            if (now - t > 30 * 60_000L || t <= sp.getLong("last", 0)) return Result.success();
+            sp.edit().putLong("last", t).apply();
+            String lang = sp.getString("lang", "ar");
+            String title = "fr".equals(lang) ? "Heure de pointe à Soueïda" : "en".equals(lang) ? "Rush hour in Sweida" : "وقت الذروة في السويداء";
+            String body = "fr".equals(lang) ? "Des clients attendent un chauffeur. Passez en ligne pour gagner plus." : "en".equals(lang) ? "Clients are waiting for a driver. Go online to earn more." : "زبائن ينتظرون سائقاً. اتصل الآن لتربح أكثر.";
+            Alerts.show(ctx, 7002, title, body);
+        } catch (Exception e) {
+            return Result.success();
+        } finally { if (c != null) c.disconnect(); }
+        return Result.success();
+    }
+}

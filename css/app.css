@@ -745,3 +745,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .asg{display:flex;gap:6px;align-items:center}.asg select{flex:1;min-height:38px;font-size:14px}
 .amapw{border:1px solid var(--line);border-radius:16px;overflow:hidden}#amap{height:min(62vh,560px)}
 .sdot{flex:none;width:10px;height:10px;border-radius:50%;background:#9a968e}.sdot.on{background:#1f9d55}.sdot.busy{background:#d4a72c}
+.readyl{padding:8px 12px;border-radius:12px;background:rgba(212,167,44,.16);font-weight:700;font-size:14px}
+.admoff{padding:6px 12px;border-radius:12px;background:rgba(37,99,235,.14);font-weight:700;font-size:14px}
+.nocan{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.mapsw{width:40px;height:40px;min-height:0;padding:0;border-radius:10px;border:0;background:#fff;color:#111;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.3)}

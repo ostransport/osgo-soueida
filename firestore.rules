@@ -34,7 +34,7 @@ service cloud.firestore {
         || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer'])
             && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
             // le client annule, ou choisit une vraie offre (même prestataire, même prix) ; il ne peut ni terminer ni attribuer lui-même
-            && (request.resource.data.status in [resource.data.status, -1]
+            && (request.resource.data.status == resource.data.status || (request.resource.data.status == -1 && resource.data.status == 0)
                 || (resource.data.status == 0 && request.resource.data.status == 1
                     && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.oid == id
                     && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.pid == request.resource.data.pid
@@ -53,7 +53,8 @@ service cloud.firestore {
         // le chauffeur d'une flotte marque sa course pour que le propriétaire de la flotte la voie
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
         // le restaurant accepte, refuse ou signale « prêt »
-        || (authed() && resource.data.get('rid', '') == me() && changes(['rstatus','prep','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1))
+        || (authed() && resource.data.get('rid', '') == me() && changes(['rstatus','prep','prepAt','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
+            && request.resource.data.get('prep', 0) <= 45)
         // le chauffeur choisi fait avancer sa mission
         || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt']) && request.resource.data.status in [2, 3]);
       allow delete: if can('orders');
@@ -266,6 +267,13 @@ service cloud.firestore {
     match /stmts/{id} {
       allow read: if authed() && (resource.data.uid == me() || can('finance'));
       allow write: if can('finance');
+    }
+    // Heure de pointe : signal public lu par les applis chauffeur ; écrit par un client qui attend ou par l'équipe
+    match /rush/{id} {
+      allow read: if true;
+      allow write: if authed() && id == 'now' && request.resource.data.keys().hasOnly(['at', 'vil'])
+                   && request.resource.data.at is int && request.resource.data.vil is string && request.resource.data.vil.size() <= 60
+                   && request.resource.data.at > request.time.toMillis() - 120000 && request.resource.data.at < request.time.toMillis() + 120000;
     }
     match /config/{id} {
       allow read: if true;
