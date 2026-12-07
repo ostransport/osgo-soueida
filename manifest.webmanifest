@@ -6,7 +6,7 @@
   "start_url": "./?app=go#client",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#009de0",
+  "background_color": "#6a2fd6",
   "theme_color": "#0b0b0b",
   "lang": "fr",
   "icons": [

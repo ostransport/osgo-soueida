@@ -43,10 +43,10 @@ export function draw(map, s, key) {
   const pts = [];
   if (s.route && s.route.length > 1) {
     L.polyline(s.route, { color: '#0b0b0b', weight: 9, opacity: .55 }).addTo(layer);
-    L.polyline(s.route, { color: '#009de0', weight: 5 }).addTo(layer);
+    L.polyline(s.route, { color: '#6a2fd6', weight: 5 }).addTo(layer);
     s.route.forEach(p => pts.push(p));
   }
-  (s.dots || []).forEach(d => L.circleMarker([d.lat, d.lon], { radius: 6, color: '#0b0b0b', weight: 2, fillColor: '#009de0', fillOpacity: 1 }).addTo(layer));
+  (s.dots || []).forEach(d => L.circleMarker([d.lat, d.lon], { radius: 6, color: '#0b0b0b', weight: 2, fillColor: '#6a2fd6', fillOpacity: 1 }).addTo(layer));
   // restaurants et zones de demande : halo jaune (calme) → orange → rouge (beaucoup de commandes)
   (s.heat || []).forEach(h => {
     const c = ['#f5c400', '#ff8a00', '#ff3b1f'][h.lvl] || '#f5c400';
