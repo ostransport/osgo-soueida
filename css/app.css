@@ -731,3 +731,13 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 /* prix en deux monnaies : jamais plus large que l'écran */
 .price{flex-wrap:wrap;gap:8px}.price>div{min-width:0;flex:1 1 140px}
 #ptot{display:flex;flex-direction:column;align-items:flex-end;text-align:end;white-space:nowrap;line-height:1.15}#ptot small{font-size:14px;font-weight:600;color:var(--mut)}
+/* photos des plats */
+.mphoto{display:block;cursor:pointer}
+.mph{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border:1.5px dashed var(--gold);border-radius:14px;background:rgba(212,167,44,.08);font-weight:600}
+.mph span{font-size:24px}.mph img{width:56px;height:56px;border-radius:10px;object-fit:cover}
+.mimg{flex:none;width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--line)}
+.mimg.nop{display:grid;place-items:center;cursor:pointer;border:1.5px dashed #c0392b;font-size:20px}
+.card.mi{flex-direction:row;align-items:center;gap:10px}.card.mi>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.mitem{display:flex;align-items:center;gap:12px}.mitem>div:not(.qty){flex:1;min-width:0}
+.mitem .mimg{width:64px;height:64px}
+.card.mi{flex-wrap:nowrap}.card.mi button{flex:none;min-height:38px;padding:0 10px;font-size:13px}

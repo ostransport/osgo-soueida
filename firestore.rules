@@ -168,7 +168,8 @@ service cloud.firestore {
                         && request.resource.data.get('name', '') == resource.data.get('name', '')
                         && request.resource.data.get('phone', '') == resource.data.get('phone', '')
                         && request.resource.data.get('owner', '') == resource.data.get('owner', '')
-                        && (request.resource.data.open == false || resource.data.status == 'approved'));
+                        && (request.resource.data.open == false || resource.data.status == 'approved')
+                        && request.resource.data.get('menu', []).size() <= 60);
       allow delete: if can('restos');
     }
     // Alertes zones fermées : la personne crée une alerte à son nom, seule l'équipe la lit et la marque vue
