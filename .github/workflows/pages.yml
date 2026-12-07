@@ -35,6 +35,9 @@ jobs:
         run: |
           mkdir -p _site/apk
           gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir _site/apk --clobber || echo "::warning::pas encore d'APK publié"
+          # numéro de la dernière version publiée (android-v1.0.N → N = versionCode) : les applis proposent la mise à jour
+          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName || echo "")
+          N=$(echo "$TAG" | sed -n 's/.*\.\([0-9]*\)$/\1/p'); echo "{\"v\": ${N:-0}, \"tag\": \"$TAG\"}" > _site/apk/version.json; cat _site/apk/version.json
           ls -la _site/apk
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

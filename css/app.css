@@ -749,3 +749,5 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .admoff{padding:6px 12px;border-radius:12px;background:rgba(37,99,235,.14);font-weight:700;font-size:14px}
 .nocan{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .mapsw{width:40px;height:40px;min-height:0;padding:0;border-radius:10px;border:0;background:#fff;color:#111;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#updbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9999;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#111;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#updbar p{margin:0;font-size:14px;color:#d6d1c7}#updbar div{display:flex;gap:8px}#updbar div button{flex:1;min-height:44px}#updbar button:not(.pri){background:#222;color:#fff;border-color:#333}

@@ -709,6 +709,9 @@ Object.assign(T.en, { ntNew: 'New trip for you', ntNewB: (s, a) => `${s} · ${a}
 let ntInc = '', drvKey = '', rushSent = new Set();
 // heure de pointe : signal public lu par les applis chauffeur (même fermées, toutes les 15 min)
 const sendRush = vil => store && store.put('rush', 'now', { at: Date.now(), vil: String(vil || '').slice(0, 60) }).catch(e => console.warn(e));
+Object.assign(T.fr, { updT: 'Nouvelle version disponible', updS: 'Touchez « Mettre à jour », puis « Installer » : l’appli se met à jour sans la désinstaller, vos données restent.', updBtn: 'Mettre à jour', updLater: 'Plus tard' });
+Object.assign(T.ar, { updT: 'إصدار جديد متوفر', updS: 'اضغط «تحديث» ثم «تثبيت»: يتحدّث التطبيق بدون حذفه وتبقى بياناتك.', updBtn: 'تحديث', updLater: 'لاحقاً' });
+Object.assign(T.en, { updT: 'New version available', updS: 'Tap “Update”, then “Install”: the app updates without uninstalling, your data stays.', updBtn: 'Update', updLater: 'Later' });
 Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
 Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
 Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
@@ -1076,6 +1079,24 @@ $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$(
 
 // ---------- démarrage ----------
 if (NATIVE) document.documentElement.classList.add('native');
+// Mise à jour des applis Android sans désinstaller : version publiée (apk/version.json) comparée à la version installée
+const APKF = { go: 'SpeedGo.apk', driver: 'SpeedDriver.apk', store: 'SpeedStore.apk', fleet: 'SpeedFleet.apk' };
+let updLater = 0;
+async function checkUpdate() {
+  if (!NATIVE || Date.now() < updLater) return;
+  try {
+    const r = await fetch('apk/version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = +(await r.json()).v || 0, info = SL && SL.appInfo ? await SL.appInfo().catch(() => null) : null, cur = info ? +info.versionCode || 0 : 0;
+    if (!(v > cur)) return;
+    let bar = document.getElementById('updbar'); if (!bar) { bar = document.createElement('div'); bar.id = 'updbar'; document.body.appendChild(bar); }
+    const f = APKF[APP] || 'SpeedGo.apk';
+    bar.innerHTML = `<b>⬆️ ${esc(t('updT'))}</b><p>${esc(t('updS'))}</p><div><button class="pri" data-upd>${esc(t('updBtn'))}</button><button data-updl>${esc(t('updLater'))}</button></div>`;
+    bar.querySelector('[data-upd]').onclick = () => { location.href = 'https://github.com/speedsweida/speed/releases/latest/download/' + f; };
+    bar.querySelector('[data-updl]').onclick = () => { updLater = Date.now() + 6 * 3600e3; bar.remove(); };
+  } catch (e) {}
+}
+if (NATIVE) { setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 3 * 3600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+  setTimeout(() => { try { if (SL && SL.bgStart) SL.bgStart({ lang }).catch(() => {}); } catch (e) {} }, 3000); }
 // Applis : pas de menu « copier / enregistrer l'image » au toucher long, pas d'images qu'on traîne, pas de zoom à deux doigts
 if (NATIVE) {
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,[contenteditable]')) e.preventDefault(); });

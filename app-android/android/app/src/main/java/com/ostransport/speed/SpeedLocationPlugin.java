@@ -251,14 +251,35 @@ public class SpeedLocationPlugin extends Plugin {
         boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
         SharedPreferences sp = getContext().getSharedPreferences(RushWorker.PREFS, Context.MODE_PRIVATE);
         sp.edit().putBoolean("active", active).putBoolean("online", Boolean.TRUE.equals(call.getBoolean("online", false))).putString("lang", call.getString("lang", "ar")).apply();
-        WorkManager wm = WorkManager.getInstance(getContext());
-        if (active) {
-            Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
-            wm.enqueueUniquePeriodicWork("speed_rush", ExistingPeriodicWorkPolicy.KEEP, new PeriodicWorkRequest.Builder(RushWorker.class, 15, TimeUnit.MINUTES).setConstraints(cs).build());
-            if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) { requestPermissionForAlias("notifications", call, "drvPerm"); return; }
-        } else wm.cancelUniqueWork("speed_rush");
+        schedule();
+        if (active && Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) { requestPermissionForAlias("notifications", call, "drvPerm"); return; }
         call.resolve();
     }
     @PermissionCallback
     private void drvPerm(PluginCall call) { call.resolve(); }
+
+    /** Version installée (pour proposer la mise à jour sans désinstaller) */
+    @PluginMethod
+    public void appInfo(PluginCall call) {
+        JSObject o = new JSObject();
+        try {
+            android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            o.put("versionCode", Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+            o.put("versionName", pi.versionName);
+            o.put("id", getContext().getPackageName());
+        } catch (Exception e) { o.put("versionCode", 0); }
+        call.resolve(o);
+    }
+
+    /** Vérification en arrière-plan (toutes les 15 min) : mises à jour pour toutes les applis, heure de pointe pour les chauffeurs */
+    private void schedule() {
+        Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+        WorkManager.getInstance(getContext()).enqueueUniquePeriodicWork("speed_rush", ExistingPeriodicWorkPolicy.KEEP, new PeriodicWorkRequest.Builder(RushWorker.class, 15, TimeUnit.MINUTES).setConstraints(cs).build());
+    }
+    @PluginMethod
+    public void bgStart(PluginCall call) {
+        getContext().getSharedPreferences(RushWorker.PREFS, Context.MODE_PRIVATE).edit().putString("lang", call.getString("lang", "ar")).apply();
+        schedule();
+        call.resolve();
+    }
 }

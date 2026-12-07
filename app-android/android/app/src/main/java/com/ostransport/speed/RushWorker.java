@@ -25,6 +25,7 @@ public class RushWorker extends Worker {
     public Result doWork() {
         Context ctx = getApplicationContext();
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        checkUpdate(ctx, sp);
         if (!sp.getBoolean("active", false) || sp.getBoolean("online", false)) return Result.success();
         HttpURLConnection c = null;
         try {
@@ -48,5 +49,26 @@ public class RushWorker extends Worker {
             return Result.success();
         } finally { if (c != null) c.disconnect(); }
         return Result.success();
+    }
+
+    /** Nouvelle version publiée sur speedsweida.com/apk/version.json : notification une fois par version */
+    static void checkUpdate(Context ctx, SharedPreferences sp) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("https://speedsweida.com/apk/version.json?t=" + System.currentTimeMillis()).openConnection();
+            c.setConnectTimeout(15000); c.setReadTimeout(15000); c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) { String l; while ((l = r.readLine()) != null) sb.append(l); }
+            long v = new JSONObject(sb.toString()).optLong("v", 0);
+            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            long cur = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            if (v <= cur || v <= sp.getLong("updNotified", 0)) return;
+            sp.edit().putLong("updNotified", v).apply();
+            String lang = sp.getString("lang", "ar");
+            String title = "fr".equals(lang) ? "Mise à jour de Speed disponible" : "en".equals(lang) ? "Speed update available" : "تحديث جديد لتطبيق Speed";
+            String body = "fr".equals(lang) ? "Ouvrez l'appli et touchez « Mettre à jour » : pas besoin de la désinstaller." : "en".equals(lang) ? "Open the app and tap “Update”: no need to uninstall." : "افتح التطبيق واضغط «تحديث»: لا حاجة لحذفه.";
+            Alerts.show(ctx, 7004, title, body);
+        } catch (Exception e) { /* réseau indisponible */ } finally { if (c != null) c.disconnect(); }
     }
 }
