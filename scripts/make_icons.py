@@ -3,11 +3,12 @@ import re, subprocess, os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(f'{R}/icons/icon.svg').read()
 inner = re.search(r'<rect[^>]*/>(.*)</svg>', src, re.S).group(1)
-APPS = {'go': ('#d7263d', '#ffffff'), 'driver': ('#1a1416', '#ffc857'), 'store': ('#0f5a3a', '#ffffff'), 'fleet': ('#1d3fbf', '#ffffff')}
+APPS = {'go': ('url(#lava)', '#ffffff'), 'driver': ('#120a08', '#ffd84d'), 'store': ('#0f5a3a', '#ffffff'), 'fleet': ('#1d3fbf', '#ffffff')}
 def png(svg, out, size):
     p = subprocess.run(['rsvg-convert', '-w', str(size), '-h', str(size), '-o', out], input=svg.encode(), check=True)
+LAVA = '<defs><linearGradient id="lava" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3c00"/><stop offset="1" stop-color="#ffb800"/></linearGradient></defs>'
 for app, (bg, fg) in APPS.items():
-    body = inner.replace('#ffffff', fg)
+    body = (LAVA if 'url(' in bg else '') + inner.replace('#ffffff', fg)
     full = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="{bg}"/>{body}</svg>'
     mask = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 640 640"><rect x="-64" y="-64" width="640" height="640" fill="{bg}"/>{body}</svg>'
     fgnd = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136 -136 784 784">{body}</svg>'
@@ -21,5 +22,5 @@ for app, (bg, fg) in APPS.items():
         png(circ, f'{res}/mipmap-{d}/ic_launcher_round.png', s)
         png(fgnd, f'{res}/mipmap-{d}/ic_launcher_foreground.png', f)
     os.makedirs(f'{res}/values', exist_ok=True)
-    open(f'{res}/values/ic_launcher_background.xml', 'w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{bg}</color>\n</resources>\n')
+    open(f'{res}/values/ic_launcher_background.xml', 'w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">{"#ff5a00" if "url(" in bg else bg}</color>\n</resources>\n')
 print('ok')
