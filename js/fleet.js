@@ -14,7 +14,7 @@ const TX = {
     none: 'Aucun chauffeur pour le moment. Partagez votre code d’invitation.', on: 'en ligne', off: 'hors ligne', busy: 'en course', st: { pending: 'en attente de validation', approved: 'validé', suspended: 'suspendu', rejected: 'refusé' },
     veh: 'Véhicule', noVeh: '— aucun —', rm: 'Retirer de la flotte', rmQ: 'Retirer ce chauffeur de votre flotte ?', cur: 'Course en cours', today: 'aujourd’hui', week: 'semaine',
     vAdd: 'Ajouter le véhicule', vPlate: 'Plaque', vModel: 'Marque / modèle', vType: 'Type', vTypes: ['Voiture', 'Moto', 'Camionnette', 'Camion', 'Vélo'], vNone: 'Aucun véhicule.', vDel: 'Supprimer', vWho: 'Chauffeur',
-    mapNone: 'Aucun chauffeur en ligne avec une position.', out: 'Se déconnecter'
+    mapNone: 'Aucun chauffeur en ligne avec une position.', out: 'Se déconnecter', dl: 'Télécharger Speed Fleet', dlN: 'Android, Huawei compris · ou utilisez cette page directement'
   },
   ar: {
     kick: 'Speed Fleet · أصحاب الأساطيل', h1: 'أدر أسطولك مع Speed', lead: 'لديك عدة مركبات؟ سجّل أسطولك، ادعُ سائقيك وتابع رحلاتهم وأرباحهم ومركباتهم مباشرة.',
@@ -27,7 +27,7 @@ const TX = {
     none: 'لا يوجد سائقون بعد. شارك رمز الدعوة.', on: 'متصل', off: 'غير متصل', busy: 'في رحلة', st: { pending: 'بانتظار الموافقة', approved: 'موافق عليه', suspended: 'موقوف', rejected: 'مرفوض' },
     veh: 'المركبة', noVeh: '— لا شيء —', rm: 'إزالة من الأسطول', rmQ: 'إزالة هذا السائق من أسطولك؟', cur: 'رحلة جارية', today: 'اليوم', week: 'الأسبوع',
     vAdd: 'إضافة المركبة', vPlate: 'اللوحة', vModel: 'الماركة / الطراز', vType: 'النوع', vTypes: ['سيارة', 'دراجة نارية', 'فان', 'شاحنة', 'دراجة'], vNone: 'لا توجد مركبات.', vDel: 'حذف', vWho: 'السائق',
-    mapNone: 'لا يوجد سائق متصل مع موقع.', out: 'تسجيل الخروج'
+    mapNone: 'لا يوجد سائق متصل مع موقع.', out: 'تسجيل الخروج', dl: 'تحميل Speed Fleet', dlN: 'أندرويد، يعمل على هواوي · أو استخدم هذه الصفحة مباشرة'
   },
   en: {
     kick: 'Speed Fleet · Fleet owners', h1: 'Manage your fleet with Speed', lead: 'Several vehicles? Register your fleet, invite your drivers and follow their trips, earnings and vehicles live.',
@@ -40,7 +40,7 @@ const TX = {
     none: 'No drivers yet. Share your invitation code.', on: 'online', off: 'offline', busy: 'on a trip', st: { pending: 'awaiting approval', approved: 'approved', suspended: 'suspended', rejected: 'refused' },
     veh: 'Vehicle', noVeh: '— none —', rm: 'Remove from fleet', rmQ: 'Remove this driver from your fleet?', cur: 'Trip in progress', today: 'today', week: 'week',
     vAdd: 'Add vehicle', vPlate: 'Plate', vModel: 'Make / model', vType: 'Type', vTypes: ['Car', 'Motorbike', 'Van', 'Truck', 'Bicycle'], vNone: 'No vehicles.', vDel: 'Delete', vWho: 'Driver',
-    mapNone: 'No online driver with a position.', out: 'Sign out'
+    mapNone: 'No online driver with a position.', out: 'Sign out', dl: 'Download Speed Fleet', dlN: 'Android, Huawei included · or use this page directly'
   }
 };
 const CODEA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -62,6 +62,7 @@ export function initFleet(ctx) {
 
   // ---------- pages ----------
   const pitch = () => `<div class="fleethero"><span class="kick"><img src="icons/fleet.svg" alt="" width="28" height="28"> ${esc(f('kick'))}</span><h1>${esc(f('h1'))}</h1><p class="lead">${esc(f('lead'))}</p>
+    <a class="dlapp3 big" href="apk/SpeedFleet.apk" download="SpeedFleet.apk" rel="noopener"><img src="icons/fleet.svg" alt="" width="48" height="48"><span><b>${esc(f('dl'))}</b><small>${esc(f('dlN'))}</small></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a>
     <div class="ptnw">${['p1', 'p2', 'p3', 'p4'].map(k => { const [e, a, b] = f(k); return `<div class="ptncard"><span class="pe">${e}</span><b>${esc(a)}</b><p>${esc(b)}</p></div>`; }).join('')}</div></div>`;
   const regForm = () => `<div class="card fleetreg"><h2>${esc(f('regT'))}</h2>
     <div class="row"><label><span>${esc(f('fn'))}</span><input data-fr="fn" maxlength="40"></label><label><span>${esc(f('ln'))}</span><input data-fr="ln" maxlength="40"></label></div>
