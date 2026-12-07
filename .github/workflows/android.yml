@@ -148,7 +148,10 @@ jobs:
           git add -A && git commit -qm "Résultats du test Android #${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" android-tests
       - name: Le test doit réussir
-        run: python3 -c "import json,sys; r=json.load(open('${{ runner.temp }}/results/results.json')); print(r); sys.exit(0 if r.get('ok') else 1)"
+        run: |
+          # l'appli publiée (release, minifiée) ne doit jamais planter au démarrage
+          if grep -q 'FATAL EXCEPTION' "${{ runner.temp }}/results/crash-release.txt"; then cat "${{ runner.temp }}/results/crash-release.txt" | head -20; echo "::error::l'appli release plante au démarrage"; exit 1; fi
+          python3 -c "import json,sys; r=json.load(open('${{ runner.temp }}/results/results.json')); print(r); sys.exit(0 if r.get('ok') else 1)"
 
   release:
     needs: [build, test]

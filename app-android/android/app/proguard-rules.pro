@@ -22,3 +22,10 @@
 
 # Speed : module natif GPS
 -keep class com.ostransport.speed.** { *; }
+
+# WorkManager (vérification en arrière-plan) : sa base de données interne (Room) est créée par réflexion
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.room.** { *; }
+-keep class * extends androidx.work.ListenableWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }
+-dontwarn androidx.work.**
