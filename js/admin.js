@@ -3,7 +3,7 @@ import { SECTIONS, PERMS } from './admin-i18n.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -60,7 +60,9 @@ export function initAdmin(ctx) {
     const o = S.open && S.open.id === x.id ? S.open : null;
     if (!o) return '';
     const p = o.priv ? o.priv[kind === 'd' ? 'pro' : 'resto'] : null;
-    let h = p ? `<div class="note">${esc(p.fn + ' ' + p.ln)} · ${esc(p.em)} · ${esc(p.ph)}${p.plate ? ' · ' + esc(p.plate) : ''}</div>` : '';
+    const F = kind === 'd' ? ['fn', 'ln', 'ph', 'em', 'plate'] : ['rn', 'fn', 'ln', 'ph', 'em'];
+    let h = p ? (o.ed ? `<div class="edbox">${F.map(f => `<label><span>${esc(t('ed_' + f))}</span><input data-ed="${f}" value="${esc(p[f] || '')}" maxlength="60"></label>`).join('')}<div class="acts"><button class="pri" data-aa="x-save" data-k="${kind}" data-id="${esc(x.id)}">${esc(t('ed_save'))}</button><button data-aa="x-edit" data-id="${esc(x.id)}">${esc(t('cancel'))}</button></div><p class="note" id="ederr"></p></div>`
+      : `<div class="note">${p.rn ? esc(p.rn) + ' · ' : ''}${esc(p.fn + ' ' + p.ln)} · ${esc(p.em)} · ${esc(p.ph)}${p.plate ? ' · ' + esc(p.plate) : ''} <button data-aa="x-edit" data-id="${esc(x.id)}">✏️ ${esc(t('ed_btn'))}</button></div>`) : '';
     if (kind === 'd') h += `<div class="gal">${o.photos.map(([k, im]) => `<figure>${im && im.startsWith('data:image/') ? `<img src="${im}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}${k === 'check' && o.chkAt ? '<br>' + esc(new Date(o.chkAt).toLocaleString()) : ''}</figcaption></figure>`).join('')}</div>`;
     if (kind === 'r') h += `<div class="note">${(x.menu || []).map(m => esc(m.n) + ' · ' + eur(m.p)).join('<br>')}</div>`;
     return h;
@@ -72,10 +74,12 @@ export function initAdmin(ctx) {
     if (st === 'approved') b += `<button data-aa="${c}-st" data-s="suspended" data-id="${id}">${esc(t('a_suspend'))}</button>`;
     return b;
   };
+  // demandes de modification des infos verrouillées (envoyées depuis l'appli chauffeur ou restaurant)
+  const reqList = (role, act) => { const l = S.reqs.filter(r => r.role === role && !r.done).sort((a, b) => b.at - a.at); return l.length ? `<div class="card reqs"><b>✏️ ${esc(t('rq_title', l.length))}</b>${l.map(r => `<div class="rq"><div><b>${esc(r.name || '')}</b> · <span class="note">${esc(r.phone || '')} · ${esc(fdt(r.at))}</span><div>${esc(r.msg || '')}</div></div><div class="acts"><button data-aa="${act}" data-rq="${esc(r.name || '')}" data-id="${esc(r.uid || r.id)}">${esc(t('a_dossier'))}</button><button data-aa="q-done" data-id="${esc(r.id)}">${esc(t('rq_done'))}</button></div></div>`).join('')}</div>` : ''; };
   function drivers() {
     const f = S.f.drivers, o = ctx.orders();
     const list = S.allPros.filter(p => (f === 'all' || (p.status || 'pending') === f) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em, priv(p.id).pro && priv(p.id).pro.ph));
-    return chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
+    return reqList('pro', 'd-file') + chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('drivers')
       + (list.length ? `<div class="alist">${list.map(p => {
         const done = o.filter(x => x.pid === p.id && x.status === 3), rated = done.filter(x => x.rating), avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) + ' ★' : '';
         return `<div class="card"><div class="oh"><span>${esc(p.name || '')}</span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
@@ -88,7 +92,7 @@ export function initAdmin(ctx) {
   function restos() {
     const f = S.f.restos, o = ctx.orders();
     const list = ctx.restos().filter(r => (f === 'all' || (f === 'open' ? r.open && r.status === 'approved' : (r.status || 'pending') === f)) && qmatch('restos', r.name, r.owner, r.phone));
-    return chips('restos', [['pending', t('f_pending')], ['approved', t('f_approved')], ['open', t('f_open')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('restos')
+    return reqList('resto', 'r-file') + chips('restos', [['pending', t('f_pending')], ['approved', t('f_approved')], ['open', t('f_open')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]]) + searchBox('restos')
       + (list.length ? `<div class="alist">${list.map(r => {
         const sales = o.filter(x => x.rid === r.id && x.status >= 0 && ['accepted', 'ready'].includes(x.rstatus) && new Date(x.createdAt || 0).toDateString() === today()).reduce((s, x) => s + (+x.sub || 0), 0);
         return `<div class="card"><div class="oh"><span>${esc(r.name || '')}</span><span class="st ${stCls(r.status)}">${esc(stLabel(r.status))}</span></div>
@@ -171,8 +175,24 @@ export function initAdmin(ctx) {
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
     if (a === 'r-close') ctx.put('restos', id, { open: false }, true);
+    if (a === 'q-done') await ctx.put('chreq', id, { done: true, doneAt: Date.now() }, true);
+    if (a === 'x-edit') { if (S.open && S.open.id === id) { S.open.ed = !S.open.ed; render(); } return; }
+    if (a === 'x-save') {
+      const role = b.dataset.k === 'd' ? 'pro' : 'resto', box = b.closest('.edbox'), v = {}; box.querySelectorAll('[data-ed]').forEach(i => v[i.dataset.ed] = i.value.trim());
+      if (!v.fn || !v.ph || (role === 'resto' && !v.rn)) { $('#ederr').textContent = t('ed_err'); return; }
+      const cur = (S.open.priv && S.open.priv[role]) || {}, nv = { ...cur, ...v, editedAt: Date.now() };
+      b.disabled = true;
+      try {
+        await st.put('private', id, { [role]: nv }, true);
+        if (role === 'pro') await st.put('pros', id, { name: (v.fn + ' ' + v.ln).trim(), updatedAt: Date.now() }, true);
+        else await st.put('restos', id, { name: v.rn, phone: v.ph, owner: (v.fn + ' ' + v.ln).trim(), updatedAt: Date.now() }, true);
+        if (S.reqs.some(r => r.id === id && !r.done)) await st.put('chreq', id, { done: true, doneAt: Date.now() }, true);
+        S.open.priv = { ...(S.open.priv || {}), [role]: nv }; S.open.ed = false; S.msg = t('ed_ok');
+      } catch (x) { console.warn(x); b.disabled = false; $('#ederr').textContent = t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); return; }
+    }
     if (a === 'd-file' || a === 'r-file') {
       if (S.open && S.open.id === id) { S.open = null; render(); return; }
+      if (b.dataset.rq != null) { const k = a === 'd-file' ? 'drivers' : 'restos'; S.f[k] = 'all'; S.q[k] = b.dataset.rq; }
       const x = (a === 'd-file' ? S.allPros : ctx.restos()).find(y => y.id === id) || {};
       const kinds = a === 'd-file' ? [...(x.docs && x.docs.length ? x.docs : ['id']), ...(x.chkAt ? ['check'] : [])] : [];
       const [pv, ...ph] = await Promise.all([st.get('private', id).catch(() => null), ...kinds.map(k => st.get('ids/' + id + '/photos', k).catch(() => null))]);
@@ -219,6 +239,7 @@ export function initAdmin(ctx) {
     if (!st.isAdmin) return;
     if (can('drivers')) st.watch('pros', [], d => { S.allPros = d.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); });
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
+    if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
   }
   return { render, watch, can, isOwner };

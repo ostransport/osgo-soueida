@@ -470,3 +470,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;
 #lp-sup{background:linear-gradient(135deg,rgba(62,207,110,.16),rgba(77,171,247,.16)),var(--bg)}
 .lpfoot{background:var(--card);color:var(--ink)}
 .lpfoot .logo span{color:var(--ink)}
+/* infos verrouillées (chauffeur, restaurant) */
+input.ro{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mut);cursor:not-allowed}
+.idlock{display:grid;gap:8px;margin:2px 0 6px}
+.idlock textarea{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.idlock .row{display:flex;gap:8px}
+.reqs{gap:10px;border:2px solid #f5a524}
+.rq{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
+.edbox{display:grid;gap:8px;margin:8px 0}

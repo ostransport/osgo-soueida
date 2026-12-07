@@ -84,7 +84,9 @@ service cloud.firestore {
     match /pros/{uid} {
       allow read: if authed();
       allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && get(/databases/$(db)/documents/private/$(uid)).data.get('role', 'pro') == 'pro';
-      allow update: if can('drivers') || (authed() && uid == me() && request.resource.data.status == resource.data.status);
+      // le chauffeur ne peut changer ni son statut ni son nom (verrouillé ; l'admin le modifie sur demande)
+      allow update: if can('drivers') || (authed() && uid == me() && request.resource.data.status == resource.data.status
+                        && request.resource.data.get('name', '') == resource.data.get('name', ''));
       allow delete: if can('drivers');
     }
     // Coordonnées privées (nom, e-mail, téléphone, village) : la personne et l'équipe autorisée
@@ -92,7 +94,11 @@ service cloud.firestore {
       allow read: if authed() && (uid == me() || can('clients') || can('drivers') || can('restos'));
       // Un compte = un seul rôle : « role » (client, pro ou resto) ne peut plus changer une fois fixé
       allow create: if authed() && uid == me() && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto'];
-      allow update: if authed() && uid == me() && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role);
+      // Infos chauffeur / restaurant verrouillées après l'inscription : seuls les admins « drivers » / « restos » les changent
+      allow update: if (authed() && uid == me() && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role)
+                        && (!('pro' in resource.data) || request.resource.data.get('pro', null) == resource.data.pro)
+                        && (!('resto' in resource.data) || request.resource.data.get('resto', null) == resource.data.resto))
+                    || ((can('drivers') || can('restos')) && request.resource.data.get('role', '') == resource.data.get('role', ''));
       allow delete: if authed() && uid == me();
     }
     // Photos d'inscription (identité, selfie, véhicule, carte grise, permis) : la personne (envoi) et l'admin « drivers »
@@ -107,8 +113,19 @@ service cloud.firestore {
       allow read: if true;
       allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && request.resource.data.open == false && get(/databases/$(db)/documents/private/$(uid)).data.get('role', 'resto') == 'resto';
       allow update: if can('restos') || (authed() && uid == me() && request.resource.data.status == resource.data.status
+                        && request.resource.data.get('name', '') == resource.data.get('name', '')
+                        && request.resource.data.get('phone', '') == resource.data.get('phone', '')
+                        && request.resource.data.get('owner', '') == resource.data.get('owner', '')
                         && (request.resource.data.open == false || resource.data.status == 'approved'));
       allow delete: if can('restos');
+    }
+    // Demandes de modification des infos verrouillées : la personne écrit la sienne, l'équipe autorisée la lit et la traite
+    match /chreq/{uid} {
+      allow read: if authed() && (uid == me() || can('drivers') || can('restos'));
+      allow create, update: if (authed() && uid == me() && request.resource.data.msg is string && request.resource.data.msg.size() <= 400
+                                && request.resource.data.done == false && request.resource.data.role in ['pro', 'resto'])
+                            || can('drivers') || can('restos');
+      allow delete: if can('drivers') || can('restos');
     }
     match /config/{id} {
       allow read: if true;

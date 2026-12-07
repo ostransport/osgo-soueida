@@ -58,6 +58,9 @@ Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is r
 Object.assign(T.fr, { pinWhat: 'Placer sur la carte :', pinFrom: 'Départ', pinTo: 'Arrivée', pinHint: "Touchez la carte à l'endroit exact (maison, magasin…). Le village se règle tout seul.", psq: 'Chercher un village, un quartier, un lieu…', pnote: "Repères pour trouver l'endroit", pnotePh: 'Ex. : à côté de la mosquée, portail vert', myPosNear: p => `📍 Point précis près de ${p}`, psNone: 'Aucun résultat.' });
 Object.assign(T.ar, { pinWhat: 'حدّد على الخريطة:', pinFrom: 'الانطلاق', pinTo: 'الوصول', pinHint: 'المس الخريطة في المكان الدقيق (بيت، متجر…). تُضبط القرية تلقائياً.', psq: 'ابحث عن قرية، حي، مكان…', pnote: 'علامات للوصول إلى المكان', pnotePh: 'مثلاً: بجانب الجامع، بوابة خضراء', myPosNear: p => `📍 نقطة دقيقة قرب ${p}`, psNone: 'لا نتائج.' });
 Object.assign(T.en, { pinWhat: 'Place on the map:', pinFrom: 'Pick-up', pinTo: 'Drop-off', pinHint: 'Tap the map at the exact spot (house, shop…). The village is set automatically.', psq: 'Search a village, district, place…', pnote: 'Landmarks to find the place', pnotePh: 'E.g. next to the mosque, green gate', myPosNear: p => `📍 Exact point near ${p}`, psNone: 'No results.' });
+Object.assign(T.fr, { idLocked: "Nom et téléphone verrouillés après l'inscription. Seul l'administrateur peut les changer.", chAsk: 'Demander une modification', chPh: 'Ce qui doit changer (ex. nouveau numéro : 09…)', chSend: 'Envoyer la demande', chSent: "Demande envoyée à l'administrateur" });
+Object.assign(T.ar, { idLocked: 'الاسم والهاتف مقفلان بعد التسجيل. فقط الإدارة يمكنها تغييرهما.', chAsk: 'طلب تعديل', chPh: 'ما الذي يجب تغييره (مثلاً رقم جديد: 09…)', chSend: 'إرسال الطلب', chSent: 'تم إرسال الطلب إلى الإدارة' });
+Object.assign(T.en, { idLocked: 'Name and phone are locked after registration. Only the administrator can change them.', chAsk: 'Request a change', chPh: 'What should change (e.g. new number: 09…)', chSend: 'Send request', chSent: 'Request sent to the administrator' });
 Object.assign(T.fr, { pickFrom: '📍 Départ exact sur la carte', pickTo: '📍 Arrivée exacte sur la carte', pickPlace: '📍 Lieu exact sur la carte', pickSet: p => `✓ ${p} · modifier`, pickOk: 'Confirmer ce point', pickTF: 'Déplacez la carte : le repère montre le départ', pickTT: "Déplacez la carte : le repère montre l'arrivée", pickTP: 'Déplacez la carte : le repère montre le lieu', nearP: p => `Près de ${p}`, pinHint: "Il n'y a pas d'adresses : indiquez l'endroit exact avec « sur la carte » et ajoutez des repères." });
 Object.assign(T.ar, { pickFrom: '📍 نقطة الانطلاق على الخريطة', pickTo: '📍 نقطة الوصول على الخريطة', pickPlace: '📍 المكان على الخريطة', pickSet: p => `✓ ${p} · تعديل`, pickOk: 'تأكيد هذه النقطة', pickTF: 'حرّك الخريطة: العلامة تشير إلى الانطلاق', pickTT: 'حرّك الخريطة: العلامة تشير إلى الوصول', pickTP: 'حرّك الخريطة: العلامة تشير إلى المكان', nearP: p => `قرب ${p}`, pinHint: 'لا توجد عناوين: حدّد المكان الدقيق «على الخريطة» وأضف علامات.' });
 Object.assign(T.en, { pickFrom: '📍 Exact pick-up on the map', pickTo: '📍 Exact drop-off on the map', pickPlace: '📍 Exact place on the map', pickSet: p => `✓ ${p} · change`, pickOk: 'Confirm this point', pickTF: 'Move the map: the pin shows the pick-up', pickTT: 'Move the map: the pin shows the drop-off', pickTP: 'Move the map: the pin shows the place', nearP: p => `Near ${p}`, pinHint: 'There are no street addresses: set the exact spot "on the map" and add landmarks.' });
@@ -179,6 +182,29 @@ const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
 let acct = null, proSt = null, restoSt = null;
 const isReg = role => !!(acct && acct[role]);
+// Infos d'inscription verrouillées (chauffeur, restaurant) : seul l'administrateur peut les modifier, sur demande
+const lockedId = role => { const p = acct && acct[role]; if (!p) return null; return { name: role === 'resto' ? (p.rn || '') : ((p.fn || '') + ' ' + (p.ln || '')).trim(), phone: p.ph || '' }; };
+let chreq = null;
+function lockBox(role) {
+  const host = $(role === 'pro' ? '#pphone' : '#rph').closest('label'); let el = $('#idlock-' + role);
+  if (!el) { el = document.createElement('div'); el.id = 'idlock-' + role; el.className = 'idlock'; host.after(el); }
+  const on = isReg(role); el.hidden = !on; [role === 'pro' ? '#pname' : '#rnm', role === 'pro' ? '#pphone' : '#rph'].forEach(q => { $(q).readOnly = on; $(q).classList.toggle('ro', on); });
+  if (!on) return;
+  const L = lockedId(role); $(role === 'pro' ? '#pname' : '#rnm').value = L.name; $(role === 'pro' ? '#pphone' : '#rph').value = L.phone;
+  const k = lang + (chreq ? chreq.at + (chreq.done ? 'd' : '') : '') + (el.dataset.open || '');
+  if (el.dataset.k === k) return; el.dataset.k = k;
+  el.innerHTML = `<div class="note">🔒 ${esc(t('idLocked'))}</div>` + (chreq && !chreq.done ? `<div class="banner">⏳ ${esc(t('chSent'))}<br><span class="note">${esc(chreq.msg)}</span></div>`
+    : el.dataset.open ? `<textarea id="chmsg-${role}" maxlength="400" rows="3" placeholder="${esc(t('chPh'))}"></textarea><div class="row"><button class="pri" data-chsend="${role}">${esc(t('chSend'))}</button><button data-chopen="">${esc(t('cancel'))}</button></div>`
+    : `<button data-chopen="1" data-role="${role}">✏️ ${esc(t('chAsk'))}</button>`);
+}
+document.addEventListener('click', async e => {
+  const o = e.target.closest('[data-chopen]'); if (o) { const el = o.closest('.idlock'); el.dataset.open = o.dataset.chopen; lockBox(el.id.slice(7)); return; }
+  const b = e.target.closest('[data-chsend]'); if (!b) return; const role = b.dataset.chsend, ta = $('#chmsg-' + role), msg = ta.value.trim().slice(0, 400);
+  if (!msg) { ta.focus(); return; } b.disabled = true;
+  const L = lockedId(role);
+  try { await store.put('chreq', UID, { uid: UID, role, msg, name: L.name, phone: L.phone, at: Date.now(), done: false }); chreq = { msg, at: Date.now(), done: false }; const el = $('#idlock-' + role); el.dataset.open = ''; lockBox(role); }
+  catch (x) { console.warn(x); b.disabled = false; b.textContent = t('refused'); }
+});
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 function restoList() {
   const okR = restos.filter(r => r.status === 'approved');
@@ -412,6 +438,7 @@ function setKeep(el, html) {
 document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
 function renderPro() {
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
+  if (isReg('pro')) { const L = lockedId('pro'); if (L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
   const ready = me.name && me.skills.length, here = proPos();
   const cur = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
@@ -553,6 +580,7 @@ function renderAdmin() {
 }
 // ---------- restaurant ----------
 function renderResto() {
+  if (isReg('resto')) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
@@ -737,7 +765,7 @@ $('#mypos').addEventListener('click', () => {
 function alertNote() { $('#cnear').textContent = t('gpsDenied'); }
 $('#precenter').addEventListener('click', () => { const m = maps.pmap; if (m) { m.key = ''; renderPro(); } });
 $('#iadd').addEventListener('click', () => { const n = $('#inm').value.trim(), p = (+$('#ipr').value) / R(); if (!n) { $('#inm').focus(); return; } if (!(p > 0)) { $('#ipr').focus(); return; } rme.menu.push({ id: newId('m'), n: n.slice(0, 60), p: +p.toFixed(4), av: true }); $('#inm').value = ''; $('#ipr').value = ''; saveResto(); renderResto(); });
-$('#rsave').addEventListener('click', () => { rme = { ...rme, name: $('#rnm').value.trim().slice(0, 60), phone: $('#rph').value.trim().slice(0, 30), at: $('#rat').value, cui: $('#rcui').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
+$('#rsave').addEventListener('click', () => { const L = isReg('resto') ? lockedId('resto') : null; rme = { ...rme, name: L ? L.name : $('#rnm').value.trim().slice(0, 60), phone: L ? L.phone : $('#rph').value.trim().slice(0, 30), at: $('#rat').value, cui: $('#rcui').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
 $('#ropen').addEventListener('click', () => { if (restoSt !== 'approved') return; if (!rme.name || !rme.menu.length) { $$('#v-resto .tabs button')[rme.name ? 1 : 2].click(); return; } rme.open = !rme.open; saveResto(); renderResto(); });
 $('#alog').addEventListener('submit', async e => {
   e.preventDefault(); if (!store) return;
@@ -830,7 +858,8 @@ $('#mpr').addEventListener('click', e => { const b = e.target.closest('[data-psi
 $('#cname').addEventListener('input', () => ls.set('osgo-cn', $('#cname').value.trim()));
 $('#cphone').addEventListener('input', () => ls.set('osgo-cp', $('#cphone').value.trim()));
 $('#psave').addEventListener('click', () => {
-  me = { ...me, name: $('#pname').value.trim().slice(0, 60), phone: $('#pphone').value.trim().slice(0, 30), at: $('#pat').value, rad: +$('#prad').value, veh: +$('#pveh').value, skills: $$('#pskills input:checked').map(i => i.value) };
+  const L = isReg('pro') ? lockedId('pro') : null;
+  me = { ...me, name: L ? L.name : $('#pname').value.trim().slice(0, 60), phone: L ? L.phone : $('#pphone').value.trim().slice(0, 30), at: $('#pat').value, rad: +$('#prad').value, veh: +$('#pveh').value, skills: $$('#pskills input:checked').map(i => i.value) };
   $('#psaved').textContent = me.name && me.skills.length ? t('saved') : t('needName'); saveMe(); renderPro();
 });
 $('#pav').addEventListener('click', () => $('#v-pro .tabs [data-t="p-me"]').click());
@@ -877,6 +906,7 @@ route_();
 (async () => {
   store = await createStore(); UID = store.uid;
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
+  store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
     proSt = d ? d.status || 'pending' : null; myAv = (d && d.av) || '';
     if (d) { let ch = false; if (!me.name && d.name) { me.name = d.name; ch = true; } if ((!me.skills || !me.skills.length) && d.skills && d.skills.length) { me.skills = d.skills; ch = true; }
