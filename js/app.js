@@ -278,6 +278,7 @@ const prosPos = p => p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P
 function mergeOrders() {
   const m = new Map();[...W.all, ...W.open, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
   orders = [...m.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  orders.forEach(o => { if (o.cid === UID && o.pay === 'wallet' && o.paid !== 'wallet' && o.pid && [1, 2, 3].includes(o.status) && o.total && !autoPaid.has(o.id)) { autoPaid.add(o.id); WAL.payNow(o); } });
   const f = new Map();[...offA, ...offB].forEach(o => f.set(o.id, o)); offers = [...f.values()];
   render();
 }
@@ -357,6 +358,9 @@ function renderClientForm() {
   $('#pdist').textContent = q.rt.km ? `${nm(q.from)} → ${nm(q.to)} · ${t('eta', kmf(q.rt.km), q.rt.min)}` : nm(q.from);
   $('#pdet').textContent = q.det; { const pt2 = job && !q.sub ? t('quote') : eur2(q.total), [a1, a2] = pt2.split(' · '); $('#ptot').innerHTML = esc(a1) + (a2 ? `<small>${esc(a2)}</small>` : ''); }
   $('#csend').textContent = job ? t('publish') : t('send');
+  { const need = Math.round((+q.total || 0) * 100), b = WAL.bal(), low = b < need || !(need > 0); if (payM === 'wallet' && low) payM = 'cash';
+    $('#cpay').hidden = job && !q.sub;
+    $('#cpay').innerHTML = `<b>${esc(t('payT'))}</b><div class="seg wide"><button type="button" data-pay="cash" aria-pressed="${payM === 'cash'}">${esc(t('payCash'))}</button><button type="button" data-pay="wallet" aria-pressed="${payM === 'wallet'}" ${low ? 'disabled' : ''}>${esc(t('payWal', '$' + (b / 100).toFixed(2)))}</button></div><p class="note">${esc(low && need > 0 ? t('payLow') : payM === 'wallet' ? t('payWalN') : '')}</p>`; }
   $('#csend').disabled = (svc === 'food' && !q.sub) || (!job && svc !== 'food' && q.from === q.to && !myPos && !toPin) || (job && !$('#jtitle').value.trim()) || (svc === 'biz' && !$('#bizn').value.trim());
   const lab = (p, id, gps) => ({ lat: p.lat, lon: p.lon, label: gps ? '📍 ' + nm(id) : nm(id) });
   draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from || (toPin && q.b === toPin) ? lab(q.b, q.to, q.b === toPin) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, (pinFrozen ? viewKey : (viewKey = [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'))));
@@ -682,6 +686,10 @@ Object.assign(T.ar, { itemPhoto: 'صورة الطبق (إلزامية)', takePho
 Object.assign(T.en, { itemPhoto: 'Dish photo (required)', takePhotoBtn: '📷 Take a photo', galleryBtn: '🖼️ Gallery', itemPhotoChange: 'Change photo', errItemPhoto: 'Add a photo of the dish before adding it to the menu.', errItemName: 'Write the dish name.', errItemPrice: 'Enter a valid price.', menuFull: 'Menu full (50 dishes max).', addPhoto: '📷 Add a photo', noPhotoWarn: 'No photo: add one for this dish.' });
 const okImg = x => typeof x === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x);
 let mPhoto = '';
+Object.assign(T.fr, { payT: 'Paiement', payCash: '💵 Espèces', payWal: b => `💳 Solde Speed (${b})`, payLow: 'Solde insuffisant : rechargez votre solde ou payez en espèces.', payWalN: 'Payé automatiquement avec votre solde dès qu’un chauffeur accepte.' });
+Object.assign(T.ar, { payT: 'الدفع', payCash: '💵 نقداً', payWal: b => `💳 رصيد Speed (${b})`, payLow: 'الرصيد غير كافٍ: اشحن رصيدك أو ادفع نقداً.', payWalN: 'يُدفع تلقائياً من رصيدك عند قبول السائق للطلب.' });
+Object.assign(T.en, { payT: 'Payment', payCash: '💵 Cash', payWal: b => `💳 Speed balance (${b})`, payLow: 'Balance too low: top up or pay in cash.', payWalN: 'Paid automatically from your balance once a driver accepts.' });
+let payM = ls.get('osgo-pay') === 'wallet' ? 'wallet' : 'cash'; const autoPaid = new Set();
 Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
 Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
 Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
@@ -809,6 +817,7 @@ async function submitReg(role, box, btn) {
   } catch (e) { console.warn(e); err.textContent = t('refused'); }
   finally { btn.disabled = false; btn.textContent = t('register'); }
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b && !b.disabled) { payM = b.dataset.pay; ls.set('osgo-pay', payM); renderClientForm(); } });
 document.addEventListener('change', e => { const c = e.target.closest('[data-r="infl"]'); if (c) { const w = c.closest('.flbox').querySelector('[data-r="fcw"]'); w.hidden = !c.checked; if (c.checked) w.querySelector('input').focus(); } });
 document.addEventListener('click', e => {
   const am = e.target.closest('button[data-am]'); if (am) { const box = am.closest('.reg'); box.dataset.amode = am.dataset.am; box.dataset.k = ''; render(); return; }
@@ -925,7 +934,7 @@ $('#csend').addEventListener('click', async () => {
   { const bv = isBlk(q.from) ? q.from : isBlk(q.to) ? q.to : null; const m = $('#cblk');
     if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
     m.hidden = true; }
-  const o = { service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
+  const o = { pay: payM === 'wallet' && WAL.bal() >= Math.round((+q.total || 0) * 100) ? 'wallet' : 'cash', service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
   { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }

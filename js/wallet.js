@@ -6,7 +6,7 @@ const TX = {
     wT: 'Solde Speed', wTop: 'Recharger', wCode: 'Code de la carte (ex. SPD-AB12-CD34-EF56)', wUse: 'Ajouter au solde', wHow: "Achetez une carte Speed en dollars par Sham Cash auprès de Speed, puis tapez le code reçu ici.",
     wAsk: 'Acheter une carte (WhatsApp)', wOk: a => `✓ ${a} ajoutés à votre solde`, wBad: 'Code inconnu. Vérifiez les caractères.', wUsed: 'Cette carte a déjà été utilisée.', wWait: 'Trop d’essais. Réessayez dans quelques minutes.',
     wErr: 'Opération refusée, réessayez.', wPay: a => `💳 Payer ${a} avec mon solde`, wPaid: '✓ Payé avec le solde Speed', wLow: a => `Solde insuffisant (${a}) : paiement en espèces, ou rechargez.`,
-    wProPaid: '💳 Payé par le solde Speed : n’encaissez rien', wProCash: a => `💵 À encaisser en espèces : ${a}`, wRestoPaid: '💳 Payé par le solde Speed : ne rien encaisser du livreur',
+    wProPaid: '💳 Payé par le solde Speed : n’encaissez rien', wProWal: '💳 Le client paie avec son solde Speed (paiement automatique) : n’encaissez rien', wProCash: a => `💵 À encaisser en espèces : ${a}`, wRestoPaid: '💳 Payé par le solde Speed : ne rien encaisser du livreur',
     wProS: 'L’argent des commandes payées avec le solde Speed arrive ici quand la commande est terminée.', wWd: 'Retirer vers Sham Cash', wWdAmt: 'Montant ($)', wWdTo: 'Votre numéro / compte Sham Cash', wWdGo: 'Demander le retrait',
     wWdBad: 'Montant invalide ou supérieur au solde.', wWdNo: 'Indiquez votre compte Sham Cash.', wWdSent: 'Demande envoyée : Speed vous verse l’argent par Sham Cash.', wHist: 'Mes retraits',
     wSt: { pending: '⏳ en attente', done: '✓ versé', rejected: '✗ refusé (remboursé)' },
@@ -18,7 +18,7 @@ const TX = {
     wT: 'رصيد Speed', wTop: 'شحن', wCode: 'رمز البطاقة (مثلاً SPD-AB12-CD34-EF56)', wUse: 'إضافة إلى الرصيد', wHow: 'اشترِ بطاقة Speed بالدولار عبر شام كاش من Speed، ثم اكتب الرمز هنا.',
     wAsk: 'شراء بطاقة (واتساب)', wOk: a => `✓ تمت إضافة ${a} إلى رصيدك`, wBad: 'رمز غير معروف. تحقق من الأحرف.', wUsed: 'هذه البطاقة مستخدمة مسبقاً.', wWait: 'محاولات كثيرة. حاول بعد دقائق.',
     wErr: 'تم رفض العملية، حاول مجدداً.', wPay: a => `💳 ادفع ${a} من رصيدي`, wPaid: '✓ مدفوع من رصيد Speed', wLow: a => `الرصيد غير كافٍ (${a}): الدفع نقداً أو اشحن رصيدك.`,
-    wProPaid: '💳 مدفوع من رصيد Speed: لا تستلم أي مبلغ', wProCash: a => `💵 يُستلم نقداً: ${a}`, wRestoPaid: '💳 مدفوع من رصيد Speed: لا تستلم شيئاً من السائق',
+    wProPaid: '💳 مدفوع من رصيد Speed: لا تستلم أي مبلغ', wProWal: '💳 الزبون يدفع من رصيد Speed (دفع تلقائي): لا تستلم أي مبلغ', wProCash: a => `💵 يُستلم نقداً: ${a}`, wRestoPaid: '💳 مدفوع من رصيد Speed: لا تستلم شيئاً من السائق',
     wProS: 'أموال الطلبات المدفوعة من رصيد Speed تصل هنا عند انتهاء الطلب.', wWd: 'سحب إلى شام كاش', wWdAmt: 'المبلغ ($)', wWdTo: 'رقمك / حسابك في شام كاش', wWdGo: 'طلب السحب',
     wWdBad: 'مبلغ غير صالح أو أكبر من الرصيد.', wWdNo: 'أدخل حساب شام كاش.', wWdSent: 'تم إرسال الطلب: ستحوّل لك Speed المبلغ عبر شام كاش.', wHist: 'عمليات السحب',
     wSt: { pending: '⏳ بالانتظار', done: '✓ تم التحويل', rejected: '✗ مرفوض (أعيد المبلغ)' },
@@ -30,7 +30,7 @@ const TX = {
     wT: 'Speed balance', wTop: 'Top up', wCode: 'Card code (e.g. SPD-AB12-CD34-EF56)', wUse: 'Add to balance', wHow: 'Buy a Speed card in dollars via Sham Cash from Speed, then type the code here.',
     wAsk: 'Buy a card (WhatsApp)', wOk: a => `✓ ${a} added to your balance`, wBad: 'Unknown code. Check the characters.', wUsed: 'This card has already been used.', wWait: 'Too many tries. Try again in a few minutes.',
     wErr: 'Operation refused, try again.', wPay: a => `💳 Pay ${a} from my balance`, wPaid: '✓ Paid with Speed balance', wLow: a => `Balance too low (${a}): pay cash, or top up.`,
-    wProPaid: '💳 Paid with Speed balance: collect nothing', wProCash: a => `💵 Collect in cash: ${a}`, wRestoPaid: '💳 Paid with Speed balance: collect nothing from the driver',
+    wProPaid: '💳 Paid with Speed balance: collect nothing', wProWal: '💳 The client pays with Speed balance (automatic): collect nothing', wProCash: a => `💵 Collect in cash: ${a}`, wRestoPaid: '💳 Paid with Speed balance: collect nothing from the driver',
     wProS: 'Money from orders paid with Speed balance arrives here when the order is completed.', wWd: 'Withdraw to Sham Cash', wWdAmt: 'Amount ($)', wWdTo: 'Your Sham Cash number / account', wWdGo: 'Request withdrawal',
     wWdBad: 'Invalid amount or above balance.', wWdNo: 'Enter your Sham Cash account.', wWdSent: 'Request sent: Speed will pay you via Sham Cash.', wHist: 'My withdrawals',
     wSt: { pending: '⏳ pending', done: '✓ paid', rejected: '✗ refused (refunded)' },
@@ -146,7 +146,7 @@ export function initWallet(ctx) {
     const a = cents(o.total);
     return bal() >= a ? `<button class="pri wpay" data-w="pay" data-id="${esc(o.id)}">${esc(w('wPay', money(a)))}</button>` : `<div class="note">${esc(w('wLow', money(bal())))}</div>`;
   };
-  const proLine = o => o.paid === 'wallet' ? `<div class="wpaid">${esc(w('wProPaid'))}</div>` : o.total ? `<div class="note"><b>${esc(w('wProCash', ctx.eur2(o.total)))}</b></div>` : '';
+  const proLine = o => o.paid === 'wallet' ? `<div class="wpaid">${esc(w('wProPaid'))}</div>` : o.pay === 'wallet' ? `<div class="note"><b>${esc(w('wProWal'))}</b></div>` : o.total ? `<div class="note"><b>${esc(w('wProCash', ctx.eur2(o.total)))}</b></div>` : '';
   const restoLine = o => o.paid === 'wallet' ? `<div class="wpaid">${esc(w('wRestoPaid'))}</div>` : '';
 
   // ---- chauffeur / restaurant : solde et retraits ----
@@ -181,5 +181,7 @@ export function initWallet(ctx) {
   });
   // clé de redessin : solde, état du panneau, montant choisi, achats
   const key = p => p + bal() + panel + pick + buys.map(x => x.status).join('') + (ctx.SUP() || {}).sc + ((ctx.SUP() || {}).qr || '').length + flash;
-  return { key, refresh: () => ctx.rerender(), wds: () => wds, start, card, orderLine, proLine, restoLine, proCard, bal, split };
+  // paiement automatique d'une commande « payée par solde » dès qu'un chauffeur l'accepte
+  const payNow = o => pay(o, { disabled: false, textContent: '' });
+  return { key, refresh: () => ctx.rerender(), wds: () => wds, start, card, orderLine, proLine, restoLine, proCard, bal, split, payNow };
 }
