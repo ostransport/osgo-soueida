@@ -3,7 +3,7 @@ import { PLD } from './places.js?v=__V__';
 import { T } from './i18n.js?v=__V__';
 import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
 import { createStore } from './store.js?v=__V__';
-import { makeMap, draw, route, haversine } from './maps.js?v=__V__';
+import { makeMap, draw, route, haversine, navRoute } from './maps.js?v=__V__';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
 import { takePhoto } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
@@ -545,7 +545,7 @@ function renderPro() {
     <div class="tstep"><span class="note">${esc(two ? t('stepOf', o.status, 2) : sname(o))} · ${esc(sname(o))}${o.no ? ' · n° ' + esc(o.no) : ''}</span><h3>${esc(title)}</h3><span class="note">${esc(t('eta', kmf(rt.km), rt.min))}</span></div>
     <div class="tplace"><span class="tdot ${o.status === 1 ? 'a' : 'b'}"></span><div><b>${esc(tgt.label || '')}</b>${o.note ? `<div class="note">📍 ${esc(o.note)}</div>` : ''}${o.status === 1 && o.rname ? `<div class="note">${esc(o.rname)}</div>` : ''}</div><b class="tearn">${eur(net(o))}</b></div>
     <div class="tacts">
-      <a class="rbtn" href="${gmap(tgt)}" target="_blank" rel="noopener">${ico('<path d="M3 11l18-8-8 18-2-8z"/>')}<span>${esc(t('navGo'))}</span></a>
+      <button class="rbtn" data-a="nav" data-id="${esc(o.id)}">${ico('<path d="M3 11l18-8-8 18-2-8z"/>')}<span>${esc(t('navIn'))}</span></button>
       ${ph ? `<a class="rbtn" href="tel:${esc(ph)}">${ico('<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}<span>${esc(t('callC'))}</span></a>` : ''}
       <button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}">${ico('<path d="M4 5h16v11H8l-4 4z"/>')}<span>${esc(t('chat'))}${CHAT.unread(o.id, UID) ? ' ●' : ''}</span></button>
       ${o.rid && !isSample(o.rid) ? `<button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}" data-r="1">${ico('<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6"/>')}<span>${esc(t('msgResto'))}${CHAT.unread(o.id, UID, 1) ? ' ●' : ''}</span></button>` : ''}
@@ -558,7 +558,9 @@ function renderPro() {
     ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
       : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button disabled class="tmain">${esc(t('waitHand'))}</button>` : slideBtn(t('slideGo', nx), 'next', o.id, 'tmain')}</div>`;
     setKeep($('#psheet'), h);
-    draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
+    if (navOn && (navOn.oid !== o.id || navOn.st !== o.status)) { navOn = null; renderNav(); }
+    if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
+    else draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real);
   } else {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
@@ -621,6 +623,7 @@ function onPos(lat, lon) {
     lastSent = { ...live, t: now };
     store.put('pros', UID, { lat, lon, gpsAt: now, seen: now }, true).catch(() => saveMe());
   }
+  if (navOn) navTick();
   if (view() === 'pro') renderPro();
 }
 // GPS du chauffeur : actif seulement quand il est en ligne
@@ -745,6 +748,47 @@ const slideBtn = (label, a, id, cls) => `<div class="slide ${cls || ''}" role="b
 Object.assign(T.fr, { rateQ: 'Comment s’est passée votre commande ? Notez le chauffeur', revPh: 'Un commentaire ? (facultatif)', revSend: 'Envoyer le commentaire', revSent: 'Merci, votre avis a été envoyé.', revPriv: 'Votre commentaire est lu seulement par l’équipe Speed (et le propriétaire de flotte du chauffeur).' });
 Object.assign(T.ar, { rateQ: 'كيف كان طلبك؟ قيّم السائق', revPh: 'تعليق؟ (اختياري)', revSend: 'إرسال التعليق', revSent: 'شكراً، تم إرسال رأيك.', revPriv: 'يقرأ تعليقك فريق Speed فقط (وصاحب أسطول السائق).' });
 Object.assign(T.en, { rateQ: 'How was your order? Rate the driver', revPh: 'A comment? (optional)', revSend: 'Send comment', revSent: 'Thanks, your review was sent.', revPriv: 'Your comment is read only by the Speed team (and the driver’s fleet owner).' });
+Object.assign(T.fr, { navIn: 'Naviguer', navExt: 'Google Maps', navQuit: 'Quitter', navCalc: 'Calcul de l’itinéraire…', navArr: 'Vous êtes arrivé', navLeft: (km, m) => `${km} · ${m} min`,
+  mv: { left: 'Tournez à gauche', right: 'Tournez à droite', 'slight left': 'Légèrement à gauche', 'slight right': 'Légèrement à droite', 'sharp left': 'Tournez franchement à gauche', 'sharp right': 'Tournez franchement à droite', straight: 'Continuez tout droit', uturn: 'Faites demi-tour', depart: 'Partez', arrive: 'Arrivée', round: n => `Au rond-point, prenez la ${n}e sortie` } });
+Object.assign(T.ar, { navIn: 'ملاحة', navExt: 'خرائط Google', navQuit: 'إنهاء', navCalc: 'جارٍ حساب الطريق…', navArr: 'لقد وصلت', navLeft: (km, m) => `${km} · ${m} د`,
+  mv: { left: 'انعطف يساراً', right: 'انعطف يميناً', 'slight left': 'انعطف قليلاً لليسار', 'slight right': 'انعطف قليلاً لليمين', 'sharp left': 'انعطف حاداً لليسار', 'sharp right': 'انعطف حاداً لليمين', straight: 'تابع مباشرة', uturn: 'استدر للخلف', depart: 'انطلق', arrive: 'الوصول', round: n => `في الدوّار، خذ المخرج ${n}` } });
+Object.assign(T.en, { navIn: 'Navigate', navExt: 'Google Maps', navQuit: 'Exit', navCalc: 'Calculating route…', navArr: 'You have arrived', navLeft: (km, m) => `${km} · ${m} min`,
+  mv: { left: 'Turn left', right: 'Turn right', 'slight left': 'Keep slightly left', 'slight right': 'Keep slightly right', 'sharp left': 'Turn sharp left', 'sharp right': 'Turn sharp right', straight: 'Continue straight', uturn: 'Make a U-turn', depart: 'Head out', arrive: 'Arrival', round: n => `At the roundabout, take exit ${n}` } });
+// ---- Navigation dans Speed Driver (sans quitter l'appli) ----
+let navOn = null; // { oid, st, tgt, r, i, at, busy }
+const MVA = { left: '⬅', right: '➡', 'slight left': '⬉', 'slight right': '⬈', 'sharp left': '⬅', 'sharp right': '➡', straight: '⬆', uturn: '↩' };
+const mvText = st => { const M = (T[lang] || T.fr).mv; if (!st) return ''; if (st.type === 'arrive') return t('navArr'); if (st.type === 'roundabout' || st.type === 'rotary' || st.type === 'roundabout turn') return M.round(st.exit || 1); if (st.type === 'depart') return M.depart; return M[st.mod] || M.straight; };
+const mvIcon = st => !st ? '⬆' : st.type === 'arrive' ? '🏁' : (st.type === 'roundabout' || st.type === 'rotary') ? '⟳' : MVA[st.mod] || '⬆';
+const fmtD = km => km < 1 ? Math.max(10, Math.round(km * 100) * 10) + ' m' : km.toFixed(1).replace('.', ',') + ' km';
+async function navStart(o) {
+  const here = proPos(), tgt = pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); if (!here || !tgt) return;
+  navOn = { oid: o.id, st: o.status, tgt, r: null, i: 1, at: 0, busy: false }; renderNav(); await navReroute();
+}
+async function navReroute() {
+  if (!navOn || navOn.busy) return; navOn.busy = true;
+  try { navOn.r = await navRoute(proPos(), navOn.tgt); navOn.i = Math.min(1, navOn.r.steps.length - 1); navOn.at = Date.now(); } catch (e) { console.warn(e); }
+  navOn && (navOn.busy = false); renderNav(); if (view() === 'pro') renderPro();
+}
+function navTick() {
+  if (!navOn || !navOn.r) return renderNav();
+  const here = proPos(), S2 = navOn.r.steps;
+  // manœuvre passée (à moins de 25 m) → la suivante
+  while (navOn.i < S2.length - 1 && haversine(here, S2[navOn.i]) * 1000 < 25) navOn.i++;
+  // sorti de l'itinéraire (> 80 m de la ligne) ou itinéraire vieux de 2 min → recalcul
+  const off = Math.min(...navOn.r.line.filter((_, k) => k % 3 === 0).map(p => haversine(here, { lat: p[0], lon: p[1] }))) * 1000;
+  if ((off > 80 || Date.now() - navOn.at > 120e3) && !navOn.busy) navReroute();
+  renderNav();
+}
+function renderNav() {
+  let bar = document.getElementById('navbar');
+  if (!navOn) { if (bar) bar.remove(); $('#v-pro').classList.remove('naving'); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'navbar'; $('#v-pro .drive').appendChild(bar); }
+  $('#v-pro').classList.add('naving');
+  const here = proPos(), r = navOn.r, st = r && r.steps[navOn.i], left = haversine(here, navOn.tgt);
+  bar.innerHTML = !r ? `<div class="nvtop"><b>${esc(t('navCalc'))}</b></div><button class="nvq" data-a="navq">${esc(t('navQuit'))}</button>`
+    : `<div class="nvtop"><span class="nva">${mvIcon(st)}</span><div><b class="nvd">${esc(fmtD(st ? haversine(here, st) : 0))}</b><span class="nvt">${esc(mvText(st))}${st && st.name ? ' · ' + esc(st.name) : ''}</span></div></div>
+      <div class="nvbot"><span>${esc(t('navLeft', fmtD(left * 1.25), Math.max(1, Math.round(left * 1.25 * 1.6 + 1))))}</span><button class="nvq" data-a="navq">${esc(t('navQuit'))}</button></div>`;
+}
 Object.assign(T.fr, { webOk: 'Votre compte est validé ✓', webOkS: 'Pour recevoir des courses et commencer à travailler, installez l’application Speed Driver et connectez-vous avec le même compte.', webPend: 'En attendant la validation, vous pouvez déjà installer l’application Speed Driver : vous y travaillerez une fois le compte validé.', webDl: 'Télécharger Speed Driver (Android)', webOnly: 'Sur le site : inscription, documents et suivi du dossier. Le travail se fait uniquement dans l’application.' });
 Object.assign(T.ar, { webOk: 'تم توثيق حسابك ✓', webOkS: 'لتصلك الطلبات وتبدأ العمل، ثبّت تطبيق Speed Driver وسجّل الدخول بنفس الحساب.', webPend: 'بانتظار التوثيق، يمكنك تثبيت تطبيق Speed Driver من الآن: ستعمل من خلاله بعد توثيق الحساب.', webDl: 'تحميل Speed Driver (أندرويد)', webOnly: 'على الموقع: التسجيل والوثائق ومتابعة الملف. العمل يتم فقط من خلال التطبيق.' });
 Object.assign(T.en, { webOk: 'Your account is approved ✓', webOkS: 'To receive trips and start working, install the Speed Driver app and sign in with the same account.', webPend: 'While you wait for approval, you can already install the Speed Driver app: you will work in it once the account is approved.', webDl: 'Download Speed Driver (Android)', webOnly: 'On the website: sign-up, documents and file tracking. Work is done only in the app.' });
@@ -936,6 +980,8 @@ document.addEventListener('click', async e => {
   if (a === 'goOff') { $('#pstop').click(); return; }
   if (a === 'refuse') { refAsk = id; renderPro(); return; }
   if (a === 'refNo') { refAsk = null; renderPro(); return; }
+  if (a === 'nav') { const o = orders.find(x => x.id === id); if (o) navStart(o); return; }
+  if (a === 'navq') { navOn = null; renderNav(); renderPro(); return; }
   if (a === 'refuse2') { refAsk = null; markRefused(id); const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); me.refAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); if (store && isReg('pro')) put('pros', UID, { refAt: me.refAt }, true); renderPro(); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
   if (a === 'chat' && b.dataset.r) { const o = orders.find(x => x.id === id); if (o) CHAT.open({ o, pid: b.dataset.p, r: true, name: o.rid === UID ? o.pname : o.rname }); return; }

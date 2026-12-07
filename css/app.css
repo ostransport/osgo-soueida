@@ -779,3 +779,13 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .rateb{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .revs summary{cursor:pointer;font-weight:600;font-size:14px}.revs .rv{padding:8px 0;border-top:1px solid var(--line)}.revs .rv b{color:#d4a72c}.revs .rv p{margin:4px 0 0}
 .sheet .slide.tmain{position:sticky;bottom:0;z-index:3;flex:none;box-shadow:0 -6px 16px rgba(0,0,0,.12)}.sheet .tmain[disabled]{position:sticky;bottom:0;z-index:3}
+/* navigation dans Speed Driver */
+#navbar{position:absolute;top:10px;left:10px;right:10px;z-index:800;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#navbar>*{pointer-events:auto}
+.nvtop{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#0f5132;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.nva{flex:none;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:32px;line-height:1}
+.nvtop>div{display:flex;flex-direction:column;min-width:0}.nvd{font-size:28px;font-weight:800;line-height:1.1}.nvt{font-size:15px;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nvbot{display:flex;align-items:center;justify-content:space-between;gap:10px;align-self:flex-start;padding:6px 6px 6px 14px;border-radius:999px;background:#111;color:#fff;font-weight:700;font-size:14px}
+.nvq{min-height:36px;padding:0 14px;border-radius:999px;background:#c0392b;color:#fff;border:0;font-size:14px}
+.naving .pill,.naving .recenter{display:none}
+.naving .sheet{max-height:34%}

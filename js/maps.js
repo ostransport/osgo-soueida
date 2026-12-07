@@ -94,3 +94,11 @@ export function route(a, b, onReady) {
   }
   return guess;
 }
+
+// Navigation dans l'appli : itinéraire détaillé (OSRM) avec les manœuvres
+export async function navRoute(a, b) {
+  const r = await fetch(`${ROUTER}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true`);
+  const j = await r.json(), rt = j.routes && j.routes[0]; if (!rt) throw new Error('no-route');
+  const steps = (rt.legs[0] && rt.legs[0].steps || []).map(st => ({ lat: st.maneuver.location[1], lon: st.maneuver.location[0], type: st.maneuver.type, mod: st.maneuver.modifier || '', exit: st.maneuver.exit || 0, name: st.name || '', dist: st.distance }));
+  return { line: rt.geometry.coordinates.map(([x, y]) => [y, x]), km: rt.distance / 1000, min: Math.round(rt.duration / 60), steps };
+}
