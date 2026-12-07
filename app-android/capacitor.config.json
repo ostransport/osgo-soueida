@@ -3,7 +3,7 @@
   "appName": "Speed",
   "webDir": "www",
   "server": {
-    "url": "https://speedsweida.github.io/speed/?app=driver",
+    "url": "https://speedsweida.com/?app=driver",
     "cleartext": false
   },
   "android": {

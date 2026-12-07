@@ -65,7 +65,7 @@ jobs:
         run: |
           set -o pipefail
           chmod +x android/gradlew
-          BASE="${SPEED_SITE:-https://speedsweida.github.io/speed/}"
+          BASE="${SPEED_SITE:-https://speedsweida.com/}"
           build () { # $1 appli  $2 nom  $3 identifiant Android  $4 adresse  $5 tâches gradle
             node -e '
               const f="capacitor.config.json", c=require("./"+f);
