@@ -111,6 +111,15 @@ await t('driver account cannot order', drv.doc('orders/x1').set({ cid: 'drv', st
 await t('client orders', cli.doc('orders/x2').set({ cid: 'cli', status: 0, service: 'taxi', total: 5 }), true);
 await t('admin account cannot register on a platform', boss.doc('private/boss').set({ role: 'client', client: { fn: 'A' } }), false);
 await t('new account: only its own role profile', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' }, pro: { fn: 'T' } }), false);
+// --- Speed Fleet : inscription exactement comme l'appli (sans données préparées) ---
+{ const f2 = as('fl2'), f3 = as('fl3'), D = { fn: 'Mounes', ln: 'Wahbi', co: 'Wissam Delivery', ph: '0998159914', nv: 9 };
+  await t('fleet signup writes role', f2.doc('private/fl2').set({ role: 'fleet' }, { merge: true }), true);
+  await t('fleet form saves private', f2.doc('private/fl2').set({ role: 'fleet', fleet: D }, { merge: true }), true);
+  await t('fleet form creates fleet', f2.doc('fleets/fl2').set({ name: D.co, owner: 'Mounes Wahbi', phone: D.ph, nv: D.nv, status: 'pending', vehicles: [], at: 5 }), true);
+  await t('fleet form saves private (no role yet)', f3.doc('private/fl3').set({ role: 'fleet', fleet: D }, { merge: true }), true);
+  await t('fleet form creates fleet (no role yet)', f3.doc('fleets/fl3').set({ name: D.co, owner: 'Mounes Wahbi', phone: D.ph, nv: D.nv, status: 'pending', vehicles: [], at: 5 }), true);
+  await t('fleet reads its own fleet doc', f2.doc('fleets/fl2').get(), true);
+  await t('fleet watches its drivers', f2.collection('pros').where('fleet', '==', 'fl2').get(), true); }
 await t('new client account ok', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' } }), true);
 await t('restaurant cannot rename itself', res.doc('restos/res').update({ name: 'Autre' }), false);
 await t('admin changes driver phone', boss.doc('private/drv').update({ 'pro.ph': '0999' }), true);
