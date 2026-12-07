@@ -9,7 +9,10 @@ const TX = {
     wProPaid: '💳 Payé par le solde Speed : n’encaissez rien', wProCash: a => `💵 À encaisser en espèces : ${a}`, wRestoPaid: '💳 Payé par le solde Speed : ne rien encaisser du livreur',
     wProS: 'L’argent des commandes payées avec le solde Speed arrive ici quand la commande est terminée.', wWd: 'Retirer vers Sham Cash', wWdAmt: 'Montant ($)', wWdTo: 'Votre numéro / compte Sham Cash', wWdGo: 'Demander le retrait',
     wWdBad: 'Montant invalide ou supérieur au solde.', wWdNo: 'Indiquez votre compte Sham Cash.', wWdSent: 'Demande envoyée : Speed vous verse l’argent par Sham Cash.', wHist: 'Mes retraits',
-    wSt: { pending: '⏳ en attente', done: '✓ versé', rejected: '✗ refusé (remboursé)' }
+    wSt: { pending: '⏳ en attente', done: '✓ versé', rejected: '✗ refusé (remboursé)' },
+    bBuy: '🛒 Acheter du solde', bCode: '🎟️ J’ai un code', bPick: 'Combien voulez-vous ajouter ?', bOther: 'Autre montant ($)', bStep1: a => `1. Envoyez ${a} par Sham Cash à :`, bNoAcc: 'Le compte Sham Cash de Speed sera affiché ici bientôt. Contactez le support.',
+    bStep2: '2. Tapez la référence (n° de transaction) affichée par Sham Cash :', bRef: 'Référence Sham Cash', bSend: '✓ J’ai payé', bNoAmt: 'Choisissez un montant (0,50 $ minimum).', bNoRef: 'Tapez la référence du paiement Sham Cash.',
+    bSent: 'Merci ! Speed vérifie votre paiement et crédite votre solde.', bMine: 'Mes achats', bSt: { pending: '⏳ en vérification', done: '✓ ajouté au solde', rejected: '✗ refusé' }, bCopy: 'Copier'
   },
   ar: {
     wT: 'رصيد Speed', wTop: 'شحن', wCode: 'رمز البطاقة (مثلاً SPD-AB12-CD34-EF56)', wUse: 'إضافة إلى الرصيد', wHow: 'اشترِ بطاقة Speed بالدولار عبر شام كاش من Speed، ثم اكتب الرمز هنا.',
@@ -18,7 +21,10 @@ const TX = {
     wProPaid: '💳 مدفوع من رصيد Speed: لا تستلم أي مبلغ', wProCash: a => `💵 يُستلم نقداً: ${a}`, wRestoPaid: '💳 مدفوع من رصيد Speed: لا تستلم شيئاً من السائق',
     wProS: 'أموال الطلبات المدفوعة من رصيد Speed تصل هنا عند انتهاء الطلب.', wWd: 'سحب إلى شام كاش', wWdAmt: 'المبلغ ($)', wWdTo: 'رقمك / حسابك في شام كاش', wWdGo: 'طلب السحب',
     wWdBad: 'مبلغ غير صالح أو أكبر من الرصيد.', wWdNo: 'أدخل حساب شام كاش.', wWdSent: 'تم إرسال الطلب: ستحوّل لك Speed المبلغ عبر شام كاش.', wHist: 'عمليات السحب',
-    wSt: { pending: '⏳ بالانتظار', done: '✓ تم التحويل', rejected: '✗ مرفوض (أعيد المبلغ)' }
+    wSt: { pending: '⏳ بالانتظار', done: '✓ تم التحويل', rejected: '✗ مرفوض (أعيد المبلغ)' },
+    bBuy: '🛒 شراء رصيد', bCode: '🎟️ لدي رمز', bPick: 'كم تريد أن تضيف؟', bOther: 'مبلغ آخر ($)', bStep1: a => `1. أرسل ${a} عبر شام كاش إلى:`, bNoAcc: 'سيظهر حساب شام كاش الخاص بـ Speed هنا قريباً. تواصل مع الدعم.',
+    bStep2: '2. اكتب رقم العملية الظاهر في شام كاش:', bRef: 'رقم عملية شام كاش', bSend: '✓ لقد دفعت', bNoAmt: 'اختر مبلغاً (0.50 $ على الأقل).', bNoRef: 'اكتب رقم عملية الدفع في شام كاش.',
+    bSent: 'شكراً! تتحقق Speed من دفعتك وتضيفها إلى رصيدك.', bMine: 'مشترياتي', bSt: { pending: '⏳ قيد التحقق', done: '✓ أضيف إلى الرصيد', rejected: '✗ مرفوض' }, bCopy: 'نسخ'
   },
   en: {
     wT: 'Speed balance', wTop: 'Top up', wCode: 'Card code (e.g. SPD-AB12-CD34-EF56)', wUse: 'Add to balance', wHow: 'Buy a Speed card in dollars via Sham Cash from Speed, then type the code here.',
@@ -27,7 +33,10 @@ const TX = {
     wProPaid: '💳 Paid with Speed balance: collect nothing', wProCash: a => `💵 Collect in cash: ${a}`, wRestoPaid: '💳 Paid with Speed balance: collect nothing from the driver',
     wProS: 'Money from orders paid with Speed balance arrives here when the order is completed.', wWd: 'Withdraw to Sham Cash', wWdAmt: 'Amount ($)', wWdTo: 'Your Sham Cash number / account', wWdGo: 'Request withdrawal',
     wWdBad: 'Invalid amount or above balance.', wWdNo: 'Enter your Sham Cash account.', wWdSent: 'Request sent: Speed will pay you via Sham Cash.', wHist: 'My withdrawals',
-    wSt: { pending: '⏳ pending', done: '✓ paid', rejected: '✗ refused (refunded)' }
+    wSt: { pending: '⏳ pending', done: '✓ paid', rejected: '✗ refused (refunded)' },
+    bBuy: '🛒 Buy balance', bCode: '🎟️ I have a code', bPick: 'How much do you want to add?', bOther: 'Other amount ($)', bStep1: a => `1. Send ${a} via Sham Cash to:`, bNoAcc: 'Speed\u2019s Sham Cash account will be shown here soon. Contact support.',
+    bStep2: '2. Type the reference (transaction no.) shown by Sham Cash:', bRef: 'Sham Cash reference', bSend: '✓ I have paid', bNoAmt: 'Choose an amount (min $0.50).', bNoRef: 'Type the Sham Cash payment reference.',
+    bSent: 'Thanks! Speed checks your payment and credits your balance.', bMine: 'My purchases', bSt: { pending: '⏳ being checked', done: '✓ added to balance', rejected: '✗ refused' }, bCopy: 'Copy'
   }
 };
 export const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -40,7 +49,7 @@ export function initWallet(ctx) {
   const { $, esc } = ctx;
   const w = (k, ...x) => { const v = (TX[ctx.lang()] || TX.fr)[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...x) : v; };
   const money = c => ctx.eur2((+c || 0) / 100);
-  let W = { bal: 0 }, txs = [], wds = [], uid = null, busy = false, fails = [];
+  let W = { bal: 0 }, txs = [], wds = [], buys = [], pick = 0, panel = '', flash = '', uid = null, busy = false, fails = [];
   const st = () => ctx.store();
   const bal = () => +W.bal || 0;
   async function curBal() { const d = await st().get('wallets', uid).catch(() => null); return d ? +d.bal || 0 : 0; }
@@ -48,6 +57,7 @@ export function initWallet(ctx) {
   function start(id) {
     uid = id;
     st().watchDoc('wallets', uid, d => { W = d || { bal: 0 }; ctx.rerender(); });
+    st().watch('buyreq', [['uid', '==', uid]], d => { buys = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     st().watch('wd', [['uid', '==', uid]], d => { wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     st().watch('tx', [['to', 'array-contains', uid]], d => { txs = d; claimAll(); });
   }
@@ -104,13 +114,31 @@ export function initWallet(ctx) {
         ['orders', o.id, { paid: 'wallet' }]]);
     } catch (e) { console.warn(e); btn.disabled = false; btn.textContent = w('wErr'); }
   }
+  const PRE = [5, 10, 20, 50, 100];
   const card = () => {
-    const wa = String((ctx.SUP() || {}).wa || '').replace(/[^\d]/g, '').replace(/^00/, '');
+    const S = ctx.SUP() || {}, wa = String(S.wa || '').replace(/[^\d]/g, '').replace(/^00/, '');
+    const buy = panel === 'buy' ? `<div class="wpanel"><b>${esc(w('bPick'))}</b><div class="wchips">${PRE.map(v => `<button data-w="pick" data-v="${v}" class="${pick === v * 100 ? 'on' : ''}">$${v}</button>`).join('')}</div>
+        <input id="wother" type="number" min="0.5" step="0.5" inputmode="decimal" placeholder="${esc(w('bOther'))}" value="${pick && !PRE.includes(pick / 100) ? pick / 100 : ''}">
+        ${pick ? (S.sc || S.qr ? `<p><b>${esc(w('bStep1', money(pick)))}</b></p>${S.qr ? `<img class="scqr" src="${S.qr}" alt="QR Sham Cash">` : ''}${S.sc ? `<div class="scacc"><b>${esc(S.sc)}</b>${S.scn ? `<span>${esc(S.scn)}</span>` : ''}<button data-w="copy">${esc(w('bCopy'))}</button></div>` : ''}
+          <p><b>${esc(w('bStep2'))}</b></p><input id="wref" maxlength="60" autocomplete="off" placeholder="${esc(w('bRef'))}"><button class="pri" data-w="buy">${esc(w('bSend'))}</button>` : `<p class="note">${esc(w('bNoAcc'))}</p>`) : ''}
+        <p class="note" id="wbmsg" aria-live="polite"></p></div>` : '';
+    const code = panel === 'code' ? `<div class="wpanel"><p class="note">${esc(w('wHow'))}</p><div class="row"><input id="wcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(w('wCode'))}"><button class="pri" data-w="redeem">${esc(w('wUse'))}</button></div><p class="note" id="wmsg" aria-live="polite"></p></div>` : '';
+    const mine = buys.length ? `<div class="note wmine"><b>${esc(w('bMine'))}</b><br>${buys.slice(0, 5).map(x => `${esc(money(x.amt))} · ${esc(w('bSt')[x.status] || x.status)}`).join('<br>')}</div>` : '';
     return `<div class="wcard"><div class="wtop"><span>💳 ${esc(w('wT'))}</span><b>${esc(money(bal()))}</b></div>
-      <details class="wtopup"><summary>${esc(w('wTop'))}</summary><p class="note">${esc(w('wHow'))}</p>
-      <div class="row"><input id="wcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(w('wCode'))}"><button class="pri" data-w="redeem">${esc(w('wUse'))}</button></div>
-      <p class="note" id="wmsg" aria-live="polite"></p>${wa ? `<a class="btn" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 ${esc(w('wAsk'))}</a>` : ''}</details></div>`;
+      <div class="wbtns"><button class="wbuy ${panel === 'buy' ? 'on' : ''}" data-w="panel" data-p="buy">${esc(w('bBuy'))}</button><button class="${panel === 'code' ? 'on' : ''}" data-w="panel" data-p="code">${esc(w('bCode'))}</button></div>
+      ${flash && !panel ? `<p class="wflash">${esc(flash)}</p>` : ''}${buy}${code}${mine}${wa && panel ? `<a class="btn" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 ${esc(w('wAsk'))}</a>` : ''}</div>`;
   };
+  async function buy(btn) {
+    const ref = ($('#wref').value || '').trim().slice(0, 60), m = () => $('#wbmsg');
+    if (!(pick >= 50)) { m().textContent = w('bNoAmt'); return; }
+    if (!ref) { m().textContent = w('bNoRef'); $('#wref').focus(); return; }
+    btn.disabled = true;
+    try {
+      const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await st().put('buyreq', id, { uid, amt: pick, ref, name: ctx.clientName(), phone: ctx.clientPhone(), status: 'pending', at: Date.now() });
+      pick = 0; panel = ''; flash = w('bSent'); ctx.rerender();
+    } catch (e) { console.warn(e); m().textContent = w('wErr'); btn.disabled = false; }
+  }
   // ligne de paiement dans la carte d'une commande du client
   const orderLine = o => {
     if (o.paid === 'wallet') return `<div class="wpaid">${esc(w('wPaid'))}</div>`;
@@ -140,11 +168,18 @@ export function initWallet(ctx) {
     finally { btn.disabled = false; }
   }
 
+  document.addEventListener('change', e => { if (e.target.id === 'wother') { pick = cents(e.target.value); ctx.rerender(); } });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-w]'); if (!b) return;
+    if (b.dataset.w === 'panel') { flash = ''; panel = panel === b.dataset.p ? '' : b.dataset.p; ctx.rerender(); return; }
+    if (b.dataset.w === 'pick') { pick = +b.dataset.v * 100; ctx.rerender(); return; }
+    if (b.dataset.w === 'copy') { try { navigator.clipboard.writeText((ctx.SUP() || {}).sc || ''); b.textContent = '✓'; } catch (x) {} return; }
+    if (b.dataset.w === 'buy') { buy(b); return; }
     if (b.dataset.w === 'redeem') { b.disabled = true; redeem($('#wcode').value, (txt, bad) => { const m = $('#wmsg'), i = $('#wcode'); m.textContent = txt; m.className = 'note' + (bad ? ' err' : ''); if (!bad) i.value = ''; b.disabled = false; }); }
     if (b.dataset.w === 'pay') { const o = ctx.orders().find(x => x.id === b.dataset.id); if (o) pay(o, b); }
     if (b.dataset.w === 'wd') withdraw(b);
   });
-  return { wds: () => wds, start, card, orderLine, proLine, restoLine, proCard, bal, split };
+  // clé de redessin : solde, état du panneau, montant choisi, achats
+  const key = p => p + bal() + panel + pick + buys.map(x => x.status).join('') + (ctx.SUP() || {}).sc + ((ctx.SUP() || {}).qr || '').length + flash;
+  return { key, refresh: () => ctx.rerender(), wds: () => wds, start, card, orderLine, proLine, restoLine, proCard, bal, split };
 }

@@ -488,3 +488,10 @@ input.ro{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--m
 .wpay{width:100%}
 .wadm{gap:12px}.vcode{display:grid;gap:6px;padding:14px;border:2px dashed var(--gold);border-radius:14px}
 .vcode b{font:700 22px/1.2 ui-monospace,monospace;letter-spacing:1px;word-break:break-all}
+.wbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wbtns button{min-height:48px;border-radius:14px;font-weight:700;background:#ffffff22;color:#fff;border:1px solid #ffffff55}
+.wbtns .wbuy{background:var(--gold);color:#111;border-color:var(--gold)}.wbtns button.on{outline:3px solid #fff}
+.wpanel{display:grid;gap:8px;background:#00000040;border-radius:16px;padding:12px}.wpanel p{margin:0}
+.wchips{display:flex;gap:8px;flex-wrap:wrap}.wchips button{flex:1 1 56px;min-height:44px;border-radius:12px;font-weight:800;background:#fff;color:#111}.wchips button.on{background:var(--gold)}
+.wpanel input{color:#111;background:#fff}.scqr{width:200px;max-width:100%;border-radius:12px;background:#fff;padding:6px;justify-self:center}
+.scacc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;color:#111;border-radius:12px;padding:10px}.scacc b{font-size:18px}.scacc button{margin-inline-start:auto;min-height:36px}
+.wflash{margin:0;background:#e7f8ec;color:#11602e;border-radius:12px;padding:10px;font-weight:700}.wmine{color:#ffffffdd}

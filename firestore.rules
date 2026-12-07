@@ -188,6 +188,14 @@ service cloud.firestore {
                     || can('finance');
       allow delete: if can('finance');
     }
+    // Achat de solde : le client déclare son paiement Sham Cash (montant + référence) ; l'équipe « finance » vérifie puis crédite
+    match /buyreq/{id} {
+      allow read: if authed() && (resource.data.uid == me() || can('finance'));
+      allow create: if authed() && request.resource.data.uid == me() && request.resource.data.status == 'pending'
+                    && request.resource.data.amt is int && request.resource.data.amt >= 50 && request.resource.data.amt <= 1000000
+                    && request.resource.data.ref is string && request.resource.data.ref.size() > 0 && request.resource.data.ref.size() <= 60;
+      allow update, delete: if can('finance');
+    }
     // Retraits vers Sham Cash : demandés par le titulaire (le solde baisse aussitôt), versés ou refusés par l'équipe « finance »
     match /wd/{id} {
       allow read: if authed() && (resource.data.uid == me() || can('finance'));

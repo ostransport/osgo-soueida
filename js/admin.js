@@ -4,7 +4,7 @@ import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -120,8 +120,10 @@ export function initAdmin(ctx) {
   const who = id => { const p = priv(id); const x = p.pro || p.resto || p.client || {}; return x.rn || ((x.fn || '') + ' ' + (x.ln || '')).trim() || id.slice(0, 8); };
   function walletAdmin() {
     const sold = S.vch.filter(v => v.used).reduce((a, v) => a + v.amt, 0), out = S.wals.reduce((a, x) => a + (+x.bal || 0), 0), pend = S.wds.filter(x => x.status === 'pending');
-    const c = S.card;
-    return `<div class="card wadm"><h3>💳 ${esc(t('w_title'))}</h3><p class="note">${esc(t('w_how'))}</p>
+    const c = S.card, bp = S.buys.filter(x => x.status === 'pending');
+    const dup = x => S.buys.some(y => y.id !== x.id && y.status !== 'rejected' && String(y.ref).trim().toLowerCase() === String(x.ref).trim().toLowerCase());
+    return `<div class="card wadm">${bp.length ? `<h3>🛒 ${esc(t('b_title', bp.length))}</h3><p class="note">${esc(t('b_how'))}</p>${bp.map(x => `<div class="card rq"><div><b>${esc(x.name || who(x.uid))}</b> · <b>${usd(x.amt)}</b>${x.phone ? ' · ' + esc(x.phone) : ''}<div>${esc(t('b_ref'))} : <b>${esc(x.ref)}</b> · <span class="note">${esc(fdt(x.at))}</span></div>${dup(x) ? `<div class="err">⚠️ ${esc(t('b_dup'))}</div>` : ''}</div><div class="acts"><button class="pri" data-aa="b-ok" data-id="${esc(x.id)}">${esc(t('b_ok', usd(x.amt)))}</button><button data-aa="b-no" data-id="${esc(x.id)}">${esc(t('a_refuse'))}</button></div></div>`).join('')}` : ''}
+      <h3>💳 ${esc(t('w_title'))}</h3><p class="note">${esc(t('w_how'))}</p>
       <div class="fchips">${[1, 5, 10, 20, 50, 100].map(v => `<button data-aa="v-pre" data-v="${v}">$${v}</button>`).join('')}</div>
       <div class="row"><input id="vamt" type="number" min="0.5" step="0.5" inputmode="decimal" placeholder="${esc(t('w_amt'))}"><button class="pri" data-aa="v-new">${esc(t('w_new'))}</button></div><p class="err" id="verr"></p>
       ${c ? `<div class="vcode"><span class="note">${esc(t('w_made', usd(c.amt)))}</span><b>${esc(c.code)}</b><div class="acts"><button data-aa="v-copy">${esc(t('w_copy'))}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('w_msg', usd(c.amt), c.code))}">💬 WhatsApp</a></div></div>` : ''}
@@ -198,6 +200,13 @@ export function initAdmin(ctx) {
       try { await st.put('vouchers', await hashCode(code), { code, amt, at: Date.now(), by: st.uid, used: false }); S.card = { code, amt }; $('#vamt').value = ''; }
       catch (x) { console.warn(x); $('#verr').textContent = t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); b.disabled = false; return; }
     }
+    if (a === 'b-ok') {
+      const x = S.buys.find(y => y.id === id); if (!x || x.status !== 'pending') return;
+      b.disabled = true; const wl = await st.get('wallets', x.uid).catch(() => null);
+      try { await st.batch([['buyreq', id, { status: 'done', doneAt: Date.now(), by: st.uid }], ['wallets', x.uid, { bal: ((wl && +wl.bal) || 0) + x.amt, op: 'adm', ref: id, at: Date.now() }]]); }
+      catch (e) { console.warn(e); b.disabled = false; b.textContent = t('refused'); return; }
+    }
+    if (a === 'b-no') await ctx.put('buyreq', id, { status: 'rejected', doneAt: Date.now() }, true);
     if (a === 'v-del') await st.del('vouchers', id).catch(() => {});
     if (a === 'wd-done') await ctx.put('wd', id, { status: 'done', doneAt: Date.now() }, true);
     if (a === 'wd-rej') {
@@ -269,7 +278,7 @@ export function initAdmin(ctx) {
     if (!st.isAdmin) return;
     if (can('drivers')) st.watch('pros', [], d => { S.allPros = d.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); });
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
-    if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); }
+    if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); }
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
   }

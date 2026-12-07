@@ -69,6 +69,13 @@ await t('admin marks withdrawal paid', boss.doc('wd/w2').update({ status: 'done'
 await t('admin creates a card', boss.doc('vouchers/h9').set({ code: 'SPD-Z', amt: 5000, used: false, at: 7 }), true);
 await t('other user cannot read my balance', thief.doc('wallets/cli').get(), false);
 
+// --- achat de solde ---
+await t('client declares a Sham Cash payment', cli.doc('buyreq/b1').set({ uid: 'cli', amt: 2000, ref: 'SC123', status: 'pending', at: 9 }), true);
+await t('client cannot approve his own purchase', cli.doc('buyreq/b1').update({ status: 'done' }), false);
+await t('client cannot create an approved purchase', cli.doc('buyreq/b2').set({ uid: 'cli', amt: 2000, ref: 'X', status: 'done', at: 9 }), false);
+await t('other user cannot read the purchase', thief.doc('buyreq/b1').get(), false);
+{ const b = boss.batch(); b.set(boss.doc('buyreq/b1'), { status: 'done' }, { merge: true }); b.set(boss.doc('wallets/cli'), { bal: 3250, op: 'adm', ref: 'b1', at: 9 }, { merge: true });
+  await t('admin approves and credits', b.commit(), true); }
 // --- infos verrouillées ---
 await t('driver cannot change his name (pros)', drv.doc('pros/drv').update({ name: 'Faux' }), false);
 await t('driver can still go online', drv.doc('pros/drv').update({ online: true }), true);

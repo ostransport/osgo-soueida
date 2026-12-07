@@ -50,6 +50,9 @@ T.fr.hint.biz = 'Magasins et sociétés : faites livrer vos clients ou transport
 T.ar.hint.biz = 'للمتاجر والشركات: وصّل طلبات زبائنك أو انقل بضائعك. اختر المركبة (فان حتى 2 طن).';
 T.en.hint.biz = 'Shops and companies: deliver to your customers or move your goods. Choose the vehicle (van up to 2 t).';
 T.fr.sv_biz = 'Magasins de meubles, électronique, sociétés : livraison de vos marchandises.'; T.ar.sv_biz = 'متاجر المفروشات والإلكترونيات والشركات: توصيل بضائعكم.'; T.en.sv_biz = 'Furniture and electronics shops, companies: delivery of your goods.';
+Object.assign(T.fr, { scT: 'Sham Cash (achat de solde)', scAcc: 'Numéro / compte Sham Cash de Speed', scName: 'Nom du compte', scQr: 'Code QR Sham Cash (photo)', scNote: "Affichés au client quand il achète du solde. Vérifiez chaque paiement dans Sham Cash avant de valider l'achat (Comptabilité)." });
+Object.assign(T.ar, { scT: 'شام كاش (شراء الرصيد)', scAcc: 'رقم / حساب شام كاش الخاص بـ Speed', scName: 'اسم الحساب', scQr: 'رمز QR لشام كاش (صورة)', scNote: 'تظهر للزبون عند شراء الرصيد. تحقق من كل دفعة في شام كاش قبل تأكيد الشراء (المحاسبة).' });
+Object.assign(T.en, { scT: 'Sham Cash (buying balance)', scAcc: 'Speed Sham Cash number / account', scName: 'Account name', scQr: 'Sham Cash QR code (photo)', scNote: 'Shown to the client when buying balance. Check each payment in Sham Cash before approving the purchase (Accounting).' });
 Object.assign(T.fr, { supT: 'Support', supS: 'Une question, un problème avec une commande ? Contactez-nous.', supPh: 'Téléphone du support', supEm: 'E-mail du support', supHr: 'Horaires (ex. 9 h – 21 h)', supAdm: "Affiché sur l'accueil et dans les 3 applis. WhatsApp : numéro au format international.", supCall: 'Appeler', supMail: 'E-mail', supSoon: 'Contact bientôt disponible.', callResto: 'Appeler le restaurant', msgResto: 'Message au restaurant', msgDriver: 'Message au livreur' });
 Object.assign(T.ar, { supT: 'الدعم', supS: 'سؤال أو مشكلة في طلب؟ تواصل معنا.', supPh: 'هاتف الدعم', supEm: 'بريد الدعم', supHr: 'أوقات العمل (مثلاً 9 – 21)', supAdm: 'يظهر في الصفحة الرئيسية وفي التطبيقات الثلاثة. واتساب: الرقم بالصيغة الدولية.', supCall: 'اتصال', supMail: 'بريد', supSoon: 'معلومات التواصل قريباً.', callResto: 'اتصل بالمطعم', msgResto: 'رسالة للمطعم', msgDriver: 'رسالة للسائق' });
 Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an order? Contact us.', supPh: 'Support phone', supEm: 'Support e-mail', supHr: 'Hours (e.g. 9am – 9pm)', supAdm: 'Shown on the home page and in the 3 apps. WhatsApp: number in international format.', supCall: 'Call', supMail: 'E-mail', supSoon: 'Contact details coming soon.', callResto: 'Call the restaurant', msgResto: 'Message the restaurant', msgDriver: 'Message the courier' });
@@ -341,6 +344,7 @@ function renderSupport() {
   const h = (b || `<span class="note">${esc(t('supSoon'))}</span>`) + (SUP.hr ? `<span class="note suphr">${esc(SUP.hr)}</span>` : '');
   $$('[data-sup]').forEach(x => { x.innerHTML = h; });
   $$('[data-sc]').forEach(i => { if (document.activeElement !== i) i.value = SUP[i.dataset.sc] || ''; });
+  const qv = $('#scqrv'); if (qv) qv.innerHTML = SUP.qr ? `<img src="${SUP.qr}" alt="QR" class="scqr">` : '';
 }
 function renderFood(q) {
   const tov = $('#to').value, dest = toPin || P[tov] || P['soueida-centre'];
@@ -402,7 +406,7 @@ const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.sta
 const sname = o => T[lang].svc[o.service] || '';
 function renderClient() {
   fillRestoSel(); renderMenu(); renderClientForm();
-  walBox('#cwal', WAL.card(), 'c' + lang + WAL.bal());
+  walBox('#cwal', WAL.card(), WAL.key('c' + lang));
   const mine = orders.filter(o => o.cid === UID);
   setKeep($('#cmine'), mine.length ? mine.map(o => {
     const S = SV[o.service] || {}, offs = offers.filter(f => f.oid === o.id); let x = '';
@@ -614,9 +618,11 @@ const view = () => { const h = location.hash.slice(1); if (h === ADMIN_ROUTE) re
 // ---------- portail d'administration ----------
 const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
 const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
+  clientName: () => { const c = (acct && acct.client) || {}; return ((c.fn || '') + ' ' + (c.ln || '')).trim() || (lockedId('pro') || lockedId('resto') || {}).name || ''; },
+  clientPhone: () => ((acct && acct.client) || {}).ph || (lockedId('pro') || lockedId('resto') || {}).phone || (store && store.email && store.email.endsWith(TELDOM) ? '0' + store.email.slice(0, -TELDOM.length) : (store && store.email) || ''),
   myName: () => (view() === 'resto' ? (lockedId('resto') || {}).name : (lockedId('pro') || {}).name) || '', rerender: () => { if (['client', 'pro', 'resto'].includes(view())) render(); } });
 // carte du solde : redessinée seulement si le solde ou les retraits changent (garde la saisie et l'état ouvert)
-const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
+const WALk_ = 0; const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
 function walBox(id, html, key) {
   const el = $(id); if (!el || el.dataset.k === key) return;
   const open = [...el.querySelectorAll('details')].map(d => d.open), msg = [...el.querySelectorAll('[aria-live]')].map(m => [m.id, m.textContent, m.className]);
@@ -908,7 +914,13 @@ function fillCfg() { $$('[data-c]').forEach(i => { if (document.activeElement !=
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
 $('#rate').addEventListener('input', () => { const v = +$('#rate').value; if (v > 0) { cfg.rate = v; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); render(); } });
-$$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); }));
+$('#scqr').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = await createImageBitmap(f), k = Math.min(1, 480 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  SUP = { ...SUP, qr: cv.toDataURL('image/jpeg', 0.85) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); e.target.value = '';
+});
+$$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); WAL.refresh(); }));
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
 // ---------- démarrage ----------
@@ -948,7 +960,7 @@ route_();
   store.watch('orders', [['rid', '==', UID]], d => { W.resto = d; mergeOrders(); });
   store.watch('restos', [], d => { restos = d; render(); });
   if (rme.name && view() === 'resto') saveResto();
-  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; applyLang(); } });
+  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; applyLang(); } });
   if (me.name && view() === 'pro') { saveMe(); if (me.online) gps(true); }
   render();
 })();
