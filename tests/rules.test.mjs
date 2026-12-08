@@ -23,6 +23,9 @@ await env.withSecurityRulesDisabled(async c => {
   await d.doc('restos/res').set({ name: 'Chez A', phone: '0933', owner: 'Sami A', status: 'approved', open: false });
 });
 const as = u => env.authenticatedContext(u).firestore();
+let LO = Date.now() - 5 * 3600e3; const lo = () => (LO += 30000);
+// commande client : écrite avec l'heure dans le compte (anti-abus), comme le fait l'appli
+const mko = (db, uid, id, data) => { const T = lo(), b = db.batch(); b.set(db.doc('orders/' + id), { ...data, createdAt: T }); b.set(db.doc('private/' + uid), { lastOrd: T }, { merge: true }); return b.commit(); };
 const cli = as('cli'), drv = as('drv'), res = as('res'), boss = as('boss'), thief = as('thief');
 
 // --- recharge avec une carte ---
@@ -112,7 +115,7 @@ await t('driver can still go online', drv.doc('pros/drv').update({ online: true 
 await t('driver cannot change his phone (private)', drv.doc('private/drv').update({ 'pro.ph': '0999' }), false);
 await t('driver account cannot add a client profile', drv.doc('private/drv').update({ client: { fn: 'K', ph: '0944' } }), false);
 await t('driver account cannot order', drv.doc('orders/x1').set({ cid: 'drv', status: 0, service: 'taxi', total: 5 }), false);
-await t('client orders', cli.doc('orders/x2').set({ cid: 'cli', status: 0, service: 'taxi', total: 5 }), true);
+await t('client orders', mko(cli, 'cli', 'x2', { cid: 'cli', status: 0, service: 'taxi', total: 5 }), true);
 await t('admin account cannot register on a platform', boss.doc('private/boss').set({ role: 'client', client: { fn: 'A' } }), false);
 await t('new account: only its own role profile', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' }, pro: { fn: 'T' } }), false);
 // --- Speed Fleet : inscription exactement comme l'appli (sans données préparées) ---
@@ -140,9 +143,9 @@ await t('approved driver reads open orders', drv.doc('orders/s2').get(), true);
 await t('unapproved driver cannot self-dispatch', np.doc('orders/s2').update({ disp: { pid: 'newp', until: 9 } }), false);
 await t('unapproved driver cannot make offers', np.doc('offers/of2').set({ oid: 's2', cid: 'cli', pid: 'newp', price: 3 }), false);
 await t('approved driver makes an offer', drv.doc('offers/of3').set({ oid: 's2', cid: 'cli', pid: 'drv', price: 3 }), true);
-await t('client cannot create an already-assigned order', cli.doc('orders/s3').set({ cid: 'cli', status: 0, total: 5, pid: 'drv', service: 'taxi' }), false);
-await t('client cannot skip restaurant acceptance', cli.doc('orders/s4').set({ cid: 'cli', status: 0, total: 5, rid: 'res', rstatus: 'ready', service: 'food' }), false);
-await t('client creates a normal order', cli.doc('orders/s5').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', createdAt: 1 }), true);
+await t('client cannot create an already-assigned order', mko(cli, 'cli', 's3', { cid: 'cli', status: 0, total: 5, pid: 'drv', service: 'taxi' }), false);
+await t('client cannot skip restaurant acceptance', mko(cli, 'cli', 's4', { cid: 'cli', status: 0, total: 5, rid: 'res', rstatus: 'ready', service: 'food' }), false);
+await t('client creates a normal order', mko(cli, 'cli', 's5', { cid: 'cli', status: 0, total: 5, service: 'taxi', createdAt: 1 }), true);
 await t('unapproved driver cannot open a chat on an open order', np.doc('chats/s2_newp').set({ oid: 's2', cid: 'cli', pid: 'newp', at: 1 }), false);
 await t('approved driver opens a chat on an open order', drv.doc('chats/s2_drv').set({ oid: 's2', cid: 'cli', pid: 'drv', at: 1 }), true);
 await env.withSecurityRulesDisabled(c => c.firestore().doc('orders/s6').set({ cid: 'cli', pid: 'drv', status: 1, total: 5, service: 'taxi' }));
@@ -152,15 +155,15 @@ await t('anyone signed in can signal rush hour', cli.doc('rush/now').set({ at: D
 await t('rush signal must be recent', cli.doc('rush/now').set({ at: 1, vil: 'x' }), false);
 await t('rush signal at most every 10 minutes', drv.doc('rush/now').set({ at: Date.now(), vil: 'qanawat' }), false);
 // --- prix minimum, envoi des courses, étapes de mission (contrôle de sécurité) ---
-await t('client cannot send a taxi price below the tariff', cli.doc('orders/p1').set({ cid: 'cli', status: 0, total: 0.2, service: 'taxi', km: 3 }), false);
-await t('client cannot underpay a long taxi ride', cli.doc('orders/p2').set({ cid: 'cli', status: 0, total: 1, service: 'taxi', km: 20 }), false);
-await t('client sends a correct taxi price', cli.doc('orders/p3').set({ cid: 'cli', status: 0, total: 2.1, service: 'taxi', km: 3 }), true);
-await t('taxi with a 10 % tip accepted', cli.doc('orders/pt1').set({ cid: 'cli', status: 0, total: 2.31, tip: 0.21, service: 'taxi', km: 3 }), true);
-await t('tip cannot hide an underpaid fare', cli.doc('orders/pt2').set({ cid: 'cli', status: 0, total: 2.1, tip: 0.4, service: 'taxi', km: 3 }), false);
-await t('negative tip refused', cli.doc('orders/pt3').set({ cid: 'cli', status: 0, total: 2.1, tip: -1, service: 'taxi', km: 3 }), false);
-await t('client cannot cut the delivery fee', cli.doc('orders/p4').set({ cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.05, total: 4.05, km: 2 }), false);
-await t('food total must equal dishes + delivery', cli.doc('orders/p5').set({ cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.8, total: 1, km: 2 }), false);
-await t('client sends a correct food order', cli.doc('orders/p6').set({ cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.8, total: 4.8, km: 2 }), true);
+await t('client cannot send a taxi price below the tariff', mko(cli, 'cli', 'p1', { cid: 'cli', status: 0, total: 0.2, service: 'taxi', km: 3 }), false);
+await t('client cannot underpay a long taxi ride', mko(cli, 'cli', 'p2', { cid: 'cli', status: 0, total: 1, service: 'taxi', km: 20 }), false);
+await t('client sends a correct taxi price', mko(cli, 'cli', 'p3', { cid: 'cli', status: 0, total: 2.1, service: 'taxi', km: 3 }), true);
+await t('taxi with a 10 % tip accepted', mko(cli, 'cli', 'pt1', { cid: 'cli', status: 0, total: 2.31, tip: 0.21, service: 'taxi', km: 3 }), true);
+await t('tip cannot hide an underpaid fare', mko(cli, 'cli', 'pt2', { cid: 'cli', status: 0, total: 2.1, tip: 0.4, service: 'taxi', km: 3 }), false);
+await t('negative tip refused', mko(cli, 'cli', 'pt3', { cid: 'cli', status: 0, total: 2.1, tip: -1, service: 'taxi', km: 3 }), false);
+await t('client cannot cut the delivery fee', mko(cli, 'cli', 'p4', { cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.05, total: 4.05, km: 2 }), false);
+await t('food total must equal dishes + delivery', mko(cli, 'cli', 'p5', { cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.8, total: 1, km: 2 }), false);
+await t('client sends a correct food order', mko(cli, 'cli', 'p6', { cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.8, total: 4.8, km: 2 }), true);
 await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
   await d.doc('pros/drv2').set({ name: 'D2', status: 'approved' });
   await d.doc('orders/q1').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', disp: { pid: 'drv', until: Date.now() + 60000 } });
@@ -236,10 +239,10 @@ await t('team answers', boss.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: '
 await t('team creates a promo code', boss.doc('coupons/WELCOME').set({ on: true, pct: 50, max: 1, min: 0, svc: 'all', until: Date.now() + 864e5, at: 1 }), true);
 await t('client cannot create a promo code', cli.doc('coupons/FREE').set({ on: true, pct: 100, max: 99, until: Date.now() + 864e5 }), false);
 const co = { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: 2, total: 0.7, cpn: 'WELCOME', cdisc: 1, tried: [] };
-await t('coupon order without the usage record refused', cli.doc('orders/cp0').set(co), false);
-{ const bt = cli.batch(); bt.set(cli.doc('orders/cp1'), co); bt.set(cli.doc('cpnuse/WELCOME_cli'), { uid: 'cli', c: 'WELCOME', oid: 'cp1', at: 1 }); await t('client orders with a promo code', bt.commit(), true); }
-{ const bt = cli.batch(); bt.set(cli.doc('orders/cp2'), co); bt.set(cli.doc('cpnuse/WELCOME_cli'), { uid: 'cli', c: 'WELCOME', oid: 'cp2', at: 2 }, { merge: true }); await t('promo code used only once', bt.commit(), false); }
-{ const bt = cli.batch(); bt.set(cli.doc('orders/cp3'), { ...co, cdisc: 5, total: -3.3 }); bt.set(cli.doc('cpnuse/WELCOME_x'), { uid: 'cli', c: 'WELCOME', oid: 'cp3', at: 2 }); await t('discount above the coupon maximum refused', bt.commit(), false); }
+await t('coupon order without the usage record refused', mko(cli, 'cli', 'cp0', co), false);
+{ const T = lo(), bt = cli.batch(); bt.set(cli.doc('orders/cp1'), { ...co, createdAt: T }); bt.set(cli.doc('private/cli'), { lastOrd: T }, { merge: true }); bt.set(cli.doc('cpnuse/WELCOME_cli'), { uid: 'cli', c: 'WELCOME', oid: 'cp1', at: 1 }); await t('client orders with a promo code', bt.commit(), true); }
+{ const T = lo(), bt = cli.batch(); bt.set(cli.doc('orders/cp2'), { ...co, createdAt: T }); bt.set(cli.doc('private/cli'), { lastOrd: T }, { merge: true }); bt.set(cli.doc('cpnuse/WELCOME_cli'), { uid: 'cli', c: 'WELCOME', oid: 'cp2', at: 2 }, { merge: true }); await t('promo code used only once', bt.commit(), false); }
+{ const T = lo(), bt = cli.batch(); bt.set(cli.doc('orders/cp3'), { ...co, cdisc: 5, total: -3.3, createdAt: T }); bt.set(cli.doc('private/cli'), { lastOrd: T }, { merge: true }); bt.set(cli.doc('cpnuse/WELCOME_x'), { uid: 'cli', c: 'WELCOME', oid: 'cp3', at: 2 }); await t('discount above the coupon maximum refused', bt.commit(), false); }
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);
@@ -311,6 +314,12 @@ await t('client of the current ride reads the driver position', cli.doc('pos/drv
 await t('another user cannot read the driver position', thief.doc('pos/drv').get(), false);
 await t('another user cannot list driver positions', thief.collection('pos').get(), false);
 await t('admin team reads driver positions', boss.collection('pos').get(), true);
+
+// --- anti-abus : commandes en rafale ---
+await t('order without the time stamp in the account refused', cli.doc('orders/rl0').set({ cid: 'cli', status: 0, service: 'taxi', total: 5, km: 1, createdAt: lo() }), false);
+{ const T = lo(), b = cli.batch(); b.set(cli.doc('orders/rl1'), { cid: 'cli', status: 0, service: 'taxi', total: 5, km: 1, createdAt: T }); b.set(cli.doc('private/cli'), { lastOrd: T }, { merge: true }); await t('order with the time stamp accepted', b.commit(), true);
+  const b2 = cli.batch(); b2.set(cli.doc('orders/rl2'), { cid: 'cli', status: 0, service: 'taxi', total: 5, km: 1, createdAt: T + 5000 }); b2.set(cli.doc('private/cli'), { lastOrd: T + 5000 }, { merge: true }); await t('second order 5 s later refused', b2.commit(), false); }
+{ const b = cli.batch(); b.set(cli.doc('private/cli'), { lastOrd: Date.now() + 10 * 60e3 }, { merge: true }); await t('time stamp in the future refused', b.commit(), false); }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();

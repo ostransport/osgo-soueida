@@ -45,6 +45,8 @@ service cloud.firestore {
                     && (!('rid' in request.resource.data) || request.resource.data.get('rstatus', '') == 'new' || request.resource.data.rid.matches('sample.*'))
                     && request.resource.data.total is number && request.resource.data.total >= 0
                     && priceOk(request.resource.data)
+                    // anti-abus : la commande inscrit son heure dans le compte du client (une commande toutes les 20 s au plus)
+                    && request.resource.data.createdAt is int && getAfter(/databases/$(db)/documents/private/$(me())).data.get('lastOrd', -1) == request.resource.data.createdAt
                     && (!('stops' in request.resource.data) || (request.resource.data.stops is list && request.resource.data.stops.size() <= 3 && request.resource.data.get('service', '') == 'taxi'))
                     && !('wfee' in request.resource.data) && !('dchg' in request.resource.data) && !('si' in request.resource.data)
                     && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client'
@@ -338,6 +340,8 @@ service cloud.firestore {
                     && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto', 'fleet', 'staff'] && oneRole(request.resource.data, {});
       // Infos chauffeur / restaurant verrouillées après l'inscription : seuls les admins « drivers » / « restos » les changent
       allow update: if (authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me())) && oneRole(request.resource.data, resource.data)
+                        && (request.resource.data.get('lastOrd', 0) == resource.data.get('lastOrd', 0)
+                            || (request.resource.data.lastOrd is int && request.resource.data.lastOrd >= resource.data.get('lastOrd', 0) + 20000 && request.resource.data.lastOrd <= request.time.toMillis() + 60000))
                         && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role
                             // compte créé dans Speed Store puis rattaché comme employé (jamais un restaurant déjà inscrit)
                             || (resource.data.role == 'resto' && request.resource.data.role == 'staff' && !('resto' in resource.data) && !exists(/databases/$(db)/documents/restos/$(me()))))
