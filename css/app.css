@@ -1043,7 +1043,6 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .sq.on span{font-weight:800;color:#3ddcff}.sq.lock{opacity:.55}
 
 /* Fond « nuit » façon Apple Plans : gris foncé teinté vert-bleu (routes plus claires), noms des lieux par-dessus */
-.tl-night{filter:sepia(1) hue-rotate(118deg) saturate(1.7) brightness(1.35)}
 .leaflet-container[data-sty=night]{background:#1f3a36}
 
 /* étapes numérotées sur la carte du chauffeur */

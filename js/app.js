@@ -572,8 +572,15 @@ function buildTasks(items, here) {
   const L = [], dist = (a, b) => a && b ? haversine(a, b) : 0; let at = here;
   const picks = items.filter(x => !x.picked).sort((a, b) => dist(at, pt(a.o, 'from')) - dist(at, pt(b.o, 'from')) || (a.o.createdAt || 0) - (b.o.createdAt || 0));
   picks.forEach(x => { L.push({ o: x.o, k: 'p' }); at = pt(x.o, 'from') || at; });
-  const rest = items.slice();
-  while (rest.length) { rest.sort((a, b) => dist(at, dropPt(a.o)) - dist(at, dropPt(b.o))); const x = rest.shift(); L.push({ o: x.o, k: 'd' }); at = dropPt(x.o) || at; }
+  // livraisons dans l'ordre du chemin : on essaie tous les ordres possibles (5 au plus = 120) et on garde le trajet le plus court,
+  // pour ne jamais traverser un village sans y livrer puis y revenir
+  const rest = items.slice(), D = x => dropPt(x.o);
+  let best = rest, bk = Infinity;
+  const perm = (left, seq, km, cur) => { if (km >= bk) return; if (!left.length) { bk = km; best = seq; return; }
+    left.forEach((x, i) => perm(left.filter((_, j) => j !== i), [...seq, x], km + dist(cur, D(x)) * (1 + 0.001 * seq.length), D(x) || cur)); };
+  if (rest.length <= 6) perm(rest, [], 0, at);
+  else { best = []; const r = rest.slice(); let c = at; while (r.length) { r.sort((a, b) => dist(c, D(a)) - dist(c, D(b))); const x = r.shift(); best.push(x); c = D(x) || c; } }
+  best.forEach(x => L.push({ o: x.o, k: 'd' }));
   return L;
 }
 // points numérotés sur la carte : restaurants en bleu (1, 2… s'ils sont différents), clients en vert (1, 2, 3…)
