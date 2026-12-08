@@ -1,5 +1,5 @@
 // Speed Fleet : les propriétaires de flotte gèrent leurs chauffeurs et véhicules (comme Uber Fleet).
-import { baseLayers } from './maps.js?v=__V__';
+import { baseLayers, carIcon } from './maps.js?v=__V__';
 // - inscription (compte « fleet »), validation par l'admin
 // - code d'invitation : le chauffeur le tape dans Speed Driver pour rejoindre la flotte
 // - tableau de bord : chauffeurs (en ligne, position, course en cours), gains, véhicules, relevés hebdomadaires PDF
@@ -178,7 +178,7 @@ export function initFleet(ctx) {
     const now = Date.now(), pts = [];
     Object.values(marks).forEach(m => m.remove()); marks = {};
     drivers.filter(d => d.online && now - (d.seen || 0) < 4 * 60e3 && d.lat != null).forEach(d => {
-      marks[d.id] = L.marker([d.lat, d.lon], { icon: L.divIcon({ className: 'mk veh', html: `<i>${['🚗', '🏍️', '🚲', '🚐', '🚚', '🚗'][+d.veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] }) }).addTo(map).bindTooltip(esc(d.name || ''), { permanent: true, direction: 'top' }); pts.push([d.lat, d.lon]);
+      marks[d.id] = L.marker([d.lat, d.lon], { icon: carIcon(d.veh, d.hd) }).addTo(map).bindTooltip(esc(d.name || ''), { permanent: true, direction: 'top' }); pts.push([d.lat, d.lon]);
     });
     if (pts.length) map.fitBounds(pts, { maxZoom: 14, padding: [30, 30] });
     $('#fmapn').textContent = pts.length ? '' : f('mapNone');

@@ -1202,3 +1202,20 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .tktxt{width:100%}
 .annb{position:sticky;top:0;z-index:3000;display:flex;gap:10px;align-items:center;padding:10px 14px;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b;font-weight:700}.annb span{flex:1}.annb button{background:none;border:0;font-size:22px;color:#04222b}
 .xcpn summary{cursor:pointer;font-weight:700;color:var(--ac,#00c2ff)}.cpnl{display:block;color:#3ecf6e}
+
+/* repère restaurant : l'icône reste exactement sur le point (le nom est à côté, hors du calcul de position) */
+.mk.rst{display:block!important;width:30px!important;height:30px!important;direction:ltr}
+.mk.rst i{position:absolute;left:0;top:0;width:30px!important;height:30px!important}
+.mk.rst.l2 i{left:-3px;top:-3px;width:36px!important;height:36px!important}
+.mk.rst b{position:absolute;left:36px;top:5px;white-space:nowrap}
+/* véhicule vu de dessus (comme Uber / Bolt), tourné dans le sens de la marche */
+.mk.veh{background:none;border:0}
+.mk.veh .vt{position:absolute;left:0;top:0;width:44px;height:44px;transition:transform .6s linear;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.mk.veh .vst{position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;border:2px solid #fff}
+
+.bonu{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:12px}
+.bonh{display:flex;justify-content:space-between;align-items:flex-start}.bonh b{font-size:18px;display:block}.bonfl{font-size:30px}
+.bonwon{color:#3ecf6e;font-weight:800}
+.bont{display:flex;flex-direction:column;gap:6px}.bontl{display:flex;justify-content:space-between;align-items:center;font-size:16px}.bont.lock{opacity:.55}.bont.cur .bontl b:first-child{font-size:20px}
+.bona{color:#3ecf6e}.bont .bonbar{height:10px}.bont.done .bonbar i{background:#3ecf6e}
+.bonmini{display:block;width:100%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-weight:700;text-align:start}

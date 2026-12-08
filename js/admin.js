@@ -1,5 +1,5 @@
 // Portail d'administration : sections, droits par membre de l'équipe, gestion complète
-import { baseLayers } from './maps.js?v=__V__';
+import { baseLayers, carIcon } from './maps.js?v=__V__';
 import { SECTIONS, PERMS } from './admin-i18n.js?v=__V__';
 import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 
@@ -161,7 +161,7 @@ export function initAdmin(ctx) {
         <div class="note">${esc(p.phone || (priv(p.id).pro && priv(p.id).pro.ph) || '')} · <span class="dot ${p.online ? 'on' : ''}" style="display:inline-block"></span> ${esc(p.online ? t('online') : t('offline'))} · ${esc(nm(p.at))}</div>
         <div class="note">${esc((p.skills || []).map(k => T[lang()].sk[k]).join(', '))} · ${esc(T[lang()].vehs[p.veh] ?? '')} · ${esc(t('missions', done.length))} ${esc(avg)}</div>
         ${(() => { const E = p.exp || {}, w = Object.entries(E).filter(([k, v]) => v && (new Date(v) - Date.now()) / 864e5 <= 30).map(([k, v]) => `${t('ex_' + k)} : ${v}`); return w.length ? `<div class="note warnl">⚠️ ${esc(t('ex_warn'))} ${esc(w.join(' · '))}</div>` : ''; })()}
-        ${(() => { const c = ctx.cfg ? ctx.cfg() : {}, n = +c.bonN || 0; if (!n) return ''; const d = new Date(), w0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - ((d.getDay() + 6) % 7) * 864e5, k = done.filter(x => (x.doneAt || 0) >= w0).length; return k >= n ? `<div class="note okl">🎯 ${esc(t('bon_won', k))}</div>` : ''; })()}
+        ${(() => { const c = ctx.cfg ? ctx.cfg() : {}, T2 = (Array.isArray(c.bonTiers) && c.bonTiers.length ? c.bonTiers : c.bonN > 0 && c.bonA > 0 ? [{ n: +c.bonN, a: +c.bonA }] : []); if (!T2.length) return ''; const d = new Date(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), w0 = c.bonP === 'day' ? t0 : t0 - ((d.getDay() + 6) % 7) * 864e5, k = done.filter(x => (x.doneAt || 0) >= w0).length, a = T2.filter(x => k >= x.n).reduce((s2, x) => s2 + x.a, 0); return a ? `<div class="note okl">🎯 ${esc(t('bon_won', k))} · ${esc(eur(a))}</div>` : ''; })()}
         ${revList(p.id)}
         ${dossier('d', p)}
         <div class="acts"><button data-aa="d-file" data-id="${esc(p.id)}">${esc(S.open && S.open.id === p.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('d', p)}${(isOwner() ? del2('d', p.id) : '')}</div></div>`;
@@ -258,7 +258,7 @@ export function initAdmin(ctx) {
     const ps = onlinePros(), seen = new Set();
     const st = x => x.p.busy ? t('map_busy') : x.stale ? t('map_stale') : t('map_free');
     ps.forEach(x => { const p = x.p; seen.add(p.id); const c = p.busy ? '#00c2ff' : x.stale ? '#f5b400' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(st(x));
-      const ic = L.divIcon({ className: 'mk veh', html: `<i style="border-color:${c}">${['🚗', '🏍️', '🚲', '🚐', '🚚', '🚗'][+p.veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+      const ic = L.divIcon({ className: 'mk veh', html: carIcon(p.veh, p.hd).options.html.replace('class="vt"', `class="vt" data-c="${c}"`) + `<i class="vst" style="background:${c}"></i>`, iconSize: [44, 44], iconAnchor: [22, 22] });
       if (amk[p.id]) { amk[p.id].setLatLng(x.pos).setIcon(ic); amk[p.id].setTooltipContent(tip); }
       else amk[p.id] = L.marker(x.pos, { icon: ic }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -22] }); });
     Object.keys(amk).forEach(id => { if (!seen.has(id)) { amk[id].remove(); delete amk[id]; } });

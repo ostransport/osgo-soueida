@@ -36,7 +36,14 @@ const icon = (cls, html, w = 0, h = 0) => L.divIcon({ className: 'mk ' + cls, ht
 export const meIcon = () => L.divIcon({ className: 'mk me', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
 // véhicule du chauffeur (0 voiture, 1 moto, 2 vélo, 3 camionnette, 4 camion)
 export const VEHE = ['🚗', '🏍️', '🚲', '🚐', '🚚', '🚗'];
-export const carIcon = veh => L.divIcon({ className: 'mk veh', html: `<i>${VEHE[+veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+// voiture / moto / camionnette vues de dessus, comme Uber et Bolt (le haut de l'image = l'avant du véhicule)
+const TOP = {
+  car: '<svg viewBox="0 0 44 44"><rect x="13" y="5" width="18" height="34" rx="7" fill="#f4f6fb" stroke="#1b2440" stroke-width="1.2"/><rect x="15.5" y="11" width="13" height="7" rx="2.5" fill="#1b2440"/><rect x="15.5" y="28" width="13" height="5.5" rx="2" fill="#1b2440"/><rect x="15" y="19.5" width="14" height="7.5" rx="1.5" fill="#dfe5f2"/><rect x="11.3" y="13" width="2.4" height="4" rx="1" fill="#1b2440"/><rect x="30.3" y="13" width="2.4" height="4" rx="1" fill="#1b2440"/><rect x="16" y="5.6" width="4" height="1.6" rx=".8" fill="#ffd54f"/><rect x="24" y="5.6" width="4" height="1.6" rx=".8" fill="#ffd54f"/></svg>',
+  moto: '<svg viewBox="0 0 44 44"><rect x="19" y="5" width="6" height="9" rx="3" fill="#1b2440"/><rect x="18" y="14" width="8" height="16" rx="4" fill="#f4f6fb" stroke="#1b2440" stroke-width="1.2"/><rect x="12" y="15" width="20" height="2.4" rx="1.2" fill="#1b2440"/><rect x="19" y="30" width="6" height="9" rx="3" fill="#1b2440"/><circle cx="22" cy="22" r="3.2" fill="#00c2ff"/></svg>',
+  van: '<svg viewBox="0 0 44 44"><rect x="12" y="4" width="20" height="36" rx="5" fill="#f4f6fb" stroke="#1b2440" stroke-width="1.2"/><rect x="14.5" y="9" width="15" height="6" rx="2" fill="#1b2440"/><rect x="14.5" y="17" width="15" height="20" rx="1.5" fill="#dfe5f2"/><rect x="16" y="4.6" width="4" height="1.6" rx=".8" fill="#ffd54f"/><rect x="24" y="4.6" width="4" height="1.6" rx=".8" fill="#ffd54f"/></svg>'
+};
+const topOf = veh => +veh === 1 || +veh === 2 ? TOP.moto : +veh === 3 || +veh === 4 ? TOP.van : TOP.car;
+export const carIcon = (veh, hd) => L.divIcon({ className: 'mk veh', html: `<div class="vt" style="transform:rotate(${Math.round(+hd || 0)}deg)">${topOf(veh)}</div>`, iconSize: [44, 44], iconAnchor: [22, 22] });
 export const placeIcon = (label, kind) => icon('pl ' + kind, `<b>${esc(label)}</b><em></em>`, 0, 0);
 export const pinIcon = (label, sel) => icon('pin' + (sel ? ' sel' : ''), `<b>${esc(label)}</b><em></em>`, 0, 0);
 
@@ -73,8 +80,8 @@ export function draw(map, s, key) {
     if (s.onPin) mk.on('click', () => s.onPin(p.id));
     if (s.fitPins) pts.push([p.lat, p.lon]);
   });
-  if (s.car) { L.marker([s.car.lat, s.car.lon], { icon: carIcon(s.car.veh), zIndexOffset: 800 }).addTo(layer); pts.push([s.car.lat, s.car.lon]); }
-  if (s.me) { L.marker([s.me.lat, s.me.lon], { icon: s.meVeh != null ? carIcon(s.meVeh) : meIcon(), zIndexOffset: 900 }).addTo(layer); pts.push([s.me.lat, s.me.lon]); }
+  if (s.car) { L.marker([s.car.lat, s.car.lon], { icon: carIcon(s.car.veh, s.car.hd), zIndexOffset: 800 }).addTo(layer); pts.push([s.car.lat, s.car.lon]); }
+  if (s.me) { L.marker([s.me.lat, s.me.lon], { icon: s.meVeh != null ? carIcon(s.meVeh, s.meHd) : meIcon(), zIndexOffset: 900 }).addTo(layer); pts.push([s.me.lat, s.me.lon]); }
   m.invalidateSize();
   if (key !== map.key) {
     map.key = key;
