@@ -138,11 +138,21 @@ export function initAdmin(ctx) {
       ${waits ? `<p class="note">⏱ ${esc(waits)}</p>` : ''}${o.stops ? `<p class="note">${esc(o.stops.map(x => nm(x.v)).join(' → '))}</p>` : ''}
       <p class="note">${[o.tip ? '🙏 ' + eur(o.tip) : '', o.cdisc ? '🏷️ −' + eur(o.cdisc) : '', o.wfee ? '⏱ +' + eur(o.wfee) : '', o.pay === 'wallet' ? 'Speed' : '💵', o.rnote ? '⚠️ ' + o.rnote : '', o.note ? '📍 ' + o.note : ''].filter(Boolean).map(esc).join(' · ')}</p></div>`;
   }
+  // archives : recherche par période, page par page (50 commandes), sans charger toute la base
+  function archiveHtml() {
+    const A = S.arch = S.arch || { from: '', to: '', rows: [], more: false, q: '' }, d0 = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), d1 = new Date().toISOString().slice(0, 10);
+    const rows = A.rows.filter(o => !A.q || [o.no, o.cname, o.pname, o.rname, o.id].some(v => String(v || '').toLowerCase().includes(A.q.toLowerCase())));
+    return `<details class="apanel arch" ${A.open ? 'open' : ''}><summary><b>🗂️ ${esc(t('ar_t'))}</b> <span class="note">${esc(t('ar_s'))}</span></summary>
+      <div class="row"><label><span>${esc(t('ar_from'))}</span><input type="date" id="arf" value="${esc(A.from || d0)}"></label><label><span>${esc(t('ar_to'))}</span><input type="date" id="art" value="${esc(A.to || d1)}"></label><label><span>${esc(t('search'))}</span><input id="arq" value="${esc(A.q)}"></label></div>
+      <button class="pri" data-aa="ar-go">${esc(t('ar_go'))}</button>
+      ${A.rows.length ? `<p class="note">${esc(t('ar_n', A.rows.length))}</p>${orderTable(rows, true)}${A.more ? `<button data-aa="ar-more">${esc(t('ar_more'))}</button>` : ''}` : A.done ? `<p class="note">${esc(t('none'))}</p>` : ''}
+      <button data-aa="ar-csv" ${A.rows.length ? '' : 'hidden'}>⬇️ CSV</button></details>`;
+  }
   function orders() {
     const f = S.f.orders, sv = S.f.svc;
     const list = ctx.orders().filter(o => (f === 'all' || (f === 'pending' && o.status === 0) || (f === 'live' && (o.status === 1 || o.status === 2)) || (f === 'done' && o.status === 3) || (f === 'cancel' && o.status === -1))
       && (sv === 'all' || o.service === sv) && qmatch('orders', o.no, o.cname, cph(o), o.pname, o.rname, o.biz && o.biz.n));
-    return `<div class="fbar">${chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])}<div class="frow"><select data-afs="svc"><option value="all">${esc(t('allSvc'))}</option>${Object.keys(SV).map(k => `<option value="${k}" ${sv === k ? 'selected' : ''}>${esc(T[lang()].svc[k])}</option>`).join('')}</select>${searchBox('orders')}</div></div>` + `<p class="note cntl">${esc(t('s_orders'))} : ${list.length}</p>` + orderTable(list, true);
+    return archiveHtml() + `<div class="fbar">${chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])}<div class="frow"><select data-afs="svc"><option value="all">${esc(t('allSvc'))}</option>${Object.keys(SV).map(k => `<option value="${k}" ${sv === k ? 'selected' : ''}>${esc(T[lang()].svc[k])}</option>`).join('')}</select>${searchBox('orders')}</div></div>` + `<p class="note cntl">${esc(t('s_orders'))} : ${list.length}</p>` + orderTable(list, true);
   }
   function dossier(kind, x) {
     const o = S.open && S.open.id === x.id ? S.open : null;
@@ -386,6 +396,13 @@ export function initAdmin(ctx) {
     const st = store();
     if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
     if (a === 'd-gran') { S.df.gran = +id; render(); return; }
+    if (a === 'ar-go' || a === 'ar-more') { const A = S.arch; A.open = true; A.from = $('#arf').value; A.to = $('#art').value; A.q = $('#arq').value.trim();
+      const f = new Date(A.from + 'T00:00:00').getTime(), tt = new Date(A.to + 'T23:59:59').getTime(); if (!(f <= tt)) return;
+      if (a === 'ar-go') A.rows = []; b.disabled = true;
+      try { const L = await st.page('orders', [['createdAt', '>=', f], ['createdAt', '<=', tt]], 'createdAt', 'desc', 50, a === 'ar-more' && A.rows.length ? A.rows[A.rows.length - 1].createdAt : null); A.rows = A.rows.concat(L); A.more = L.length === 50; A.done = true; } catch (x) { alert(x.message || x); }
+      b.disabled = false; render(); return; }
+    if (a === 'ar-csv') { const A = S.arch, rows = [['no', 'date', 'service', 'statut', 'client', 'chauffeur', 'restaurant', 'de', 'vers', 'total_usd', 'paiement']].concat(A.rows.map(o => [o.no || '', new Date(o.createdAt).toISOString(), o.service, o.status, o.cname || '', o.pname || '', o.rname || '', nm(o.from), nm(o.to), (+o.total || 0).toFixed(2), o.paid === 'wallet' ? 'solde' : 'especes']));
+      const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n'), u = document.createElement('a'); u.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); u.download = 'speed-commandes-' + A.from + '_' + A.to + '.csv'; document.body.appendChild(u); u.click(); u.remove(); return; }
     // contre-écritures : l'écriture d'origine reste, une écriture opposée l'annule (une seule fois, avec un motif)
     if (a === 'lg-rev') { const x = (S.ledger || []).find(y => y.id === id); if (!x || x.kind === 'rev') return; const w = why(); if (!w) return; b.disabled = true;
       try { const W = await st.get('wallets', x.uid), now = Date.now(), bal = (W ? +W.bal || 0 : 0) - (+x.amtc || 0); if (bal < 0) { alert(t('lg_neg')); b.disabled = false; return; }
