@@ -78,6 +78,9 @@ Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an orde
 Object.assign(T.fr, { selfieH: "Contrôle surprise : prenez un selfie pour confirmer que c'est bien vous qui travaillez.", chkBanner: "Selfie de contrôle demandé. Vous ne recevrez pas de nouvelle demande avant de l'avoir pris (vous pouvez terminer la course en cours).", chkBtn: 'Prendre le selfie' });
 Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيلفي لتأكيد أنك أنت من يعمل.', chkBanner: 'مطلوب سيلفي للتحقق. لن تصلك طلبات جديدة قبل التقاطه (يمكنك إنهاء الرحلة الحالية).', chkBtn: 'التقط السيلفي' });
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
+Object.assign(T.fr, { tripWhere: 'Où allez-vous ?', taxiName: 'Speed Taxi', taxiSub: (k, m) => `4 places · ${k} · ~${m} min`, sendTaxi: 'Commander Speed Taxi' });
+Object.assign(T.ar, { tripWhere: 'إلى أين؟', taxiName: 'سبيد تاكسي', taxiSub: (k, m) => `٤ مقاعد · ${k} · ~${m} د`, sendTaxi: 'اطلب سبيد تاكسي' });
+Object.assign(T.en, { tripWhere: 'Where to?', taxiName: 'Speed Taxi', taxiSub: (k, m) => `4 seats · ${k} · ~${m} min`, sendTaxi: 'Order Speed Taxi' });
 Object.assign(T.fr, { pinWhat: 'Placer sur la carte :', pinFrom: 'Départ', pinTo: 'Arrivée', pinHint: "Touchez la carte à l'endroit exact (maison, magasin…). Le village se règle tout seul.", psq: 'Chercher un village, un quartier, un lieu…', pnote: "Repères pour trouver l'endroit", pnotePh: 'Ex. : à côté de la mosquée, portail vert', myPosNear: p => `📍 Point précis près de ${p}`, psNone: 'Aucun résultat.' });
 Object.assign(T.ar, { pinWhat: 'حدّد على الخريطة:', pinFrom: 'الانطلاق', pinTo: 'الوصول', pinHint: 'المس الخريطة في المكان الدقيق (بيت، متجر…). تُضبط القرية تلقائياً.', psq: 'ابحث عن قرية، حي، مكان…', pnote: 'علامات للوصول إلى المكان', pnotePh: 'مثلاً: بجانب الجامع، بوابة خضراء', myPosNear: p => `📍 نقطة دقيقة قرب ${p}`, psNone: 'لا نتائج.' });
 Object.assign(T.en, { pinWhat: 'Place on the map:', pinFrom: 'Pick-up', pinTo: 'Drop-off', pinHint: 'Tap the map at the exact spot (house, shop…). The village is set automatically.', psq: 'Search a village, district, place…', pnote: 'Landmarks to find the place', pnotePh: 'E.g. next to the mosque, green gate', myPosNear: p => `📍 Exact point near ${p}`, psNone: 'No results.' });
@@ -365,7 +368,10 @@ function renderClientForm() {
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
   $('#pdist').textContent = q.rt.km ? `${nm(q.from)} → ${nm(q.to)} · ${t('eta', kmf(q.rt.km), q.rt.min)}` : nm(q.from);
   $('#pdet').textContent = q.det; { const pt2 = job && !q.sub ? t('quote') : eur2(q.total), [a1, a2] = pt2.split(' · '); $('#ptot').innerHTML = esc(a1) + (a2 ? `<small>${esc(a2)}</small>` : ''); }
-  $('#csend').textContent = job ? t('publish') : t('send');
+  { const tx = svc === 'taxi'; $('#cform').classList.toggle('taxi', tx); $('#ctrip').hidden = !tx; $('#ptico').hidden = !tx; $('#ptname').hidden = !tx;
+    if (tx) { $('#ctf').textContent = myPos ? t('nearP', nm(q.from)) : nm(q.from); const has = q.to !== q.from || toPin; $('#ctt').textContent = has ? (toPin ? t('nearP', nm(q.to)) : nm(q.to)) : t('tripWhere'); $('#ctt').classList.toggle('ph', !has);
+      $('#ptname').textContent = t('taxiName'); if (q.rt.km) $('#pdist').textContent = t('taxiSub', kmf(q.rt.km), q.rt.min); } }
+  $('#csend').textContent = job ? t('publish') : svc === 'taxi' ? t('sendTaxi') : t('send');
   { const need = Math.round((+q.total || 0) * 100), b = WAL.bal(), low = b < need || !(need > 0); if (payM === 'wallet' && low) payM = 'cash';
     $('#cpay').hidden = job && !q.sub;
     $('#cpay').innerHTML = `<b>${esc(t('payT'))}</b><div class="seg wide"><button type="button" data-pay="cash" aria-pressed="${payM === 'cash'}">${esc(t('payCash'))}</button><button type="button" data-pay="wallet" aria-pressed="${payM === 'wallet'}" ${low ? 'disabled' : ''}>${esc(t('payWal', '$' + (b / 100).toFixed(2)))}</button></div><p class="note">${esc(low && need > 0 ? t('payLow') : payM === 'wallet' ? t('payWalN') : '')}</p>`; }
@@ -514,6 +520,10 @@ function setKeep(el, html) {
   if (fid) { const i = el.querySelector('#' + CSS.escape(fid)); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
 }
 document.addEventListener('input', e => { if (e.target.id && e.target.closest('#psheet, #rcur, #rwait, #fui, #cmine, #pjobs')) e.target.dataset.typed = 1; if (e.target.id === 'fq') { fq = e.target.value; renderClientForm(); } });
+function ofVil(grp) {
+  const A = [...new Set(grp.map(o => o.from).filter(Boolean))].map(nm), B = [...new Set(grp.map(o => o.to || o.from).filter(Boolean))].map(nm), sep = lang === 'ar' ? '، ' : ', ';
+  return A.join(sep) + (lang === 'ar' ? '  ←  ' : '  →  ') + B.join(sep);
+}
 function offerHtml(inc, here, grp) {
   grp = grp && grp.length ? grp : [inc];
   const sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000)), stk = !!(inc.disp && inc.disp.stack && grp.length === 1);
@@ -523,6 +533,7 @@ function offerHtml(inc, here, grp) {
   return `<div class="offer sheetoff simple">
     <div class="ofbar"><i id="cdr2" style="width:${Math.round(sec / (OFFER_MS / 1000) * 100)}%"></i><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
     <b class="ofamt">${stk ? '+' : ''}${eur(total)}</b><p class="ofsub">${esc(title)}</p>
+    <div class="ofvil">${esc(ofVil(grp))}</div>
     <div class="ofline"><span>${esc(from)}</span><b>${esc(rn)}</b></div>
     ${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}
     ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><div class="ofbtns"><button class="txtb" data-a="refNo">${esc(t('refNo'))}</button><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button></div></div>`
@@ -1208,6 +1219,7 @@ function openPicker(w) {
 }
 function closePicker() { $('#mpick').hidden = true; }
 $$('.pickb').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.pick)));
+$$('[data-trip]').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.trip)));
 $('#mpx').addEventListener('click', closePicker);
 $('#mpok').addEventListener('click', () => { const c = mp.m.getCenter(); pinT = mpW; setPin(c.lat, c.lng); pinFrozen = false; closePicker(); renderClientForm(); });
 $('#mpme').addEventListener('click', () => {

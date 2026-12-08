@@ -92,6 +92,7 @@
         <div id="cveh" class="row" hidden><label><span data-i="nveh"></span><select id="nveh"></select></label><label><span data-i="weight"></span><input id="kg" type="number" min="0" inputmode="numeric"></label></div>
         <p class="note" id="jhint"></p>
       </div>
+      <div class="trip" id="ctrip" hidden><i class="tdot a"></i><i class="tdot b"></i><button type="button" class="trow" data-trip="from"><small data-i="pinFrom"></small><b id="ctf"></b></button><button type="button" class="trow" data-trip="to"><small data-i="pinTo"></small><b id="ctt"></b></button></div>
       <div class="row">
         <label id="lfrom"><span id="lfromt"></span><select id="from"></select></label>
         <label id="lto"><span data-i="to"></span><select id="to"></select></label>
@@ -100,7 +101,7 @@
       <div class="map"><div id="cmap" class="lmap"></div><button class="mypos" id="mypos" data-i="myPos"></button></div>
       <p class="note" data-i="pinHint"></p>
       <label><span data-i="pnote"></span><input id="pnote" maxlength="120" data-ip="pnotePh"></label>
-      <div class="card price"><div><div id="pdist" class="note"></div><div id="pdet" class="note"></div></div><strong id="ptot"></strong></div>
+      <div class="card price"><span class="ptico" id="ptico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M5 11h14v5H5zM7 16v2M17 16v2"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div><b id="ptname" hidden></b><div id="pdist" class="note"></div><div id="pdet" class="note"></div></div><strong id="ptot"></strong></div>
       <div class="cpay" id="cpay"></div>
       <p class="note blkmsg" id="cblk" hidden></p>
       <button class="pri" id="csend"></button>

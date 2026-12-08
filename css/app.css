@@ -1095,3 +1095,34 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .slide.offslide .slk{background:#ff5a5a;color:#fff;width:48px;height:48px}
 #v-pro .sheet.mini .gooffw{display:none}
 .leaflet-control-attribution{display:none!important}
+
+/* Taxi : écran simple façon Uber — carte, trajet, une option, un bouton */
+#cform.taxi #cgen{gap:14px}
+#cform.taxi .row,#cform.taxi .pickbtns,#cform.taxi #cgen>.note:not(.blkmsg),#cform.taxi #pdet{display:none!important}
+#cform.taxi .map{order:-2;margin:0 -2px}#cform.taxi .map .lmap{height:38vh;min-height:230px;border-radius:20px}
+#cform.taxi .trip{order:-1}
+#cform.taxi #cnear{order:0;font-size:13px}
+.trip{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 0}
+.trip::before{content:"";position:absolute;inset-inline-start:23px;top:30px;bottom:30px;border-inline-start:2px dotted var(--mut)}
+.tdot{position:absolute;inset-inline-start:18px;width:12px;height:12px;z-index:1}
+.tdot.a{top:24px;border-radius:50%;background:#00f5d4;box-shadow:0 0 0 3px rgba(0,245,212,.25)}
+.tdot.b{bottom:24px;border-radius:3px;background:#00c2ff;box-shadow:0 0 0 3px rgba(0,194,255,.25)}
+.trow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 16px;padding-inline-start:46px;background:none;border:0;color:inherit;text-align:start;font:inherit;min-height:58px;justify-content:center;width:100%}
+.trow+.trow{border-top:1px solid var(--line)}
+.trow small{color:var(--mut);font-size:12px}.trow b{font-size:16px}.trow b.ph{color:var(--mut);font-weight:700}
+#cform.taxi .price{display:flex;align-items:center;gap:12px;border:2px solid #00c2ff;border-radius:18px;padding:12px 14px}
+#cform.taxi .price>div{flex:1}
+.ptico{flex:none;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#00c2ff,#00f5d4);display:grid;place-items:center}
+.ptico svg{width:30px;height:30px;fill:none;stroke:#04222b;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ptname{display:block;font-size:17px}
+#cform.taxi #ptot{font-size:22px}
+#cform.taxi #csend{min-height:56px;font-size:17px;border-radius:16px}
+#cform.taxi .mypos{left:auto;right:10px;bottom:auto;top:10px}
+/* panneau réduit hors ligne : titre + niveau de demande sur une ligne compacte */
+#v-pro .sheet.mini .doff:not(.on){gap:2px;margin:0;padding:0}
+#v-pro .sheet.mini .doff:not(.on)>:not(.dtitle):not(.dsub){display:none}
+#v-pro .sheet.mini .doff:not(.on) .dtitle{font-size:17px;margin:0;line-height:1.3}
+#v-pro .sheet.mini .doff:not(.on) .dsub{font-size:13px;margin:0}
+
+.ofvil{padding:12px 0 2px;border-top:1px solid var(--line);font-size:18px;font-weight:800;color:#fff}
+.ofvil+.ofline{border-top:0;padding-top:4px}
