@@ -25,8 +25,8 @@ service cloud.firestore {
           && get(/databases/$(db)/documents/coupons/$(o.cpn)).data.on == true && get(/databases/$(db)/documents/coupons/$(o.cpn)).data.until > request.time.toMillis()
           && o.cdisc is number && o.cdisc > 0 && o.cdisc <= get(/databases/$(db)/documents/coupons/$(o.cpn)).data.max + 0.01
           && existsAfter(/databases/$(db)/documents/cpnuse/$(o.cpn + '_' + me())) && !exists(/databases/$(db)/documents/cpnuse/$(o.cpn + '_' + me()))); }
-      function priceOk(o) { let km = o.get('km', 0); let tot = o.total + o.get('cdisc', 0);
-        return cdOk(o) && (o.get('service', '') != 'taxi' || tot >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
+      function priceOk(o) { let km = o.get('km', 0); let tip = o.get('tip', 0); let tot = o.total + o.get('cdisc', 0) - tip;
+        return cdOk(o) && tip is number && tip >= 0 && tip <= o.total * 0.2 && (o.get('service', '') != 'taxi' || tot >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
             && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
                                          && tot >= o.sub + o.fee - 0.05 && tot <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }

@@ -34,10 +34,10 @@ export function initStatements(ctx) {
     const lines = mine.map(o => {
       const food = o.service === 'food' && o.fee != null;
       // commande téléphone / WhatsApp envoyée par le restaurant : pas de commission sur son montant, seulement sur la livraison (chauffeur)
-      const gross = role === 'resto' ? (o.src === 'store' ? 0 : +o.sub || 0) : food ? +o.fee || 0 : (+o.total || 0) + (+o.cdisc || 0);
+      const gross = role === 'resto' ? (o.src === 'store' ? 0 : +o.sub || 0) : food ? +o.fee || 0 : (+o.total || 0) + (+o.cdisc || 0) - Math.max(0, +o.tip || 0), tip = role === 'resto' ? 0 : Math.max(0, +o.tip || 0);
       const f = role !== 'resto' && o.stack ? Math.min(1, (+o.stackPct || 50) / 100) : 1;
       const rcx = role === 'resto' && ctx.restoComm ? ctx.restoComm(uid) : null, cm = r2(gross - (gross - gross * (role === 'resto' ? (rcx != null ? rcx : rc) : c) / 100) * f);
-      return { at: o.doneAt, no: o.no || '', svc: o.service, gross: r2(gross), comm: cm, net: r2(gross - cm), wal: o.paid === 'wallet' };
+      return { at: o.doneAt, no: o.no || '', svc: o.service, gross: r2(gross + tip), comm: cm, net: r2(gross + tip - cm), wal: o.paid === 'wallet' };
     });
     const sum = f => r2(lines.reduce((a, l) => a + f(l), 0));
     return { uid, role, wk, lines, c, rc, gross: sum(l => l.gross), comm: sum(l => l.comm), net: sum(l => l.net), cashComm: sum(l => l.wal ? 0 : l.comm), walNet: sum(l => l.wal ? l.net : 0), at: Date.now() };

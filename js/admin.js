@@ -13,7 +13,7 @@ export function initAdmin(ctx) {
   const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; return p === 'dash' || !!(a.perms && a.perms[p]); };
   const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : s === 'fleets' ? can('drivers') : s === 'map' ? can('drivers') || can('orders') : can(s));
   const comm = () => ctx.comm();
-  const base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0);
+  const tipA = o => Math.max(0, +o.tip || 0), base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0) - tipA(o);
   const dcomm = o => base(o) * comm() / 100, rcomOf = o => o.service === 'food' ? (+o.sub || 0) * ctx.rcomm(o.rid) / 100 : 0;
   const commOf = o => dcomm(o) + rcomOf(o);
   const day = o => new Date(o.doneAt || o.createdAt || 0);
@@ -219,7 +219,7 @@ export function initAdmin(ctx) {
   function finance() {
     const list = periodOrders();
     const sum = f => list.reduce((s, o) => s + f(o), 0);
-    const vol = sum(o => +o.total || 0), cm = sum(commOf), drv = sum(o => base(o) - dcomm(o)), rest = sum(o => o.service === 'food' ? (+o.sub || 0) - rcomOf(o) : 0);
+    const vol = sum(o => +o.total || 0), cm = sum(commOf), drv = sum(o => base(o) - dcomm(o) + tipA(o)), rest = sum(o => o.service === 'food' ? (+o.sub || 0) - rcomOf(o) : 0);
     const group = (key, label) => { const m = new Map(); list.forEach(o => { const k = key(o); if (!k) return; const g = m.get(k) || { l: label(o), n: 0, v: 0, c: 0, d: 0, r: 0 }; g.n++; g.v += +o.total || 0; g.c += commOf(o); g.d += base(o) - dcomm(o); g.r += o.service === 'food' ? (+o.sub || 0) - rcomOf(o) : 0; m.set(k, g); }); return [...m.values()].sort((a, b) => b.v - a.v); };
     const tbl = (rows, cols) => rows.length ? `<div class="scroll"><table class="stack"><thead><tr>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}" data-l="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`;
     const ppl = people(); const sm = ctx.stm && ctx.stm(); if (sm) setTimeout(() => sm.freeze(ppl), 0);

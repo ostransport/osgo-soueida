@@ -96,11 +96,11 @@ export function initWallet(ctx) {
   function split(o) {
     const amt = cents(o.total), c = ctx.comm(), rc = ctx.rcomm(o.rid), real = o.rid && !ctx.isSample(o.rid), sh = {};
     const sub = real && o.sub != null ? Math.min(amt, cents(o.sub)) : 0, rs = Math.round(sub * (100 - rc) / 100);
-    const base = amt - sub, dfee = Math.round(base * c / 100), fee = dfee + (sub - rs);
+    const tip = Math.min(amt - sub, cents(Math.max(0, +o.tip || 0))), base = amt - sub - tip, dfee = Math.round(base * c / 100), fee = dfee + (sub - rs);
     if (sub) sh[o.rid] = rs;
     // commande groupée : le livreur reçoit un complément, le reste revient à Speed
     const f = o.stack ? Math.min(1, Math.max(0, (+o.stackPct || 50) / 100)) : 1, dsh = Math.round((base - dfee) * f);
-    sh[o.pid] = (sh[o.pid] || 0) + dsh;
+    sh[o.pid] = (sh[o.pid] || 0) + dsh + tip;
     return { amt, sh, fee: fee + (base - dfee - dsh), c };
   }
   async function pay(o, btn) {

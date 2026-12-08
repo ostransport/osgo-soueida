@@ -1219,3 +1219,10 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .bont{display:flex;flex-direction:column;gap:6px}.bontl{display:flex;justify-content:space-between;align-items:center;font-size:16px}.bont.lock{opacity:.55}.bont.cur .bontl b:first-child{font-size:20px}
 .bona{color:#3ecf6e}.bont .bonbar{height:10px}.bont.done .bonbar i{background:#3ecf6e}
 .bonmini{display:block;width:100%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-weight:700;text-align:start}
+
+/* pourboire */
+.xtip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 2px}
+.xtip small{color:var(--mut,#888)}
+.tipc{display:flex;gap:6px}
+.tipc button{min-width:48px;padding:7px 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font:inherit;font-size:13px}
+.tipc button.on{background:var(--ink,#111);color:var(--bg,#fff);border-color:transparent}

@@ -151,6 +151,9 @@ await t('rush signal at most every 10 minutes', drv.doc('rush/now').set({ at: Da
 await t('client cannot send a taxi price below the tariff', cli.doc('orders/p1').set({ cid: 'cli', status: 0, total: 0.2, service: 'taxi', km: 3 }), false);
 await t('client cannot underpay a long taxi ride', cli.doc('orders/p2').set({ cid: 'cli', status: 0, total: 1, service: 'taxi', km: 20 }), false);
 await t('client sends a correct taxi price', cli.doc('orders/p3').set({ cid: 'cli', status: 0, total: 2.1, service: 'taxi', km: 3 }), true);
+await t('taxi with a 10 % tip accepted', cli.doc('orders/pt1').set({ cid: 'cli', status: 0, total: 2.31, tip: 0.21, service: 'taxi', km: 3 }), true);
+await t('tip cannot hide an underpaid fare', cli.doc('orders/pt2').set({ cid: 'cli', status: 0, total: 2.1, tip: 0.4, service: 'taxi', km: 3 }), false);
+await t('negative tip refused', cli.doc('orders/pt3').set({ cid: 'cli', status: 0, total: 2.1, tip: -1, service: 'taxi', km: 3 }), false);
 await t('client cannot cut the delivery fee', cli.doc('orders/p4').set({ cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.05, total: 4.05, km: 2 }), false);
 await t('food total must equal dishes + delivery', cli.doc('orders/p5').set({ cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.8, total: 1, km: 2 }), false);
 await t('client sends a correct food order', cli.doc('orders/p6').set({ cid: 'cli', status: 0, service: 'food', rid: 'res', rstatus: 'new', sub: 4, fee: 0.8, total: 4.8, km: 2 }), true);

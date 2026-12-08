@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { tipT: 'Pourboire', tipS: '100 % pour le chauffeur', tipN: 'Sans' });
+Object.assign(T.ar, { tipT: 'إكرامية', tipS: '100 % للسائق', tipN: 'بدون' });
+Object.assign(T.en, { tipT: 'Tip', tipS: '100 % goes to the driver', tipN: 'None' });
 Object.assign(T.fr, { surT: 'Majorations (nuit et villages éloignés)', surS: 'Ajoutées au prix du taxi et de la livraison. Jamais en dessous du tarif normal.', surNp: 'Nuit (%)', surNf: 'De (heure)', surNt: 'À (heure)', surZ: 'Villages : « nom: % », un par ligne', surZPh: 'صلخد: 20\nShahba: 10', surUnk: 'introuvable :' });
 Object.assign(T.ar, { surT: 'زيادات (الليل والقرى البعيدة)', surS: 'تُضاف إلى سعر التكسي والتوصيل. لا تقل أبداً عن التعرفة العادية.', surNp: 'الليل (%)', surNf: 'من الساعة', surNt: 'إلى الساعة', surZ: 'القرى: «الاسم: %»، قرية في كل سطر', surZPh: 'صلخد: 20\nشهبا: 10', surUnk: 'غير موجود:' });
 Object.assign(T.en, { surT: 'Surcharges (night and remote villages)', surS: 'Added to taxi and delivery prices. Never below the normal rate.', surNp: 'Night (%)', surNf: 'From (hour)', surNt: 'To (hour)', surZ: 'Villages: “name: %”, one per line', surZPh: 'Salkhad: 20\nShahba: 10', surUnk: 'not found:' });
@@ -440,7 +443,9 @@ function quote() {
   if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); if (svc === 'parcel' && !sub) sub = cfg.pb + cfg.pk * rt.km; det = t('detJob'); }
   let cdisc = 0;
   if (cpn && (cpn.svc === 'all' || cpn.svc === svc) && sub + fee >= (cpn.min || 0)) cdisc = Math.min(+cpn.max || 0, cpn.pct ? (sub + fee) * cpn.pct / 100 : +cpn.max || 0, sub + fee);
-  return { from: f, to, a, b, rt, sub, total: sub + fee - cdisc, det, cut, cdisc };
+  // pourboire choisi par le client (taxi et repas) : 100 % pour le chauffeur, sans commission
+  const tip = (svc === 'taxi' || svc === 'food') && tipP > 0 ? Math.round((sub + fee - cdisc) * tipP) / 100 : 0;
+  return { from: f, to, a, b, rt, sub, total: sub + fee - cdisc + tip, det, cut, cdisc, tip };
 }
 const fresh = p => Date.now() - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3;
 const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && fresh(p) && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
@@ -470,8 +475,8 @@ function renderClientForm() {
   const np = nearPros(q.a, S.s).filter(p => vehOk(p, { nveh: VEHQ(svc) ? +$('#nveh').value : 0 })), n = np.length;
   $('#cnear').innerHTML = `<span class="dot ${n ? 'on' : ''}"></span><span>${esc(n ? t('nearN', n, nm(q.from)) : t('nearNone'))}</span>`;
   $('#pdist').textContent = q.rt.km ? `${nm(q.from)} → ${nm(q.to)} · ${t('eta', kmf(q.rt.km), q.rt.min)}` : nm(q.from);
-  $('#pdet').textContent = q.det; { const pt2 = job && !q.sub ? t('quote') : eur2(q.total), [a1, a2] = pt2.split(' · '); $('#ptot').innerHTML = esc(a1) + (a2 ? `<small>${esc(a2)}</small>` : ''); if (q.cdisc) $('#ptot').innerHTML += `<small class="cpnl">🏷️ −${esc(eur(q.cdisc))}</small>`; }
-  { const xo = $('#xopts'); if (xo) { xo.hidden = SV[svc].k !== 'now'; $('#xfor').hidden = svc !== 'taxi'; } }
+  $('#pdet').textContent = q.det; { const pt2 = job && !q.sub ? t('quote') : eur2(q.total), [a1, a2] = pt2.split(' · '); $('#ptot').innerHTML = esc(a1) + (a2 ? `<small>${esc(a2)}</small>` : ''); if (q.cdisc) $('#ptot').innerHTML += `<small class="cpnl">🏷️ −${esc(eur(q.cdisc))}</small>`; if (q.tip) $('#ptot').innerHTML += `<small class="cpnl">🙏 +${esc(eur(q.tip))}</small>`; }
+  { const xo = $('#xopts'); if (xo) { xo.hidden = SV[svc].k !== 'now'; $('#xfor').hidden = svc !== 'taxi'; const xt = $('#xtip'); if (xt) xt.hidden = !(svc === 'taxi' || svc === 'food'); } }
   { const tx = svc === 'taxi'; $('#cform').classList.toggle('taxi', tx); $('#ctrip').hidden = !tx; $('#ptico').hidden = !tx; $('#ptname').hidden = !tx;
     if (tx) { $('#ctf').textContent = myPos ? t('nearP', nm(q.from)) : nm(q.from); const has = q.to !== q.from || toPin; $('#ctt').textContent = has ? (toPin ? t('nearP', nm(q.to)) : nm(q.to)) : t('tripWhere'); $('#ctt').classList.toggle('ph', !has);
       $('#ptname').textContent = t('taxiName'); if (q.rt.km) $('#pdist').textContent = t('taxiSub', kmf(q.rt.km), q.rt.min); } }
@@ -626,7 +631,8 @@ function proRate() { const r = orders.filter(o => o.pid === UID && o.rating); re
 // commande « en plus sur le trajet » : le chauffeur reçoit un complément (stackPct % de sa part normale), pas le montant complet
 const stackPct = () => Math.min(100, Math.max(10, +cfg.stackPct || 50));
 const stackF = o => o.stack ? (+o.stackPct || stackPct()) / 100 : (o.disp && o.disp.stack && o.status === 0) ? (+o.disp.sp || stackPct()) / 100 : 1;
-const net = o => (o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0) + (+o.cdisc || 0)) * (1 - comm / 100) * stackF(o); // la réduction d'un code promo est payée par Speed
+const tipOf = o => Math.max(0, +o.tip || 0), ofBase = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0) + (+o.cdisc || 0) - tipOf(o);
+const net = o => ofBase(o) * (1 - comm / 100) * stackF(o) + tipOf(o); // la réduction d'un code promo est payée par Speed
 // Redessine une zone sans perdre ce que la personne est en train de taper (prix, message…)
 function setKeep(el, html) {
   // rien n'a changé : on ne redessine pas (évite le clignotement) ; pendant un glissement, on attend la fin du geste
@@ -659,9 +665,9 @@ function offerHtml(inc, here, grp) {
     <div class="ofbar"><i id="cdr2"></i><span id="cdn" data-until="${inc.disp.until}" data-tot="${inc.disp.off ? 1200 : OFFER_MS / 1000}"></span></div>
     <b class="ofamt">${stk ? '+' : ''}${eur(total)}</b><p class="ofsub">${esc(title)}</p>
     ${(() => { const E = etaOf(grp, here); return `<div class="ofeta"><span><small>${esc(t('etaPick'))}</small><b>${esc(t('etaMin', E.pick))}</b></span><span><small>${esc(grp.length > 1 ? t('etaDropN', grp.length) : t('etaDrop'))}</small><b>${esc(t('etaMin', E.drop))}</b></span><span class="tot"><small>${esc(t('etaTot'))}</small><b>${esc(t('etaMin', E.tot))}</b></span></div>`; })()}
-    ${(() => { const E = etaOf(grp, here), gross = grp.reduce((a, o) => a + (o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0)) * stackF(o), 0), kt = E.kp + E.kd, K = v => kmf(v) + (lang === 'ar' ? ' كم' : ' km');
+    ${(() => { const E = etaOf(grp, here), gross = grp.reduce((a, o) => a + ofBase(o) * stackF(o) + tipOf(o), 0), tips = grp.reduce((a, o) => a + tipOf(o), 0), kt = E.kp + E.kd, K = v => kmf(v) + (lang === 'ar' ? ' كم' : ' km');
       return `<details class="ofdet"><summary>${esc(t('ofDet'))} · ${esc(K(kt))} · ${esc(kt > 0.1 ? t('ofPerKm', eur(total / kt)) : '')}</summary><div class="ofgrid">
-      <span>${esc(t('ofGross'))}</span><b>${esc(eur(gross))}</b><span>${esc(t('ofComm', comm))}</span><b>−${esc(eur(gross - total))}</b><span>${esc(t('ofNet'))}</span><b class="hi">${esc(eur(total))}</b>
+      <span>${esc(t('ofGross'))}</span><b>${esc(eur(gross))}</b><span>${esc(t('ofComm', comm))}</span><b>−${esc(eur(gross - total))}</b>${tips ? `<span>🙏 ${esc(t('tipT'))}</span><b>+${esc(eur(tips))}</b>` : ''}<span>${esc(t('ofNet'))}</span><b class="hi">${esc(eur(total))}</b>
       <span>${esc(t('ofKmP'))}</span><b>${esc(K(E.kp))}</b><span>${esc(t('ofKmD'))}</span><b>${esc(K(E.kd))}</b><span>${esc(t('ofKmT'))}</span><b>${esc(K(kt))}</b></div></details>`; })()}
     <div class="ofvil">${esc(ofVil(grp))}</div>
     <div class="ofline"><span>${esc(from)}</span><b>${esc(rn)}</b></div>
@@ -978,7 +984,7 @@ function sosOpen(o) {
     <button class="sosb" data-a="sosShare" data-id="${esc(o ? o.id : '')}">📍 ${esc(t('sosShare'))}</button><button class="sosb" data-a="sosSpeed" data-id="${esc(o ? o.id : '')}">📣 ${esc(t('sosSpeed'))}</button>
     <p class="note" id="sosmsg" aria-live="polite"></p><button class="txtb" data-a="sosX">${esc(t('qrClose'))}</button></div>`;
 }
-let gpsLast = null; let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
+let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
 const sosPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(gpsLast || myPos || null), { enableHighAccuracy: true, timeout: 8000 }); } catch (e) { ok(gpsLast || myPos || null); } });
 function againOrder(o) {
   $$('#v-client .tabs button')[0].click();
@@ -1529,7 +1535,7 @@ async function sendOrder() {
     if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
     m.hidden = true; }
   const o = { pay: payM === 'wallet' && WAL.bal() >= Math.round((+q.total || 0) * 100) ? 'wallet' : 'cash', service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
-  if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); if (q.cut) o.disc = +q.cut.toFixed(4); o.fee = +(q.total + (q.cdisc || 0) - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
+  if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); if (q.cut) o.disc = +q.cut.toFixed(4); o.fee = +(q.total + (q.cdisc || 0) - (q.tip || 0) - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
   { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }
   if (svc === 'food') { const el = $('#rnote'), n = el ? el.value.trim().slice(0, 200) : ''; if (n) o.rnote = n; if (el) { el.value = ''; delete el.dataset.typed; } }
@@ -1548,9 +1554,11 @@ async function sendOrder() {
   let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 6000))]); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
   cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list';
+  if (q.tip > 0) o.tip = +q.tip.toFixed(4);
   if (q.cdisc > 0 && cpn) { o.cpn = cpn.code; o.cdisc = +q.cdisc.toFixed(4); o.total = +(o.total).toFixed(4); }
   const oid = newId('o'), usedCpn = o.cpn ? cpn : null;
   (usedCpn ? store.batch([['orders', oid, o], ['cpnuse', usedCpn.code + '_' + UID, { uid: UID, c: usedCpn.code, oid, at: Date.now() }]]).then(() => true).catch(e => { console.warn(e); return false; }) : put('orders', oid, o)).then(ok => { if (ok && usedCpn) { cpn = null; const m = $('#cpnmsg'); if (m) m.textContent = ''; } { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: forPh || cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); } }); cart = {}; renderMenu();
+  tipP = 0; $$('#xtip [data-tip]').forEach(x => x.classList.toggle('on', x.dataset.tip === '0'));
   { const x = $('#xcpn'); if (x) x.open = false; const ci = $('#cpnin'); if (ci) ci.value = ''; const cm = $('#cpnmsg'); if (cm) cm.textContent = ''; }
   $$('#v-client .tabs button')[1].click();
 }
@@ -1799,6 +1807,7 @@ function surPct(f, to) {
 // paliers de prime (comme Uber) : « 30: 10 » = 10 € (ou ل.س) après 30 courses ; chaque palier s'ajoute au précédent
 const bonTiers = () => (Array.isArray(cfg.bonTiers) && cfg.bonTiers.length ? cfg.bonTiers : cfg.bonN > 0 && cfg.bonA > 0 ? [{ n: +cfg.bonN, a: +cfg.bonA }] : []).filter(x => x.n > 0 && x.a > 0).sort((a, b) => a.n - b.n);
 const bonFrom = () => { const d = new Date(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); return cfg.bonP === 'day' ? t0 : t0 - ((d.getDay() + 6) % 7) * 864e5; };
+document.addEventListener('click', e => { const b = e.target.closest('#xtip [data-tip]'); if (!b) return; tipP = Math.min(20, Math.max(0, +b.dataset.tip || 0)); $$('#xtip [data-tip]').forEach(x => x.classList.toggle('on', x === b)); renderClientForm(); });
 $('#ssave').addEventListener('click', () => {
   cfg.night = { pct: Math.min(100, Math.max(0, Math.round(+$('#snp').value || 0))), from: Math.min(23, Math.max(0, +$('#snf').value || 0)), to: Math.min(23, Math.max(0, +$('#snt').value || 0)) };
   const Z = {}, bad = []; $('#szn').value.split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => { const m = /^(.*?)\s*[:=]\s*(\d+)\s*%?$/.exec(l); if (!m) return bad.push(l); const nmv = m[1].trim().toLowerCase(), id = Object.keys(P).find(k => k === nmv || [P[k].n, P[k].a].some(x => String(x || '').toLowerCase() === nmv)); if (id) Z[id] = Math.min(100, +m[2]); else bad.push(m[1]); });
