@@ -183,6 +183,7 @@ export function initAdmin(ctx) {
         return `<div class="card"><div class="oh"><span>${esc(r.name || '')}</span><span class="st ${stCls(r.status)}">${esc(stLabel(r.status))}</span></div>
         <div class="note">${esc(r.owner || '')} · ${esc(r.phone || '')} · ${esc(nm(r.at))}</div>
         <div class="note">${esc(r.open ? t('rOpen') : t('rClosed'))} · ${esc(t('menuN', (r.menu || []).length))} · ${esc(t('salesToday'))} ${eur(sales)}</div>
+        ${(r.branches || []).length ? `<div class="note">🏬 ${esc(t('br_l', r.branches.length))}: ${r.branches.map(b => esc(nm(b.at)) + (b.on === false ? ' (✕)' : '') + (b.ph ? ' · ' + esc(b.ph) : '')).join(' — ')}</div>` : ''}
         ${dossier('r', r)}
         <label class="rcm">${esc(t('rc_l', ctx.rcomm ? ctx.rcomm() : ''))}<input type="number" min="0" max="50" step="0.5" data-rcm="${esc(r.id)}" value="${r.comm ?? ''}" placeholder="${ctx.rcomm ? ctx.rcomm() : ''}"></label>
         <div class="acts"><button data-aa="r-file" data-id="${esc(r.id)}">${esc(S.open && S.open.id === r.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('r', r)}${r.open ? `<button data-aa="r-close" data-id="${esc(r.id)}">${esc(t('a_close'))}</button>` : ''}${(isOwner() ? del2('r', r.id) : '')}</div></div>`;

@@ -81,6 +81,18 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { brT: 'Branches', brS: 'Chaque commande va à la branche ouverte la plus proche du client.', brAdd: 'Ajouter une branche', brOn: 'Ouverte', brNone: 'Aucune branche : seulement l\'adresse principale.', brL: b => `Branche : ${b}`,
+  stT: 'Employés', stS: 'Invitez vos employés avec un code. Chacun a son propre compte et seulement les droits choisis.', stNone: 'Aucun employé.', stInv: 'Invitations en attente', stNew: 'Nouvel employé', stName: 'Nom de l\'employé', stInvB: 'Créer le code d\'invitation', stNeed: 'Écrivez un nom et choisissez au moins un droit.', stCode: c => `Code : ${c} (valable 7 jours). L'employé l'entre dans Speed Store, après avoir créé son compte.`, stDel: 'Retirer', stDelQ: 'Retirer cet accès ?', stWa: (r, c) => `Speed Store · ${r} : votre code employé est ${c}. Ouvrez Speed Store, créez votre compte, puis entrez le code.`, stPerms: 'Vos droits',
+  sp_orders: 'Commandes', sp_menu: 'Menu et réglages', sp_stats: 'Statistiques et relevés',
+  sjT: 'Vous êtes employé d\'un restaurant ?', sjS: 'Entrez le code donné par le propriétaire.', sjB: 'Rejoindre', sjBad: 'Code invalide, déjà utilisé ou expiré.', sjMe: r => `Employé de ${r}`, sjGone: 'Votre accès employé a été retiré par le restaurant.' });
+Object.assign(T.ar, { brT: 'الفروع', brS: 'كل طلب يذهب إلى أقرب فرع مفتوح للزبون.', brAdd: 'إضافة فرع', brOn: 'مفتوح', brNone: 'لا توجد فروع: العنوان الرئيسي فقط.', brL: b => `الفرع: ${b}`,
+  stT: 'الموظفون', stS: 'ادعُ موظفيك برمز. لكل موظف حسابه الخاص وفقط الصلاحيات التي تختارها.', stNone: 'لا يوجد موظفون.', stInv: 'دعوات بانتظار القبول', stNew: 'موظف جديد', stName: 'اسم الموظف', stInvB: 'إنشاء رمز الدعوة', stNeed: 'اكتب الاسم واختر صلاحية واحدة على الأقل.', stCode: c => `الرمز: ${c} (صالح 7 أيام). يدخله الموظف في Speed Store بعد إنشاء حسابه.`, stDel: 'إزالة', stDelQ: 'إزالة هذا الوصول؟', stWa: (r, c) => `Speed Store · ${r}: رمز الموظف الخاص بك هو ${c}. افتح Speed Store، أنشئ حسابك، ثم أدخل الرمز.`, stPerms: 'صلاحياتك',
+  sp_orders: 'الطلبات', sp_menu: 'القائمة والإعدادات', sp_stats: 'الإحصاءات والكشوف',
+  sjT: 'هل أنت موظف في مطعم؟', sjS: 'أدخل الرمز الذي أعطاك إياه صاحب المطعم.', sjB: 'انضمام', sjBad: 'رمز غير صحيح أو مستخدم أو منتهي.', sjMe: r => `موظف في ${r}`, sjGone: 'أزال المطعم صلاحية الموظف عن حسابك.' });
+Object.assign(T.en, { brT: 'Branches', brS: 'Each order goes to the open branch nearest the customer.', brAdd: 'Add a branch', brOn: 'Open', brNone: 'No branches: main address only.', brL: b => `Branch: ${b}`,
+  stT: 'Staff', stS: 'Invite your staff with a code. Each one has their own account and only the rights you choose.', stNone: 'No staff yet.', stInv: 'Pending invitations', stNew: 'New staff member', stName: 'Name', stInvB: 'Create invitation code', stNeed: 'Enter a name and choose at least one right.', stCode: c => `Code: ${c} (valid 7 days). They enter it in Speed Store after creating their account.`, stDel: 'Remove', stDelQ: 'Remove this access?', stWa: (r, c) => `Speed Store · ${r}: your staff code is ${c}. Open Speed Store, create your account, then enter the code.`, stPerms: 'Your rights',
+  sp_orders: 'Orders', sp_menu: 'Menu and settings', sp_stats: 'Statistics and statements',
+  sjT: 'Do you work at a restaurant?', sjS: 'Enter the code the owner gave you.', sjB: 'Join', sjBad: 'Invalid, used or expired code.', sjMe: r => `Staff at ${r}`, sjGone: 'The restaurant removed your staff access.' });
 Object.assign(T.fr, { stopN: n => `Arrêt ${n}`, stopsN: n => `${n} arrêt${n > 1 ? 's' : ''}`, stopAdd: 'Ajouter un arrêt', stopDel: 'Retirer l\'arrêt', pickTS: n => `Arrêt ${n}`, stStop: (n, m) => `Arrêt ${n} sur ${m}`, stopArr: 'Arrivé à l\'arrêt', stopGo: 'Reprendre la course', arrPick: 'Je suis arrivé (lancer l\'attente)', minS: m => `${m} min`, wFree: f => `${f} min gratuites`, wRate: r => `puis ${r}/min`, cWait: (m, f) => `Le chauffeur attend depuis ${m} min (${f} min gratuites)`, dchgB: 'Changer la destination', dchgT: 'Nouvelle destination', dchgOld: 'Prix actuel', dchgNew: 'Nouveau prix', dchgOk: 'Accepter le nouveau prix', dchgDrv: (v, p) => `Le client a changé la destination : ${v} · nouveau prix ${p}`, wfeeL: 'Attente', wmL: 'Attente : prix par minute', wfL: 'Minutes d\'attente gratuites' });
 Object.assign(T.ar, { stopN: n => `المحطة ${n}`, stopsN: n => n === 1 ? 'محطة واحدة' : n === 2 ? 'محطتان' : `${n} محطات`, stopAdd: 'إضافة محطة', stopDel: 'حذف المحطة', pickTS: n => `المحطة ${n}`, stStop: (n, m) => `المحطة ${n} من ${m}`, stopArr: 'وصلت إلى المحطة', stopGo: 'متابعة الرحلة', arrPick: 'وصلت (بدء عدّاد الانتظار)', minS: m => `${m} د`, wFree: f => `${f} د مجانية`, wRate: r => `ثم ${r} للدقيقة`, cWait: (m, f) => `السائق ينتظر منذ ${m} د (${f} د مجانية)`, dchgB: 'تغيير الوجهة', dchgT: 'وجهة جديدة', dchgOld: 'السعر الحالي', dchgNew: 'السعر الجديد', dchgOk: 'أوافق على السعر الجديد', dchgDrv: (v, p) => `غيّر الزبون الوجهة إلى ${v} · السعر الجديد ${p}`, wfeeL: 'الانتظار', wmL: 'الانتظار: سعر الدقيقة', wfL: 'دقائق انتظار مجانية' });
 Object.assign(T.en, { stopN: n => `Stop ${n}`, stopsN: n => `${n} stop${n > 1 ? 's' : ''}`, stopAdd: 'Add a stop', stopDel: 'Remove stop', pickTS: n => `Stop ${n}`, stStop: (n, m) => `Stop ${n} of ${m}`, stopArr: 'Arrived at stop', stopGo: 'Continue the ride', arrPick: 'I have arrived (start waiting)', minS: m => `${m} min`, wFree: f => `${f} min free`, wRate: r => `then ${r}/min`, cWait: (m, f) => `Your driver has been waiting ${m} min (${f} min free)`, dchgB: 'Change destination', dchgT: 'New destination', dchgOld: 'Current price', dchgNew: 'New price', dchgOk: 'Accept the new price', dchgDrv: (v, p) => `The customer changed the destination: ${v} · new price ${p}`, wfeeL: 'Waiting', wmL: 'Waiting: price per minute', wfL: 'Free waiting minutes' });
@@ -241,7 +253,7 @@ Object.assign(T.en, { roleN: { client: 'client', pro: 'driver / provider', resto
 const acctRole = () => acct ? (acct.role || ['pro', 'resto', 'fleet', 'client'].find(r => acct[r]) || null) : null;
 // l'appli client est ouverte à tous les comptes (un chauffeur ou un restaurant peut aussi commander) ; chauffeur et restaurant restent séparés
 // Un e-mail (ou numéro) = une seule plateforme : Speed Go, Speed Driver OU Speed Store. Le compte administrateur ne sert à aucune.
-const roleOk = role => !acctRole() || acctRole() === role;
+const roleOk = role => !acctRole() || acctRole() === role || (role === 'resto' && acctRole() === 'staff');
 const isAdmPg = () => location.hash.replace('#', '') === ADMIN_ROUTE;
 const LANGS_ALL = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 const langs = () => ['ar', 'en', 'fr']; // arabe à l'ouverture, puis anglais, puis français
@@ -305,7 +317,12 @@ const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
 let acct = null, proSt = null, restoSt = null; const fleetTag = new Set();
 // un restaurant déjà enregistré (fiche restos existante) n'a pas à refaire l'inscription, même si sa fiche privée est incomplète
-const isReg = role => !!(acct && acct[role]) || (role === 'resto' && restoSt !== null);
+// ---- employés de restaurant : un compte « staff » travaille pour le restaurant rid, avec des droits séparés
+let STF = (() => { try { return JSON.parse(localStorage.getItem('osgo-staff') || 'null'); } catch (e) { return null; } })();
+const rid0 = () => STF && STF.rid ? STF.rid : UID;
+const sp = p => !STF || (STF.perms || []).includes(p);
+const SPERMS = ['orders', 'menu', 'stats'];
+const isReg = role => !!(acct && acct[role]) || (role === 'resto' && (restoSt !== null || !!STF));
 // Infos d'inscription verrouillées (chauffeur, restaurant) : seul l'administrateur peut les modifier, sur demande
 const lockedId = role => { const p = acct && acct[role]; if (!p) return null; return { name: role === 'resto' ? (p.rn || '') : ((p.fn || '') + ' ' + (p.ln || '')).trim(), phone: p.ph || '' }; };
 let chreq = null;
@@ -314,7 +331,7 @@ function lockBox(role) {
   if (!el) { el = document.createElement('div'); el.id = 'idlock-' + role; el.className = 'idlock'; host.after(el); }
   const on = isReg(role); el.hidden = !on; [role === 'pro' ? '#pname' : '#rnm', role === 'pro' ? '#pphone' : '#rph'].forEach(q => { $(q).readOnly = on; $(q).classList.toggle('ro', on); });
   if (!on) return;
-  const L = lockedId(role); $(role === 'pro' ? '#pname' : '#rnm').value = L.name; $(role === 'pro' ? '#pphone' : '#rph').value = L.phone;
+  const L = lockedId(role); if (!L) { el.hidden = true; return; } $(role === 'pro' ? '#pname' : '#rnm').value = L.name; $(role === 'pro' ? '#pphone' : '#rph').value = L.phone;
   const k = lang + (chreq ? chreq.at + (chreq.done ? 'd' : '') : '') + (el.dataset.open || '');
   if (el.dataset.k === k) return; el.dataset.k = k;
   el.innerHTML = `<div class="note">🔒 ${esc(t('idLocked'))}</div>` + (chreq && !chreq.done ? `<div class="banner">⏳ ${esc(t('chSent'))}<br><span class="note">${esc(chreq.msg)}</span></div>`
@@ -330,6 +347,7 @@ document.addEventListener('click', async e => {
   try { await store.put('chreq', UID, { uid: UID, role, msg, name: L.name, phone: L.phone, at: Date.now(), done: false }); chreq = { msg, at: Date.now(), done: false }; const el = $('#idlock-' + role); el.dataset.open = ''; lockBox(role); }
   catch (x) { console.warn(x); b.disabled = false; b.textContent = t('refused'); }
 });
+let STAFF = [], SINV = []; const RW = { rid: null, stop: [] };
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 // ---- Options des plats : tailles (une seule) et suppléments (plusieurs) ; panier « rid:mid|s1|x0.2 » ----
 const hasOpt = m => !!((m.sz && m.sz.length) || (m.x && m.x.length));
@@ -364,9 +382,15 @@ function inHours(r, d = new Date()) {
 const busyAdd = r => r && r.busy && +r.busy.until > Date.now() ? Math.min(60, +r.busy.add || 0) : 0;
 const promoOf = r => r && r.promo && +r.promo.pct > 0 && (!r.promo.until || +r.promo.until > Date.now()) ? { pct: Math.min(50, +r.promo.pct), min: +r.promo.min || 0 } : null;
 const promoCut = (r, sub) => { const p = r && r.promo; return p && sub >= p.min ? sub * p.pct / 100 : 0; };
+// fiche d'un restaurant à plusieurs branches : la branche ouverte la plus proche du client prépare la commande
+function brFor(r) {
+  const L = [{ bid: '', at: r.at }, ...(r.branches || []).filter(b => b && b.on !== false && P[b.at]).map(b => ({ bid: b.id, at: b.at }))];
+  if (L.length === 1) return L[0]; const to = toPin || P[$('#to') && $('#to').value] || P[$('#from') && $('#from').value]; if (!to) return L[0];
+  return L.reduce((a, b) => haversine(P[b.at], to) < haversine(P[a.at], to) ? b : a);
+}
 function restoList() {
   const okR = restos.filter(r => r.status === 'approved');
-  if (okR.length) return okR.filter(r => r.open && inHours(r) && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, cui: r.cui || 'other', open: true, sample: false, menu: (r.menu || []).filter(m => m.av !== false), minOrd: +r.minOrd || 0, busy: busyAdd(r), promo: promoOf(r) }));
+  if (okR.length) return okR.filter(r => r.open && inHours(r) && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, ...brFor(r), cui: r.cui || 'other', open: true, sample: false, menu: (r.menu || []).filter(m => m.av !== false), minOrd: +r.minOrd || 0, busy: busyAdd(r), promo: promoOf(r) }));
   return SAMPLES.map(r => ({ id: r.id, name: L_(r.n), at: r.at, cui: r.cui || 'other', open: true, sample: true, menu: r.m.map(([n, p], i) => ({ id: 'm' + i, n: L_(n), p })) }));
 }
 // toutes les cartes de l'accueil repas : ouverts, puis fermés (grisés)
@@ -803,7 +827,7 @@ function renderPro() {
     ${o.stops && o.stops.length ? `<div class="stl">${o.stops.map((x, i) => `<span class="${i < (o.si || 0) ? 'ok' : i === ns ? 'on' : ''}">${i < (o.si || 0) ? '✓' : i + 1} ${esc(nm(x.v))}${(o.wl || []).find(w => w.i === i) ? ' · ⏱ ' + esc(t('minS', o.wl.find(w => w.i === i).m)) : ''}</span>`).join('')}<span class="${ns < 0 && o.status === 2 ? 'on' : ''}">🏁 ${esc(nm(o.to))}</span></div>` : ''}
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
     ${o.prepaid ? `<div class="note"><b>${esc(t('payPre', eur(o.fee)))}</b></div>` : o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
-    ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
+    ${o.rid && !isSample(o.rid) ? (() => { const rs0 = restos.find(x => x.id === o.rid) || {}, rb = o.bid && (rs0.branches || []).find(b => b.id === o.bid), rs = { phone: (rb && rb.ph) || rs0.phone }; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
 
     ${o.wa ? `<div class="waitbox"><b data-since="${o.wa}">⏱ ${esc(t('minS', waitMin(o.wa)))}</b><span>${esc(t('wFree', WFREE()))}${WRATE() ? ' · ' + esc(t('wRate', eur(WRATE()))) : ''}</span></div>` : ''}
     ${o.service === 'taxi' && o.status === 1 && !o.wa ? `<button type="button" class="txtb arrb" data-a="pickArr" data-id="${esc(o.id)}">📍 ${esc(t('arrPick'))}</button>` : ''}
@@ -922,7 +946,7 @@ const loadLib = (src, g) => window[g] ? Promise.resolve(window[g]) : (libs[src] 
 function hcEnsure(oid) {
   if (hcBusy.has(oid) || (HC[oid] && Date.now() - (hcChk[oid] || 0) < 4000)) return; hcBusy.add(oid); hcChk[oid] = Date.now();
   (async () => { let d = null; try { d = await store.get('hcodes', oid); } catch (e) {}
-    if (!d) { const a = new Uint32Array(1); crypto.getRandomValues(a); const c = HC[oid] || String(100000 + a[0] % 900000); if (await put('hcodes', oid, { rid: UID, c })) d = { c }; }
+    if (!d) { const a = new Uint32Array(1); crypto.getRandomValues(a); const c = HC[oid] || String(100000 + a[0] % 900000); if (await put('hcodes', oid, { rid: rid0(), c })) d = { c }; }
     if (d && HC[oid] !== d.c) { HC[oid] = d.c; renderResto(); } hcBusy.delete(oid); })();
 }
 function qrSvg(txt) {
@@ -956,7 +980,7 @@ async function scanQR(oid) {
   } catch (e) { err.textContent = t('qrNoCam'); }
 }
 function renderRStats(mine) {
-  const since = Date.now() - rPer * 864e5, L = (mine || orders.filter(o => o.rid === UID)).filter(o => (o.createdAt || 0) >= since && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus));
+  const since = Date.now() - rPer * 864e5, L = (mine || orders.filter(o => o.rid === rid0())).filter(o => (o.createdAt || 0) >= since && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus));
   const sales = L.reduce((a, o) => a + (+o.sub || 0), 0), dishes = {};
   L.forEach(o => (o.items || []).forEach(i => { const k = i.n || '?'; dishes[k] = dishes[k] || { q: 0, v: 0 }; dishes[k].q += +i.q || 1; dishes[k].v += (+i.p || 0) * (+i.q || 1); }));
   const top = Object.entries(dishes).sort((a, b) => b[1].q - a[1].q).slice(0, 6), mx = top.length ? top[0][1].q : 1;
@@ -1035,15 +1059,21 @@ function renderRset() {
       <div class="rshrs">${[6, 0, 1, 2, 3, 4, 5].map(d => `<div class="rshr"><label><input type="checkbox" data-hd="${d}" ${H[d] || !Object.keys(H).length ? 'checked' : ''}> ${esc(days[d])}</label><input type="time" data-ha="${d}" value="${esc((H[d] || [])[0] || '10:00')}"><input type="time" data-hb="${d}" value="${esc((H[d] || [])[1] || '23:00')}"></div>`).join('')}</div>
       <h4>💵 ${esc(t('rsMin'))}</h4><label><span>${esc(t('rsMinL'))} (${esc(cfg.cur === 'SYP' ? 'ل.س' : '$')})</span><input id="rsmin" type="number" min="0" step="any" inputmode="decimal" value="${rme.minOrd ? +(rme.minOrd * R()).toFixed(2) : ''}"></label>
       <h4>🏷️ ${esc(t('rsPromo'))}</h4><div class="row"><label><span>${esc(t('rsPct'))}</span><input id="rspct" type="number" min="0" max="50" step="1" value="${rme.promo && rme.promo.pct || ''}"></label><label><span>${esc(t('rsPMin'))}</span><input id="rspmin" type="number" min="0" step="any" value="${rme.promo && rme.promo.min ? +(rme.promo.min * R()).toFixed(2) : ''}"></label></div>
-      <button class="pri" data-a="rs-save">${esc(t('save'))}</button><p class="note" id="rsmsg" aria-live="polite"></p></div>`;
+      <h4>🏬 ${esc(t('brT'))}</h4><p class="note">${esc(t('brS'))}</p><div id="rsbr">${brRows()}</div><button type="button" class="txtb" data-a="rs-badd">＋ ${esc(t('brAdd'))}</button>
+      <button class="pri" data-a="rs-save">${esc(t('save'))}</button><p class="note" id="rsmsg" aria-live="polite"></p></div>`; brDraw();
   }
   const bz = $('#rbusy'); if (bz) { const a = busyAdd(rme); bz.innerHTML = a ? `<div class="busyon">⏳ ${esc(t('rsBusyOn', a, Math.max(1, Math.round((rme.busy.until - Date.now()) / 60e3))))} <button data-a="rs-busy" data-m="0">${esc(t('rsBusyOff'))}</button></div>` : `<div class="busyoff"><span>${esc(t('rsBusyQ'))}</span><button data-a="rs-busy" data-m="10">+10 ${esc(t('rMin'))}</button><button data-a="rs-busy" data-m="20">+20 ${esc(t('rMin'))}</button></div>`; }
 }
+let RBR = null; // branches en cours de modification
+function brRows() { if (!RBR) RBR = (rme.branches || []).map(b => ({ ...b })); return RBR.map((b, i) => `<div class="brrow"><select data-bra="${i}">${placeOptsHtml()}</select><input data-brp="${i}" type="tel" maxlength="20" placeholder="${esc(t('phone'))}" value="${esc(b.ph || '')}"><label class="tgl"><input type="checkbox" data-bro="${i}" ${b.on !== false ? 'checked' : ''}> ${esc(t('brOn'))}</label><button type="button" class="stx" data-a="rs-bdel" data-bi="${i}" aria-label="×">×</button></div>`).join('') || `<p class="note">${esc(t('brNone'))}</p>`; }
+function brRead() { (RBR || []).forEach((b, i) => { const a = $(`[data-bra="${i}"]`), ph = $(`[data-brp="${i}"]`), on = $(`[data-bro="${i}"]`); if (a) b.at = a.value; if (ph) b.ph = ph.value.trim().slice(0, 20); if (on) b.on = on.checked; }); }
+function brDraw() { const el = $('#rsbr'); if (!el) return; el.innerHTML = brRows(); (RBR || []).forEach((b, i) => { const a = $(`[data-bra="${i}"]`); if (a) a.value = b.at; }); }
 function rsSave() {
+  brRead(); rme.branches = (RBR || []).filter(b => P[b.at]).slice(0, 5).map(b => ({ id: b.id || newId('b'), at: b.at, ph: b.ph || '', on: b.on !== false })); RBR = null;
   const H = {}; if ($('#rshon').checked) $$('[data-hd]').forEach(c => { const d = c.dataset.hd; H[d] = c.checked ? [$(`[data-ha="${d}"]`).value || '10:00', $(`[data-hb="${d}"]`).value || '23:00'] : null; });
   rme.hours = H; rme.minOrd = Math.max(0, (+$('#rsmin').value || 0) / R());
   const pct = Math.min(50, Math.max(0, Math.round(+$('#rspct').value || 0))); rme.promo = pct ? { pct, min: Math.max(0, (+$('#rspmin').value || 0) / R()) } : null;
-  saveResto(); $('#rsmsg').textContent = '✓ ' + t('rsSaved');
+  saveResto(); $('#rsmsg').textContent = '✓ ' + t('rsSaved'); brDraw();
 }
 function renderRdlv() {
   const el = $('#rdlv'); if (!el) return;
@@ -1069,7 +1099,7 @@ async function rdSend(b) {
   if (!(q.sub > 0) && !q.pre) { err.textContent = t('rdBadV'); return; }
   if (q.to === rme.at && !$('#rdaddr').value.trim()) { err.textContent = t('rdBadA'); return; }
   if (b.disabled) return; b.disabled = true; err.textContent = '';
-  const o = { service: 'food', src: 'store', pay: 'cash', cid: UID, cname: nmv, rid: UID, rname: rme.name || '', from: rme.at, to: q.to, km: +(+q.rt.km || 0).toFixed(1),
+  const o = { service: 'food', src: 'store', pay: 'cash', cid: UID, cname: nmv, rid: rid0(), rname: rme.name || '', from: rme.at, to: q.to, km: +(+q.rt.km || 0).toFixed(1),
     items: [{ n: t('rdItem'), p: +q.sub.toFixed(4), q: 1 }], sub: +q.sub.toFixed(4), fee: +q.fee.toFixed(4), total: +(q.sub + q.fee).toFixed(4), status: 0, rstatus: 'accepted', prep: 10, prepAt: Date.now(), createdAt: Date.now(), tried: [] };
   if (q.pre) o.prepaid = true;
   const ad = $('#rdaddr').value.trim().slice(0, 120); if (ad) o.note = ad;
@@ -1077,20 +1107,33 @@ async function rdSend(b) {
   o.no = String(no).padStart(3, '0');
   const oid = newId('o'), ok = await put('orders', oid, o);
   if (!ok) { err.textContent = t('rdFail'); b.disabled = false; return; }
-  await put('contacts', oid, { cid: UID, cphone: ph, rid: UID });
+  await put('contacts', oid, { cid: UID, cphone: ph, rid: rid0() });
   rdOpen = false; rdMsg = t('rdOk', o.no); renderRdlv(); renderResto();
+}
+function renderStaff() {
+  const me2 = $('#rstfme'), box = $('#rstaff'), v = $('#v-resto'); if (!box || !me2 || !v) return;
+  v.classList.toggle('stf', !!STF); SPERMS.forEach(p => v.classList.toggle('stf-no' + p, !!STF && !sp(p)));
+  if (STF) { const r = restos.find(x => x.id === STF.rid); setKeep(me2, `<div class="card stfme"><b>👤 ${esc(t('sjMe', (r && r.name) || ''))}</b><p class="note">${esc(t('stPerms'))}: ${(STF.perms || []).map(p => esc(t('sp_' + p))).join(' · ')}</p></div>`); box.innerHTML = ''; return; }
+  me2.innerHTML = ''; if (restoSt !== 'approved') { box.innerHTML = ''; return; }
+  const ck = (p, on, at) => `<label class="tgl"><input type="checkbox" ${at} ${on ? 'checked' : ''}> ${esc(t('sp_' + p))}</label>`;
+  setKeep(box, `<div class="card stfc"><b>👥 ${esc(t('stT'))}</b><p class="note">${esc(t('stS'))}</p>
+    ${STAFF.length ? STAFF.map(x => `<div class="stfrow"><div><b>${esc(x.name || '—')}</b><div class="stfp">${SPERMS.map(p => ck(p, (x.perms || []).includes(p), `data-stp="${esc(x.id)}" value="${p}"`)).join('')}</div></div><button type="button" class="txtb danger" data-a="st-del" data-id="${esc(x.id)}">${esc(t('stDel'))}</button></div>`).join('') : `<p class="note">${esc(t('stNone'))}</p>`}
+    ${SINV.length ? `<h4>${esc(t('stInv'))}</h4>` + SINV.map(x => `<div class="stfrow"><div><b>${esc(x.name || '—')}</b> · <code>${esc(x.id)}</code><div class="note">${(x.perms || []).map(p => esc(t('sp_' + p))).join(' · ')}</div></div><span><a class="txtb" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('stWa', rme.name || '', x.id))}">WhatsApp</a><button type="button" class="txtb" data-a="si-del" data-id="${esc(x.id)}">×</button></span></div>`).join('') : ''}
+    <h4>＋ ${esc(t('stNew'))}</h4><label><span>${esc(t('stName'))}</span><input id="stnm" maxlength="40"></label><div class="stfp">${SPERMS.map(p => ck(p, p === 'orders', `data-snp value="${p}"`)).join('')}</div>
+    <button type="button" class="pri" data-a="st-inv">${esc(t('stInvB'))}</button><p class="note" id="stmsg" aria-live="polite"></p></div>`);
 }
 function renderResto() {
   renderRdlv(); renderRset();
-  if (isReg('resto')) walBox('#rstm', STM.listHtml(UID, 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === UID && o.status === 3).length);
-  if (isReg('resto')) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
-  if (isReg('resto')) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
+  if (isReg('resto') && sp('stats')) walBox('#rstm', STM.listHtml(rid0(), 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === rid0() && o.status === 3).length);
+  if (isReg('resto') && !STF) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
+  renderStaff();
+  if (isReg('resto') && !STF) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
   $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#rneed').hidden = !!ready;
-  const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
+  const mine = orders.filter(o => o.rid === rid0()), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? (hcEnsure(o.id), HC[o.id] ? `<div class="hqr"><div class="qrbox">${qrSvg('SPD:' + o.id + ':' + HC[o.id])}</div><div><b>${esc(t('hqrT'))}</b><small>${esc(t('hqrS'))}</small><span class="hqc">${esc(HC[o.id])}</span></div></div>` : `<p class="note">…</p>`) : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
   const ago = o => { const m = Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60e3)); return m < 1 ? t('rJustNow') : m < 60 ? t('rMinAgo', m) : new Date(o.createdAt).toLocaleTimeString(LOC[lang], { hour: '2-digit', minute: '2-digit' }); };
   const card = (o, act, st) => `<article class="rord ${st || ''}">${o.sched ? `<div class="schl">⏰ ${esc(t('schOn', new Date(o.sched).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { weekday: 'short', hour: '2-digit', minute: '2-digit' })))}</div>` : ''}<header><b class="rno">${o.no ? 'n° ' + esc(o.no) : ''}</b><span class="rago">${esc(ago(o))}</span><span class="rcli">${esc((o.cname || '').split(' ')[0])}</span></header>
@@ -1122,7 +1165,7 @@ function renderResto() {
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><details class="mopt"><summary>⚙️ ${esc(t('optEdit'))}${hasOpt(m) ? ' ✓' : ''}</summary><label><span>${esc(t('optSize'))}</span><textarea rows="3" data-msz="${esc(m.id)}" placeholder="${esc(t('optSzPh'))}">${esc(fmtOpts(m.sz))}</textarea></label><label><span>${esc(t('optX'))}</span><textarea rows="3" data-mx="${esc(m.id)}" placeholder="${esc(t('optXPh'))}">${esc(fmtOpts(m.x))}</textarea></label><p class="note">${esc(t('optHow'))}</p><button data-a="mopt" data-id="${esc(m.id)}">${esc(t('save'))}</button></details><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
-function saveResto(create) { rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, updatedAt: rme.updatedAt }, !create); }
+function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: rme.branches || [], updatedAt: rme.updatedAt }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 // 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
 // /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
@@ -1336,7 +1379,7 @@ function renderReg(role) {
     } else {
       const vals = {}; box.querySelectorAll('[data-r]').forEach(e => { if (e.type !== 'file' && e.type !== 'checkbox' && e.value) vals[e.dataset.r] = e.value; });
       const keep = role === 'pro' ? { sk: [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh: (box.querySelector('[data-r="veh"]') || {}).value } : null;
-      box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals, skills: SKS.map(k => [k, T[lang].sk[k]]), vehs: T[lang].vehs })
+      box.innerHTML = (role === 'client' ? `<div class="banner">${esc(t('regNeeded'))}</div>` : '') + (role === 'resto' ? `<div class="card sjoin"><b>👤 ${esc(t('sjT'))}</b><p class="note">${esc(t('sjS'))}</p><div class="row"><input id="sjcode" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ABCD2345"><button type="button" class="pri" data-a="sjoin">${esc(t('sjB'))}</button></div><p class="err" id="sjerr" role="alert"></p></div>` : '') + regForm(role, { t, esc, placeOpts: placeOptsHtml(), values: vals, skills: SKS.map(k => [k, T[lang].sk[k]]), vehs: T[lang].vehs })
         + (role === 'client' ? `<button data-r="cancel">${esc(t('cancel'))}</button>` : '');
       if (role === 'pro') { let fc0 = ''; try { fc0 = sessionStorage.getItem('osgo-fcode') || ''; } catch (x) {} const ci = box.querySelector('[data-r="infl"]'), fi = box.querySelector('[data-r="fcode"]'); if (fc0 && ci && fi && !fi.value) { ci.checked = true; fi.value = fc0; box.querySelector('[data-r="fcw"]').hidden = false; } }
       if (keep) { keep.sk.forEach(k => { const i = box.querySelector(`[data-r="sk"][value="${k}"]`); if (i) i.checked = true; }); if (keep.veh != null) box.querySelector('[data-r="veh"]').value = keep.veh; renderSlots(box); }
@@ -1499,6 +1542,21 @@ document.addEventListener('click', async e => {
     if (v.length !== 4) { if (er) er.textContent = t('dcBad'); inp && inp.focus(); return; }
     b.disabled = true; const ok = await put('orders', id, { status: 3, doneAt: Date.now(), dc: v }, true); b.disabled = false;
     if (!ok) { const e2 = $('#dce-' + id); if (e2) e2.textContent = t('dcWrong'); } return; }
+  if (a === 'rs-badd') { brRead(); if ((RBR || []).length < 5) RBR.push({ id: newId('b'), at: rme.at, ph: '', on: true }); brDraw(); return; }
+  if (a === 'rs-bdel') { brRead(); RBR.splice(+b.dataset.bi, 1); brDraw(); return; }
+  if (a === 'st-inv') { const nmv = ($('#stnm').value || '').trim().slice(0, 40), perms = $$('[data-snp]:checked').map(x => x.value); if (!nmv || !perms.length) { $('#stmsg').textContent = t('stNeed'); return; }
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(8); crypto.getRandomValues(r); const code = [...r].map(x => A[x % A.length]).join('');
+    b.disabled = true; const ok = await put('sinv', code, { rid: UID, name: nmv, perms, used: false, at: Date.now(), until: Date.now() + 7 * 864e5 }); b.disabled = false;
+    if (ok) { $('#stnm').value = ''; $('#stmsg').textContent = '✓ ' + t('stCode', code); } return; }
+  if (a === 'si-del') { if (confirm(t('stDelQ'))) store.del('sinv', id).catch(e => alert(e.message || e)); return; }
+  if (a === 'st-del') { if (confirm(t('stDelQ'))) store.del('staff', id).catch(e => alert(e.message || e)); return; }
+  if (a === 'sjoin') { const code = ($('#sjcode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), er = $('#sjerr'); er.textContent = '';
+    const inv = code.length === 8 ? await store.get('sinv', code).catch(() => null) : null;
+    if (!inv || inv.used || !(inv.until > Date.now())) { er.textContent = t('sjBad'); return; }
+    b.disabled = true; const n = { rid: inv.rid, perms: inv.perms || [], name: inv.name || '' };
+    const ok = await store.batch([['private', UID, { role: 'staff', staff: { rid: n.rid, name: n.name, at: Date.now() } }], ['staff', UID, { ...n, code, at: Date.now() }], ['sinv', code, { used: true, usedBy: UID, usedAt: Date.now() }]]).then(() => true).catch(e => { console.warn(e); return false; });
+    b.disabled = false; if (!ok) { er.textContent = t('refused'); return; }
+    STF = n; ls.set('osgo-staff', JSON.stringify(n)); location.reload(); return; }
   if (a === 'pickArr' || a === 'stopArr') { put('orders', id, { wa: Date.now() }, true); }
   if (a === 'stopGo') { const o = orders.find(x => x.id === id); if (o) { const wl = [...(o.wl || []), { i: o.si || 0, m: o.wa ? waitMin(o.wa) : 0 }]; put('orders', id, { si: (o.si || 0) + 1, wa: null, wl, wmin: waitPay(wl) }, true); } }
   if (a === 'next') { const o = orders.find(x => x.id === id); if (o) {
@@ -1567,7 +1625,7 @@ async function sendOrder() {
     if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
     m.hidden = true; }
   const o = { pay: payM === 'wallet' && WAL.bal() >= Math.round((+q.total || 0) * 100) ? 'wallet' : 'cash', service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
-  if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); if (q.cut) o.disc = +q.cut.toFixed(4); o.fee = +(q.total + (q.cdisc || 0) - (q.tip || 0) - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
+  if (svc === 'food') { o.rid = r.id; o.rname = r.name; if (r.bid) o.bid = r.bid; o.sub = +q.sub.toFixed(4); if (q.cut) o.disc = +q.cut.toFixed(4); o.fee = +(q.total + (q.cdisc || 0) - (q.tip || 0) - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
   if (svc === 'taxi' && tstops.length) o.stops = tstops.map(x => ({ v: x.v, lat: x.lat, lon: x.lon }));
   { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }
@@ -1858,6 +1916,7 @@ function surPct(f, to) {
 // paliers de prime (comme Uber) : « 30: 10 » = 10 € (ou ل.س) après 30 courses ; chaque palier s'ajoute au précédent
 const bonTiers = () => (Array.isArray(cfg.bonTiers) && cfg.bonTiers.length ? cfg.bonTiers : cfg.bonN > 0 && cfg.bonA > 0 ? [{ n: +cfg.bonN, a: +cfg.bonA }] : []).filter(x => x.n > 0 && x.a > 0).sort((a, b) => a.n - b.n);
 const bonFrom = () => { const d = new Date(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); return cfg.bonP === 'day' ? t0 : t0 - ((d.getDay() + 6) % 7) * 864e5; };
+document.addEventListener('change', e => { const c = e.target.closest('[data-stp]'); if (!c) return; const x = STAFF.find(y => y.id === c.dataset.stp); if (!x) return; const perms = $$(`[data-stp="${CSS.escape(x.id)}"]:checked`).map(i => i.value); put('staff', x.id, { perms }, true); });
 document.addEventListener('click', e => { const b = e.target.closest('#xtip [data-tip]'); if (!b) return; tipP = Math.min(20, Math.max(0, +b.dataset.tip || 0)); $$('#xtip [data-tip]').forEach(x => x.classList.toggle('on', x === b)); renderClientForm(); });
 $('#ssave').addEventListener('click', () => {
   cfg.night = { pct: Math.min(100, Math.max(0, Math.round(+$('#snp').value || 0))), from: Math.min(23, Math.max(0, +$('#snf').value || 0)), to: Math.min(23, Math.max(0, +$('#snt').value || 0)) };
@@ -1980,15 +2039,24 @@ route_();
     if (d && !d.av && !avTry) { avTry = true; store.get('ids/' + UID + '/photos', 'selfie').then(x => x && thumb(x.img)).then(a => { if (a) put('pros', UID, { av: a }, true); }).catch(() => {}); }
     render();
   });
-  store.watch('contacts', [['rid', '==', UID]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); });
+  startRestoWatch(rid0());
+  if (STF || acctRole() === 'staff') store.watchDoc('staff', UID, d => {
+    if (!d) { if (STF) { STF = null; ls.set('osgo-staff', ''); try { localStorage.removeItem('osgo-staff'); } catch (e) {} alert(t('sjGone')); location.reload(); } return; }
+    const n = { rid: d.rid, perms: d.perms || [], name: d.name || '' }, ch = !STF || STF.rid !== n.rid; STF = n; ls.set('osgo-staff', JSON.stringify(n)); if (ch) startRestoWatch(n.rid); render(); });
   store.watch('contacts', [['cid', '==', UID]], d => { CT = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'client') renderClient(); });
   CHAT.watch();
-  store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null;
+  function startRestoWatch(rid) {
+  if (RW.rid === rid) return; RW.stop.forEach(f => { try { f && f(); } catch (e) {} }); RW.rid = rid; RW.stop = [];
+  RW.stop.push(store.watch('contacts', [['rid', '==', rid]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); }));
+  RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; mergeOrders(); }));
+  if (!STF) { RW.stop.push(store.watch('staff', [['rid', '==', rid]], d => { STAFF = d || []; renderStaff(); })); RW.stop.push(store.watch('sinv', [['rid', '==', rid]], d => { SINV = (d || []).filter(x => !x.used); renderStaff(); })); }
+  RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null;
     // nouveau téléphone / appli réinstallée : on reprend la fiche du serveur (menu, réglages), sinon un enregistrement effacerait le menu
     if (d && ((!rme.menu || !rme.menu.length) && (d.menu || []).length || (+d.updatedAt || 0) > (+rme.updatedAt || 0))) {
-      rme = { ...rme, name: d.name || rme.name, phone: d.phone || rme.phone, at: d.at || rme.at, cui: d.cui || rme.cui, menu: d.menu || [], hours: d.hours || {}, minOrd: +d.minOrd || 0, busy: d.busy || null, promo: d.promo || null, open: !!d.open, updatedAt: +d.updatedAt || 0 };
+      rme = { ...rme, name: d.name || rme.name, phone: d.phone || rme.phone, at: d.at || rme.at, cui: d.cui || rme.cui, menu: d.menu || [], hours: d.hours || {}, minOrd: +d.minOrd || 0, busy: d.busy || null, promo: d.promo || null, branches: d.branches || [], open: !!d.open, updatedAt: +d.updatedAt || 0 };
       ls.set('osgo-resto', JSON.stringify(rme)); const rs = $('#rset'); if (rs) delete rs.dataset.done; }
-    render(); });
+    render(); }));
+  }
   ADMIN.watch(store);
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
@@ -1999,10 +2067,9 @@ route_();
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   store.watch('pros', [['online', '==', true]], d => { pros = d.filter(p => P[p.at]); render(); });
-  store.watch('orders', [['rid', '==', UID]], d => { W.resto = d; mergeOrders(); });
   if (acctRole() === 'fleet' || view() === 'fleet') store.watch('orders', [['fleet', '==', UID]], d => { W.fleet = d; mergeOrders(); });
   store.watch('restos', [], d => { restos = d; render(); });
-  if (rme.name && view() === 'resto') saveResto();
+  if (rme.name && view() === 'resto' && !STF) saveResto();
   store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro') { saveMe(); if (me.online) gps(true); }
   render();

@@ -1246,3 +1246,14 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .dchgbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .dchgc{width:100%;max-width:520px;background:var(--card,#111);color:inherit;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .dchgp{display:flex;justify-content:space-between;gap:10px}.dchgp span{display:flex;flex-direction:column;font-size:12px;opacity:.9}.dchgp s{font-size:16px;opacity:.6}.dchgp b{font-size:22px}
+
+/* branches et employés (Speed Store) */
+.brrow{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.brrow select,.brrow input[type=tel]{min-width:0}
+.stfrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.stfp{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px}
+.stfme{border-color:var(--gold)}
+#v-resto.stf #rown,#v-resto.stf #rwal{display:none}
+#v-resto.stf-nomenu [data-t="r-menu"],#v-resto.stf-nomenu #rset,#v-resto.stf-nomenu #ropen,#v-resto.stf-nomenu #rbusy{display:none}
+#v-resto.stf-nostats [data-t="r-stats"],#v-resto.stf-nostats #rstm,#v-resto.stf-nostats #rkpi{display:none}
+#v-resto.stf-noorders [data-t="r-orders"],#v-resto.stf-noorders #rboard,#v-resto.stf-noorders #rdlv{display:none}

@@ -136,3 +136,6 @@ Object.assign(ADM.en, { tk_t: n => `Complaints to handle (${n})`, tk_c_order: 'O
 Object.assign(ADM.fr, { rc_l: c => `Commission de ce restaurant (%) — vide = ${c} %`, late_t: n => `Commandes en retard (${n})`, cs_t: 'Clients', cs_all: 'Inscrits', cs_new: 'Nouveaux (7 j)', cs_act: 'Actifs (30 j)' });
 Object.assign(ADM.ar, { rc_l: c => `عمولة هذا المطعم (%) — فارغ = ${c} %`, late_t: n => `طلبات متأخرة (${n})`, cs_t: 'الزبائن', cs_all: 'المسجلون', cs_new: 'جدد (7 أيام)', cs_act: 'نشطون (30 يوماً)' });
 Object.assign(ADM.en, { rc_l: c => `This restaurant's commission (%) — empty = ${c} %`, late_t: n => `Late orders (${n})`, cs_t: 'Customers', cs_all: 'Registered', cs_new: 'New (7 d)', cs_act: 'Active (30 d)' });
+Object.assign(ADM.fr, { br_l: n => `${n} branche${n > 1 ? 's' : ''}` });
+Object.assign(ADM.ar, { br_l: n => `${n} فرع` });
+Object.assign(ADM.en, { br_l: n => `${n} branch${n > 1 ? 'es' : ''}` });

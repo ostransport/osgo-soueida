@@ -13,6 +13,9 @@ service cloud.firestore {
     function isAdmin() { return authed() && exists(/databases/$(db)/documents/admins/$(me())) && adminDoc().get('active', true) != false; }
     function isOwner() { return isAdmin() && adminDoc().get('role', 'owner') == 'owner'; }
     function can(p) { return isAdmin() && (adminDoc().get('role', 'owner') == 'owner' || adminDoc().get('perms', {}).get(p, false) == true); }
+    // employé d'un restaurant : droit p (« orders », « menu », « stats ») donné par le propriétaire
+    function stf(rid, p) { return authed() && rid != '' && exists(/databases/$(db)/documents/staff/$(me()))
+      && get(/databases/$(db)/documents/staff/$(me())).data.rid == rid && p in get(/databases/$(db)/documents/staff/$(me())).data.get('perms', []); }
     function changes(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     // chauffeur / prestataire validé par l'équipe Speed
     function proOk() { return authed() && exists(/databases/$(db)/documents/pros/$(me())) && get(/databases/$(db)/documents/pros/$(me())).data.get('status', '') == 'approved'; }
@@ -34,7 +37,7 @@ service cloud.firestore {
                                          && tot >= o.sub + o.fee - 0.05 && tot <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
-      allow read: if authed() && ((resource.data.status == 0 && proOk()) || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me()
+      allow read: if authed() && ((resource.data.status == 0 && proOk()) || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')
                   || resource.data.get('fleet', '') == me() || can('orders') || can('finance'));
       // commander : seulement avec un compte Speed Go (client), jamais avec un compte chauffeur, restaurant ou admin
       allow create: if authed() && request.resource.data.cid == me() && request.resource.data.status == 0
@@ -48,11 +51,11 @@ service cloud.firestore {
                     && !exists(/databases/$(db)/documents/deleted/$(me()));
       // le restaurant validé demande un livreur pour une commande reçue par téléphone / WhatsApp (il est « client » de la livraison)
       allow create: if authed() && request.resource.data.cid == me() && request.resource.data.get('src', '') == 'store'
-                    && request.resource.data.get('rid', '') == me() && request.resource.data.status == 0 && request.resource.data.get('service', '') == 'food'
+                    && (request.resource.data.get('rid', '') == me() || stf(request.resource.data.get('rid', ''), 'orders')) && request.resource.data.status == 0 && request.resource.data.get('service', '') == 'food'
                     && request.resource.data.get('rstatus', '') in ['accepted', 'ready']
                     && !('pid' in request.resource.data) && !('paid' in request.resource.data) && !('fleet' in request.resource.data) && !('disp' in request.resource.data) && !('rating' in request.resource.data)
                     && request.resource.data.total is number && request.resource.data.total >= 0 && priceOk(request.resource.data)
-                    && exists(/databases/$(db)/documents/restos/$(me())) && get(/databases/$(db)/documents/restos/$(me())).data.get('status', '') == 'approved';
+                    && exists(/databases/$(db)/documents/restos/$(request.resource.data.rid)) && get(/databases/$(db)/documents/restos/$(request.resource.data.rid)).data.get('status', '') == 'approved';
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
         // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
@@ -89,7 +92,7 @@ service cloud.firestore {
         // le chauffeur d'une flotte marque sa course pour que le propriétaire de la flotte la voie
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
         // le restaurant accepte, refuse ou signale « prêt »
-        || (authed() && resource.data.get('rid', '') == me() && changes(['rstatus','prep','prepAt','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
+        || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && changes(['rstatus','prep','prepAt','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
             && request.resource.data.get('prep', 0) <= 45)
         // le livreur scanne le QR du restaurant : la commande passe « remise au livreur »
         || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['rstatus','hc'])
@@ -124,7 +127,7 @@ service cloud.firestore {
     // Téléphones et code de retrait d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant / magasin concerné ; l'équipe « orders »
     match /contacts/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
-      allow read: if authed() && (resource.data.cid == me() || resource.data.get('rid', '') == me() || can('orders')
+      allow read: if authed() && (resource.data.cid == me() || resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders') || can('orders')
                   || (ord().get('pid', '') == me() && ord().status in [1, 2, 3]) || ord().get('rid', '') == me());
       allow create: if authed() && request.resource.data.cid == me() && ord().cid == me();
       allow update: if authed() && ((resource.data.cid == me() && request.resource.data.cid == me())
@@ -206,8 +209,8 @@ service cloud.firestore {
     }
     // QR de retrait : seulement le restaurant (et l'équipe) le lit ; jamais modifiable
     match /hcodes/{oid} {
-      allow read: if authed() && (resource.data.rid == me() || can('orders'));
-      allow create: if authed() && request.resource.data.rid == me() && get(/databases/$(db)/documents/orders/$(oid)).data.get('rid', '') == me()
+      allow read: if authed() && (resource.data.rid == me() || stf(resource.data.rid, 'orders') || can('orders'));
+      allow create: if authed() && (request.resource.data.rid == me() || stf(request.resource.data.rid, 'orders')) && get(/databases/$(db)/documents/orders/$(oid)).data.get('rid', '') == request.resource.data.rid
                     && request.resource.data.keys().hasOnly(['rid', 'c']) && request.resource.data.c is string && request.resource.data.c.matches('[0-9]{6}');
       allow update: if false;
       allow delete: if can('orders');
@@ -288,17 +291,46 @@ service cloud.firestore {
       allow delete: if authed() && (resource.data.fleet == me() || can('drivers'));
     }
     // Coordonnées privées (nom, e-mail, téléphone, village) : la personne et l'équipe autorisée
+    // invitations d'employés : créées par le restaurant validé, lues seulement par celui qui connaît le code
+    match /sinv/{code} {
+      allow get: if authed();
+      allow list: if authed() && resource.data.rid == me();
+      allow create: if authed() && request.resource.data.rid == me() && request.resource.data.used == false
+                    && get(/databases/$(db)/documents/restos/$(me())).data.get('status', '') == 'approved'
+                    && request.resource.data.perms is list && request.resource.data.perms.size() >= 1 && request.resource.data.perms.hasOnly(['orders', 'menu', 'stats'])
+                    && request.resource.data.until is int && request.resource.data.until <= request.time.toMillis() + 8 * 86400000;
+      // l'employé utilise le code une seule fois, en créant son accès dans la même écriture
+      allow update: if authed() && resource.data.used == false && resource.data.until > request.time.toMillis()
+                    && changes(['used', 'usedBy', 'usedAt']) && request.resource.data.used == true && request.resource.data.usedBy == me()
+                    && existsAfter(/databases/$(db)/documents/staff/$(me())) && getAfter(/databases/$(db)/documents/staff/$(me())).data.code == code;
+      allow delete: if authed() && (resource.data.rid == me() || can('restos'));
+    }
+    // employés : l'employé lit son accès ; le propriétaire voit, change les droits et retire ; l'équipe « restos » aussi
+    match /staff/{uid} {
+      allow read: if authed() && (uid == me() || resource.data.rid == me() || can('restos'));
+      allow create: if authed() && uid == me() && !exists(/databases/$(db)/documents/restos/$(me()))
+                    && exists(/databases/$(db)/documents/sinv/$(request.resource.data.code))
+                    && get(/databases/$(db)/documents/sinv/$(request.resource.data.code)).data.used == false
+                    && get(/databases/$(db)/documents/sinv/$(request.resource.data.code)).data.until > request.time.toMillis()
+                    && request.resource.data.rid == get(/databases/$(db)/documents/sinv/$(request.resource.data.code)).data.rid
+                    && request.resource.data.perms == get(/databases/$(db)/documents/sinv/$(request.resource.data.code)).data.perms
+                    && getAfter(/databases/$(db)/documents/sinv/$(request.resource.data.code)).data.usedBy == me();
+      allow update: if authed() && resource.data.rid == me() && changes(['perms']) && request.resource.data.perms is list && request.resource.data.perms.hasOnly(['orders', 'menu', 'stats']);
+      allow delete: if authed() && (resource.data.rid == me() || uid == me() || can('restos'));
+    }
     match /private/{uid} {
       allow read: if authed() && (uid == me() || can('clients') || can('drivers') || can('restos'));
       // Un compte = un seul rôle : « role » (client, pro ou resto) ne peut plus changer une fois fixé
       // Un e-mail = une seule plateforme : seul le profil du rôle choisi peut exister ; le compte admin ne s'inscrit nulle part
       function oneRole(d, old) { let r = d.get('role', 'client');
-        return (!('fleet' in d) || r == 'fleet' || 'fleet' in old) && (!('client' in d) || r == 'client' || 'client' in old) && (!('pro' in d) || r == 'pro' || 'pro' in old) && (!('resto' in d) || r == 'resto' || 'resto' in old); }
+        return (!('staff' in d) || r == 'staff' || 'staff' in old) && (!('fleet' in d) || r == 'fleet' || 'fleet' in old) && (!('client' in d) || r == 'client' || 'client' in old) && (!('pro' in d) || r == 'pro' || 'pro' in old) && (!('resto' in d) || r == 'resto' || 'resto' in old); }
       allow create: if authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me())) && !exists(/databases/$(db)/documents/deleted/$(me()))
-                    && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto', 'fleet'] && oneRole(request.resource.data, {});
+                    && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto', 'fleet', 'staff'] && oneRole(request.resource.data, {});
       // Infos chauffeur / restaurant verrouillées après l'inscription : seuls les admins « drivers » / « restos » les changent
       allow update: if (authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me())) && oneRole(request.resource.data, resource.data)
-                        && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role)
+                        && (resource.data.get('role', '') == '' || request.resource.data.get('role', '') == resource.data.role
+                            // compte créé dans Speed Store puis rattaché comme employé (jamais un restaurant déjà inscrit)
+                            || (resource.data.role == 'resto' && request.resource.data.role == 'staff' && !('resto' in resource.data) && !exists(/databases/$(db)/documents/restos/$(me()))))
                         && (!('pro' in resource.data) || request.resource.data.get('pro', null) == resource.data.pro)
                         && (!('resto' in resource.data) || request.resource.data.get('resto', null) == resource.data.resto))
                     || ((can('drivers') || can('restos')) && request.resource.data.get('role', '') == resource.data.get('role', ''));
@@ -315,7 +347,8 @@ service cloud.firestore {
     match /restos/{uid} {
       allow read: if true;
       allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && request.resource.data.open == false && !('comm' in request.resource.data) && get(/databases/$(db)/documents/private/$(uid)).data.get('role', 'resto') == 'resto';
-      allow update: if can('restos') || (authed() && uid == me() && request.resource.data.status == resource.data.status
+      allow update: if can('restos') || (authed() && (uid == me() || stf(uid, 'menu')) && request.resource.data.status == resource.data.status
+                        && request.resource.data.get('branches', []) is list && request.resource.data.get('branches', []).size() <= 5
                         && request.resource.data.get('name', '') == resource.data.get('name', '')
                         && request.resource.data.get('phone', '') == resource.data.get('phone', '')
                         && request.resource.data.get('owner', '') == resource.data.get('owner', '')

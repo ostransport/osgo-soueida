@@ -282,6 +282,26 @@ await t('client cannot change destination to a price below the tariff', cli.doc(
 await t('client changes destination accepting the new price', cli.doc('orders/o1').update({ to: 'b', km: 10, total: 4.5, dchg: 1, dchgAt: 1 }), true);
 await t('driver cannot change the destination', drv.doc('orders/o1').update({ to: 'c', dchg: 2 }), false);
 
+// --- branches et employés de restaurant ---
+{ const stfu = as('stf');
+  await t('restaurant keeps up to 5 branches', res.doc('restos/res').update({ branches: [1, 2, 3, 4, 5].map(i => ({ id: 'b' + i, at: 'shahba', ph: '', on: true })) }), true);
+  await t('restaurant cannot add a 6th branch', res.doc('restos/res').update({ branches: [1, 2, 3, 4, 5, 6].map(i => ({ id: 'b' + i, at: 'shahba' })) }), false);
+  await t('restaurant creates a staff invitation', res.doc('sinv/CODE1234').set({ rid: 'res', name: 'Ali', perms: ['orders'], used: false, at: 1, until: Date.now() + 86400000 }), true);
+  await t('nobody else can invite staff for the restaurant', thief.doc('sinv/CODE9999').set({ rid: 'res', name: 'X', perms: ['orders', 'menu'], used: false, at: 1, until: Date.now() + 86400000 }), false);
+  await t('staff cannot join with more rights than invited', (() => { const b = stfu.batch(); b.set(stfu.doc('private/stf'), { role: 'staff', staff: { rid: 'res' } }, { merge: true }); b.set(stfu.doc('staff/stf'), { rid: 'res', perms: ['orders', 'menu'], name: 'Ali', code: 'CODE1234', at: 1 }); b.set(stfu.doc('sinv/CODE1234'), { used: true, usedBy: 'stf', usedAt: 1 }, { merge: true }); return b.commit(); })(), false);
+  await t('staff joins with the invitation code', (() => { const b = stfu.batch(); b.set(stfu.doc('private/stf'), { role: 'staff', staff: { rid: 'res' } }, { merge: true }); b.set(stfu.doc('staff/stf'), { rid: 'res', perms: ['orders'], name: 'Ali', code: 'CODE1234', at: 1 }); b.set(stfu.doc('sinv/CODE1234'), { used: true, usedBy: 'stf', usedAt: 1 }, { merge: true }); return b.commit(); })(), true);
+  await t('a used code cannot be used again', (() => { const b = thief.batch(); b.set(thief.doc('staff/thief'), { rid: 'res', perms: ['orders'], name: 'T', code: 'CODE1234', at: 1 }); b.set(thief.doc('sinv/CODE1234'), { used: true, usedBy: 'thief', usedAt: 2 }, { merge: true }); return b.commit(); })(), false);
+  await t('staff with "orders" reads the restaurant orders', stfu.collection('orders').where('rid', '==', 'res').get(), true);
+  await t('staff with "orders" marks an order ready', stfu.doc('orders/o2').update({ rstatus: 'ready' }), true);
+  await t('staff without "menu" cannot edit the restaurant', stfu.doc('restos/res').update({ desc: 'x' }), false);
+  await t('staff cannot raise its own rights', stfu.doc('staff/stf').update({ perms: ['orders', 'menu', 'stats'] }), false);
+  await t('owner gives the "menu" right', res.doc('staff/stf').update({ perms: ['orders', 'menu'] }), true);
+  await t('staff with "menu" edits the menu', stfu.doc('restos/res').update({ desc: 'y' }), true);
+  await t('staff cannot change the restaurant commission', stfu.doc('restos/res').update({ comm: 0 }), false);
+  await t('owner removes the staff member', res.doc('staff/stf').delete(), true);
+  await t('removed staff can no longer read orders', stfu.doc('orders/o2').get(), false);
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
