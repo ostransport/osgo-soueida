@@ -14,7 +14,7 @@ export function initAdmin(ctx) {
   const secs = () => SECTIONS.filter(s => s === 'team' ? isOwner() : s === 'dash' ? true : s === 'fleets' ? can('drivers') : s === 'map' ? can('drivers') || can('orders') : can(s));
   const comm = () => ctx.comm();
   const base = o => o.service === 'food' && o.fee != null ? +o.fee : (+o.total || 0);
-  const dcomm = o => base(o) * comm() / 100, rcomOf = o => o.service === 'food' ? (+o.sub || 0) * ctx.rcomm() / 100 : 0;
+  const dcomm = o => base(o) * comm() / 100, rcomOf = o => o.service === 'food' ? (+o.sub || 0) * ctx.rcomm(o.rid) / 100 : 0;
   const commOf = o => dcomm(o) + rcomOf(o);
   const day = o => new Date(o.doneAt || o.createdAt || 0);
   const today = () => new Date().toDateString();
@@ -79,6 +79,13 @@ export function initAdmin(ctx) {
     if (dels.length) h += `<section class="apanel"><h3>${esc(t('del_t', dels.length))}</h3><p class="note">${esc(t('del_s'))}</p>${dels.map(x => { const p = x.client || x.pro || x.resto || x.fleet || {}; return `<div class="alrow"><div><b>${esc(((p.fn || '') + ' ' + (p.ln || '')).trim() || p.rn || x.id)}</b><div class="note">${esc(x.role || 'client')} · ${esc(p.ph || '')} · ${esc(new Date(x.delReq).toLocaleDateString(lang() === 'ar' ? 'ar-SY' : lang()))}</div></div>${isOwner() ? (S.confirm === 'del' + x.id ? `<button class="danger" data-aa="del-go" data-id="${esc(x.id)}">${esc(t('a_confirm'))}</button>` : `<button class="danger" data-aa="del-ask" data-id="${esc(x.id)}">${esc(t('del_do'))}</button>`) : ''}</div>`; }).join('')}</section>`;
     if (can('orders') || can('drivers')) h += `<section class="apanel"><button class="lnk rushb" data-aa="rush">${esc(t('rushBtn'))}</button><p class="note" id="rushmsg"></p></section>`;
     if (can('orders') || can('finance')) h += `<section class="apanel"><h3>${esc(t('kToday'))}</h3><div class="tiles">${tile('k_ordT', o.filter(isT).length, can('orders') ? 'orders' : '')}${tile('k_revT', eur(doneT.reduce((s, x) => s + (+x.total || 0), 0)), can('finance') ? 'finance' : '')}${tile('k_comT', eur(doneT.reduce((s, x) => s + commOf(x), 0)), can('finance') ? 'finance' : '', 'gold')}</div></section>`;
+    // commandes en retard : sans chauffeur depuis 10 min, repas pas prêt après le temps annoncé + 10 min, course en cours depuis plus d'1 h
+    const nowT = Date.now(), late = o.filter(x => x.status === 0 && SV[x.service] && SV[x.service].k === 'now' && !x.sched && nowT - (x.createdAt || 0) > 10 * 60e3
+      || x.service === 'food' && x.status >= 0 && x.status < 3 && x.prepAt && x.rstatus === 'accepted' && nowT - x.prepAt > ((+x.prep || 15) + 10) * 60e3
+      || [1, 2].includes(x.status) && nowT - (x.takenAt || x.createdAt || 0) > 60 * 60e3).slice(0, 12);
+    if (late.length && can('orders')) h += `<section class="apanel latep"><h3>⏰ ${esc(t('late_t', late.length))}</h3>${orderTable(late, true)}</section>`;
+    if (can('clients') || can('orders')) { const cl = (S.privs || []).filter(x => x.client), cut7 = nowT - 7 * 864e5, cut30 = nowT - 30 * 864e5, act = new Set(o.filter(x => (x.createdAt || 0) >= cut30).map(x => x.cid)), newC = cl.filter(x => (x.client.at || x.at || 0) >= cut7).length;
+      h += `<section class="apanel"><h3>${esc(t('cs_t'))}</h3><div class="tiles">${tile('cs_all', cl.length, 'clients')}${tile('cs_new', newC, 'clients')}${tile('cs_act', [...act].filter(id => cl.some(c => c.id === id)).length, 'clients')}</div></section>`; }
     h += `<section class="apanel"><h3>${esc(t('kNow'))}</h3><div class="tiles">${can('orders') ? tile('k_waitN', o.filter(x => x.status === 0).length, 'orders') + tile('k_liveN', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') : ''}${tile('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}${tile('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}</div></section>`;
     if (can('orders')) h += `<section class="apanel"><div class="aph"><h3>${esc(t('recent'))}</h3><button class="lnk" data-ago="orders">${esc(t('seeAll'))} ›</button></div>${orderTable(o.slice(0, 6), false)}</section>`;
     return h;
@@ -177,6 +184,7 @@ export function initAdmin(ctx) {
         <div class="note">${esc(r.owner || '')} · ${esc(r.phone || '')} · ${esc(nm(r.at))}</div>
         <div class="note">${esc(r.open ? t('rOpen') : t('rClosed'))} · ${esc(t('menuN', (r.menu || []).length))} · ${esc(t('salesToday'))} ${eur(sales)}</div>
         ${dossier('r', r)}
+        <label class="rcm">${esc(t('rc_l', ctx.rcomm ? ctx.rcomm() : ''))}<input type="number" min="0" max="50" step="0.5" data-rcm="${esc(r.id)}" value="${r.comm ?? ''}" placeholder="${ctx.rcomm ? ctx.rcomm() : ''}"></label>
         <div class="acts"><button data-aa="r-file" data-id="${esc(r.id)}">${esc(S.open && S.open.id === r.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('r', r)}${r.open ? `<button data-aa="r-close" data-id="${esc(r.id)}">${esc(t('a_close'))}</button>` : ''}${(isOwner() ? del2('r', r.id) : '')}</div></div>`;
       }).join('')}</div>` : `<div class="empty">${esc(t('none'))}</div>`);
   }
@@ -291,6 +299,8 @@ export function initAdmin(ctx) {
   // ---------- actions ----------
   document.addEventListener('change', e => { const c = e.target.closest('#v-admin [data-perm]'); if (c) { (S.edit[c.dataset.pid] = S.edit[c.dataset.pid] || {})[c.dataset.perm] = c.checked; } });
   document.addEventListener('input', e => { const q = e.target.closest('[data-aq]'); if (q) { S.q[q.dataset.aq] = q.value; render(); } });
+  document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-rcm]'); if (!f || !can('restos')) return; const v = f.value.trim(), n = +v;
+    if (v !== '' && !(n >= 0 && n <= 50)) { f.value = ''; return; } store().put('restos', f.dataset.rcm, { comm: v === '' ? null : n, updatedAt: Date.now() }).catch(err => alert(err.message || err)); });
   document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-afs]'); if (f) { S.f[f.dataset.afs] = f.value; render(); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('#v-admin button, #v-admin [data-ago]'); if (!b) return;

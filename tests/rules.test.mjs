@@ -257,6 +257,9 @@ await t('user cannot delete own private file', drv.doc('private/drv').delete(), 
 await t('approved driver cannot replace ID photo', drv.doc('ids/drv/photos/id').set({ img: 'data:image/png;base64,AA' }), false);
 await t('new client account ok', thief.doc('private/thief').set({ role: 'client', client: { fn: 'T' } }), true);
 await t('restaurant cannot rename itself', res.doc('restos/res').update({ name: 'Autre' }), false);
+await t('restaurant cannot set its own commission', res.doc('restos/res').update({ comm: 1 }), false);
+await t('restaurant can still edit other fields', res.doc('restos/res').update({ desc: 'ok' }), true);
+await t('admin can set a restaurant commission', boss.doc('restos/res').update({ comm: 12 }), true);
 await t('admin changes driver phone', boss.doc('private/drv').update({ 'pro.ph': '0999' }), true);
 await t('driver sends a change request', drv.doc('chreq/drv').set({ uid: 'drv', role: 'pro', msg: 'nouveau numéro', name: 'Karim A', phone: '0944', at: 8, done: false }), true);
 

@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { surT: 'Majorations (nuit et villages éloignés)', surS: 'Ajoutées au prix du taxi et de la livraison. Jamais en dessous du tarif normal.', surNp: 'Nuit (%)', surNf: 'De (heure)', surNt: 'À (heure)', surZ: 'Villages : « nom: % », un par ligne', surZPh: 'صلخد: 20\nShahba: 10', surUnk: 'introuvable :' });
+Object.assign(T.ar, { surT: 'زيادات (الليل والقرى البعيدة)', surS: 'تُضاف إلى سعر التكسي والتوصيل. لا تقل أبداً عن التعرفة العادية.', surNp: 'الليل (%)', surNf: 'من الساعة', surNt: 'إلى الساعة', surZ: 'القرى: «الاسم: %»، قرية في كل سطر', surZPh: 'صلخد: 20\nشهبا: 10', surUnk: 'غير موجود:' });
+Object.assign(T.en, { surT: 'Surcharges (night and remote villages)', surS: 'Added to taxi and delivery prices. Never below the normal rate.', surNp: 'Night (%)', surNf: 'From (hour)', surNt: 'To (hour)', surZ: 'Villages: “name: %”, one per line', surZPh: 'Salkhad: 20\nShahba: 10', surUnk: 'not found:' });
 Object.assign(T.fr, { bonTi: 'Paliers : « courses: montant », un par ligne', bonTiPh: '30: 1350\n50: 2000', bonPer: 'Période', bonWeek: 'Semaine (lundi → dimanche)', bonDay: 'Journée', bonTitle: 'Progression de votre bonus', bonGot: v => `Bonus gagné : ${v} (versé par Speed)`, bonTrips: n => `${n} courses`, bonNext: (r, a) => `Encore ${r} courses pour obtenir ${a}`, bonMini: (k, n, a) => `${k}/${n} courses → ${a}`, bonAll: 'Tous les bonus débloqués 🎉' });
 Object.assign(T.ar, { bonTi: 'المراحل: «عدد المهام: المبلغ»، مرحلة في كل سطر', bonTiPh: '30: 1350\n50: 2000', bonPer: 'الفترة', bonWeek: 'أسبوع (الاثنين ← الأحد)', bonDay: 'يوم', bonTitle: 'تقدّم مكافآتك', bonGot: v => `ربحت: ${v} (يدفعها Speed)`, bonTrips: n => `${n} مهمة`, bonNext: (r, a) => `باقٍ ${r} مهمة لتحصل على ${a}`, bonMini: (k, n, a) => `${k}/${n} مهمة ← ${a}`, bonAll: 'فتحت كل المكافآت 🎉' });
 Object.assign(T.en, { bonTi: 'Tiers: “jobs: amount”, one per line', bonTiPh: '30: 1350\n50: 2000', bonPer: 'Period', bonWeek: 'Week (Monday → Sunday)', bonDay: 'Day', bonTitle: 'Your bonus progress', bonGot: v => `Bonus earned: ${v} (paid by Speed)`, bonTrips: n => `${n} jobs`, bonNext: (r, a) => `${r} more jobs to get ${a}`, bonMini: (k, n, a) => `${k}/${n} jobs → ${a}`, bonAll: 'All bonuses unlocked 🎉' });
@@ -367,7 +370,7 @@ let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = nu
 const W = { mine: [], open: [], pro: [], all: [], resto: [], fleet: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
 // commission sur les restaurants (sur le prix des plats) : réglage à part, par défaut la même que la commission générale
-const rcomm = () => cfg && cfg.rcomm != null ? +cfg.rcomm : comm;
+const rcomm = rid => { if (rid) { const r = (typeof restos !== 'undefined' ? restos : []).find(x => x.id === rid); if (r && r.comm != null && r.comm !== '' && !isNaN(+r.comm)) return Math.min(50, Math.max(0, +r.comm)); } return cfg && cfg.rcomm != null ? +cfg.rcomm : comm; };
 let cfg = { ...TARIFS };
 let me = JSON.parse(ls.get('osgo-pro') || 'null') || { name: '', phone: '', skills: [], at: 'soueida-centre', rad: 10, veh: 0, online: false };
 if (!P[me.at]) me.at = 'soueida-centre';
@@ -431,8 +434,9 @@ function quote() {
   const rt = (ROUTED(svc) || S.k === 'now') && (f !== to || toPin || (myPos && svc !== 'food')) ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
   let sub = 0, fee = 0, det = '';
   if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)); }
+  const sur = surPct(f, to); if (sur && (svc === 'taxi' || svc === 'food')) fee = fee * (1 + sur / 100);
   let cut = 0;
-  if (svc === 'food') { sub = cartLines(r).reduce((a, l) => a + l.unit * l.q, 0); cut = promoCut(r, sub); sub -= cut; fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
+  if (svc === 'food') { sub = cartLines(r).reduce((a, l) => a + l.unit * l.q, 0); cut = promoCut(r, sub); sub -= cut; fee = (cfg.fb + cfg.fk * rt.km) * (1 + surPct(f, to) / 100); det = t('detFood', eur(sub), eur(fee)); }
   if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); if (svc === 'parcel' && !sub) sub = cfg.pb + cfg.pk * rt.km; det = t('detJob'); }
   let cdisc = 0;
   if (cpn && (cpn.svc === 'all' || cpn.svc === svc) && sub + fee >= (cpn.min || 0)) cdisc = Math.min(+cpn.max || 0, cpn.pct ? (sub + fee) * cpn.pct / 100 : +cpn.max || 0, sub + fee);
@@ -930,7 +934,7 @@ function renderRStats(mine) {
   const top = Object.entries(dishes).sort((a, b) => b[1].q - a[1].q).slice(0, 6), mx = top.length ? top[0][1].q : 1;
   const hrs = Array.from({ length: 24 }, (_, h) => L.filter(o => new Date(o.createdAt).getHours() === h).length), hm = Math.max(1, ...hrs);
   $$('#rsper [data-rp]').forEach(b => b.classList.toggle('on', +b.dataset.rp === rPer));
-  setKeep($('#rstats'), `<div class="rkpi">${[[t('rkSales'), eur(sales)], [t('rkOrders'), String(L.length)], [t('rkAvg'), L.length ? eur(sales / L.length) : '—'], [t('rkCom'), eur(L.reduce((a, o) => a + (+o.sub || 0) * rcomm() / 100, 0))]].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  setKeep($('#rstats'), `<div class="rkpi">${[[t('rkSales'), eur(sales)], [t('rkOrders'), String(L.length)], [t('rkAvg'), L.length ? eur(sales / L.length) : '—'], [t('rkCom'), eur(L.reduce((a, o) => a + (+o.sub || 0) * rcomm(o.rid) / 100, 0))]].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
     <section class="rbox"><h3>${esc(t('rTop'))}</h3>${top.length ? top.map(([n, d]) => `<div class="rbar"><span>${esc(n)}</span><i style="width:${Math.round(d.q / mx * 100)}%"></i><b>${d.q}×</b></div>`).join('') : `<p class="note">${esc(t('rNoData'))}</p>`}</section>
     <section class="rbox"><h3>${esc(t('rHours'))}</h3><div class="rhrs">${hrs.map((v, h) => `<span title="${h}h" style="height:${Math.max(3, Math.round(v / hm * 100))}%"></span>`).join('')}</div><div class="dax"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div></section>`);
 }
@@ -1241,7 +1245,7 @@ const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: ()
   clientPhone: () => ((acct && acct.client) || {}).ph || (lockedId('pro') || lockedId('resto') || {}).phone || (store && store.email && store.email.endsWith(TELDOM) ? '0' + store.email.slice(0, -TELDOM.length) : (store && store.email) || ''),
   myName: () => (view() === 'resto' ? (lockedId('resto') || {}).name : (lockedId('pro') || {}).name) || '', rerender: () => { if (['client', 'pro', 'resto'].includes(view())) render(); } });
 // carte du solde : redessinée seulement si le solde ou les retraits changent (garde la saisie et l'état ouvert)
-const STM = initStatements({ esc, lang: () => lang, store: () => store, comm: () => comm, rcomm, orders: () => orders, money: n => eur2(n), svName: k => ((T[lang] || T.fr).svc || {})[k] || k,
+const STM = initStatements({ restoComm: uid => { const r = restos.find(x => x.id === uid); return r && r.comm != null && r.comm !== '' ? +r.comm : null; }, esc, lang: () => lang, store: () => store, comm: () => comm, rcomm, orders: () => orders, money: n => eur2(n), svName: k => ((T[lang] || T.fr).svc || {})[k] || k,
   native: () => NATIVE ? o => CAP.nativePromise('SpeedLocation', 'savePdf', o) : null, canFreeze: () => store && store.isAdmin && ADMIN.can('finance'), people: () => ADMIN.people(),
   info: (uid, role, fz) => fz && fz.name ? { name: fz.name, phone: fz.phone } : uid === UID && lockedId(role) ? lockedId(role) : (ADMIN.people().find(p => p.id === uid) || {}),
   rerender: () => { if (['pro', 'resto'].includes(view())) render(); else if (view() === 'admin') renderAdmin(); } });
@@ -1547,6 +1551,7 @@ async function sendOrder() {
   if (q.cdisc > 0 && cpn) { o.cpn = cpn.code; o.cdisc = +q.cdisc.toFixed(4); o.total = +(o.total).toFixed(4); }
   const oid = newId('o'), usedCpn = o.cpn ? cpn : null;
   (usedCpn ? store.batch([['orders', oid, o], ['cpnuse', usedCpn.code + '_' + UID, { uid: UID, c: usedCpn.code, oid, at: Date.now() }]]).then(() => true).catch(e => { console.warn(e); return false; }) : put('orders', oid, o)).then(ok => { if (ok && usedCpn) { cpn = null; const m = $('#cpnmsg'); if (m) m.textContent = ''; } { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: forPh || cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); } }); cart = {}; renderMenu();
+  { const x = $('#xcpn'); if (x) x.open = false; const ci = $('#cpnin'); if (ci) ci.value = ''; const cm = $('#cpnmsg'); if (cm) cm.textContent = ''; }
   $$('#v-client .tabs button')[1].click();
 }
 ['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
@@ -1774,7 +1779,7 @@ async function runCheck() {
   chkRunning = false; if (view() === 'pro') renderPro();
 }
 $('#ptog').addEventListener('click', async () => { if (proSt !== 'approved' || WEBPRO) return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
-function fillCfg() { if (document.activeElement !== $('#bonTi')) $('#bonTi').value = bonTiers().map(x => x.n + ': ' + +(x.a * R()).toFixed(2)).join('\n'); $('#bonP').value = cfg.bonP === 'day' ? 'day' : 'week'; if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
+function fillCfg() { { const n = cfg.night || {}; if (document.activeElement !== $('#snp')) $('#snp').value = n.pct || ''; if (document.activeElement !== $('#snf')) $('#snf').value = n.from ?? 22; if (document.activeElement !== $('#snt')) $('#snt').value = n.to ?? 6; if (document.activeElement !== $('#szn')) $('#szn').value = Object.entries(cfg.zones || {}).map(([k, v]) => nm(k) + ': ' + v).join('\n'); } if (document.activeElement !== $('#bonTi')) $('#bonTi').value = bonTiers().map(x => x.n + ': ' + +(x.a * R()).toFixed(2)).join('\n'); $('#bonP').value = cfg.bonP === 'day' ? 'day' : 'week'; if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 let CPNS = [];
 function renderCpns() { const el = $('#aclist'); if (!el) return; el.innerHTML = CPNS.length ? CPNS.sort((a, b) => (b.at || 0) - (a.at || 0)).map(c => `<div class="drow"><span><b>${esc(c.id)}</b> · ${c.pct ? esc(c.pct + ' %') + ' / ' : ''}max ${esc(eur(c.max))}${c.min ? ' · min ' + esc(eur(c.min)) : ''} · ${esc(c.svc)} · ${esc(new Date(c.until).toLocaleDateString())}${c.used ? ' · ' + c.used + '×' : ''}</span><button data-a="cpnTog" data-id="${esc(c.id)}">${c.on ? '⏸' : '▶'}</button></div>`).join('') : ''; }
@@ -1784,9 +1789,20 @@ $('#acgo').addEventListener('click', async () => { const code = $('#acc').value.
   m.textContent = ok ? '✓ ' + code : t('rdFail'); });
 $('#ango').addEventListener('click', async () => { const v = $('#antxt').value.trim().slice(0, 200); if (!v) return; const ok = await put('announce', 'now', { txt: v, at: Date.now(), on: true }); $('#anmsg').textContent = ok ? '✓' : t('rdFail'); });
 $('#anoff').addEventListener('click', async () => { await put('announce', 'now', { on: false, at: Date.now() }, true); $('#anmsg').textContent = '✓'; });
+// majorations réglées par l'admin : nuit (heures) et villages éloignés (%), jamais de baisse sous le tarif normal
+function surPct(f, to) {
+  let p = 0; const h = new Date().getHours(), n = cfg.night || {};
+  if (+n.pct > 0 && n.from != null && n.to != null) { const a = +n.from, b = +n.to; if (a === b || (a > b ? h >= a || h < b : h >= a && h < b)) p += +n.pct; }
+  const Z = cfg.zones || {}; p += Math.max(+(Z[f] || 0), +(Z[to] || 0));
+  return Math.min(100, Math.max(0, p));
+}
 // paliers de prime (comme Uber) : « 30: 10 » = 10 € (ou ل.س) après 30 courses ; chaque palier s'ajoute au précédent
 const bonTiers = () => (Array.isArray(cfg.bonTiers) && cfg.bonTiers.length ? cfg.bonTiers : cfg.bonN > 0 && cfg.bonA > 0 ? [{ n: +cfg.bonN, a: +cfg.bonA }] : []).filter(x => x.n > 0 && x.a > 0).sort((a, b) => a.n - b.n);
 const bonFrom = () => { const d = new Date(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); return cfg.bonP === 'day' ? t0 : t0 - ((d.getDay() + 6) % 7) * 864e5; };
+$('#ssave').addEventListener('click', () => {
+  cfg.night = { pct: Math.min(100, Math.max(0, Math.round(+$('#snp').value || 0))), from: Math.min(23, Math.max(0, +$('#snf').value || 0)), to: Math.min(23, Math.max(0, +$('#snt').value || 0)) };
+  const Z = {}, bad = []; $('#szn').value.split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => { const m = /^(.*?)\s*[:=]\s*(\d+)\s*%?$/.exec(l); if (!m) return bad.push(l); const nmv = m[1].trim().toLowerCase(), id = Object.keys(P).find(k => k === nmv || [P[k].n, P[k].a].some(x => String(x || '').toLowerCase() === nmv)); if (id) Z[id] = Math.min(100, +m[2]); else bad.push(m[1]); });
+  cfg.zones = Z; put('config', 'tarifs', { ...cfg, comm }); $('#smsg').textContent = '✓' + (bad.length ? ' · ' + t('surUnk') + ' ' + bad.join(', ') : ''); fillCfg(); });
 $('#bonSave').addEventListener('click', () => { const T2 = $('#bonTi').value.split(/[\n,،]/).map(l => /^\s*(\d+)\s*[:=]\s*([\d.,]+)\s*$/.exec(l)).filter(Boolean).map(m => ({ n: +m[1], a: +((+m[2].replace(',', '.')) / R()).toFixed(4) })).filter(x => x.n > 0 && x.a > 0).sort((a, b) => a.n - b.n).slice(0, 10);
   cfg.bonTiers = T2; cfg.bonP = $('#bonP').value; cfg.bonN = 0; cfg.bonA = 0; put('config', 'tarifs', { ...cfg, comm }); $('#bonMsg').textContent = '✓ ' + T2.length; });
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
