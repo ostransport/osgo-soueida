@@ -115,6 +115,13 @@ service cloud.firestore {
         || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && changes(['rstatus','prep','prepAt','status','rreason','rrtxt','ts'])
             && (!('rrtxt' in request.resource.data) || (request.resource.data.rrtxt is string && request.resource.data.rrtxt.size() <= 120)) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
             && request.resource.data.get('prep', 0) <= 45)
+        // le restaurant (ou son employé « orders ») envoie la commande acceptée au livreur le plus proche (comme l'appli du client)
+        || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && resource.data.status == 0
+            && resource.data.get('rstatus', '') in ['accepted', 'ready'] && changes(['disp', 'tried'])
+            && (request.resource.data.disp == null
+                || (request.resource.data.disp.pid is string && request.resource.data.disp.pid != me() && request.resource.data.disp.until is int
+                    && request.resource.data.disp.until <= request.time.toMillis() + 180000 && !('adm' in request.resource.data.disp)
+                    && (resource.data.get('disp', null) == null || resource.data.disp.get('until', 0) < request.time.toMillis()))))
         // le livreur scanne le QR du restaurant : la commande passe « remise au livreur »
         || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['rstatus','hc','ts'])
             && resource.data.get('rstatus', '') in ['accepted', 'ready'] && request.resource.data.rstatus == 'picked'
@@ -599,6 +606,10 @@ service cloud.firestore {
       allow read: if true;
       allow create: if authed() && id.matches('h([0-9]|1[0-9]|2[0-3])') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
       allow update: if authed() && id.matches('h([0-9]|1[0-9]|2[0-3])') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
+    }
+    // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
+    match /rulesv/{v} {
+      allow get: if v == '2026-12-09';
     }
     match /config/{id} {
       allow read: if true;

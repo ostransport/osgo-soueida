@@ -135,7 +135,7 @@ export function initAdmin(ctx) {
     const isT = x => new Date(x.createdAt || 0).toDateString() === today(), doneT = o.filter(x => x.status === 3 && day(x).toDateString() === today());
     const tile = (l, v, go, cls) => `<button class="tile ${cls || ''}" ${go ? `data-ago="${go}"` : 'disabled'}><span>${esc(t(l))}</span><strong>${esc(v)}</strong></button>`;
     const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at), td = todoItems();
-    let h0 = dashTop() + (canR('drivers') || canR('orders') || canR('clients') ? riskHtml() : '');
+    let h0 = (S.rulesOld ? `<section class="apanel" style="border-color:#ef4444!important"><h3>⚠️ ${esc(t('rv_old'))}</h3><p>${esc(t('rv_oldS'))}</p><a class="btn pri" href="rules.html" target="_blank" rel="noopener">rules.html</a></section>` : '') + dashTop() + (canR('drivers') || canR('orders') || canR('clients') ? riskHtml() : '');
     let h = `<section class="apanel"><h3>${esc(t('todo'))}</h3>${td.length || al.length ? `<div class="todo">${td.map(x => `<button class="tdrow" data-ago="${x.go}"><span>${esc(t(x.key))}</span><b class="cnt">${x.n}</b><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : `<p class="allok">✓ ${esc(t('todoNone'))}</p>`}
       ${al.length ? `<div class="alerts"><div class="alh">${esc(t('td_al'))} <b class="cnt warn">${al.length}</b></div>${al.map(x => `<div class="alrow"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[lang()].svc || {})[x.service] || x.service) : ''} · ${esc(fdt(x.at))}</div></div><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div>`).join('')}</div>` : ''}</section>`;
     // Alertes SOS non traitées (en haut, en rouge) et demandes de suppression de compte
@@ -641,6 +641,8 @@ export function initAdmin(ctx) {
     if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); }
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
+    // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-09').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });

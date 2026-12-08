@@ -438,6 +438,17 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('banner title length is limited', mk2.doc('banners/b3').set({ title: 'x'.repeat(80), on: true }), false);
 }
 
+// --- le restaurant envoie sa commande au livreur ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('orders/rd1').set({ cid: 'cli', rid: 'res', status: 0, service: 'food', rstatus: 'ready', total: 5, tried: [] });
+    await f.doc('orders/rd2').set({ cid: 'cli', rid: 'res', status: 0, service: 'food', rstatus: 'new', total: 5, tried: [] }); });
+  await t('restaurant offers its ready order to the nearest driver', res.doc('orders/rd1').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), true);
+  await t('restaurant cannot re-offer while the offer is still running', res.doc('orders/rd1').update({ disp: { pid: 'drv2', until: Date.now() + 60000 }, tried: ['drv'] }), false);
+  await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
+  await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
+  await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-09').get(), true);
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

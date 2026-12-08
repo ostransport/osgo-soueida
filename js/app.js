@@ -87,6 +87,9 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-lega
 for (const [L, v] of Object.entries({ fr: [['Plomberie', 'Plombier'], ['Électricité', 'Électricien'], ['Peinture', 'Peintre'], ['Climatisation', 'Technicien climatisation']], ar: [['سباكة', 'سبّاك'], ['كهرباء', 'كهربائي'], ['دهان', 'دهّان'], ['تكييف', 'فني تكييف']], en: [['Plumbing', 'Plumber'], ['Electricity', 'Electrician'], ['Painting', 'Painter'], ['Air conditioning', 'AC technician']] })) {
   ['plumb', 'elec', 'paint', 'ac'].forEach((k, i) => { T[L].svc = { ...T[L].svc, [k]: v[i][0] }; T[L].sk = { ...T[L].sk, [k]: v[i][1] }; }); }
 Object.assign(T.fr, { spAppt: 'Rendez-vous', spWhen: 'Date proposée' }); Object.assign(T.ar, { spAppt: 'الموعد', spWhen: 'الموعد المقترح' }); Object.assign(T.en, { spAppt: 'Appointment', spWhen: 'Proposed date' });
+Object.assign(T.fr, { gvYes: 'Visible dans Speed Go : les clients peuvent commander.', gvNo: 'Pas visible dans Speed Go', gvPend: 'le restaurant attend la validation de l’équipe Speed (Speed Admin › Restaurants)', gvPlace: 'adresse inconnue : choisissez le quartier ou village dans Paramètres', gvClosed: 'le restaurant est fermé : appuyez sur « Ouvrir »', gvHours: 'en dehors de vos horaires d’ouverture (Paramètres)', gvMenu: 'aucun plat disponible dans le menu' });
+Object.assign(T.ar, { gvYes: 'ظاهر في Speed Go: يمكن للزبائن الطلب.', gvNo: 'غير ظاهر في Speed Go', gvPend: 'المطعم بانتظار موافقة فريق Speed (Speed Admin › المطاعم)', gvPlace: 'العنوان غير معروف: اختر الحي أو القرية في الإعدادات', gvClosed: 'المطعم مغلق: اضغط «فتح»', gvHours: 'خارج أوقات الدوام (الإعدادات)', gvMenu: 'لا يوجد طبق متاح في القائمة' });
+Object.assign(T.en, { gvYes: 'Visible in Speed Go: customers can order.', gvNo: 'Not visible in Speed Go', gvPend: 'the restaurant is waiting for Speed team approval (Speed Admin › Restaurants)', gvPlace: 'unknown address: choose the area or village in Settings', gvClosed: 'the restaurant is closed: tap “Open”', gvHours: 'outside your opening hours (Settings)', gvMenu: 'no dish available in the menu' });
 Object.assign(T.fr, { mntT: 'Maintenance en cours', mntS: 'Speed revient dans quelques minutes. Merci de votre patience.' });
 Object.assign(T.ar, { mntT: 'صيانة جارية', mntS: 'يعود Speed خلال دقائق. شكراً لصبركم.' });
 Object.assign(T.en, { mntT: 'Maintenance in progress', mntS: 'Speed will be back in a few minutes. Thank you for your patience.' });
@@ -1213,7 +1216,11 @@ function renderResto() {
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
-  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
+  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk');
+  // visible dans Speed Go ? (mêmes conditions que la liste des restaurants de Speed Go) : la raison exacte sinon
+  { const why = !okRs ? 'gvPend' : !P[rme.at] ? 'gvPlace' : !rme.open ? 'gvClosed' : !inHours(rme) ? 'gvHours' : !(rme.menu || []).some(m => m.av !== false) ? 'gvMenu' : '';
+    let el = $('#rgovis'); if (!el) { el = document.createElement('div'); el.id = 'rgovis'; const v = $('#rvenue'); if (v) v.after(el); }
+    el.className = 'rgovis ' + (why ? 'no' : 'ok'); el.textContent = why ? '👁️ ' + t('gvNo') + ' — ' + t(why) : '👁️ ' + t('gvYes'); } $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === rid0()), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? (hcEnsure(o.id), HC[o.id] ? `<div class="hqr"><div class="qrbox">${qrSvg('SPD:' + o.id + ':' + HC[o.id])}</div><div><b>${esc(t('hqrT'))}</b><small>${esc(t('hqrS'))}</small><span class="hqc">${esc(HC[o.id])}</span></div></div>` : `<p class="note">…</p>`) : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
@@ -1517,7 +1524,8 @@ async function submitReg(role, box, btn) {
     if (role === 'client') { $('#cname').value = d.fn; $('#cphone').value = d.ph; ls.set('osgo-cn', d.fn); ls.set('osgo-cp', d.ph); if (!clientRegOpen) $('#from').value = d.vil; }
     if (role === 'pro') { me.av = await thumb(regPhotos.selfie); me = { ...me, name: d.fn + ' ' + d.ln, phone: d.ph, skills: d.skills, veh: d.veh, docs: d.need }; proSt = 'pending'; saveMe(true);
       if (fc) { me.fleet = fc.fleet; me.fleetName = fc.name || ''; ls.set('osgo-pro', JSON.stringify(me)); for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 700)); try { await store.put('pros', UID, { fleet: fc.fleet, fleetName: fc.name || '', fleetCode: d.fcode }, true); break; } catch (e) { console.warn(e); } } } $$('#pskills input').forEach(i => i.checked = d.skills.includes(i.value)); $('#pveh').value = String(d.veh); $('#pname').value = me.name; $('#pphone').value = me.phone; }
-    if (role === 'resto') { rme = { ...rme, name: d.rn, phone: d.ph, at: d.ra, open: false }; restoSt = 'pending'; saveResto(true); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
+    // nouveau restaurant : menu vide (jamais celui d'un ancien compte)
+    if (role === 'resto') { rme = { name: d.rn, phone: d.ph, at: d.ra, open: false, menu: [] }; restoSt = 'pending'; saveResto(true); $('#rnm').value = rme.name; $('#rph').value = rme.phone; }
     const resume = role === 'client' && clientRegOpen; clientRegOpen = false;
     render();
     if (resume) setTimeout(() => $('#csend').click(), 0); // la commande commencée part automatiquement
@@ -2116,6 +2124,11 @@ route_();
 (async () => {
   try { __bm('store-start'); } catch (e) {}
   store = await createStore(); UID = store.uid;
+  // autre compte sur ce téléphone (compte supprimé, nouveau compte, autre personne) : on efface les données locales de l'ancien compte
+  // (menu du restaurant, profil chauffeur, accès employé…) pour qu'elles ne passent jamais dans le nouveau compte
+  { const last = ls.get('osgo-owner'); if (last && last !== UID && !store.anon) { ['osgo-resto', 'osgo-pro', 'osgo-prost', 'osgo-staff', 'osgo-fstaff', 'osgo-cn', 'osgo-cp', 'osgo-biz'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      rme = { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] }; me = { name: '', phone: '', skills: [], at: 'soueida-centre', rad: 10, veh: 0, online: false }; STF = null; FST = null; proSt = null; $('#cname').value = ''; $('#cphone').value = ''; }
+    if (!store.anon) ls.set('osgo-owner', UID); }
   try { __bm('store-' + store.mode); } catch (e) {}
   // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
   { let sent = false; const rep = why => { if (sent) return; sent = true; try { __bm(why); const B = window.__boot.s, tot = B.length ? B[B.length - 1][1] : 0; const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;

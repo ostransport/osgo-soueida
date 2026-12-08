@@ -1291,3 +1291,5 @@ h3.mcat{margin:12px 2px 4px;font-size:15px}
 .cbn b{font-size:17px}.cbn span{font-size:13.5px;opacity:.92;font-weight:500}
 .cbn.violet{background:linear-gradient(135deg,#6d28d9,#a855f7)}.cbn.orange{background:linear-gradient(135deg,#f97316,#f43f5e)}.cbn.green{background:linear-gradient(135deg,#16a34a,#22c55e)}
 .cban .cbn:only-child{flex-basis:100%}
+
+.rgovis{padding:10px 14px;border-radius:12px;font-size:14px;font-weight:700}.rgovis.ok{background:rgba(22,163,74,.12);color:#16a34a}.rgovis.no{background:rgba(239,68,68,.12);color:#ef4444}
