@@ -1190,3 +1190,4 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .warnl{color:#f5b400}.okl{color:#3ecf6e;font-weight:700}
 .hrow{flex-wrap:wrap}.hrow .crate{flex-basis:100%;display:flex;flex-direction:column;gap:4px;margin-top:4px}.hrow .crate textarea{width:100%}
+.fsh{display:flex;flex-direction:column;font-size:12px}.fsh input{width:80px}.fdoc{flex-wrap:wrap;gap:6px}.fdoc label{display:flex;flex-direction:column}

@@ -9,7 +9,7 @@ const TX = {
     p1: ['👥', 'Vos chauffeurs', 'Invitez-les avec votre code : ils rejoignent votre flotte depuis Speed Driver.'], p2: ['📍', 'En direct', 'Qui est en ligne, où, et quelle course est en cours.'], p3: ['🚗', 'Vos véhicules', 'Ajoutez vos véhicules et attribuez-les à vos chauffeurs.'], p4: ['📄', 'Relevés', 'Chaque semaine, les gains de chaque chauffeur et de toute la flotte, en PDF.'],
     regT: 'Inscrire ma flotte', fn: 'Prénom', ln: 'Nom', co: 'Nom de la flotte / entreprise', ph: 'Téléphone', nv: 'Nombre de véhicules', go: 'Envoyer ma demande', req: 'Remplissez tous les champs.', errAcc: 'ce compte est peut-être déjà utilisé sur une autre plateforme Speed : déconnectez-vous et créez un compte avec un autre e-mail ou numéro.',
     pendT: 'Demande envoyée', pendS: 'Speed vérifie votre flotte. Votre tableau de bord s’ouvre dès la validation.', rejT: 'Flotte non validée', rejS: 'Contactez le support Speed.',
-    tabs: ['Aperçu', 'Chauffeurs', 'Carte', 'Véhicules', 'Relevés'],
+    tabs: ['Aperçu', 'Chauffeurs', 'Carte', 'Véhicules', 'Relevés', 'Comptes'],
     kOn: 'En ligne', kDr: 'Chauffeurs', kTd: 'Courses aujourd’hui', kTdE: 'Gains aujourd’hui', kWk: 'Gains cette semaine',
     code: 'Code d’invitation', codeS: 'Donnez ce code à vos chauffeurs : dans Speed Driver › Profil › Flotte, ils le tapent pour rejoindre votre flotte.', codeNew: 'Créer un code', codeRe: 'Nouveau code', copy: 'Copier', copied: 'Copié', revT: (n, a) => `${n} avis clients · ${a} ★`,
     none: 'Aucun chauffeur pour le moment. Partagez votre code d’invitation.', on: 'en ligne', off: 'hors ligne', busy: 'en course', st: { pending: 'en attente de validation', approved: 'validé', suspended: 'suspendu', rejected: 'refusé' },
@@ -22,7 +22,7 @@ const TX = {
     p1: ['👥', 'سائقوك', 'ادعُهم برمزك: ينضمون إلى أسطولك من تطبيق Speed Driver.'], p2: ['📍', 'مباشرة', 'من المتصل، أين، وما الرحلة الجارية.'], p3: ['🚗', 'مركباتك', 'أضف مركباتك ووزّعها على سائقيك.'], p4: ['📄', 'كشوف', 'كل أسبوع أرباح كل سائق وكل الأسطول في PDF.'],
     regT: 'تسجيل أسطولي', fn: 'الاسم', ln: 'الكنية', co: 'اسم الأسطول / الشركة', ph: 'الهاتف', nv: 'عدد المركبات', go: 'إرسال الطلب', req: 'املأ كل الحقول.', errAcc: 'ربما هذا الحساب مستخدم في منصة Speed أخرى: سجّل الخروج وأنشئ حساباً ببريد أو رقم آخر.',
     pendT: 'تم إرسال الطلب', pendS: 'تتحقق Speed من أسطولك. تُفتح لوحة التحكم بعد الموافقة.', rejT: 'لم تتم الموافقة على الأسطول', rejS: 'تواصل مع دعم Speed.',
-    tabs: ['نظرة عامة', 'السائقون', 'الخريطة', 'المركبات', 'الكشوف'],
+    tabs: ['نظرة عامة', 'السائقون', 'الخريطة', 'المركبات', 'الكشوف', 'الحسابات'],
     kOn: 'متصل', kDr: 'السائقون', kTd: 'رحلات اليوم', kTdE: 'أرباح اليوم', kWk: 'أرباح هذا الأسبوع',
     code: 'رمز الدعوة', codeS: 'أعطِ هذا الرمز لسائقيك: في Speed Driver › الملف › الأسطول يكتبونه للانضمام.', codeNew: 'إنشاء رمز', codeRe: 'رمز جديد', copy: 'نسخ', copied: 'تم النسخ', revT: (n, a) => `${n} تقييمات · ${a} ★`,
     none: 'لا يوجد سائقون بعد. شارك رمز الدعوة.', on: 'متصل', off: 'غير متصل', busy: 'في رحلة', st: { pending: 'بانتظار الموافقة', approved: 'موافق عليه', suspended: 'موقوف', rejected: 'مرفوض' },
@@ -35,7 +35,7 @@ const TX = {
     p1: ['👥', 'Your drivers', 'Invite them with your code: they join your fleet from Speed Driver.'], p2: ['📍', 'Live', 'Who is online, where, and which trip is in progress.'], p3: ['🚗', 'Your vehicles', 'Add your vehicles and assign them to your drivers.'], p4: ['📄', 'Statements', 'Every week, earnings per driver and for the whole fleet, as PDF.'],
     regT: 'Register my fleet', fn: 'First name', ln: 'Last name', co: 'Fleet / company name', ph: 'Phone', nv: 'Number of vehicles', go: 'Send my request', req: 'Fill in all fields.', errAcc: 'this account may already be used on another Speed platform: sign out and create an account with another e-mail or number.',
     pendT: 'Request sent', pendS: 'Speed is checking your fleet. Your dashboard opens once approved.', rejT: 'Fleet not approved', rejS: 'Contact Speed support.',
-    tabs: ['Overview', 'Drivers', 'Map', 'Vehicles', 'Statements'],
+    tabs: ['Overview', 'Drivers', 'Map', 'Vehicles', 'Statements', 'Accounts'],
     kOn: 'Online', kDr: 'Drivers', kTd: 'Trips today', kTdE: 'Earnings today', kWk: 'Earnings this week',
     code: 'Invitation code', codeS: 'Give this code to your drivers: in Speed Driver › Profile › Fleet they type it to join your fleet.', codeNew: 'Create a code', codeRe: 'New code', copy: 'Copy', copied: 'Copied', revT: (n, a) => `${n} client reviews · ${a} ★`,
     none: 'No drivers yet. Share your invitation code.', on: 'online', off: 'offline', busy: 'on a trip', st: { pending: 'awaiting approval', approved: 'approved', suspended: 'suspended', rejected: 'refused' },
@@ -131,6 +131,46 @@ export function initFleet(ctx) {
       <div class="row"><label><span>${esc(f('vType'))}</span><select id="fvt">${f('vTypes').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('')}</select></label><button class="pri" data-fl="vadd">${esc(f('vAdd'))}</button></div></section>
       <section class="fpanel"><b>${esc(f('vList'))} (${vs.length})</b>${vs.length ? `<div class="frows">${vs.map(v => `<div class="frow2"><span class="fav sq">${fi('car', 18)}</span><span class="fnm"><b>${esc(v.plate)}</b> <span class="note">${esc(v.model)} · ${esc(f('vTypes')[v.type] || '')}</span></span><span class="note">${esc(who(v.id))}</span><button class="fghost" data-fl="vdel" data-id="${esc(v.id)}">${esc(f('vDel'))}</button></div>`).join('')}</div>` : `<p class="note">${esc(f('vNone'))}</p>`}</section>`;
   }
+  // ---------- comptes : part du propriétaire, dépenses (carburant, entretien), bénéfice par chauffeur et par véhicule, export Excel ----------
+  const FX = {
+    fr: { aT: 'Comptes de la flotte', per: ['Cette semaine', 'Ce mois', '30 jours', 'Tout'], share: 'Part du propriétaire (%) sur les gains nets des chauffeurs', shareD: 'Part spécifique (%)', save: 'Enregistrer', saved: 'Enregistré', rev: 'Gains nets chauffeurs', own: 'Part propriétaire', exp: 'Dépenses', prof: 'Bénéfice propriétaire', byDrv: 'Par chauffeur', byVeh: 'Par véhicule', trips: 'courses', km: 'km', eNew: 'Ajouter une dépense', eKind: ['Carburant', 'Entretien', 'Autre'], eAmt: 'Montant', eVeh: 'Véhicule', eNote: 'Note', eAdd: 'Ajouter', eList: 'Dépenses de la période', csv: 'Exporter (Excel)', none: 'Aucune donnée pour cette période.', docs: 'Documents des véhicules', ins: 'Assurance jusqu’au', reg: 'Contrôle / carte grise jusqu’au', expd: 'expiré', soon: d => `dans ${d} j` },
+    ar: { aT: 'حسابات الأسطول', per: ['هذا الأسبوع', 'هذا الشهر', '30 يوماً', 'الكل'], share: 'حصة المالك (%) من صافي أرباح السائقين', shareD: 'حصة خاصة (%)', save: 'حفظ', saved: 'تم الحفظ', rev: 'صافي أرباح السائقين', own: 'حصة المالك', exp: 'المصاريف', prof: 'ربح المالك', byDrv: 'حسب السائق', byVeh: 'حسب المركبة', trips: 'مهمة', km: 'كم', eNew: 'إضافة مصروف', eKind: ['وقود', 'صيانة', 'أخرى'], eAmt: 'المبلغ', eVeh: 'المركبة', eNote: 'ملاحظة', eAdd: 'إضافة', eList: 'مصاريف الفترة', csv: 'تصدير (Excel)', none: 'لا توجد بيانات لهذه الفترة.', docs: 'وثائق المركبات', ins: 'التأمين حتى', reg: 'الميكانيك حتى', expd: 'منتهية', soon: d => `خلال ${d} يوماً` },
+    en: { aT: 'Fleet accounts', per: ['This week', 'This month', '30 days', 'All'], share: 'Owner share (%) of drivers’ net earnings', shareD: 'Specific share (%)', save: 'Save', saved: 'Saved', rev: 'Drivers’ net earnings', own: 'Owner share', exp: 'Expenses', prof: 'Owner profit', byDrv: 'By driver', byVeh: 'By vehicle', trips: 'jobs', km: 'km', eNew: 'Add an expense', eKind: ['Fuel', 'Maintenance', 'Other'], eAmt: 'Amount', eVeh: 'Vehicle', eNote: 'Note', eAdd: 'Add', eList: 'Expenses in the period', csv: 'Export (Excel)', none: 'No data for this period.', docs: 'Vehicle documents', ins: 'Insurance until', reg: 'Inspection / registration until', expd: 'expired', soon: d => `in ${d} d` }
+  };
+  const g = (k, ...x) => { const v = (FX[ctx.lang()] || FX.fr)[k]; return typeof v === 'function' ? v(...x) : v; };
+  let aper = 0;
+  const perFrom = () => { const now = Date.now(); return [ctx.weekStart(now), new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), now - 30 * DAY, 0][aper]; };
+  const shareOf = id => { const sp = (F.shares || {})[id]; return sp != null && sp !== '' ? +sp : +(F.share || 0); };
+  function accData() {
+    const from = perFrom(), done = myOrders().filter(o => o.status === 3 && (o.doneAt || 0) >= from), ex = (F.exp || []).filter(x => (x.at || 0) >= from);
+    const drv = drivers.map(d => { const l = done.filter(o => o.pid === d.id), rev = l.reduce((a, o) => a + net(o), 0), own = rev * shareOf(d.id) / 100, km = l.reduce((a, o) => a + (+o.km || 0), 0); return { d, n: l.length, rev, own, km, veh: d.fleetVeh || '' }; });
+    const veh = (F.vehicles || []).map(v => { const ds = drv.filter(x => x.veh === v.id), own = ds.reduce((a, x) => a + x.own, 0), e = ex.filter(x => x.vid === v.id).reduce((a, x) => a + (+x.amt || 0), 0); return { v, n: ds.reduce((a, x) => a + x.n, 0), km: ds.reduce((a, x) => a + x.km, 0), own, e, prof: own - e }; });
+    const rev = drv.reduce((a, x) => a + x.rev, 0), own = drv.reduce((a, x) => a + x.own, 0), e = ex.reduce((a, x) => a + (+x.amt || 0), 0);
+    return { drv, veh, ex, rev, own, e, prof: own - e };
+  }
+  function accounts() {
+    const D = accData(), m = ctx.money, vs = F.vehicles || [], R = ctx.rate ? ctx.rate() : 1;
+    const dd = v => { if (!v) return ''; const n = Math.ceil((new Date(v) - Date.now()) / DAY); return n < 0 ? ` <b class="err">${esc(g('expd'))}</b>` : n <= 30 ? ` <b class="warnl">${esc(g('soon', n))}</b>` : ''; };
+    return `<section class="fpanel"><b>${esc(g('aT'))}</b><div class="fchips">${g('per').map((x, i) => `<button data-fac="per" data-v="${i}" class="${i === aper ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
+      <div class="ftiles">${[[g('rev'), m(D.rev)], [g('own'), m(D.own)], [g('exp'), m(D.e)], [g('prof'), m(D.prof)]].map(([l, v], i) => `<div class="ftile ${i === 3 ? 'hi' : ''}"><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+      <div class="row"><label><span>${esc(g('share'))}</span><input id="fshare" type="number" min="0" max="100" step="1" value="${+(F.share || 0)}"></label><button class="pri" data-fac="share">${esc(g('save'))}</button></div><p class="note" id="famsg"></p>
+      <button data-fac="csv">⬇️ ${esc(g('csv'))}</button></section>
+      <section class="fpanel"><b>${esc(g('byDrv'))}</b>${D.drv.length ? `<div class="frows">${D.drv.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.d.name || '')}</b> <span class="note">${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.rev))} → <b>${esc(m(x.own))}</b></span><label class="fsh"><span class="note">${esc(g('shareD'))}</span><input type="number" min="0" max="100" step="1" data-fsh="${esc(x.d.id)}" value="${(F.shares || {})[x.d.id] ?? ''}" placeholder="${+(F.share || 0)}"></label></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
+      <section class="fpanel"><b>${esc(g('byVeh'))}</b>${D.veh.length ? `<div class="frows">${D.veh.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.v.plate)}</b> <span class="note">${esc(x.v.model || '')} · ${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.own))} − ${esc(m(x.e))} = <b>${esc(m(x.prof))}</b></span></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
+      <section class="fpanel"><b>${esc(g('eNew'))}</b><div class="row"><label><span>${esc(g('eVeh'))}</span><select id="fev"><option value="">—</option>${vs.map(v => `<option value="${esc(v.id)}">${esc(v.plate)}</option>`).join('')}</select></label><label><span>${esc(g('eKind')[0])} / …</span><select id="fek">${g('eKind').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('')}</select></label></div>
+      <div class="row"><label><span>${esc(g('eAmt'))}</span><input id="fea" type="number" min="0" step="any" inputmode="decimal"></label><label><span>${esc(g('eNote'))}</span><input id="fen" maxlength="60"></label></div><button class="pri" data-fac="eadd">${esc(g('eAdd'))}</button>
+      <b style="display:block;margin-top:10px">${esc(g('eList'))}</b>${D.ex.length ? `<div class="frows">${D.ex.slice().sort((a, b) => b.at - a.at).map(x => `<div class="frow2"><span class="fnm">${esc(g('eKind')[+x.k] || '')} · ${esc((vs.find(v => v.id === x.vid) || {}).plate || '—')} <span class="note">${esc(new Date(x.at).toLocaleDateString())}${x.n ? ' · ' + esc(x.n) : ''}</span></span><b>${esc(m(x.amt))}</b><button class="fghost" data-fac="edel" data-id="${esc(x.id)}">✕</button></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
+      <section class="fpanel"><b>${esc(g('docs'))}</b>${vs.length ? `<div class="frows">${vs.map(v => `<div class="frow2 fdoc"><span class="fnm"><b>${esc(v.plate)}</b></span><label><span class="note">${esc(g('ins'))}${dd(v.ins)}</span><input type="date" data-fvd="ins" data-id="${esc(v.id)}" value="${esc(v.ins || '')}"></label><label><span class="note">${esc(g('reg'))}${dd(v.reg)}</span><input type="date" data-fvd="reg" data-id="${esc(v.id)}" value="${esc(v.reg || '')}"></label></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>`;
+  }
+  function accCsv() {
+    const D = accData(), r2 = n => (+n || 0).toFixed(2), rows = [['type', 'nom', 'courses', 'km', 'gains_nets_usd', 'part_proprietaire_usd', 'depenses_usd', 'benefice_usd']];
+    D.drv.forEach(x => rows.push(['chauffeur', x.d.name || '', x.n, x.km.toFixed(1), r2(x.rev), r2(x.own), '', '']));
+    D.veh.forEach(x => rows.push(['vehicule', x.v.plate, x.n, x.km.toFixed(1), '', r2(x.own), r2(x.e), r2(x.prof)]));
+    D.ex.forEach(x => rows.push(['depense', ['carburant', 'entretien', 'autre'][+x.k] || '', '', '', '', '', r2(x.amt), new Date(x.at).toISOString().slice(0, 10) + ' ' + (x.n || '')]));
+    rows.push(['total', '', '', '', r2(D.rev), r2(D.own), r2(D.e), r2(D.prof)]);
+    const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `speed-fleet-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  }
   function drawMap() {
     const el = $('#fmap'); if (!el || !window.L) return;
     if (!map || map.getContainer() !== el) { map = L.map(el, { zoomControl: true }).setView([32.709, 36.566], 10); baseLayers(map); marks = {}; }
@@ -138,7 +178,7 @@ export function initFleet(ctx) {
     const now = Date.now(), pts = [];
     Object.values(marks).forEach(m => m.remove()); marks = {};
     drivers.filter(d => d.online && now - (d.seen || 0) < 4 * 60e3 && d.lat != null).forEach(d => {
-      marks[d.id] = L.marker([d.lat, d.lon]).addTo(map).bindTooltip(esc(d.name || ''), { permanent: true, direction: 'top' }); pts.push([d.lat, d.lon]);
+      marks[d.id] = L.marker([d.lat, d.lon], { icon: L.divIcon({ className: 'mk veh', html: `<i>${['🚗', '🏍️', '🚲', '🚐', '🚚', '🚗'][+d.veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] }) }).addTo(map).bindTooltip(esc(d.name || ''), { permanent: true, direction: 'top' }); pts.push([d.lat, d.lon]);
     });
     if (pts.length) map.fitBounds(pts, { maxZoom: 14, padding: [30, 30] });
     $('#fmapn').textContent = pts.length ? '' : f('mapNone');
@@ -156,7 +196,7 @@ export function initFleet(ctx) {
     if (F.status !== 'approved') { key = 'st' + F.status + ctx.lang(); if (box.dataset.k !== key) { box.innerHTML = F.status === 'pending' ? pend(f('pendT'), f('pendS')) : pend(f('rejT'), f('rejS'), true); box.dataset.k = key; } return; }
     // tableau de bord (redessiné sauf la carte et les champs en cours de saisie)
     if (box.dataset.k !== 'dash' + ctx.lang()) {
-      const TI = ['grid', 'users', 'map', 'car', 'doc'];
+      const TI = ['grid', 'users', 'map', 'car', 'doc', 'key'];
       box.innerHTML = `<header class="fdash"><div><span class="note">Speed Fleet</span><h1>${esc(F.name || '')}</h1></div><button class="fghost" data-acc-out title="${esc(f('out'))}">${fi('out', 18)}<span>${esc(f('out'))}</span></button></header>
         <nav class="ftabs">${f('tabs').map((x, i) => `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${fi(TI[i], 18)}<span>${esc(x)}</span></button>`).join('')}</nav><div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div>`;
       box.dataset.k = 'dash' + ctx.lang();
@@ -166,7 +206,7 @@ export function initFleet(ctx) {
     const pane = $('#fpane'), typing = pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
     if (tab === 2) { pane.innerHTML = ''; drawMap(); return; }
     if (typing) return;
-    pane.innerHTML = tab === 0 ? kpis() : tab === 1 ? driverList() : tab === 3 ? vehicles() : ctx.stmHtml(drivers.map(d => ({ id: d.id, role: 'pro', name: d.name || '', phone: '' })), myOrders());
+    pane.innerHTML = tab === 0 ? kpis() : tab === 1 ? driverList() : tab === 3 ? vehicles() : tab === 5 ? accounts() : ctx.stmHtml(drivers.map(d => ({ id: d.id, role: 'pro', name: d.name || '', phone: '' })), myOrders());
   }
 
   async function register(b) {
@@ -208,6 +248,20 @@ export function initFleet(ctx) {
       await st().put('fleets', uid, { vehicles: [...(F.vehicles || []), v] }, true).catch(x => console.warn(x)); $('#fvp').value = ''; $('#fvm').value = ''; document.activeElement.blur && document.activeElement.blur(); render();
     }
     if (a === 'vdel') await st().put('fleets', uid, { vehicles: (F.vehicles || []).filter(v => v.id !== b.dataset.id) }, true).catch(x => console.warn(x));
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-fac]'); if (!b || !F) return; const a = b.dataset.fac, R = ctx.rate ? ctx.rate() : 1;
+    if (a === 'per') { aper = +b.dataset.v; render(); }
+    if (a === 'share') { const v = Math.min(100, Math.max(0, Math.round(+$('#fshare').value || 0))); await st().put('fleets', uid, { share: v }, true).catch(x => console.warn(x)); const m = $('#famsg'); if (m) m.textContent = '✓ ' + g('saved'); }
+    if (a === 'csv') accCsv();
+    if (a === 'eadd') { const amt = (+$('#fea').value || 0) / R; if (!(amt > 0)) { $('#fea').focus(); return; }
+      const x = { id: 'e' + Date.now().toString(36), vid: $('#fev').value, k: +$('#fek').value, amt: +amt.toFixed(4), n: $('#fen').value.trim().slice(0, 60), at: Date.now() };
+      await st().put('fleets', uid, { exp: [...(F.exp || []), x].slice(-500) }, true).catch(x => console.warn(x)); }
+    if (a === 'edel') await st().put('fleets', uid, { exp: (F.exp || []).filter(x => x.id !== b.dataset.id) }, true).catch(x => console.warn(x));
+  });
+  document.addEventListener('change', async e => {
+    const sh = e.target.closest('[data-fsh]'); if (sh && F) { const v = sh.value === '' ? null : Math.min(100, Math.max(0, Math.round(+sh.value))); const S2 = { ...(F.shares || {}) }; if (v == null) delete S2[sh.dataset.fsh]; else S2[sh.dataset.fsh] = v; await st().put('fleets', uid, { shares: S2 }, true).catch(x => console.warn(x)); return; }
+    const vd = e.target.closest('[data-fvd]'); if (vd && F) { await st().put('fleets', uid, { vehicles: (F.vehicles || []).map(v => v.id === vd.dataset.id ? { ...v, [vd.dataset.fvd]: vd.value } : v) }, true).catch(x => console.warn(x)); return; }
   });
   document.addEventListener('change', e => {
     const s = e.target.closest('[data-fv]'); if (!s) return;
