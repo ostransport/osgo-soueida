@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="fonts/fonts.css?v=__V__">
 <link rel="stylesheet" href="js/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/app.css?v=__V__">
+<link rel="stylesheet" href="css/console.css?v=__V__">
 </head>
 <body>
 
@@ -196,17 +197,17 @@
 </div>
 
 <!-- ============ APPLI RESTAURANT ============ -->
-<div class="app" id="v-fleet" hidden>
+<div class="app cx cx-fleet" id="v-fleet" hidden>
   <div class="top"><div class="tl"><span class="logo" style="font-size:20px"><img class="lgi" src="icons/fleet.svg" alt=""><span>Speed</span> <i class="appn">Fleet</i></span></div><div class="tl"><button class="lang" data-lang></button></div></div>
   <div class="body fleetb" id="fleetbody"></div>
 </div>
 <div class="pdrawer" id="pdrawer" hidden><div class="pdbg" data-pdx></div><aside class="pdpanel"><div class="pdhead" id="pdhead"></div><nav class="pdnav" id="pdnav"></nav><div class="pdfoot" id="pdfoot"></div></aside></div>
-<div class="app rpro" id="v-resto" hidden>
+<div class="app rpro cx cx-store" id="v-resto" hidden>
   <div class="top"><div class="tl"><button class="back" data-back data-i="back"></button><span class="logo" style="font-size:20px"><img class="lgi" src="icons/store.svg" alt=""><span>Speed</span> <i class="appn">Store</i></span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button></div></div>
   <div class="body">
     <div class="reg" id="reg-resto" hidden></div>
+      <div class="rsh" id="rvenue"><div class="rsid"><span class="rsav" id="rsav">🍽️</span><div><b id="rname2"></b><span id="rstate"></span></div></div><button id="ropen" class="rstog"></button></div>
     <div class="pane on" id="r-orders">
-      <div class="rsh"><div class="rsid"><span class="rsav" id="rsav">🍽️</span><div><b id="rname2"></b><span id="rstate"></span></div></div><button id="ropen" class="rstog"></button></div>
       <div id="rneed" class="empty" hidden data-i="rNeedProfile"></div>
       <div class="rdlv" id="rdlv"></div>
       <div class="rbusy" id="rbusy"></div>
@@ -235,7 +236,15 @@
         <button class="pri" id="iadd" data-i="addItem"></button></div>
       <div id="rmenu" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
+    <div class="pane" id="r-fin">
+      <h2 class="rph" data-i="rFinT"></h2><p class="note rpsub" data-i="rFinS"></p>
+      <div class="rfgrid"><div id="rwal"></div><div id="rsett"></div></div>
+      <div id="rstm"></div>
+    </div>
+    <div class="pane" id="r-revs"><h2 class="rph" data-i="rRevT"></h2><div id="rrevs"></div></div>
+    <div class="pane" id="r-team"><h2 class="rph" data-i="rTeamT"></h2><div id="rstaff"></div></div>
     <div class="pane" id="r-me">
+      <div class="rmore"><button type="button" data-gt="r-revs">⭐ <span data-i="rRevT"></span></button><button type="button" data-gt="r-team">👥 <span data-i="rTeamT"></span></button></div>
       <div id="rstfme"></div><div id="rown">
       <h2 class="rph" data-i="rProfile"></h2>
       <label><span data-i="rName"></span><input id="rnm" data-ip="rNamePh" maxlength="60"></label>
@@ -243,19 +252,17 @@
       <label><span data-i="rZone"></span><select id="rat"></select></label>
       <label><span data-i="rCui"></span><select id="rcui"></select></label>
       <button class="pri" id="rsave" data-i="save"></button><p class="note" id="rsaved"></p></div>
-      <div id="rset"></div><div id="rprn"></div><div id="rsett"></div><div id="rrevs"></div><div id="rstaff"></div>
-      <div id="rwal"></div>
-      <div id="rstm"></div>
+      <div id="rset"></div><div id="rprn"></div>
       <div class="card acccard" data-acc hidden></div>
       <div class="card supcard"><b data-i="supT"></b><p class="note" data-i="supS"></p><div class="supbox" data-sup></div></div>
       <div class="card tkcard" data-tk></div>
     </div>
   </div>
-  <nav class="tabs rtabs"><button data-t="r-orders" aria-selected="true"><svg class="ti" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span data-i="rOrders"></span><span id="rbadge"></span></button><button data-t="r-menu" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M9 3v6M17 21V3c-2 1-3 4-3 7h3"/></svg><span data-i="rMenu"></span></button><button data-t="r-stats" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="rStats"></span></button><button data-t="r-me" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span data-i="profile"></span></button></nav>
+  <nav class="tabs rtabs"><div class="rsb"><img src="icons/store.svg" alt="" width="30" height="30"><b>Speed <i>Store</i></b><span class="note" data-i="rsbS"></span></div><button data-t="r-orders" aria-selected="true"><svg class="ti" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span data-i="rOrders"></span><span id="rbadge"></span></button><button data-t="r-menu" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M9 3v6M17 21V3c-2 1-3 4-3 7h3"/></svg><span data-i="rMenu"></span></button><button data-t="r-stats" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="rStats"></span></button><button data-t="r-fin" aria-selected="false" class="rfinb"><svg class="ti" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span data-i="rFinT"></span></button><button data-t="r-revs" aria-selected="false" class="dsk"><svg class="ti" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span data-i="rRevT"></span></button><button data-t="r-team" aria-selected="false" class="dsk rteamb"><svg class="ti" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/></svg><span data-i="rTeamT"></span></button><button data-t="r-me" aria-selected="false"><svg class="ti" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="rSetT"></span></button></nav>
 </div>
 
 <!-- ============ ADMIN ============ -->
-<div class="app" id="v-admin" hidden>
+<div class="app cx cx-admin" id="v-admin" hidden>
   <div class="top"><div class="tl"><button class="back" data-ago="dash" data-i="back" hidden></button><span class="logo" style="font-size:20px"><img class="lgi" src="icons/icon.svg" alt=""><span>Speed</span> Admin</span></div><div class="tl"><span class="sync"><span class="dot"></span><span class="stx"></span></span><button class="lang" data-lang></button><button class="aacc" id="aacc" type="button" hidden aria-haspopup="true"></button></div></div>
   <div class="amenu card" id="amenu" hidden><span class="note" id="awho"></span><button id="amyacc" data-i="myAcc"></button><button id="aout" data-i="aSignOut"></button></div>
   <div class="body">
@@ -267,7 +274,7 @@
       <button class="pri" id="ago" type="submit" style="min-height:52px" data-i="aSignIn"></button>
     </form>
     <div id="adminbody" class="admgrid">
-      <aside class="aside"><nav class="anav" id="anav"></nav></aside>
+      <aside class="aside"><div class="asb"><img src="icons/icon.svg" alt="" width="30" height="30"><b>Speed Admin</b><span data-i="asbS"></span></div><nav class="anav" id="anav"></nav></aside>
       <main class="amain">
       <div class="card" id="amy" hidden><label><span data-i="newPw"></span><input id="anewpw" type="password" autocomplete="new-password" minlength="10"></label><button class="pri" id="achpw" data-i="changePw"></button><p class="note" id="apwmsg"></p></div>
       <header class="ahead" id="ahead"></header>

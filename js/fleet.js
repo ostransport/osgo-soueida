@@ -267,11 +267,15 @@ export function initFleet(ctx) {
     // tableau de bord (redessiné sauf la carte et les champs en cours de saisie)
     if (box.dataset.k !== 'dash' + ctx.lang() + (own() ? '' : (ctx.fstaff().perms || []).join())) {
       const TI = ['grid', 'users', 'map', 'car', 'doc', 'key', 'doc', 'users'];
-      box.innerHTML = `<header class="fdash"><div><span class="note">Speed Fleet</span><h1>${esc(F.name || '')}</h1></div><button class="fghost" data-acc-out title="${esc(f('out'))}">${fi('out', 18)}<span>${esc(f('out'))}</span></button></header>
-        <nav class="ftabs">${f('tabs').map((x, i) => tabOk(i) ? `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${fi(TI[i], 18)}<span>${esc(x)}</span></button>` : '').join('')}</nav><div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div>`;
+      box.innerHTML = `<div class="fcon"><aside class="fside"><div class="fsn"><img src="icons/fleet.svg" alt="" width="30" height="30"><b>Speed <i>Fleet</i></b><span>${esc(F.name || '')}</span></div>
+        <nav class="ftabs">${f('tabs').map((x, i) => tabOk(i) ? `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${fi(TI[i], 18)}<span>${esc(x)}</span></button>` : '').join('')}</nav>
+        <button class="fghost fout" data-acc-out>${fi('out', 18)} <span>${esc(f('out'))}</span></button></aside>
+        <main class="fmain"><header class="fdash"><div><span class="fpt">${esc(F.name || '')}${own() ? '' : ' · ' + esc((ctx.fstaff() || {}).name || '')}</span><h1 id="fttl"></h1></div><button class="fghost fout" data-acc-out title="${esc(f('out'))}">${fi('out', 18)}</button></header>
+        <div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div></main></div>`;
       box.dataset.k = 'dash' + ctx.lang() + (own() ? '' : (ctx.fstaff().perms || []).join());
     }
     if (!tabOk(tab)) tab = 0;
+    { const h = $('#fttl'); if (h) h.textContent = f('tabs')[tab] || ''; }
     box.querySelectorAll('[data-ft]').forEach(b => b.classList.toggle('on', +b.dataset.ft === tab));
     $('#fmapw').hidden = tab !== 2;
     const pane = $('#fpane'), typing = pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
@@ -421,21 +425,21 @@ export function initFleet(ctx) {
     setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (x) { console.warn(x); } setTimeout(() => fr.remove(), 60000); }, 300);
   }
   // ---------- équipe : employés de la flotte avec droits séparés (seul le propriétaire les donne) ----------
-  const PERMS = ['drivers', 'map', 'vehicles', 'accounts'];
+  const PERMS = ['drivers', 'map', 'vehicles', 'accounts']; let invMsg = '';
   function team() {
     return `<section class="fpanel"><b>👤 ${esc(px('tT'))}</b><p class="note">${esc(px('tS'))}</p>
       <label><span>${esc(px('tName'))}</span><input id="fsin" maxlength="40"></label><div class="fperms">${PERMS.map(k => `<label class="chk"><input type="checkbox" data-fip="${k}" ${k === 'drivers' ? 'checked' : ''}> ${esc(px('pm')[k])}</label>`).join('')}</div>
-      <button class="pri" data-fac="inv">${esc(px('tInv'))}</button><p class="err" id="fsimsg"></p>
+      <button class="pri" data-fac="inv">${esc(px('tInv'))}</button><p class="err" id="fsimsg">${esc(invMsg)}</p>
       ${INV.length ? `<b>${esc(px('tPend'))}</b><div class="frows">${INV.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.name || '')}</b> <span class="note">${esc((x.perms || []).map(k => px('pm')[k]).join(', '))} · ${esc(px('tUntil'))} ${esc(new Date(x.until).toLocaleDateString())}</span></span><button data-fac="invcp" data-id="${esc(x.id)}">${esc(x.id)}</button><button class="fghost" data-fac="invdel" data-id="${esc(x.id)}">✕</button></div>`).join('')}</div>` : ''}</section>
       <section class="fpanel"><b>${esc(px('tList'))} (${STAFF.length})</b>${STAFF.length ? `<div class="frows">${STAFF.map(x => `<div class="frow2 fstf"><span class="fnm"><b>${esc(x.name || '')}</b></span><span class="fperms">${PERMS.map(k => `<label class="chk"><input type="checkbox" data-fsp="${esc(x.id)}" data-p="${k}" ${(x.perms || []).includes(k) ? 'checked' : ''}> ${esc(px('pm')[k])}</label>`).join('')}</span><button class="fghost fdanger" data-fac="srm" data-id="${esc(x.id)}">${esc(px('tRm'))}</button></div>`).join('')}</div>` : `<p class="note">${esc(px('tNone'))}</p>`}</section>`;
   }
   async function invite(b) {
     const name = ($('#fsin').value || '').trim().slice(0, 40), perms = [...document.querySelectorAll('[data-fip]')].filter(x => x.checked).map(x => x.dataset.fip), msg = $('#fsimsg');
-    if (!name || !perms.length) { msg.textContent = px('tReq'); return; }
+    if (!name || !perms.length) { invMsg = msg.textContent = px('tReq'); return; }
     const code = [...crypto.getRandomValues(new Uint32Array(8))].map(x => CODEA[x % CODEA.length]).join('');
     b.disabled = true; msg.textContent = '';
-    try { await st().put('fsinv', code, { fleet: uid, name, perms, used: false, until: Date.now() + 7 * DAY, at: Date.now() }); log('inv', name + ' · ' + perms.join(', ')); msg.textContent = px('tCode', code); $('#fsin').value = ''; }
-    catch (x) { console.warn(x); msg.textContent = ctx.t('refused'); }
+    try { await st().put('fsinv', code, { fleet: uid, name, perms, used: false, until: Date.now() + 7 * DAY, at: Date.now() }); log('inv', name + ' · ' + perms.join(', ')); invMsg = px('tCode', code); const m2 = $('#fsimsg'); if (m2) m2.textContent = invMsg; $('#fsin').value = ''; }
+    catch (x) { console.warn(x); invMsg = ctx.t('refused'); const m2 = $('#fsimsg'); if (m2) m2.textContent = invMsg; }
     b.disabled = false;
   }
   async function fjoin(b) {

@@ -1,0 +1,255 @@
+/* =====================================================================
+   Speed Console — design commun des trois outils professionnels
+   Speed Store (portail marchand, inspiré de Wolt Merchant)
+   Speed Fleet (gestion de flotte, inspiré de Bolt Fleet / Uber Fleet)
+   Speed Admin (tableau de bord d'entreprise)
+   Une seule identité Speed (logo, typo Schibsted / Cairo, cyan Speed),
+   un accent par activité. Arabe RTL : propriétés logiques partout.
+   ===================================================================== */
+#v-resto.cx,#v-fleet.cx,#v-admin.cx{
+  --bg:#f4f6f9;--card:#fff;--line:#e3e7ee;--ink:#0f172a;--mut:#5b6678;--soft:#f8fafc;
+  --acc:#00a3e0;--acc-ink:#fff;--acc-soft:#e3f5fc;--side:#fff;--side-ink:#1e293b;--side-mut:#64748b;--side-on:#e3f5fc;--side-onink:#0079a8;
+  --ok:#16a34a;--warn:#d97706;--bad:#dc2626;--r:14px;--sh:0 1px 2px rgba(15,23,42,.05),0 1px 1px rgba(15,23,42,.03);--sh2:0 10px 30px rgba(15,23,42,.10);
+  color-scheme:light;background:var(--bg)!important;color:var(--ink)
+}
+#v-resto.cx-store{--acc:#009de0;--acc-soft:#e1f4fc;--side-on:#e1f4fc;--side-onink:#0077aa}
+#v-fleet.cx-fleet{--acc:#16a34a;--acc-soft:#e7f6ec;--side:#0c1a14;--side-ink:#e8f2ec;--side-mut:#8fa69a;--side-on:rgba(52,211,120,.14);--side-onink:#4ade80}
+#v-admin.cx-admin{--acc:#0ea5e9;--acc-soft:#e0f2fe;--side:#0b1220;--side-ink:#e2e8f0;--side-mut:#8b98ad;--side-on:rgba(14,165,233,.16);--side-onink:#38bdf8}
+:root[data-theme=dark] :is(#v-resto,#v-fleet,#v-admin).cx{--bg:#0b1020;--card:#121a2e;--line:#22304d;--ink:#e8eefb;--mut:#9aa8c4;--soft:#0f1729;--acc-soft:rgba(0,163,224,.16);--side:#0e1528;--side-ink:#dbe5f5;--side-on:rgba(56,189,248,.14);--side-onink:#7dd3fc;--sh:none;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(#v-resto,#v-fleet,#v-admin).cx{--bg:#0b1020;--card:#121a2e;--line:#22304d;--ink:#e8eefb;--mut:#9aa8c4;--soft:#0f1729;--acc-soft:rgba(0,163,224,.16);--side:#0e1528;--side-ink:#dbe5f5;--side-on:rgba(56,189,248,.14);--side-onink:#7dd3fc;--sh:none;color-scheme:dark}}
+
+/* ---------- éléments de base ---------- */
+.cx .body{background:var(--bg)!important;color:var(--ink)}
+.cx>.top{background:var(--card)!important;color:var(--ink)!important;border-bottom:1px solid var(--line);box-shadow:var(--sh);height:60px}
+.cx>.top .logo{color:var(--ink)}.cx>.top .logo .appn{color:var(--acc)}
+.cx>.top .lang,.cx>.top button{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important;min-height:38px;border-radius:10px}
+.cx .note{color:var(--mut)}
+.cx button{border-radius:10px;border-color:var(--line);background:var(--card);color:var(--ink);font-weight:600;transition:background .15s,border-color .15s,box-shadow .15s}
+.cx button:hover:not(:disabled){border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.cx .pri,.cx button.pri{background:var(--acc)!important;color:var(--acc-ink)!important;border:1px solid var(--acc)!important;font-weight:700}
+.cx .pri:hover:not(:disabled){filter:brightness(1.06)}
+.cx input,.cx select,.cx textarea{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:10px;min-height:42px}
+.cx input:focus,.cx select:focus,.cx textarea:focus{border-color:var(--acc)!important;box-shadow:0 0 0 3px var(--acc-soft);outline:0}
+.cx label>span{font-size:13px;font-weight:600;color:var(--mut)}
+.cx .card,.cx .apanel,.cx .fpanel,.cx .rbox{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--sh);padding:18px 20px;color:var(--ink)}
+.cx .card>b:first-child,.cx .apanel>h3,.cx .fpanel>b:first-child,.cx .rbox>h3{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.cx .err{color:var(--bad)}
+/* tableaux modernes */
+.cx table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.cx thead th{position:sticky;top:0;background:var(--soft);color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cx tbody td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.cx tbody tr:hover td{background:var(--soft)}
+.cx tbody tr:last-child td{border-bottom:0}
+.cx .scroll,.cx .ftw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+/* pastilles et puces */
+.cx .fchips{display:flex;gap:4px;flex-wrap:wrap;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:11px;width:max-content;max-width:100%}
+.cx .fchips button{min-height:34px;border:0;background:none;border-radius:8px;padding:0 12px;font-size:13.5px;color:var(--mut)}
+.cx .fchips button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+/* indicateurs (KPI) */
+.cx .tiles,.cx .ftiles,.cx .rkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cx .tile,.cx .ftile,.cx .rkpi>div{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;padding:16px 18px;min-height:96px;border-radius:var(--r);background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:var(--sh);color:var(--ink)}
+.cx .tile span,.cx .ftile span,.cx .rkpi>div span{font-size:12.5px;font-weight:600;color:var(--mut);text-transform:none}
+.cx .tile strong,.cx .ftile strong,.cx .rkpi>div b{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.cx .tile::after,.cx .ftile::after,.cx .rkpi>div::after{content:"";position:absolute;inset-inline-start:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);opacity:.85}
+[dir=rtl] .cx .tile::after,[dir=rtl] .cx .ftile::after,[dir=rtl] .cx .rkpi>div::after{border-radius:3px 0 0 3px}
+.cx .tile.hi,.cx .ftile.hi{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#0f172a))!important;border-color:transparent!important}
+.cx .tile.hi span,.cx .tile.hi strong,.cx .ftile.hi span,.cx .ftile.hi strong{color:#fff!important}.cx .tile.hi::after,.cx .ftile.hi::after{display:none}
+.cx .tile.warn strong{color:var(--bad)}
+.cx button.tile:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+/* barre latérale commune */
+.cx-nav-group{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--side-mut);padding:14px 12px 6px}
+
+/* =====================================================================
+   SPEED STORE — portail marchand (Wolt Merchant)
+   ===================================================================== */
+#v-resto.cx .rph{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0}
+#v-resto.cx .rpsub{margin:-8px 0 2px}
+#v-resto.cx .rsh{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r);box-shadow:var(--sh);padding:12px 16px}
+#v-resto.cx .rsav{background:var(--acc-soft);border-radius:12px}
+#v-resto.cx .rstog{border-radius:99px;min-height:40px;padding:0 18px;background:var(--ok)!important;color:#fff!important;border:0!important;box-shadow:none}
+#v-resto.cx .rstog.on{background:var(--card)!important;color:var(--bad)!important;border:1.5px solid var(--bad)!important}
+#v-resto.cx .rseg{background:var(--soft)!important;border:1px solid var(--line)!important;border-radius:12px}
+#v-resto.cx .rseg button{color:var(--mut)}
+#v-resto.cx .rseg button.on{background:var(--card)!important;color:var(--ink)!important;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+#v-resto.cx .rcol h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:700}
+#v-resto.cx .rord{background:var(--card)!important;border:1px solid var(--line)!important;border-inline-start:4px solid var(--line)!important;border-radius:12px;box-shadow:var(--sh)}
+#v-resto.cx .rord.is-new{border-inline-start-color:var(--bad)!important}#v-resto.cx .rord.is-cur{border-inline-start-color:var(--warn)!important}#v-resto.cx .rord.is-wait{border-inline-start-color:var(--acc)!important}#v-resto.cx .rord.is-done{border-inline-start-color:var(--ok)!important}
+#v-resto.cx .ritems{background:var(--soft)!important;border:1px solid var(--line)}
+#v-resto.cx .ritems li b{color:var(--acc)!important}
+#v-resto.cx .racc .prep button{background:var(--acc-soft)!important;color:var(--side-onink)!important;border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)!important;font-weight:800}
+#v-resto.cx .racc .prep button:hover{background:var(--acc)!important;color:#fff!important}
+#v-resto.cx .rdrv,#v-resto.cx .rempty{background:var(--soft)}
+#v-resto.cx .rempty{border:1.5px dashed var(--line)}
+#v-resto.cx .rtabs{background:var(--card)!important;border-color:var(--line)!important}
+#v-resto.cx .rtabs button{color:var(--mut)}
+#v-resto.cx .rtabs button[aria-selected=true]{color:var(--side-onink)!important}
+#v-resto.cx .rsb{display:none}
+#v-resto.cx .dsk{display:none}
+#v-resto.cx .rmore{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#v-resto.cx .rmore button{min-height:48px}
+#v-resto.cx .rfgrid{display:grid;gap:16px}
+#v-resto.cx .mcmb{color:var(--mut)}
+#v-resto.cx #rmenu .mi{background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:var(--sh);border-radius:12px}
+#v-resto.cx #rmenu .mi .mimg{background:var(--soft)!important}
+#v-resto.stf .rfinb,#v-resto.stf .rteamb,#v-resto.stf .rmore [data-gt="r-team"]{display:none!important}
+@media (min-width:900px){
+  #v-resto.cx.app{padding-inline-start:248px}
+  #v-resto.cx>.top{padding-inline:24px}
+  #v-resto.cx>.top .tl:first-child .logo{visibility:hidden}
+  #v-resto.cx .rtabs{width:248px;padding:16px 12px;gap:2px;background:var(--side)!important;border-inline-end:1px solid var(--line)!important;box-shadow:none;z-index:1001}
+  #v-resto.cx .rsb{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:4px 8px 18px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+  #v-resto.cx .rsb img{grid-row:span 2;border-radius:8px}
+  #v-resto.cx .rsb b{font-size:17px;font-weight:800}#v-resto.cx .rsb b i{font-style:normal;color:var(--acc)}
+  #v-resto.cx .rsb .note{font-size:12px}
+  #v-resto.cx .dsk{display:flex}
+  #v-resto.cx .rmore{display:none}
+  #v-resto.cx .rtabs button{min-height:44px;border-radius:10px;font-size:14.5px;color:var(--side-ink);font-weight:600}
+  #v-resto.cx .rtabs button:hover{background:var(--soft)}
+  #v-resto.cx .rtabs button[aria-selected=true]{background:var(--side-on)!important;color:var(--side-onink)!important}
+  #v-resto.cx .rtabs .ti{width:20px;height:20px}
+  #v-resto.cx .body{padding:22px 32px 48px;gap:18px;max-width:1500px}
+  #v-resto.cx .rfgrid{grid-template-columns:1fr 1fr;align-items:start}
+  #v-resto.cx #r-menu.on{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;align-items:start}
+  #v-resto.cx #r-menu.on>.rph{grid-column:1/-1}
+  #v-resto.cx #r-menu.on>.card{position:sticky;top:80px}
+  #v-resto.cx #r-me.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  #v-resto.cx #r-me.on>*{min-width:0}
+  #v-resto.cx #r-me.on>#rown{grid-column:1}
+  #v-resto.cx .rboard{gap:16px}
+  #v-resto.cx .rcol{background:var(--soft);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-height:220px}
+}
+@media (min-width:1200px){#v-resto.cx .rkpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* =====================================================================
+   SPEED FLEET — gestion de flotte (Bolt Fleet / Uber Fleet)
+   ===================================================================== */
+#v-fleet.cx.app{max-width:none}
+#v-fleet.cx .fleetb{padding:0;gap:0}
+#v-fleet.cx .fcon{display:grid;grid-template-columns:1fr;min-height:calc(100vh - 60px)}
+#v-fleet.cx .fside{background:var(--side);color:var(--side-ink);padding:10px;position:sticky;top:60px;z-index:4;border-bottom:1px solid rgba(255,255,255,.06)}
+#v-fleet.cx .fside .fsn{display:none}
+#v-fleet.cx .ftabs{display:flex;gap:4px;overflow-x:auto;background:transparent!important;border:0!important;padding:0;border-radius:0;scrollbar-width:none}
+#v-fleet.cx .ftabs button{flex:0 0 auto;height:40px;border:0!important;border-radius:10px;background:transparent!important;color:var(--side-mut)!important;box-shadow:none!important;padding:0 12px;font-size:14px;gap:8px;justify-content:flex-start}
+#v-fleet.cx .ftabs button:hover{color:var(--side-ink)!important;background:rgba(255,255,255,.05)!important}
+#v-fleet.cx .ftabs button.on{background:var(--side-on)!important;color:var(--side-onink)!important}
+#v-fleet.cx .ftabs button.on .fico{color:var(--side-onink)}
+#v-fleet.cx .fmain{padding:18px 16px 48px;display:flex;flex-direction:column;gap:16px;min-width:0}
+#v-fleet.cx .fdash{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;border:0;background:none}
+#v-fleet.cx .fdash h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+#v-fleet.cx .fdash .fpt{font-size:13px;color:var(--mut)}
+#v-fleet.cx .fpane{display:flex;flex-direction:column;gap:16px}
+#v-fleet.cx .fcode{background:var(--acc-soft)!important;color:var(--side-onink)!important;border:1.5px dashed var(--acc)!important}
+#v-fleet.cx .fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+#v-fleet.cx .fdrv{gap:12px}
+#v-fleet.cx .fav{background:var(--acc-soft);color:var(--side-onink)}
+#v-fleet.cx .sd.on{background:var(--ok)}#v-fleet.cx .sd.busy{background:var(--warn)}
+#v-fleet.cx .frows{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#v-fleet.cx .frow2{padding:11px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+#v-fleet.cx .frow2:last-child{border-bottom:0}
+#v-fleet.cx .frow2.fhead{background:var(--soft);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+#v-fleet.cx .fctr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:min(100%,420px)}
+#v-fleet.cx .fperf{padding:8px 10px;border-radius:10px;background:var(--soft)}
+#v-fleet.cx .fperms{display:flex;gap:10px;flex-wrap:wrap}
+#v-fleet.cx .ftab td:first-child{min-width:140px}
+#v-fleet.cx .fghost{background:transparent;border:1px solid var(--line)}
+#v-fleet.cx .fdanger{color:var(--bad)}
+#v-fleet.cx .fhero,#v-fleet.cx .fsect,#v-fleet.cx .fleetreg,#v-fleet.cx .fauth,#v-fleet.cx .fpend{margin-inline:16px}
+#v-fleet.cx #fmapw{margin:0}
+#v-fleet.cx #fmap{border-radius:var(--r);overflow:hidden}
+@media (min-width:900px){
+  #v-fleet.cx>.top .tl:first-child .logo{visibility:hidden}
+  #v-fleet.cx .fcon{grid-template-columns:250px minmax(0,1fr)}
+  #v-fleet.cx .fside{position:sticky;top:0;height:100vh;margin-top:-60px;padding:16px 12px;z-index:1001;display:flex;flex-direction:column;gap:6px;border:0}
+  #v-fleet.cx .fside .fsn{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+  #v-fleet.cx .fsn img{grid-row:span 2;border-radius:8px}
+  #v-fleet.cx .fsn b{font-size:17px;font-weight:800;color:#fff}#v-fleet.cx .fsn b i{font-style:normal;color:var(--side-onink)}
+  #v-fleet.cx .fsn span{font-size:12px;color:var(--side-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #v-fleet.cx .ftabs{flex-direction:column;overflow:visible}
+  #v-fleet.cx .ftabs button{height:44px;width:100%;font-size:14.5px}
+  #v-fleet.cx .fside .fout{margin-top:auto;background:transparent!important;color:var(--side-mut)!important;border:1px solid rgba(255,255,255,.1)!important}
+  #v-fleet.cx .fdash .fout{display:none}
+  #v-fleet.cx .fmain{padding:24px 32px 56px;max-width:1400px}
+  #v-fleet.cx .fhero,#v-fleet.cx .fsect,#v-fleet.cx .fleetreg,#v-fleet.cx .fauth,#v-fleet.cx .fpend{max-width:980px;margin-inline:auto}
+}
+@media (max-width:899px){#v-fleet.cx .fside .fout{display:none}}
+
+/* =====================================================================
+   SPEED ADMIN — tableau de bord d'entreprise
+   ===================================================================== */
+#v-admin.cx.app{max-width:none}
+#v-admin.cx .body{padding:0!important}
+#v-admin.cx .admgrid{display:grid;grid-template-columns:1fr;gap:0;min-height:calc(100vh - 60px);align-items:start}
+#v-admin.cx .aside{background:var(--side);color:var(--side-ink);position:sticky;top:60px;z-index:4;padding:8px;border:0;border-radius:0;box-shadow:none}
+#v-admin.cx .anav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:transparent!important;border:0!important;padding:0}
+#v-admin.cx .anav::-webkit-scrollbar{display:none}
+#v-admin.cx .anav button{flex:0 0 auto;min-height:40px;border:0!important;background:transparent!important;color:var(--side-mut)!important;border-radius:10px;padding:0 12px;gap:10px;font-size:14px;box-shadow:none!important;display:flex;align-items:center}
+#v-admin.cx .anav button:hover{color:var(--side-ink)!important;background:rgba(255,255,255,.05)!important}
+#v-admin.cx .anav button.on{background:var(--side-on)!important;color:var(--side-onink)!important}
+#v-admin.cx .anav button i{font-style:normal;margin-inline-start:auto;min-width:20px;height:20px;line-height:20px;padding:0 6px;border-radius:99px;background:#ef4444;color:#fff;font-size:11.5px;text-align:center}
+#v-admin.cx .anav .cx-nav-group{display:none}
+#v-admin.cx .asb{display:none}
+#v-admin.cx .amain{padding:18px 16px 48px;display:flex;flex-direction:column;gap:16px;min-width:0}
+#v-admin.cx .ahead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;padding:0 0 4px;border:0}
+#v-admin.cx .ahead h2{font-size:26px;font-weight:800;letter-spacing:-.02em}
+#v-admin.cx .ahead .crumb{font-size:12.5px;color:var(--mut);font-weight:600;margin-bottom:2px}
+#v-admin.cx .agsr{position:relative;flex:0 1 360px}
+#v-admin.cx .agsr input{padding-inline-start:36px;min-height:40px;border-radius:10px}
+#v-admin.cx .agsr svg{position:absolute;inset-inline-start:11px;top:11px;width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2}
+#v-admin.cx .asr{position:absolute;inset-inline:0;top:46px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh2);max-height:360px;overflow:auto}
+#v-admin.cx .asr button{display:flex;width:100%;justify-content:flex-start;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;min-height:46px;text-align:start}
+#v-admin.cx .asr button small{color:var(--mut);font-weight:500}
+#v-admin.cx .asec{display:flex;flex-direction:column;gap:16px}
+#v-admin.cx .apanel{display:flex;flex-direction:column;gap:14px}
+#v-admin.cx .aph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#v-admin.cx .dfil{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+#v-admin.cx .dchart{width:100%;height:auto;max-height:280px;background:var(--soft);border-radius:12px;border:1px solid var(--line)}
+#v-admin.cx .dchart .cg{fill:color-mix(in srgb,var(--acc) 35%,#cbd5e1)}#v-admin.cx .dchart .cr{fill:var(--acc)}
+#v-admin.cx .dchart text{fill:var(--mut);font-size:11px}
+#v-admin.cx .dchart .gl{stroke:var(--line);stroke-width:1}
+#v-admin.cx .lg.cg{background:color-mix(in srgb,var(--acc) 35%,#cbd5e1)}#v-admin.cx .lg.cr{background:var(--acc)}
+#v-admin.cx .banner{background:var(--acc-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:12px}
+#v-admin.cx .amenu{position:fixed;inset-inline-end:14px;top:64px;z-index:1200;box-shadow:var(--sh2)}
+#v-admin.cx #alog{max-width:420px;margin:48px auto!important}
+#v-admin.cx .stack td,#v-admin.cx .stack th{white-space:normal}
+@media (min-width:1000px){
+  #v-admin.cx>.top{padding-inline:24px}
+  #v-admin.cx .admgrid{grid-template-columns:260px minmax(0,1fr)}
+  #v-admin.cx .aside{top:0;height:100vh;margin-top:-60px;padding:14px 12px;z-index:1001;overflow:auto;display:flex;flex-direction:column}
+  #v-admin.cx .asb{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+  #v-admin.cx .asb img{grid-row:span 2;border-radius:8px}
+  #v-admin.cx .asb b{font-size:17px;font-weight:800;color:#fff}
+  #v-admin.cx .asb span{font-size:12px;color:var(--side-mut)}
+  #v-admin.cx>.top .tl:first-child .logo{visibility:hidden}
+  #v-admin.cx .anav{flex-direction:column;overflow:visible;gap:2px}
+  #v-admin.cx .anav .cx-nav-group{display:block}
+  #v-admin.cx .anav button{width:100%;min-height:42px;justify-content:flex-start}
+  #v-admin.cx .amain{padding:26px 34px 60px}
+  #v-admin.cx .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1500px){#v-admin.cx .amain{max-width:1480px}}
+
+/* ---------- correctifs communs ---------- */
+.cx input[type=checkbox],.cx input[type=radio]{width:20px!important;height:20px!important;min-height:0!important;flex:none;padding:0;accent-color:var(--acc);box-shadow:none!important}
+.cx label:has(>input[type=checkbox]),.cx label:has(>input[type=radio]),.cx label.chk{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}
+.cx input[type=time]{min-width:96px}
+#v-resto.cx .rsb{grid-template-columns:30px minmax(0,1fr);row-gap:0}
+#v-resto.cx .rsb>*{height:auto;min-height:0;line-height:1.25}
+#v-resto.cx .rsb img{grid-column:1;grid-row:1/3}#v-resto.cx .rsb b{grid-column:2;grid-row:1;display:flex;gap:5px;white-space:nowrap}#v-resto.cx .rsb .note{grid-column:2;grid-row:2}
+#v-resto.cx #rown{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+#v-resto.cx #rown:empty,#v-resto.cx #rstfme:empty{display:none}
+#v-resto.cx .ritems li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-resto.cx .ritems li em{flex:none}
+#v-resto.cx .racc .prep{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}#v-resto.cx .racc .prep button{min-height:40px}
+#v-resto.cx .rdrv{flex-wrap:wrap}#v-resto.cx .rdrv button,#v-resto.cx .rdrv a.btn{min-height:36px;font-size:13px;white-space:nowrap;padding:0 10px}
+#v-fleet.cx .fsn,#v-admin.cx .asb{grid-template-columns:30px minmax(0,1fr)!important;row-gap:0}
+#v-fleet.cx .fsn img,#v-admin.cx .asb img{grid-column:1;grid-row:1/3}#v-fleet.cx .fsn b,#v-admin.cx .asb b{grid-column:2;grid-row:1;white-space:nowrap}#v-fleet.cx .fsn span,#v-admin.cx .asb span{grid-column:2;grid-row:2}
+.cx>.top .sync{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px;padding:0 10px;height:32px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.cx>.top .sync .stx{font-size:13px}
+@media (max-width:640px){
+  .cx .tiles,.cx .ftiles,.cx .rkpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .cx .tile,.cx .ftile,.cx .rkpi>div{min-height:78px;padding:12px 14px}
+  .cx .tile strong,.cx .ftile strong,.cx .rkpi>div b{font-size:18px}
+  .cx .card,.cx .apanel,.cx .fpanel,.cx .rbox{padding:14px}
+  #v-admin.cx .ahead h2,#v-fleet.cx .fdash h1{font-size:21px}
+  #v-fleet.cx .fctr{grid-template-columns:1fr 1fr}
+}

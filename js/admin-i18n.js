@@ -165,3 +165,6 @@ Object.assign(ADM.en, { lg_t: 'Financial journal', lg_s: 'Each entry has a uniqu
 Object.assign(ADM.fr, { ar_t: 'Archives des commandes', ar_s: 'toutes les périodes, 50 par page', ar_from: 'Du', ar_to: 'Au', ar_go: 'Rechercher', ar_more: '50 suivantes', ar_n: n => `${n} commandes chargées` });
 Object.assign(ADM.ar, { ar_t: 'أرشيف الطلبات', ar_s: 'كل الفترات، 50 في كل صفحة', ar_from: 'من', ar_to: 'إلى', ar_go: 'بحث', ar_more: 'الـ 50 التالية', ar_n: n => `تم تحميل ${n} طلباً` });
 Object.assign(ADM.en, { ar_t: 'Order archive', ar_s: 'any period, 50 per page', ar_from: 'From', ar_to: 'To', ar_go: 'Search', ar_more: 'Next 50', ar_n: n => `${n} orders loaded` });
+Object.assign(ADM.fr, { g_pilot: 'Pilotage', g_ops: 'Opérations', g_fin: 'Finance', g_conf: 'Configuration', gs_ph: 'Rechercher : commande, chauffeur, restaurant, client…', asbS: 'Gestion de l’entreprise' });
+Object.assign(ADM.ar, { g_pilot: 'القيادة', g_ops: 'العمليات', g_fin: 'المالية', g_conf: 'الإعدادات', gs_ph: 'بحث: طلب، سائق، مطعم، زبون…', asbS: 'إدارة الشركة' });
+Object.assign(ADM.en, { g_pilot: 'Overview', g_ops: 'Operations', g_fin: 'Finance', g_conf: 'Configuration', gs_ph: 'Search: order, driver, restaurant, client…', asbS: 'Business management' });

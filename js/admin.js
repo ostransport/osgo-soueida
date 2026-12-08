@@ -285,7 +285,8 @@ export function initAdmin(ctx) {
     const steps = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); if (G === 0) d.setDate(d.getDate() - i); if (G === 1) d.setDate(d.getDate() - 7 * i); if (G === 2) { d.setDate(1); d.setMonth(d.getMonth() - i); } if (G === 3) d.setFullYear(d.getFullYear() - i); steps.push(d.getTime()); }
     const B = steps.map(ms => { const k = key(ms), L = all.filter(o => ok(o) && o.status === 3 && key(o.doneAt || o.createdAt || 0) === k); return { l: lbl(ms), g: L.reduce((a, o) => a + (+o.total || 0), 0), r: L.reduce((a, o) => a + commOf(o), 0) }; });
     const mx = Math.max(1e-9, ...B.map(x => x.g)), W = 640, H = 170, bw = W / B.length;
-    const svg = `<svg class="dchart" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="${esc(t('d_chart'))}">${B.map((x, i) => `<g><title>${esc(x.l)} · ${esc(eur(x.g))} · ${esc(eur(x.r))}</title><rect x="${i * bw + bw * .18}" y="${H - x.g / mx * H}" width="${bw * .32}" height="${x.g / mx * H}" rx="3" class="cg"/><rect x="${i * bw + bw * .52}" y="${H - x.r / mx * H}" width="${bw * .32}" height="${x.r / mx * H}" rx="3" class="cr"/><text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${esc(x.l)}</text></g>`).join('')}</svg>`;
+    const grid = [0.25, 0.5, 0.75, 1].map(f => `<line class="gl" x1="0" x2="${W}" y1="${H - f * H}" y2="${H - f * H}"/><text x="4" y="${H - f * H + 12}">${esc(eur(mx * f))}</text>`).join('');
+    const svg = `<svg class="dchart" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="${esc(t('d_chart'))}">${grid}${B.map((x, i) => `<g><title>${esc(x.l)} · ${esc(eur(x.g))} · ${esc(eur(x.r))}</title><rect x="${i * bw + bw * .18}" y="${H - x.g / mx * H}" width="${bw * .32}" height="${x.g / mx * H}" rx="3" class="cg"/><rect x="${i * bw + bw * .52}" y="${H - x.r / mx * H}" width="${bw * .32}" height="${x.r / mx * H}" rx="3" class="cr"/><text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${esc(x.l)}</text></g>`).join('')}</svg>`;
     return `<section class="apanel"><div class="aph"><h3>${esc(t('d_f'))}</h3></div><div class="dfil">${sel('city', cities.map(c => [c, nm(c)]))}${sel('rid', rs.filter(r => r.status === 'approved').map(r => [r.id, r.name || r.id]))}${sel('fleet', fls.map(f => [f.id, f.name || f.id]))}
         <select data-df="per">${[[1, t('per_today')], [7, t('per_7')], [30, t('per_30')], [365, '365']].map(([v, l]) => `<option value="${v}" ${F.per === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="tiles">${tl('d_cli', (S.privs || []).filter(x => x.client).length)}${tl('d_drv', pros.filter(p => p.status === 'approved').length)}${tl('d_rst', rs.filter(r => r.status === 'approved').length)}${tl('d_flt', fls.filter(f => f.status === 'approved').length)}</div>
@@ -365,14 +366,20 @@ export function initAdmin(ctx) {
     const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
     const pendFin = S.buys.filter(x => x.status === 'pending').length + S.wds.filter(x => x.status === 'pending').length, pendDash = todoItems().reduce((a, x) => a + x.n, 0) + S.alerts.filter(x => !x.seen).length;
     const badge = { dash: pendDash, drivers: pendD, restos: pendR, fleets: pendF, finance: pendFin };
-    $('#anav').innerHTML = ss.map(s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}" ${s === S.sec ? 'aria-current="page"' : ''}>${ico(s)}<span>${esc(t('s_' + s))}</span>${badge[s] ? `<i>${badge[s]}</i>` : ''}</button>`).join('');
-    $('#ahead').innerHTML = `<h2>${esc(t('s_' + S.sec))}</h2><p class="note">${esc(t('sd_' + S.sec))}</p>`;
+    // menu latéral structuré par domaine (pilotage, opérations, finance, configuration)
+    const GR = [['g_pilot', ['dash', 'map']], ['g_ops', ['orders', 'drivers', 'fleets', 'restos', 'clients']], ['g_fin', ['finance', 'cash']], ['g_conf', ['settings', 'team']]];
+    const nb = s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}" ${s === S.sec ? 'aria-current="page"' : ''}>${ico(s)}<span>${esc(t('s_' + s))}</span>${badge[s] ? `<i>${badge[s]}</i>` : ''}</button>`;
+    $('#anav').innerHTML = GR.map(([g, L]) => { const x = L.filter(s => ss.includes(s)); return x.length ? `<div class="cx-nav-group">${esc(t(g))}</div>${x.map(nb).join('')}` : ''; }).join('') + ss.filter(s => !GR.some(([, L]) => L.includes(s))).map(nb).join('');
+    const grp = (GR.find(([, L]) => L.includes(S.sec)) || [''])[0];
+    const gsOld = $('#agq') ? $('#agq').value : '', hk = S.sec + lang() + roOnly();
+    if ($('#ahead').dataset.k !== hk) { $('#ahead').dataset.k = hk; $('#ahead').innerHTML = `<div><div class="crumb">Speed Admin${grp ? ' › ' + esc(t(grp)) : ''}</div><h2>${esc(t('s_' + S.sec))}</h2><p class="note">${esc(t('sd_' + S.sec))}</p></div>
+      <div class="agsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="agq" type="search" autocomplete="off" placeholder="${esc(t('gs_ph'))}" value="${esc(gsOld)}"><div class="asr" id="agr" hidden></div></div>${roOnly() ? `<p class="banner">🔒 ${esc(t('ro_note'))}</p>` : ''}`; }
     $$('.asec').forEach(e => e.hidden = e.id !== 'as-' + S.sec);
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
     if (S.sec === 'map') { if (!el.querySelector('#amap')) el.innerHTML = `<div class="amapw"><div id="amap"></div></div><div id="amapl" class="fpanel"></div>`; drawMap(); }
     const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance, team, cash: cashSec }[S.sec];
-    { const v = document.getElementById('v-admin'); if (v) v.classList.toggle('ro', roOnly()); $('#ahead').innerHTML += roOnly() ? `<p class="banner">🔒 ${esc(t('ro_note'))}</p>` : ''; }
+    { const v = document.getElementById('v-admin'); if (v) v.classList.toggle('ro', roOnly()); }
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
     else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
     const bk = $('#v-admin .back'); if (bk) bk.hidden = true;
@@ -381,7 +388,20 @@ export function initAdmin(ctx) {
 
   // ---------- actions ----------
   document.addEventListener('change', e => { const c = e.target.closest('#v-admin [data-perm]'); if (c) { (S.edit[c.dataset.pid] = S.edit[c.dataset.pid] || {})[c.dataset.perm] = c.checked; } });
-  document.addEventListener('input', e => { const q = e.target.closest('[data-aq]'); if (q) { S.q[q.dataset.aq] = q.value; render(); } });
+  // recherche globale : commandes, chauffeurs, restaurants, clients, flottes (dans les données déjà chargées : aucune lecture Firebase en plus)
+  function gsearch(q) {
+    const box = $('#agr'); if (!box) return; q = String(q || '').trim().toLowerCase(); if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+    const hit = (...v) => v.some(x => String(x || '').toLowerCase().includes(q)), R = [];
+    if (canR('orders')) ctx.orders().filter(o => hit(o.no, o.id, o.cname, o.pname, o.rname)).slice(0, 6).forEach(o => R.push(['orders', o.no || o.id, `#${o.no || o.id.slice(0, 6)}`, [o.cname, o.pname, o.rname].filter(Boolean).join(' · ')]));
+    if (canR('drivers')) (S.allPros.length ? S.allPros : ctx.pros()).filter(p => hit(p.name, p.plate, priv(p.id).pro && priv(p.id).pro.ph)).slice(0, 5).forEach(p => R.push(['drivers', p.name, p.name, t('s_drivers')]));
+    if (canR('restos')) ctx.restos().filter(x => hit(x.name, x.phone, x.owner)).slice(0, 5).forEach(x => R.push(['restos', x.name, x.name, t('s_restos')]));
+    if (canR('clients')) (S.privs || []).filter(x => x.client && hit(x.client.fn, x.client.ln, x.client.ph)).slice(0, 5).forEach(x => R.push(['clients', x.client.fn || '', ((x.client.fn || '') + ' ' + (x.client.ln || '')).trim(), t('s_clients')]));
+    if (canR('drivers')) (S.fleets || []).filter(x => hit(x.name, x.owner, x.phone)).slice(0, 3).forEach(x => R.push(['fleets', x.name, x.name, t('s_fleets')]));
+    box.hidden = false; box.innerHTML = R.length ? R.map(([k, v, a, b]) => `<button data-gs="${esc(k)}" data-gv="${esc(v)}">${ico(k)}<span><b>${esc(a)}</b> <small>${esc(b)}</small></span></button>`).join('') : `<p class="note" style="padding:12px">${esc(t('none'))}</p>`;
+  }
+  document.addEventListener('click', e => { const g = e.target.closest('[data-gs]'); if (g) { S.sec = g.dataset.gs; if (S.q && g.dataset.gs !== 'fleets') S.q[g.dataset.gs] = g.dataset.gv; if ($('#agq')) $('#agq').value = ''; render(); window.scrollTo(0, 0); return; }
+    if (!e.target.closest('.agsr')) { const b = $('#agr'); if (b) b.hidden = true; } });
+  document.addEventListener('input', e => { if (e.target.id === 'agq') { gsearch(e.target.value); return; } const q = e.target.closest('[data-aq]'); if (q) { S.q[q.dataset.aq] = q.value; render(); } });
   document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-rcm]'); if (!f || !can('restos')) return; const v = f.value.trim(), n = +v;
     if (v !== '' && !(n >= 0 && n <= 50)) { f.value = ''; return; } store().put('restos', f.dataset.rcm, { comm: v === '' ? null : n, updatedAt: Date.now() }).catch(err => alert(err.message || err)); });
   document.addEventListener('change', e => { const r = e.target.closest('#v-admin [data-role]'); if (r && ROLES[r.value]) { const pid = r.dataset.role; S.edit[pid] = Object.fromEntries(PERMS.map(p => [p, ROLES[r.value].includes(p)])); $$(`[data-perm][data-pid="${CSS.escape(pid)}"]`).forEach(c => { c.checked = ROLES[r.value].includes(c.dataset.perm); }); } });
