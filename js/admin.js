@@ -210,7 +210,8 @@ export function initAdmin(ctx) {
       ${owner ? '' : permBoxes(a.perms, a.id) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
     }).join('');
     if (S.listOnly) return list;
-    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>
+    const alog = isOwner() ? `<div class="card"><b>${esc(t('al_t'))}</b><p class="note">${esc(t('al_s'))}</p><div class="alog">${(S.alog || []).length ? S.alog.slice(0, 150).map(l => `<div class="alr"><span class="note">${esc(new Date(l.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}</span> <b>${esc(l.em || l.by)}</b> · ${esc(l.act)} <code>${esc(l.c)}/${esc(l.id)}</code><small>${esc(l.v || '')}</small></div>`).join('') : `<p class="note">${esc(t('al_none'))}</p>`}</div></div>` : '';
+    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>${alog}
       <div class="card" id="tnew"><b>${esc(t('team_add'))}</b>
       <div class="row"><label><span>${esc(t('team_name'))}</span><input id="tnm" maxlength="60"></label><label><span>${esc(t('team_job'))}</span><select id="tjob">${T[lang()].jobs.map(j => `<option>${esc(j)}</option>`).join('')}</select></label></div>
       <div class="row"><label><span>${esc(t('em'))}</span><input id="tem" type="email" autocomplete="off"></label><label><span>${esc(t('team_pw'))}</span><input id="tpw" autocomplete="off"></label></div>
@@ -385,6 +386,7 @@ export function initAdmin(ctx) {
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
+    if (isOwner()) st.watch('adminlog', [], d => { S.alog = (d || []).sort((a, b) => b.at - a.at).slice(0, 300); if (S.sec === 'team') ctx.rerender(); });
   }
   // chauffeurs et restaurants (pour les relevés hebdomadaires)
   function people() {

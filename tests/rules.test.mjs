@@ -194,6 +194,13 @@ await t('driver cannot write a call', drv.doc('calls/drv').set({ at: 1 }), false
 await t('boss sends a call to an offline driver', boss.doc('calls/drv').set({ at: 5 }), true);
 await t('anyone can read one call (no personal data)', env.unauthenticatedContext().firestore().doc('calls/drv').get(), true);
 await t('nobody can list calls', thief.collection('calls').get(), false);
+// --- journal d'audit ---
+await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
+await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);
+await t('nobody edits the audit log', boss.doc('adminlog/l1').update({ v: 'x' }), false);
+await t('nobody deletes the audit log', boss.doc('adminlog/l1').delete(), false);
+await t('driver cannot write the audit log', drv.doc('adminlog/l3').set({ by: 'drv', em: '', act: 'put', c: 'x', id: 'y', v: '', at: 1 }), false);
+await t('driver cannot read the audit log', drv.doc('adminlog/l1').get(), false);
 // --- demande habituelle par heure ---
 await t('order adds 1 to its hour (first)', cli.doc('demand/h13').set({ n: 1 }), true);
 await t('order adds 1 to its hour', cli.doc('demand/h13').set({ n: 2 }), true);

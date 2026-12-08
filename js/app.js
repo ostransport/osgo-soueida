@@ -1242,8 +1242,12 @@ $('#alog').addEventListener('submit', async e => {
   finally { b.disabled = false; }
 });
 $('#aout').addEventListener('click', async () => { await store.signOut(); location.hash = ''; location.reload(); });
+let sendBusy = false, lastSend = { sig: '', at: 0 };
 $('#csend').addEventListener('click', async () => {
-  if (!store) return;
+  if (!store || sendBusy) return; // double appui ou réseau lent : une seule commande
+  sendBusy = true; $('#csend').disabled = true; try { await sendOrder(); } finally { sendBusy = false; $('#csend').disabled = false; }
+});
+async function sendOrder() {
   if (!isReg('client')) { clientRegOpen = true; render(); window.scrollTo(0, 0); return; } // inscription obligatoire avant de commander
   const n = $('#cname').value.trim() || acct.client.fn;
   if (!$('#cphone').value.trim()) $('#cphone').value = acct.client.ph;
@@ -1264,12 +1268,14 @@ $('#csend').addEventListener('click', async () => {
   if (svc === 'biz') { o.biz = { n: $('#bizn').value.trim().slice(0, 60), sec: +$('#bizs').value }; ls.set('osgo-biz', JSON.stringify(o.biz)); }
   if (S.k === 'job') { o.title = $('#jtitle').value.trim().slice(0, 90); o.desc = $('#jdesc').value.trim().slice(0, 600); o.date = $('#jdate').value; $('#jtitle').value = ''; $('#jdesc').value = ''; $('#jbud').value = ''; }
   if (S.k === 'now') o.tried = [];
-  let no; try { no = await store.nextNo(); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
+  // même commande renvoyée dans la minute (réseau coupé puis revenu, retour arrière) : on ne la recrée pas
+  { const sig = JSON.stringify([o.service, o.from, o.to, o.items, o.total, o.rid || '', o.title || '']); if (sig === lastSend.sig && Date.now() - lastSend.at < 60e3) { $$('#v-client .tabs button')[1].click(); return; } lastSend = { sig, at: Date.now() }; }
+  let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 6000))]); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
   cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list';
   const oid = newId('o'); put('orders', oid, o).then(ok => { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); }); cart = {}; renderMenu();
   $$('#v-client .tabs button')[1].click();
-});
+}
 ['#to', '#resto', '#jbud', '#jtitle', '#bizn', '#nveh'].forEach(s => $(s).addEventListener('input', () => { if (s === '#resto') renderMenu(); renderClientForm(); }));
 $('#from').addEventListener('input', () => { myPos = null; pinFrozen = false; renderClientForm(); });
 $('#to').addEventListener('input', () => { toPin = null; pinFrozen = false; });
@@ -1547,6 +1553,15 @@ fillCfg(); $('#comm').value = comm; $('#rcomm').value = rcomm();
 route_();
 (async () => {
   store = await createStore(); UID = store.uid;
+  // Sujet d'audit : chaque écriture faite depuis l'administration est journalisée (adminlog, en ajout seulement)
+  if (store.isAdmin) {
+    const raw = { put: store.put.bind(store), del: store.del.bind(store), batch: store.batch.bind(store) };
+    const short = d => { try { const j = JSON.stringify(d, (k, v) => typeof v === 'string' && v.length > 80 ? v.slice(0, 80) + '…' : v); return j.length > 400 ? j.slice(0, 400) + '…' : j; } catch (e) { return ''; } };
+    const log = (act, c, id, d) => { if (!isAdmPg() || c === 'adminlog') return; raw.put('adminlog', newId('l'), { by: UID, em: store.email || '', act, c: String(c), id: String(id || ''), v: d ? short(d) : '', at: Date.now() }).catch(() => {}); };
+    store.put = async (c, id, d, m) => { const r = await raw.put(c, id, d, m); log('put', c, id, d); return r; };
+    store.del = async (c, id) => { const r = await raw.del(c, id); log('del', c, id); return r; };
+    store.batch = async ops => { const r = await raw.batch(ops); (ops || []).forEach(x => log('batch', x[0], x[1], x[2])); return r; };
+  }
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
   WAL.start(UID);
   if (APP === 'driver' || view() === 'pro') { store.watch('demand', [], d => { DEM = {}; (d || []).forEach(x => { DEM[x.id] = +x.n || 0; }); if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }

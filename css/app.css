@@ -1154,3 +1154,5 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .sdot.stale{background:#f5b400}
 
 .admcall{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}.admcall b{font-size:17px}.admcall span{font-size:14px}
+
+.alog{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}.alr{font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}.alr code{direction:ltr;unicode-bidi:embed;font-size:12px}.alr small{display:block;color:var(--mut);direction:ltr;text-align:start;word-break:break-all;font-size:11px}
