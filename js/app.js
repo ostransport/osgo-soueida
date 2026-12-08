@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { promoMin: v => `dès ${v}`, promoL: p => `Promotion du restaurant (−${p} %)`, busyB: 'Très demandé', minOrdE: v => `Commande minimum chez ce restaurant : ${v}. Ajoutez des plats.`, rsT: 'Réglages du restaurant', rsHours: 'Horaires d’ouverture', rsHoursS: 'Hors de ces horaires, le restaurant n’apparaît pas comme ouvert aux clients, même si le bouton « Ouvert » est activé.', rsHoursOn: 'Utiliser des horaires', rsMin: 'Commande minimum', rsMinL: 'Montant minimum des plats', rsPromo: 'Promotion', rsPct: 'Réduction (%) — 0 pour aucune', rsPMin: 'À partir de (montant)', rsSaved: 'Réglages enregistrés', rsBusyQ: 'Débordé ? Ajoutez du temps de préparation pendant 1 h :', rsBusyOn: (a, m) => `Mode débordé : +${a} min de préparation (encore ${m} min)`, rsBusyOff: 'Arrêter' });
+Object.assign(T.ar, { promoMin: v => `من ${v}`, promoL: p => `عرض المطعم (−${p} %)`, busyB: 'ضغط طلبات', minOrdE: v => `الحد الأدنى للطلب من هذا المطعم: ${v}. أضف أطباقاً.`, rsT: 'إعدادات المطعم', rsHours: 'ساعات العمل', rsHoursS: 'خارج هذه الساعات لا يظهر المطعم مفتوحاً للزبائن، حتى لو كان زر «مفتوح» مفعّلاً.', rsHoursOn: 'استخدام ساعات عمل', rsMin: 'الحد الأدنى للطلب', rsMinL: 'أقل قيمة للأطباق', rsPromo: 'عرض وخصم', rsPct: 'الخصم (%) — 0 بدون خصم', rsPMin: 'ابتداءً من (قيمة)', rsSaved: 'تم حفظ الإعدادات', rsBusyQ: 'ضغط طلبات؟ أضف وقت تحضير لمدة ساعة:', rsBusyOn: (a, m) => `وضع الضغط: +${a} د للتحضير (باقٍ ${m} د)`, rsBusyOff: 'إيقاف' });
+Object.assign(T.en, { promoMin: v => `from ${v}`, promoL: p => `Restaurant promotion (−${p} %)`, busyB: 'Busy', minOrdE: v => `Minimum order at this restaurant: ${v}. Add dishes.`, rsT: 'Restaurant settings', rsHours: 'Opening hours', rsHoursS: 'Outside these hours the restaurant is not shown as open to customers, even if “Open” is on.', rsHoursOn: 'Use opening hours', rsMin: 'Minimum order', rsMinL: 'Minimum dishes amount', rsPromo: 'Promotion', rsPct: 'Discount (%) — 0 for none', rsPMin: 'From (amount)', rsSaved: 'Settings saved', rsBusyQ: 'Busy? Add preparation time for 1 h:', rsBusyOn: (a, m) => `Busy mode: +${a} min preparation (${m} min left)`, rsBusyOff: 'Stop' });
 Object.assign(T.fr, { trkPick: (r, m) => `Au restaurant ${r} dans ~${m} min`, trkYou: m => `Chez vous dans ~${m} min`, trkNoPos: 'Position du chauffeur pas encore reçue…' });
 Object.assign(T.ar, { trkPick: (r, m) => `يصل إلى ${r} خلال ~${m} د`, trkYou: m => `يصل إليك خلال ~${m} د`, trkNoPos: 'لم يصل موقع السائق بعد…' });
 Object.assign(T.en, { trkPick: (r, m) => `At ${r} in ~${m} min`, trkYou: m => `At your place in ~${m} min`, trkNoPos: 'Waiting for the driver position…' });
@@ -279,9 +282,20 @@ document.addEventListener('click', async e => {
   catch (x) { console.warn(x); b.disabled = false; b.textContent = t('refused'); }
 });
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
+// ---- Réglages du restaurant : horaires par jour, minimum de commande, mode débordé, promotion ----
+// hours = { 0..6 (dimanche = 0): ['HH:MM', 'HH:MM'] ou null (fermé) } ; absent = pas d'horaire (ouvert quand le restaurant le décide)
+const hm = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+function inHours(r, d = new Date()) {
+  const H = r && r.hours; if (!H || typeof H !== 'object' || !Object.keys(H).length) return true;
+  const day = H[d.getDay()]; if (!day) return false; const n = d.getHours() * 60 + d.getMinutes(), a = hm(day[0]), b = hm(day[1]);
+  return b > a ? n >= a && n < b : n >= a || n < b; // ouvert après minuit
+}
+const busyAdd = r => r && r.busy && +r.busy.until > Date.now() ? Math.min(60, +r.busy.add || 0) : 0;
+const promoOf = r => r && r.promo && +r.promo.pct > 0 && (!r.promo.until || +r.promo.until > Date.now()) ? { pct: Math.min(50, +r.promo.pct), min: +r.promo.min || 0 } : null;
+const promoCut = (r, sub) => { const p = r && r.promo; return p && sub >= p.min ? sub * p.pct / 100 : 0; };
 function restoList() {
   const okR = restos.filter(r => r.status === 'approved');
-  if (okR.length) return okR.filter(r => r.open && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, cui: r.cui || 'other', open: true, sample: false, menu: (r.menu || []).filter(m => m.av !== false) }));
+  if (okR.length) return okR.filter(r => r.open && inHours(r) && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, at: r.at, cui: r.cui || 'other', open: true, sample: false, menu: (r.menu || []).filter(m => m.av !== false), minOrd: +r.minOrd || 0, busy: busyAdd(r), promo: promoOf(r) }));
   return SAMPLES.map(r => ({ id: r.id, name: L_(r.n), at: r.at, cui: r.cui || 'other', open: true, sample: true, menu: r.m.map(([n, p], i) => ({ id: 'm' + i, n: L_(n), p })) }));
 }
 // toutes les cartes de l'accueil repas : ouverts, puis fermés (grisés)
@@ -364,9 +378,10 @@ function quote() {
   const rt = (ROUTED(svc) || S.k === 'now') && (f !== to || toPin || (myPos && svc !== 'food')) ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
   let sub = 0, fee = 0, det = '';
   if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)); }
-  if (svc === 'food') { if (r) r.menu.forEach(m => sub += (cart[r.id + ':' + m.id] || 0) * m.p); fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
+  let cut = 0;
+  if (svc === 'food') { if (r) r.menu.forEach(m => sub += (cart[r.id + ':' + m.id] || 0) * m.p); cut = promoCut(r, sub); sub -= cut; fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
   if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); if (svc === 'parcel' && !sub) sub = cfg.pb + cfg.pk * rt.km; det = t('detJob'); }
-  return { from: f, to, a, b, rt, sub, total: sub + fee, det };
+  return { from: f, to, a, b, rt, sub, total: sub + fee, det, cut };
 }
 const fresh = p => Date.now() - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3;
 const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && fresh(p) && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
@@ -439,7 +454,7 @@ function supInline() {
 function renderFood(q) {
   const tov = $('#to').value, dest = toPin || P[tov] || P['soueida-centre'];
   const kmTo = r => haversine(P[r.at] || dest, dest) * 1.3;
-  const fee = r => cfg.fb + cfg.fk * kmTo(r), eta = r => { const m = 15 + Math.round(kmTo(r) * 2); return `${m}–${m + 10} min`; };
+  const fee = r => cfg.fb + cfg.fk * kmTo(r), eta = r => { const m = 15 + (r.busy || 0) + Math.round(kmTo(r) * 2); return `${m}–${m + 10} min`; };
   const cuiN = k => (T[lang].cui || T.fr.cui)[k] || '';
   let h = '';
   if (fstep === 'list') {
@@ -448,7 +463,7 @@ function renderFood(q) {
     <input class="fsearch" id="fq" type="search" autocomplete="off" value="${esc(fq)}" placeholder="${esc(t('fSearch'))}" aria-label="${esc(t('fSearch'))}">
     <div class="fcats">${['all', ...(favR().length ? ['fav'] : []), ...Object.keys(CUIS)].map(k => `<button type="button" data-fcat="${k}" aria-pressed="${k === fcat}"><span>${k === 'all' ? '🍽️' : k === 'fav' ? '♥' : CUIS[k]}</span>${esc(k === 'all' ? t('fAll') : k === 'fav' ? t('favN') : cuiN(k))}</button>`).join('')}</div>
     <h3 class="fh3">${esc(t('fNear'))}</h3>
-    <div class="rlist">${list.length ? list.map(r => `<button type="button" class="rcard${r.open ? '' : ' closed'}" data-fr="${esc(r.id)}"${r.open ? '' : ' disabled'}><div class="rban" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span>${!r.open ? `<em>${esc(t('fClosed'))}</em>` : r.sample ? `<em class="ex">${esc(t('fEx'))}</em>` : ''}</div><div class="rinfo"><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span><div class="rmeta"><span>🕒 ${esc(eta(r))}</span><span>🛵 ${esc(eur(fee(r)))}</span></div></div></button>`).join('') : `<div class="empty">${esc(t('fEmpty'))}</div>`}</div>`;
+    <div class="rlist">${list.length ? list.map(r => `<button type="button" class="rcard${r.open ? '' : ' closed'}" data-fr="${esc(r.id)}"${r.open ? '' : ' disabled'}><div class="rban" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span>${!r.open ? `<em>${esc(t('fClosed'))}</em>` : r.sample ? `<em class="ex">${esc(t('fEx'))}</em>` : ''}</div><div class="rinfo"><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span><div class="rmeta"><span>🕒 ${esc(eta(r))}</span><span>🛵 ${esc(eur(fee(r)))}</span>${r.promo ? `<span class="promob">🏷️ −${r.promo.pct}%${r.promo.min ? ' ' + esc(t('promoMin', eur(r.promo.min))) : ''}</span>` : ''}${r.busy ? `<span class="busyb">⏳ ${esc(t('busyB'))}</span>` : ''}</div></div></button>`).join('') : `<div class="empty">${esc(t('fEmpty'))}</div>`}</div>`;
   } else {
     const r = curResto(); if (!r) { fstep = 'list'; return renderFood(q); }
     const n = r.menu.reduce((a, m) => a + (cart[r.id + ':' + m.id] || 0), 0);
@@ -460,7 +475,8 @@ function renderFood(q) {
     } else {
       if (!n) { fstep = 'menu'; return renderFood(q); }
       h = `<h2>${esc(t('fCartT'))}</h2><div class="note">${esc(r.name)}</div><div class="mlist">${r.menu.filter(m => cart[r.id + ':' + m.id]).map(row).join('')}</div>
-      <div class="sumrow"><span>${esc(t('fSub'))}</span><b>${esc(eur2(q.sub))}</b></div><div class="sumrow"><span>${esc(t('fFee'))}</span><b>${esc(eur2(q.total - q.sub))}</b></div>
+      ${q.cut ? `<div class="sumrow promo"><span>🏷️ ${esc(t('promoL', r.promo.pct))}</span><b>−${esc(eur2(q.cut))}</b></div>` : ''}<div class="sumrow"><span>${esc(t('fSub'))}</span><b>${esc(eur2(q.sub))}</b></div><div class="sumrow"><span>${esc(t('fFee'))}</span><b>${esc(eur2(q.total - q.sub))}</b></div>
+      ${r.minOrd && q.sub + q.cut < r.minOrd ? `<p class="err minord">${esc(t('minOrdE', eur(r.minOrd)))}</p>` : ''}
       <label class="rnotel"><span>⚠️ ${esc(t('rnoteL'))}</span><textarea id="rnote" maxlength="200" rows="2" placeholder="${esc(t('rnotePh'))}"></textarea><small class="note">${esc(t('rnoteS'))}</small></label><h3 class="fh3">${esc(t('fWhere'))}</h3>`;
     }
   }
@@ -895,6 +911,26 @@ function rdQuote() {
   const pre = ($('[name=rdpay]:checked') || {}).value === 'pre';
   return { to, rt, sub, fee, total: sub + fee, pre, collect: pre ? fee : sub + fee };
 }
+function renderRset() {
+  const el = $('#rset'); if (!el) return;
+  if (el.dataset.done !== lang) { el.dataset.done = lang;
+    const days = { fr: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] }[lang] || [], H = rme.hours || {};
+    el.innerHTML = `<div class="card rsetc"><b>⚙️ ${esc(t('rsT'))}</b>
+      <h4>🕒 ${esc(t('rsHours'))}</h4><p class="note">${esc(t('rsHoursS'))}</p>
+      <label class="tgl"><input type="checkbox" id="rshon" ${Object.keys(H).length ? 'checked' : ''}> ${esc(t('rsHoursOn'))}</label>
+      <div class="rshrs">${[6, 0, 1, 2, 3, 4, 5].map(d => `<div class="rshr"><label><input type="checkbox" data-hd="${d}" ${H[d] || !Object.keys(H).length ? 'checked' : ''}> ${esc(days[d])}</label><input type="time" data-ha="${d}" value="${esc((H[d] || [])[0] || '10:00')}"><input type="time" data-hb="${d}" value="${esc((H[d] || [])[1] || '23:00')}"></div>`).join('')}</div>
+      <h4>💵 ${esc(t('rsMin'))}</h4><label><span>${esc(t('rsMinL'))} (${esc(cfg.cur === 'SYP' ? 'ل.س' : '$')})</span><input id="rsmin" type="number" min="0" step="any" inputmode="decimal" value="${rme.minOrd ? +(rme.minOrd * R()).toFixed(2) : ''}"></label>
+      <h4>🏷️ ${esc(t('rsPromo'))}</h4><div class="row"><label><span>${esc(t('rsPct'))}</span><input id="rspct" type="number" min="0" max="50" step="1" value="${rme.promo && rme.promo.pct || ''}"></label><label><span>${esc(t('rsPMin'))}</span><input id="rspmin" type="number" min="0" step="any" value="${rme.promo && rme.promo.min ? +(rme.promo.min * R()).toFixed(2) : ''}"></label></div>
+      <button class="pri" data-a="rs-save">${esc(t('save'))}</button><p class="note" id="rsmsg" aria-live="polite"></p></div>`;
+  }
+  const bz = $('#rbusy'); if (bz) { const a = busyAdd(rme); bz.innerHTML = a ? `<div class="busyon">⏳ ${esc(t('rsBusyOn', a, Math.max(1, Math.round((rme.busy.until - Date.now()) / 60e3))))} <button data-a="rs-busy" data-m="0">${esc(t('rsBusyOff'))}</button></div>` : `<div class="busyoff"><span>${esc(t('rsBusyQ'))}</span><button data-a="rs-busy" data-m="10">+10 ${esc(t('rMin'))}</button><button data-a="rs-busy" data-m="20">+20 ${esc(t('rMin'))}</button></div>`; }
+}
+function rsSave() {
+  const H = {}; if ($('#rshon').checked) $$('[data-hd]').forEach(c => { const d = c.dataset.hd; H[d] = c.checked ? [$(`[data-ha="${d}"]`).value || '10:00', $(`[data-hb="${d}"]`).value || '23:00'] : null; });
+  rme.hours = H; rme.minOrd = Math.max(0, (+$('#rsmin').value || 0) / R());
+  const pct = Math.min(50, Math.max(0, Math.round(+$('#rspct').value || 0))); rme.promo = pct ? { pct, min: Math.max(0, (+$('#rspmin').value || 0) / R()) } : null;
+  saveResto(); $('#rsmsg').textContent = '✓ ' + t('rsSaved');
+}
 function renderRdlv() {
   const el = $('#rdlv'); if (!el) return;
   if (restoSt !== 'approved') { el.innerHTML = ''; return; }
@@ -931,7 +967,7 @@ async function rdSend(b) {
   rdOpen = false; rdMsg = t('rdOk', o.no); renderRdlv(); renderResto();
 }
 function renderResto() {
-  renderRdlv();
+  renderRdlv(); renderRset();
   if (isReg('resto')) walBox('#rstm', STM.listHtml(UID, 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === UID && o.status === 3).length);
   if (isReg('resto')) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
   if (isReg('resto')) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
@@ -972,7 +1008,7 @@ function renderResto() {
   $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
-function saveResto(create) { ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, updatedAt: Date.now() }, !create); }
+function saveResto(create) { rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, updatedAt: rme.updatedAt }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 // 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
 // /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
@@ -1270,7 +1306,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
   if (a === 'cancel') { const o = orders.find(x => x.id === id); if (o && o.status === 0) put('orders', id, { status: -1 }, true); }
   if (a === 'racc' || a === 'rready') { const f = a === 'racc' ? 'cur' : 'wait'; rfTouched = true; $('#rboard').dataset.f = f; $$('#rseg [data-rf]').forEach(x => x.classList.toggle('on', x.dataset.rf === f)); }
-  if (a === 'racc') put('orders', id, { rstatus: 'accepted', prep: Math.min(45, Math.max(5, +b.dataset.m || 15)), prepAt: Date.now() }, true);
+  if (a === 'racc') put('orders', id, { rstatus: 'accepted', prep: Math.min(90, Math.max(5, (+b.dataset.m || 15) + busyAdd(rme))), prepAt: Date.now() }, true);
   if (a === 'rrej') put('orders', id, { rstatus: 'rejected', status: -1 }, true);
   if (a === 'rready') put('orders', id, { rstatus: 'ready' }, true);
   if (a === 'mav') { const m = rme.menu.find(x => x.id === id); if (m) { m.av = m.av === false; saveResto(); renderResto(); } }
@@ -1300,6 +1336,8 @@ document.addEventListener('click', async e => {
     return; }
   if (a === 'delAsk') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = t('delSure'); return; } await savePriv({ delReq: Date.now() }); renderDelCard(); return; }
   if (a === 'delUndo') { await savePriv({ delReq: null }); renderDelCard(); return; }
+  if (a === 'rs-save') { rsSave(); return; }
+  if (a === 'rs-busy') { const m = +b.dataset.m || 0; rme.busy = m ? { add: m, until: Date.now() + 60 * 60e3 } : null; saveResto(); renderRset(); return; }
   if (a === 'rd-open') { rdOpen = true; rdMsg = ''; renderRdlv(); return; }
   if (a === 'rd-close') { rdOpen = false; renderRdlv(); return; }
   if (a === 'rd-send') { rdSend(b); return; }
@@ -1372,13 +1410,14 @@ async function sendOrder() {
   const n = $('#cname').value.trim() || acct.client.fn;
   if (!$('#cphone').value.trim()) $('#cphone').value = acct.client.ph;
   const S = SV[svc], q = quote(), r = curResto(); if (svc === 'food' && !r) return;
+  if (svc === 'food' && r.minOrd && q.sub + (q.cut || 0) < r.minOrd) { const m = $('.minord'); if (m) m.scrollIntoView({ block: 'center' }); return; }
   const its = svc === 'food' ? r.menu.filter(m => cart[r.id + ':' + m.id]).map(m => ({ n: m.n, p: m.p, q: cart[r.id + ':' + m.id] })) : [];
   const cph = $('#cphone').value.trim();
   { const bv = isBlk(q.from) ? q.from : isBlk(q.to) ? q.to : null; const m = $('#cblk');
     if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
     m.hidden = true; }
   const o = { pay: payM === 'wallet' && WAL.bal() >= Math.round((+q.total || 0) * 100) ? 'wallet' : 'cash', service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
-  if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
+  if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); if (q.cut) o.disc = +q.cut.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
   { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }
   if (svc === 'food') { const el = $('#rnote'), n = el ? el.value.trim().slice(0, 200) : ''; if (n) o.rnote = n; if (el) { el.value = ''; delete el.dataset.typed; } }
@@ -1709,7 +1748,12 @@ route_();
   store.watch('contacts', [['rid', '==', UID]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); });
   store.watch('contacts', [['cid', '==', UID]], d => { CT = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'client') renderClient(); });
   CHAT.watch();
-  store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null; render(); });
+  store.watchDoc('restos', UID, d => { restoSt = d ? d.status || 'pending' : null;
+    // nouveau téléphone / appli réinstallée : on reprend la fiche du serveur (menu, réglages), sinon un enregistrement effacerait le menu
+    if (d && ((!rme.menu || !rme.menu.length) && (d.menu || []).length || (+d.updatedAt || 0) > (+rme.updatedAt || 0))) {
+      rme = { ...rme, name: d.name || rme.name, phone: d.phone || rme.phone, at: d.at || rme.at, cui: d.cui || rme.cui, menu: d.menu || [], hours: d.hours || {}, minOrd: +d.minOrd || 0, busy: d.busy || null, promo: d.promo || null, open: !!d.open, updatedAt: +d.updatedAt || 0 };
+      ls.set('osgo-resto', JSON.stringify(rme)); const rs = $('#rset'); if (rs) delete rs.dataset.done; }
+    render(); });
   ADMIN.watch(store);
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });

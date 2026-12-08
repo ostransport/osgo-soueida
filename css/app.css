@@ -1179,3 +1179,8 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .mk.veh i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid #00c2ff;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:22px;font-style:normal;line-height:1}
 #ctrackinfo{display:block;font-weight:800;color:var(--ac,#00c2ff);font-size:15px}
 .task .tacts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.task .tacts .rbtn{min-width:0}.task .tacts .rbtn span{font-size:11.5px;line-height:1.2;text-align:center}
+
+.promob{color:#ffb74d;font-weight:700}.busyb{color:#f5b400}.sumrow.promo b{color:#3ecf6e}
+.rsetc{display:flex;flex-direction:column;gap:8px}.rsetc h4{margin:8px 0 0}
+.rshrs{display:flex;flex-direction:column;gap:4px}.rshr{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}.rshr input[type=time]{width:104px}
+.rbusy{margin:6px 0}.busyoff,.busyon{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.busyoff button,.busyon button{border-radius:10px;padding:6px 10px}.busyon{color:#f5b400;font-weight:700}
