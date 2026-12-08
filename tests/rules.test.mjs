@@ -215,6 +215,9 @@ await t('deleted account cannot register again', gone.doc('private/gone').set({ 
 await t('deleted person reads the deletion notice', gone.doc('deleted/gone').get(), true);
 // --- le chauffeur note le client ---
 await t('driver cannot rate before the end', drv.doc('orders/st1').update({ crate: 4 }), false);
+// --- partage du trajet ---
+await t('stranger cannot share someone else trip', thief.doc('shares/sh1').set({ cid: 'thief', oid: 'q4', pid: 'drv', pname: '', veh: 0, to: null, exp: Date.now() + 3600e3 }), false);
+await t('nobody lists the shared trips', thief.collection('shares').get(), false);
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);

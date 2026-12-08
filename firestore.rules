@@ -117,6 +117,16 @@ service cloud.firestore {
       allow create, update: if isOwner();
       allow delete: if isOwner();
     }
+    // Partage du trajet en direct (lien secret, 6 h) : créé par le client de la course ; lisible par le lien seulement
+    match /shares/{id} {
+      allow get: if authed() && resource.data.exp > request.time.toMillis();
+      allow list: if false;
+      allow create: if authed() && request.resource.data.cid == me() && get(/databases/$(db)/documents/orders/$(request.resource.data.oid)).data.cid == me()
+                    && request.resource.data.exp <= request.time.toMillis() + 6 * 3600 * 1000 + 60000
+                    && request.resource.data.keys().hasOnly(['cid', 'oid', 'pid', 'pname', 'veh', 'to', 'exp']);
+      allow update: if false;
+      allow delete: if authed() && resource.data.cid == me();
+    }
     // Alerte SOS (client ou chauffeur) : créée par la personne, lue et traitée par l'équipe
     match /sos/{id} {
       allow create: if authed() && request.resource.data.uid == me() && request.resource.data.done == false

@@ -1097,7 +1097,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 
 /* Taxi : écran simple façon Uber — carte, trajet, une option, un bouton */
 #cform.taxi #cgen{gap:14px}
-#cform.taxi .row,#cform.taxi .pickbtns,#cform.taxi #cgen>.note:not(.blkmsg),#cform.taxi #pdet{display:none!important}
+#cform.taxi #cgen>.row,#cform.taxi .pickbtns,#cform.taxi #cgen>.note:not(.blkmsg),#cform.taxi #pdet{display:none!important}
 #cform.taxi .map{order:-2;margin:0 -2px}#cform.taxi .map .lmap{height:38vh;min-height:230px;border-radius:20px}
 #cform.taxi .trip{order:-1}
 #cform.taxi #cnear{order:0;font-size:13px}
@@ -1194,3 +1194,4 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 
 .optp h4{margin:6px 0 2px}.optl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}.optc{color:var(--ac,#00c2ff)}
 .mopt{flex-basis:100%;font-size:14px}.mopt textarea{width:100%}.card.mi{flex-wrap:wrap}
+.xopts{display:flex;flex-direction:column;gap:6px}.xopts summary{cursor:pointer;font-weight:700;color:var(--ac,#00c2ff)}.schl{color:#f5b400;font-weight:700}

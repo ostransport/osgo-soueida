@@ -11,6 +11,7 @@ const pages = [
   ['Legal', '/legal.html', 'section.lg.on'],
   ['Diag', '/diag.html', '#go'],
   ['Rules', '/rules.html', '#cp'],
+  ['Share', '/share.html#test', '#t'],
 ];
 const b = await chromium.launch();
 let fail = 0;
