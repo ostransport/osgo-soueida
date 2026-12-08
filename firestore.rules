@@ -337,14 +337,29 @@ service cloud.firestore {
     // Versements d'espèces (chauffeurs, restaurants) : ajout seulement, par l'équipe « finance » ; la personne voit les siens
     match /cashset/{id} {
       allow read: if authed() && (resource.data.who == me() || canR('finance'));
-      allow create: if can('finance') && request.resource.data.by == me() && request.resource.data.amt is number && request.resource.data.amt > 0 && request.resource.data.amt < 100000
-                    && request.resource.data.who is string && request.resource.data.kind in ['d', 'r'];
+      allow create: if can('finance') && request.resource.data.by == me() && request.resource.data.who is string && request.resource.data.kind in ['d', 'r'] && request.resource.data.amt is number && ((
+                      request.resource.data.amt > 0 && request.resource.data.amt < 100000 && !('orig' in request.resource.data))
+                    // contre-écriture d'un versement : l'exact opposé, une seule fois, avec un motif
+                    || (id == 'rv_' + request.resource.data.orig && exists(/databases/$(db)/documents/cashset/$(request.resource.data.orig))
+                      && get(/databases/$(db)/documents/cashset/$(request.resource.data.orig)).data.amt > 0
+                      && request.resource.data.amt == -get(/databases/$(db)/documents/cashset/$(request.resource.data.orig)).data.amt
+                      && request.resource.data.who == get(/databases/$(db)/documents/cashset/$(request.resource.data.orig)).data.who
+                      && request.resource.data.why is string && request.resource.data.why.size() >= 3));
       allow update, delete: if false;
     }
     // Journal financier (remboursements…) : identifiant unique, date, statut ; jamais modifié ni effacé
     match /ledger/{id} {
+      function L() { return request.resource.data; }
+      function O() { return get(/databases/$(db)/documents/orders/$(L().oid)).data; }
+      function orig() { return get(/databases/$(db)/documents/ledger/$(L().orig)).data; }
       allow read: if canR('finance');
-      allow create: if can('finance') && request.resource.data.by == me() && request.resource.data.amt is number && request.resource.data.amt > 0;
+      // remboursement : une fois par commande payée avec le solde, au plus le prix payé, au client de la commande
+      allow create: if can('finance') && L().by == me() && L().amtc is int && ((
+                      L().kind == 'refund' && id == 'rf_' + L().oid && O().get('paid', '') == 'wallet' && L().uid == O().cid
+                      && L().amtc > 0 && L().amtc <= O().total * 100 + 1)
+                    // contre-écriture : l'exact opposé d'une écriture existante, une seule fois ; l'original n'est jamais effacé
+                    || (L().kind == 'rev' && id == 'rv_' + L().orig && exists(/databases/$(db)/documents/ledger/$(L().orig)) && orig().kind != 'rev'
+                      && L().amtc == -orig().amtc && L().uid == orig().uid && L().why is string && L().why.size() >= 3));
       allow update, delete: if false;
     }
     match /private/{uid} {
@@ -430,17 +445,27 @@ service cloud.firestore {
       function claimOk() { return nd().op == 'claim' && get(txp()).data.cl.get(me(), false) == false && getAfter(txp()).data.cl.get(me(), false) == true
                             && nd().bal == ob() + get(txp()).data.sh[me()]; }
       function wdOk() { return nd().op == 'wd' && !exists(wdp()) && getAfter(wdp()).data.uid == me() && nd().bal == ob() - getAfter(wdp()).data.amt; }
+      // l'équipe « finance » ne change un solde que par une opération prouvée : achat de crédit validé, retrait refusé, remboursement ou contre-écriture du journal
+      function bq() { return /databases/$(db)/documents/buyreq/$(nd().ref); }
+      function wq() { return /databases/$(db)/documents/wd/$(nd().ref); }
+      function lq() { return /databases/$(db)/documents/ledger/$(nd().ref); }
+      function admBuy() { return nd().op == 'adm' && exists(bq()) && get(bq()).data.status == 'pending' && getAfter(bq()).data.status == 'done' && get(bq()).data.uid == uid && nd().bal == ob() + get(bq()).data.amt; }
+      function admWd() { return nd().op == 'adm' && exists(wq()) && get(wq()).data.status == 'pending' && getAfter(wq()).data.status == 'rejected' && get(wq()).data.uid == uid && nd().bal == ob() + get(wq()).data.amt; }
+      function admLedger() { return nd().op in ['refund', 'rev'] && !exists(lq()) && existsAfter(lq()) && getAfter(lq()).data.uid == uid && nd().bal == ob() + getAfter(lq()).data.amtc; }
       allow read: if authed() && (uid == me() || canR('finance'));
       allow create, update: if (authed() && uid == me() && nd().keys().hasOnly(['bal', 'op', 'ref', 'at']) && nd().bal is int && nd().bal >= 0
                                 && (redeemOk() || payOk() || claimOk() || wdOk()))
-                            || (can('finance') && nd().bal is int && nd().bal >= 0);
+                            || (can('finance') && nd().keys().hasOnly(['bal', 'op', 'ref', 'at']) && nd().bal is int && nd().bal >= 0 && (admBuy() || admWd() || admLedger()));
       allow delete: if false;
     }
     // Paiement d'une commande avec le solde : montant = prix de la commande ; parts vérifiées (restaurant = plats, commission respectée)
     match /tx/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
       function cmm() { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get('comm', 15) : 15; }
-      function rcm() { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get('rcomm', cmm()) : cmm(); }
+      function rcg() { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get('rcomm', cmm()) : cmm(); }
+      // commission propre au restaurant (fixée par l'équipe), sinon la commission générale des restaurants
+      function rcm() { return ord().get('rid', '') != '' && exists(/databases/$(db)/documents/restos/$(ord().rid)) && get(/databases/$(db)/documents/restos/$(ord().rid)).data.get('comm', null) is number
+                          ? get(/databases/$(db)/documents/restos/$(ord().rid)).data.comm : rcg(); }
       function wal() { return getAfter(/databases/$(db)/documents/wallets/$(me())).data; }
       function okCreate(o, d) {
         return d.cid == me() && d.oid == oid && o.cid == me() && o.status in [1, 2, 3] && o.get('pid', '') != ''
@@ -449,7 +474,8 @@ service cloud.firestore {
           && d.cl.size() == 0 && d.fee is int && d.fee >= 0
           && d.sh[o.pid] is int && d.sh[o.pid] >= 0 && d.sh[o.pid] + d.sh.get(o.get('rid', '-'), 0) + d.fee == d.amt
           && (!(o.get('rid', '-') in d.sh) || (d.sh[o.rid] is int && d.sh[o.rid] >= o.get('sub', 0) * (100 - rcm()) - 1 && d.sh[o.rid] <= o.get('sub', 0) * (100 - rcm()) + 1))
-          && d.fee >= (d.amt - (o.get('rid', '-') in d.sh ? o.get('sub', 0) * 100 : 0)) * cmm() / 100 + (o.get('rid', '-') in d.sh ? o.get('sub', 0) * rcm() : 0) - 2
+          // pourboire : 100 % au chauffeur, sans commission
+          && d.fee >= (d.amt - (o.get('rid', '-') in d.sh ? o.get('sub', 0) * 100 : 0) - o.get('tip', 0) * 100) * cmm() / 100 + (o.get('rid', '-') in d.sh ? o.get('sub', 0) * rcm() : 0) - 2
           && wal().ref == oid && wal().op == 'pay';
       }
       allow read: if authed() && (resource.data.cid == me() || me() in resource.data.to || canR('finance'));
@@ -457,9 +483,9 @@ service cloud.firestore {
       // part du chauffeur / restaurant : créditée une seule fois, quand la commande est terminée
       allow update: if (authed() && me() in resource.data.to && changes(['cl']) && resource.data.cl.get(me(), false) == false
                         && request.resource.data.cl.diff(resource.data.cl).affectedKeys().hasOnly([me()]) && request.resource.data.cl[me()] == true
-                        && ord().status == 3 && wal().ref == oid && wal().op == 'claim')
-                    || can('finance');
-      allow delete: if can('finance');
+                        && ord().status == 3 && wal().ref == oid && wal().op == 'claim');
+      // une trace de paiement ne se modifie ni ne s'efface (même par l'équipe) : correction par contre-écriture dans le journal
+      allow delete: if false;
     }
     // Achat de solde : le client déclare son paiement Sham Cash (montant + référence) ; l'équipe « finance » vérifie puis crédite
     match /buyreq/{id} {

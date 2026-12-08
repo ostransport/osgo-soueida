@@ -337,7 +337,26 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('finance cannot change the tariffs', fin.doc('config/tarifs').set({ tb: 0.1 }, { merge: true }), false);
   await t('marketing creates a coupon', mkt.doc('coupons/MKT10').set({ on: true, pct: 10, max: 1, until: 9e12 }), true);
   await t('marketing cannot read wallets', mkt.doc('wallets/cli').get(), false);
-  await t('refund journal entry cannot be edited', fin.doc('ledger/rf_x').set({ kind: 'refund', amt: 1, by: 'fin', at: 1 }).then(() => fin.doc('ledger/rf_x').update({ amt: 9 })), false);
+  // remboursements, contre-écritures, soldes : seulement par des opérations prouvées
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('orders/pw1').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', paid: 'wallet' }); await f.doc('wallets/cli').set({ bal: 1000, op: 'x', ref: 'x', at: 1 }); });
+  const refund = (amtc, bal) => { const b = fin.batch(); b.set(fin.doc('ledger/rf_pw1'), { kind: 'refund', oid: 'pw1', uid: 'cli', amt: amtc / 100, amtc, by: 'fin', at: 1 }); b.set(fin.doc('wallets/cli'), { bal, op: 'refund', ref: 'rf_pw1', at: 1 }); return b.commit(); };
+  await t('finance cannot set a balance freely', fin.doc('wallets/cli').set({ bal: 999999, op: 'adm', ref: 'nothing', at: 1 }), false);
+  await t('refund above the order price refused', refund(900, 1900), false);
+  await t('refund with a wrong balance refused', refund(300, 2000), false);
+  await t('finance refunds a wallet-paid order', refund(300, 1300), true);
+  await t('second refund of the same order refused', refund(100, 1400), false);
+  await t('ledger entry cannot be edited', fin.doc('ledger/rf_pw1').update({ amtc: 9 }), false);
+  await t('ledger entry cannot be deleted', fin.doc('ledger/rf_pw1').delete(), false);
+  const rev = (amtc, bal) => { const b = fin.batch(); b.set(fin.doc('ledger/rv_rf_pw1'), { kind: 'rev', orig: 'rf_pw1', uid: 'cli', amtc, amt: amtc / 100, why: 'erreur de saisie', by: 'fin', at: 2 }); b.set(fin.doc('wallets/cli'), { bal, op: 'rev', ref: 'rv_rf_pw1', at: 2 }); return b.commit(); };
+  await t('reversal must be the exact opposite', rev(-100, 1200), false);
+  await t('finance reverses the refund', rev(-300, 1000), true);
+  await t('a reversal cannot be done twice', rev(-300, 700), false);
+  await t('cash settlement reversal ok', fin.doc('cashset/rv_c1').set({ orig: 'c1', who: 'drv', kind: 'd', amt: -12.5, why: 'double saisie', by: 'fin', at: 3 }), true);
+  await t('cash settlement reversal twice refused', fin.doc('cashset/rv_c1').set({ orig: 'c1', who: 'drv', kind: 'd', amt: -12.5, why: 'encore', by: 'fin', at: 4 }), false);
+  await t('negative settlement without original refused', fin.doc('cashset/c9').set({ who: 'drv', kind: 'd', amt: -50, by: 'fin', at: 5 }), false);
+  await t('payment trace cannot be deleted by finance', fin.doc('tx/whatever').delete(), false);
+  await t('staff cannot give himself more rights', fin.doc('admins/fin').set({ role: 'owner', perms: { finance: true, orders: true } }, { merge: true }), false);
+  await t('staff cannot create a new admin', fin.doc('admins/newbie').set({ role: 'owner', active: true }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

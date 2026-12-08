@@ -257,7 +257,7 @@ export function initAdmin(ctx) {
       <div class="scroll"><table class="stack"><thead><tr><th>${esc(t('c_drv'))}</th><th>${esc(t('c_n'))}</th><th>${esc(t('c_coll'))}</th><th>${esc(t('c_due'))}</th><th>${esc(t('c_paid'))}</th><th>${esc(t('c_bal'))}</th><th>${esc(t('c_lim'))}</th><th></th></tr></thead><tbody>${L.map(x => row(x, 'd')).join('') || `<tr><td colspan="8" class="note">${esc(t('none'))}</td></tr>`}</tbody></table></div>
       <p class="note" id="cmsg" aria-live="polite">${esc(S.cmsg || '')}</p></section>
       <section class="apanel"><h3>🍽️ ${esc(t('c_rt'))}</h3><div class="scroll"><table class="stack"><thead><tr><th>${esc(t('resto'))}</th><th>${esc(t('c_n'))}</th><th>${esc(t('c_due'))}</th><th>${esc(t('c_paid'))}</th><th>${esc(t('c_bal'))}</th><th></th></tr></thead><tbody>${RL.map(x => row(x, 'r')).join('') || `<tr><td colspan="6" class="note">${esc(t('none'))}</td></tr>`}</tbody></table></div></section>
-      <section class="apanel"><h3>${esc(t('c_hist'))}</h3>${cs.length ? `<div class="alog">${cs.slice().sort((a, b) => b.at - a.at).slice(0, 200).map(x => `<div class="alr"><span class="note">${esc(fdt(x.at))} · ${esc(x.id)}</span> <b>${eur(+x.amt || 0)}</b> · ${esc(x.name || x.who)} · ${esc(x.ref || '')}${x.gap ? ` · <b class="err">${esc(t('c_gap', eur(x.exp), eur(x.amt)))}</b>` : ''} <span class="note">${esc(x.byName || '')}</span></div>`).join('')}</div>` : `<p class="note">${esc(t('none'))}</p>`}</section>`;
+      <section class="apanel"><h3>${esc(t('c_hist'))}</h3>${cs.length ? `<div class="alog">${cs.slice().sort((a, b) => b.at - a.at).slice(0, 200).map(x => `<div class="alr"><span class="note">${esc(fdt(x.at))} · ${esc(x.id)}</span> <b>${eur(+x.amt || 0)}</b> · ${esc(x.name || x.who)} · ${esc(x.ref || x.why || '')}${x.gap ? ` · <b class="err">${esc(t('c_gap', eur(x.exp), eur(x.amt)))}</b>` : ''} <span class="note">${esc(x.byName || '')}</span>${x.amt > 0 && !cs.some(y => y.id === 'rv_' + x.id) && can('finance') ? ` <button class="txtb" data-aa="cs-rev" data-id="${esc(x.id)}">${esc(t('lg_rev'))}</button>` : x.amt > 0 ? ` <span class="st s9">${esc(t('lg_reversed'))}</span>` : ''}</div>`).join('')}</div>` : `<p class="note">${esc(t('none'))}</p>`}</section>`;
   }
   // ---------- tableau de bord : filtres, comptes, chiffres réels, graphique ----------
   function dashTop() {
@@ -284,6 +284,10 @@ export function initAdmin(ctx) {
       <div class="aph"><h3>${esc(t('d_chart'))}</h3>${chipsD()}</div>${svg}<p class="note"><span class="lg cg"></span> ${esc(t('d_gmv'))} <span class="lg cr"></span> ${esc(t('d_rev'))}</p>` : ''}</section>`;
   }
   const chipsD = () => `<div class="fchips">${t('d_gran').map((l, i) => `<button data-aa="d-gran" data-id="${i}" class="${(S.df || {}).gran === i ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
+  function ledgerHtml() {
+    const L = (S.ledger || []).slice().sort((a, b) => b.at - a.at);
+    return `<section class="apanel"><h3>📒 ${esc(t('lg_t'))}</h3><p class="note">${esc(t('lg_s'))}</p>${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('lg_id'))}</th><th>${esc(t('lg_date'))}</th><th>${esc(t('lg_kind'))}</th><th>${esc(t('lg_amt'))}</th><th>${esc(t('lg_who'))}</th><th>${esc(t('lg_why'))}</th><th></th></tr></thead><tbody>${L.slice(0, 300).map(x => `<tr><td><code>${esc(x.id)}</code></td><td>${esc(fdt(x.at))}</td><td>${esc(t('lg_k_' + x.kind) || x.kind)}${x.no ? ' · n° ' + esc(x.no) : ''}</td><td class="n">${usd(x.amtc)}</td><td>${esc(who(x.uid))}</td><td>${esc(x.why || '')} <span class="note">${esc(x.byName || '')}</span></td><td>${x.kind !== 'rev' && !L.some(y => y.id === 'rv_' + x.id) && can('finance') ? `<button class="txtb" data-aa="lg-rev" data-id="${esc(x.id)}">${esc(t('lg_rev'))}</button>` : x.kind !== 'rev' ? `<span class="st s9">${esc(t('lg_reversed'))}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="note">${esc(t('none'))}</p>`}</section>`;
+  }
   function finance() {
     const list = periodOrders();
     const sum = f => list.reduce((s, o) => s + f(o), 0);
@@ -297,7 +301,7 @@ export function initAdmin(ctx) {
       + `<h3>${esc(t('fin_bySvc'))}</h3>` + tbl(group(o => o.service, o => T[lang()].svc[o.service]), [[t('thS'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_vol'), r => eur(r.v), 1], [t('fin_comm'), r => eur(r.c), 1]])
       + `<h3>${esc(t('fin_byDrv'))}</h3>` + tbl(group(o => o.pid, o => o.pname), [[t('provider'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_drv'), r => eur(r.d), 1], [t('fin_comm'), r => eur(r.c), 1]])
       + `<h3>${esc(t('fin_byRest'))}</h3>` + tbl(group(o => o.rid, o => o.rname), [[t('resto'), r => esc(r.l)], [t('fin_count'), r => r.n, 1], [t('fin_rest'), r => eur(r.r), 1]])
-      + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>` + walletAdmin() + (sm ? sm.adminHtml(ppl) : '');
+      + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>` + ledgerHtml() + walletAdmin() + (sm ? sm.adminHtml(ppl) : '');
   }
   function team() {
     const permBoxes = (perms, idp) => `<label class="rolesel"><span>${esc(t('role_l'))}</span><select data-role="${esc(idp)}"><option value="">${esc(t('role_custom'))}</option>${Object.keys(ROLES).map(k => `<option value="${k}">${esc(t('role_' + k))}</option>`).join('')}</select></label><div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>`;
@@ -382,6 +386,12 @@ export function initAdmin(ctx) {
     const st = store();
     if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
     if (a === 'd-gran') { S.df.gran = +id; render(); return; }
+    // contre-écritures : l'écriture d'origine reste, une écriture opposée l'annule (une seule fois, avec un motif)
+    if (a === 'lg-rev') { const x = (S.ledger || []).find(y => y.id === id); if (!x || x.kind === 'rev') return; const w = why(); if (!w) return; b.disabled = true;
+      try { const W = await st.get('wallets', x.uid), now = Date.now(), bal = (W ? +W.bal || 0 : 0) - (+x.amtc || 0); if (bal < 0) { alert(t('lg_neg')); b.disabled = false; return; }
+        await st.batch([['ledger', 'rv_' + id, { kind: 'rev', orig: id, uid: x.uid, oid: x.oid || '', amt: -(+x.amt || 0), amtc: -(+x.amtc || 0), st: 'done', why: w, by: ctx.uid(), byName: (adm() || {}).name || '', at: now }], ['wallets', x.uid, { bal, op: 'rev', ref: 'rv_' + id, at: now }]]); } catch (e2) { alert(e2.message || e2); } b.disabled = false; return; }
+    if (a === 'cs-rev') { const x = (S.cash || []).find(y => y.id === id); if (!x || !(x.amt > 0)) return; const w = why(); if (!w) return;
+      await ctx.put('cashset', 'rv_' + id, { orig: id, who: x.who, kind: x.kind, name: x.name || '', amt: -x.amt, why: w, st: 'reversal', by: ctx.uid(), byName: (adm() || {}).name || '', at: Date.now() }, 'set'); render(); return; }
     if (a === 'c-open') { S.cp = S.cp && S.cp.who === id ? null : { who: id }; render(); return; }
     if (a === 'c-glim') { const v = Math.max(0, Math.round(+$('#cglim').value || 0)); await ctx.put('config', 'cash', { cashMax: v, at: Date.now() }, 'set'); S.cmsg = '✓'; render(); return; }
     if (a === 'c-save') { const amt = Math.round(+String($('#camt').value).replace(',', '.') * 100) / 100, ref = ($('#cref').value || '').trim().slice(0, 80), exp = +b.dataset.e || 0; if (!(amt > 0)) return;
@@ -396,8 +406,8 @@ export function initAdmin(ctx) {
       await ctx.put('orders', id, d, true); }
     if (a === 'o-ref') { const o = ctx.orders().find(x => x.id === id); if (!o || o.refund) return; const mx = +o.total || 0, v = +String(prompt(t('o_ref_q', mx.toFixed(2)), mx.toFixed(2)) || '').replace(',', '.'); if (!(v > 0 && v <= mx + 0.001)) return; const w = why(); if (!w) return;
       b.disabled = true; try { const W = await st.get('wallets', o.cid), now = Date.now(), amt = cents(v);
-        await st.batch([['wallets', o.cid, { bal: (W ? +W.bal || 0 : 0) + amt, op: 'refund', ref: id, at: now }], ['orders', id, { refund: { amt: v, at: now, by: (adm() || {}).name || '', why: w }, hist: hist(o, 'refund', w, { to: v }) }],
-          ['ledger', 'rf_' + id, { kind: 'refund', uid: o.cid, oid: id, no: o.no || '', amt: v, st: 'done', why: w, by: ctx.uid(), at: now }]]); } catch (x) { alert(x.message || x); } b.disabled = false; }
+        await st.batch([['ledger', 'rf_' + id, { kind: 'refund', uid: o.cid, oid: id, no: o.no || '', amt: v, amtc: amt, st: 'done', why: w, by: ctx.uid(), byName: (adm() || {}).name || '', at: now }],
+          ['wallets', o.cid, { bal: (W ? +W.bal || 0 : 0) + amt, op: 'refund', ref: 'rf_' + id, at: now }], ['orders', id, { refund: { amt: v, at: now, by: (adm() || {}).name || '', why: w }, hist: hist(o, 'refund', w, { to: v }) }]]); } catch (x) { alert(x.message || x); } b.disabled = false; }
     if (a === 'o-assign') {
       const sel = document.querySelector(`[data-asg="${CSS.escape(id)}"]`), pid = sel && sel.value, p = (S.allPros.length ? S.allPros : ctx.pros()).find(x => x.id === pid), o = ctx.orders().find(x => x.id === id);
       if (!p || !o || o.status !== 0) return;
@@ -516,7 +526,7 @@ export function initAdmin(ctx) {
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
     if (can('orders') || can('clients')) st.watch('tickets', [], d => { S.tk = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });
-    if (canR('finance')) st.watch('cashset', [], d => { S.cash = d || []; if (S.sec === 'cash') ctx.rerender(); }, 5000);
+    if (canR('finance')) { st.watch('cashset', [], d => { S.cash = d || []; if (S.sec === 'cash') ctx.rerender(); }, 5000); st.watch('ledger', [], d => { S.ledger = d || []; if (S.sec === 'finance') ctx.rerender(); }, 5000); }
     if (isOwner()) st.watch('perf', [], d => { S.perf = (d || []).sort((a, b) => b.at - a.at).slice(0, 50); if (S.sec === 'team') ctx.rerender(); });
     if (isOwner()) st.watch('adminlog', [], d => { S.alog = (d || []).sort((a, b) => b.at - a.at).slice(0, 300); if (S.sec === 'team') ctx.rerender(); });
   }

@@ -397,6 +397,8 @@ function brFor(r) {
 function restoList() {
   const okR = restos.filter(r => r.status === 'approved');
   if (okR.length) return okR.filter(r => r.open && inHours(r) && P[r.at] && (r.menu || []).some(m => m.av !== false)).map(r => ({ id: r.id, name: r.name, ...brFor(r), cui: r.cui || 'other', open: true, sample: false, menu: (r.menu || []).filter(m => m.av !== false), minOrd: +r.minOrd || 0, busy: busyAdd(r), promo: promoOf(r) }));
+  // restaurants d'exemple : seulement en mode démo (jamais dans la version réelle)
+  if (!store || store.mode !== 'demo') return [];
   return SAMPLES.map(r => ({ id: r.id, name: L_(r.n), at: r.at, cui: r.cui || 'other', open: true, sample: true, menu: r.m.map(([n, p], i) => ({ id: 'm' + i, n: L_(n), p })) }));
 }
 // toutes les cartes de l'accueil repas : ouverts, puis fermés (grisés)
