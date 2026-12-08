@@ -1,7 +1,8 @@
 name: Tester les règles Firebase
 on:
+  # à chaque modification : la publication Cloudflare n'a lieu que si ces tests réussissent
   push:
-    paths: ['firestore.rules', 'tests/**', '.github/workflows/rules.yml']
+    branches: [main]
   workflow_dispatch:
 jobs:
   rules:
