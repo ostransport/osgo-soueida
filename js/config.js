@@ -31,7 +31,7 @@ export const START = { lat: 32.709, lon: 36.5695, zoom: 11 };
 // Tarifs par défaut (en $), modifiables ensuite dans l'écran Administration
 // Montants en dollars. cur = monnaie affichée ('SYP' ou 'USD'), rate = nouvelles livres syriennes pour 1 $
 // (taux officiel moyen du 25/11/2026 : 134,50 — à mettre à jour dans l'écran Administration)
-export const TARIFS = { tb: 1, tk: 0.35, pb: 1.5, pk: 0.3, fb: 0.5, fk: 0.15, cur: 'SYP', rate: 134.5 };
+export const TARIFS = { tb: 1, tk: 0.35, pb: 1.5, pk: 0.3, fb: 0.5, fk: 0.15, cur: 'SYP', rate: 134.5, wm: 0, wf: 3 }; // wm = prix de la minute d'attente (0 = gratuit tant que l'admin ne le fixe pas)
 export const COMMISSION = 15; // %
 
 // Fréquence d'envoi de la position GPS du chauffeur (en secondes, et en mètres)

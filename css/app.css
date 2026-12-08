@@ -1226,3 +1226,23 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .tipc{display:flex;gap:6px}
 .tipc button{min-width:48px;padding:7px 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font:inherit;font-size:13px}
 .tipc button.on{background:var(--ink,#111);color:var(--bg,#fff);border-color:transparent}
+
+/* taxi : arrêts, attente, changement de destination */
+#ctstops:empty{display:none}
+#ctstops{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+#ctstops+.trow{border-top:1px solid var(--line)}
+.tstop{position:relative;display:flex;align-items:center}
+.tstop+.tstop{border-top:1px solid var(--line)}
+.tstop::before{content:"";position:absolute;inset-inline-start:19px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:2px;background:var(--mut);z-index:1}
+.tstop .trow{flex:1}
+.stx{background:none;border:0;color:var(--mut);font-size:22px;line-height:1;padding:8px 14px;cursor:pointer}
+.tadd{align-self:flex-start;background:none;border:0;color:var(--gold);font:inherit;font-weight:700;font-size:13px;padding:8px 16px;padding-inline-start:46px;cursor:pointer}
+.stl{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.stl span{color:var(--mut)}.stl span.ok{color:inherit;text-decoration:line-through;opacity:.7}.stl span.on{color:inherit;font-weight:800}
+.waitbox{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,190,0,.12);border:1px solid rgba(255,190,0,.35)}
+.waitbox b{font-size:18px}.waitbox span{font-size:12px;opacity:.85}
+.arrb{width:100%;margin-bottom:6px}
+.dchgn{padding:8px 10px;border-radius:10px;background:rgba(0,194,255,.12);border:1px solid rgba(0,194,255,.35);font-size:13px;font-weight:700}
+.dchgbox{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.dchgc{width:100%;max-width:520px;background:var(--card,#111);color:inherit;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.dchgp{display:flex;justify-content:space-between;gap:10px}.dchgp span{display:flex;flex-direction:column;font-size:12px;opacity:.9}.dchgp s{font-size:16px;opacity:.6}.dchgp b{font-size:22px}

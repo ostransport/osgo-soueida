@@ -92,7 +92,7 @@
         <div id="cveh" class="row" hidden><label><span data-i="nveh"></span><select id="nveh"></select></label><label><span data-i="weight"></span><input id="kg" type="number" min="0" inputmode="numeric"></label></div>
         <p class="note" id="jhint"></p>
       </div>
-      <div class="trip" id="ctrip" hidden><i class="tdot a"></i><i class="tdot b"></i><button type="button" class="trow" data-trip="from"><small data-i="pinFrom"></small><b id="ctf"></b></button><button type="button" class="trow" data-trip="to"><small data-i="pinTo"></small><b id="ctt"></b></button></div>
+      <div class="trip" id="ctrip" hidden><i class="tdot a"></i><i class="tdot b"></i><button type="button" class="trow" data-trip="from"><small data-i="pinFrom"></small><b id="ctf"></b></button><div id="ctstops"></div><button type="button" class="trow" data-trip="to"><small data-i="pinTo"></small><b id="ctt"></b></button></div>
       <div class="row">
         <label id="lfrom"><span id="lfromt"></span><select id="from"></select></label>
         <label id="lto"><span data-i="to"></span><select id="to"></select></label>
@@ -281,6 +281,7 @@
     <div class="card"><div class="row"><label><span data-i="curL"></span><select id="cur"><option value="SYP" data-i="syp"></option><option value="USD" data-i="usd"></option></select></label><label><span data-i="rateL"></span><input id="rate" type="number" min="1" step="0.5" inputmode="decimal"></label></div><p class="note" data-i="rateNote"></p></div>
     <div class="card"><b data-i="tariffs"></b>
       <div class="row"><label><span data-i="tb"></span><input data-c="tb" type="number" step="any" min="0"></label><label><span data-i="tk"></span><input data-c="tk" type="number" step="any" min="0"></label></div>
+      <div class="row"><label><span data-i="wmL"></span><input data-c="wm" type="number" step="any" min="0"></label><label><span data-i="wfL"></span><input id="wfree" type="number" step="1" min="0" max="30"></label></div>
       <div class="row"><label><span data-i="pb"></span><input data-c="pb" type="number" step="any" min="0"></label><label><span data-i="pk"></span><input data-c="pk" type="number" step="any" min="0"></label></div>
       <div class="row"><label><span data-i="fb"></span><input data-c="fb" type="number" step="any" min="0"></label><label><span data-i="fk"></span><input data-c="fk" type="number" step="any" min="0"></label></div>
       <p class="note" data-i="tariffNote"></p></div>

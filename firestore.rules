@@ -25,6 +25,9 @@ service cloud.firestore {
           && get(/databases/$(db)/documents/coupons/$(o.cpn)).data.on == true && get(/databases/$(db)/documents/coupons/$(o.cpn)).data.until > request.time.toMillis()
           && o.cdisc is number && o.cdisc > 0 && o.cdisc <= get(/databases/$(db)/documents/coupons/$(o.cpn)).data.max + 0.01
           && existsAfter(/databases/$(db)/documents/cpnuse/$(o.cpn + '_' + me())) && !exists(/databases/$(db)/documents/cpnuse/$(o.cpn + '_' + me()))); }
+      function waitOk() { return request.resource.data.get('wmin', 0) is int && request.resource.data.get('wmin', 0) >= 0 && request.resource.data.get('wmin', 0) <= 60
+          && (request.resource.data.get('wl', []) is list && request.resource.data.get('wl', []).size() <= 4)
+          && (request.resource.data.get('wa', null) == null || (request.resource.data.wa is int && request.resource.data.wa <= request.time.toMillis() + 120000)); }
       function priceOk(o) { let km = o.get('km', 0); let tip = o.get('tip', 0); let tot = o.total + o.get('cdisc', 0) - tip;
         return cdOk(o) && tip is number && tip >= 0 && tip <= o.total * 0.2 && (o.get('service', '') != 'taxi' || tot >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
             && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
@@ -39,6 +42,8 @@ service cloud.firestore {
                     && (!('rid' in request.resource.data) || request.resource.data.get('rstatus', '') == 'new' || request.resource.data.rid.matches('sample.*'))
                     && request.resource.data.total is number && request.resource.data.total >= 0
                     && priceOk(request.resource.data)
+                    && (!('stops' in request.resource.data) || (request.resource.data.stops is list && request.resource.data.stops.size() <= 3 && request.resource.data.get('service', '') == 'taxi'))
+                    && !('wfee' in request.resource.data) && !('dchg' in request.resource.data) && !('si' in request.resource.data)
                     && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client'
                     && !exists(/databases/$(db)/documents/deleted/$(me()));
       // le restaurant validé demande un livreur pour une commande reçue par téléphone / WhatsApp (il est « client » de la livraison)
@@ -90,9 +95,26 @@ service cloud.firestore {
         || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['rstatus','hc'])
             && resource.data.get('rstatus', '') in ['accepted', 'ready'] && request.resource.data.rstatus == 'picked'
             && exists(/databases/$(db)/documents/hcodes/$(id)) && request.resource.data.hc == get(/databases/$(db)/documents/hcodes/$(id)).data.c)
+        // taxi à plusieurs arrêts : le chauffeur signale son arrivée (attente) et repart vers l'arrêt suivant
+        || (authed() && resource.data.get('pid', '') == me() && resource.data.status in [1, 2] && resource.data.get('service', '') == 'taxi'
+            && changes(['si','wa','wl','wmin']) && waitOk()
+            && request.resource.data.get('si', 0) >= resource.data.get('si', 0) && request.resource.data.get('si', 0) <= resource.data.get('si', 0) + 1
+            && request.resource.data.get('si', 0) <= resource.data.get('stops', []).size())
+        // le client change la destination de son taxi en acceptant le nouveau prix (5 fois au plus, pas après un paiement par le solde)
+        || (authed() && resource.data.cid == me() && resource.data.status in [1, 2] && resource.data.get('service', '') == 'taxi' && resource.data.get('paid', '') != 'wallet'
+            && changes(['to','toPos','km','total','dchg','dchgAt']) && request.resource.data.dchg == resource.data.get('dchg', 0) + 1 && request.resource.data.dchg <= 5
+            && request.resource.data.km is number && request.resource.data.km >= 0 && request.resource.data.total is number
+            && request.resource.data.total - request.resource.data.get('tip', 0) - request.resource.data.get('wfee', 0) + request.resource.data.get('cdisc', 0)
+               >= (tf('tb', 1) + tf('tk', 0.35) * request.resource.data.km) * 0.9 - 0.05)
         // le chauffeur choisi fait avancer sa mission
-        || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt','dc']) && request.resource.data.status in [2, 3]
-            && request.resource.data.status == resource.data.status + 1
+        || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt','dc','wa','wl','wmin','wfee','total']) && request.resource.data.status in [2, 3]
+            && request.resource.data.status == resource.data.status + 1 && waitOk()
+            // tous les arrêts faits avant de terminer ; l'attente payante est ajoutée une fois, au tarif fixé par l'admin
+            && (request.resource.data.status != 3 || resource.data.get('si', 0) >= resource.data.get('stops', []).size())
+            && request.resource.data.get('total', 0) == resource.data.get('total', 0) + request.resource.data.get('wfee', 0) - resource.data.get('wfee', 0)
+            && (request.resource.data.get('wfee', 0) == resource.data.get('wfee', 0)
+                || (!('wfee' in resource.data) && request.resource.data.status == 3 && resource.data.get('paid', '') != 'wallet' && request.resource.data.wfee is number
+                    && request.resource.data.wfee > 0 && request.resource.data.wfee <= tf('wm', 0) * request.resource.data.get('wmin', 0) + 0.0001))
             // livraison validée seulement avec le code à 4 chiffres du client (le chauffeur ne peut pas lire ce code)
             && (request.resource.data.status != 3 || resource.data.get('service', '') == 'taxi' || !exists(/databases/$(db)/documents/dcodes/$(id))
                 || request.resource.data.get('dc', '') == get(/databases/$(db)/documents/dcodes/$(id)).data.c)

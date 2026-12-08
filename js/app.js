@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { stopN: n => `Arrêt ${n}`, stopsN: n => `${n} arrêt${n > 1 ? 's' : ''}`, stopAdd: 'Ajouter un arrêt', stopDel: 'Retirer l\'arrêt', pickTS: n => `Arrêt ${n}`, stStop: (n, m) => `Arrêt ${n} sur ${m}`, stopArr: 'Arrivé à l\'arrêt', stopGo: 'Reprendre la course', arrPick: 'Je suis arrivé (lancer l\'attente)', minS: m => `${m} min`, wFree: f => `${f} min gratuites`, wRate: r => `puis ${r}/min`, cWait: (m, f) => `Le chauffeur attend depuis ${m} min (${f} min gratuites)`, dchgB: 'Changer la destination', dchgT: 'Nouvelle destination', dchgOld: 'Prix actuel', dchgNew: 'Nouveau prix', dchgOk: 'Accepter le nouveau prix', dchgDrv: (v, p) => `Le client a changé la destination : ${v} · nouveau prix ${p}`, wfeeL: 'Attente', wmL: 'Attente : prix par minute', wfL: 'Minutes d\'attente gratuites' });
+Object.assign(T.ar, { stopN: n => `المحطة ${n}`, stopsN: n => n === 1 ? 'محطة واحدة' : n === 2 ? 'محطتان' : `${n} محطات`, stopAdd: 'إضافة محطة', stopDel: 'حذف المحطة', pickTS: n => `المحطة ${n}`, stStop: (n, m) => `المحطة ${n} من ${m}`, stopArr: 'وصلت إلى المحطة', stopGo: 'متابعة الرحلة', arrPick: 'وصلت (بدء عدّاد الانتظار)', minS: m => `${m} د`, wFree: f => `${f} د مجانية`, wRate: r => `ثم ${r} للدقيقة`, cWait: (m, f) => `السائق ينتظر منذ ${m} د (${f} د مجانية)`, dchgB: 'تغيير الوجهة', dchgT: 'وجهة جديدة', dchgOld: 'السعر الحالي', dchgNew: 'السعر الجديد', dchgOk: 'أوافق على السعر الجديد', dchgDrv: (v, p) => `غيّر الزبون الوجهة إلى ${v} · السعر الجديد ${p}`, wfeeL: 'الانتظار', wmL: 'الانتظار: سعر الدقيقة', wfL: 'دقائق انتظار مجانية' });
+Object.assign(T.en, { stopN: n => `Stop ${n}`, stopsN: n => `${n} stop${n > 1 ? 's' : ''}`, stopAdd: 'Add a stop', stopDel: 'Remove stop', pickTS: n => `Stop ${n}`, stStop: (n, m) => `Stop ${n} of ${m}`, stopArr: 'Arrived at stop', stopGo: 'Continue the ride', arrPick: 'I have arrived (start waiting)', minS: m => `${m} min`, wFree: f => `${f} min free`, wRate: r => `then ${r}/min`, cWait: (m, f) => `Your driver has been waiting ${m} min (${f} min free)`, dchgB: 'Change destination', dchgT: 'New destination', dchgOld: 'Current price', dchgNew: 'New price', dchgOk: 'Accept the new price', dchgDrv: (v, p) => `The customer changed the destination: ${v} · new price ${p}`, wfeeL: 'Waiting', wmL: 'Waiting: price per minute', wfL: 'Free waiting minutes' });
 Object.assign(T.fr, { tipT: 'Pourboire', tipS: '100 % pour le chauffeur', tipN: 'Sans' });
 Object.assign(T.ar, { tipT: 'إكرامية', tipS: '100 % للسائق', tipN: 'بدون' });
 Object.assign(T.en, { tipT: 'Tip', tipS: '100 % goes to the driver', tipN: 'None' });
@@ -271,6 +274,16 @@ async function blkAlert(kind, vil, extra) {
 }
 const nearest = (lat, lon) => PL.reduce((b, p) => { const d = haversine({ lat, lon }, p); return d < b.d ? { p, d } : b; }, { p: PL[0], d: 1e9 }).p;
 // Point d'une commande : position GPS exacte si fournie, sinon le centre du lieu choisi
+// ---- taxi à plusieurs arrêts, attente et changement de destination ----
+let tstops = []; // arrêts choisis dans le formulaire : [{ v, lat, lon }]
+let dchgFor = null, dchgPt = null; // changement de destination en cours (client)
+const stopPt = (s, i) => s ? { lat: s.lat, lon: s.lon, label: t('stopN', i + 1) + ' · ' + nm(s.v) } : null;
+const nextStop = o => o && o.service === 'taxi' && Array.isArray(o.stops) && (o.si || 0) < o.stops.length ? (o.si || 0) : -1;
+const legsRoute = (pts, cb) => pts.slice(1).reduce((acc, p, i) => { const r = route(pts[i], p, cb); acc.km += r.km; acc.min += r.min; acc.line = acc.line.concat(r.line || []); acc.real = acc.real && r.real; return acc; }, { km: 0, min: 0, line: [], real: true });
+const WFREE = () => cfg.wf != null && cfg.wf !== '' ? Math.max(0, +cfg.wf) : 3, WRATE = () => Math.max(0, +cfg.wm || 0);
+const waitMin = (from, to) => Math.max(0, Math.floor(((to || Date.now()) - from) / 60e3));
+const waitPay = wl => Math.min(60, (wl || []).reduce((a, x) => a + Math.max(0, (+x.m || 0) - WFREE()), 0)); // minutes payantes (60 max)
+const navKey = o => o.status + ':' + (o.si || 0) + ':' + (o.dchg || 0);
 const pt = (o, w) => { const g = o[w + 'Pos'], id = o[w]; if (g) return { lat: g.lat, lon: g.lon, label: t('myPosNear', nm(id)) }; return P[id] ? { lat: P[id].lat, lon: P[id].lon, label: nm(id) } : null; };
 const placeLabel = (o, w) => o[w + 'Pos'] ? t('myPosNear', nm(o[w])) : nm(o[w]);
 const gmap = p => p ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}` : '#';
@@ -434,9 +447,9 @@ function quote() {
   const S = SV[svc], r = curResto();
   const f = svc === 'food' ? (r ? r.at : 'soueida-centre') : $('#from').value, to = S.k === 'job' && !ROUTED(svc) ? f : $('#to').value;
   const a = svc !== 'food' && myPos ? myPos : P[f], b = toPin && to !== f || toPin && (ROUTED(svc) || S.k === 'now') ? toPin : P[to];
-  const rt = (ROUTED(svc) || S.k === 'now') && (f !== to || toPin || (myPos && svc !== 'food')) ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
+  const rt = svc === 'taxi' && tstops.length ? legsRoute([a, ...tstops, b], renderClientForm) : (ROUTED(svc) || S.k === 'now') && (f !== to || toPin || (myPos && svc !== 'food')) ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
   let sub = 0, fee = 0, det = '';
-  if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)); }
+  if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)) + (tstops.length ? ' · ' + t('stopsN', tstops.length) : ''); }
   const sur = surPct(f, to); if (sur && (svc === 'taxi' || svc === 'food')) fee = fee * (1 + sur / 100);
   let cut = 0;
   if (svc === 'food') { sub = cartLines(r).reduce((a, l) => a + l.unit * l.q, 0); cut = promoCut(r, sub); sub -= cut; fee = (cfg.fb + cfg.fk * rt.km) * (1 + surPct(f, to) / 100); det = t('detFood', eur(sub), eur(fee)); }
@@ -478,7 +491,9 @@ function renderClientForm() {
   $('#pdet').textContent = q.det; { const pt2 = job && !q.sub ? t('quote') : eur2(q.total), [a1, a2] = pt2.split(' · '); $('#ptot').innerHTML = esc(a1) + (a2 ? `<small>${esc(a2)}</small>` : ''); if (q.cdisc) $('#ptot').innerHTML += `<small class="cpnl">🏷️ −${esc(eur(q.cdisc))}</small>`; if (q.tip) $('#ptot').innerHTML += `<small class="cpnl">🙏 +${esc(eur(q.tip))}</small>`; }
   { const xo = $('#xopts'); if (xo) { xo.hidden = SV[svc].k !== 'now'; $('#xfor').hidden = svc !== 'taxi'; const xt = $('#xtip'); if (xt) xt.hidden = !(svc === 'taxi' || svc === 'food'); } }
   { const tx = svc === 'taxi'; $('#cform').classList.toggle('taxi', tx); $('#ctrip').hidden = !tx; $('#ptico').hidden = !tx; $('#ptname').hidden = !tx;
-    if (tx) { $('#ctf').textContent = myPos ? t('nearP', nm(q.from)) : nm(q.from); const has = q.to !== q.from || toPin; $('#ctt').textContent = has ? (toPin ? t('nearP', nm(q.to)) : nm(q.to)) : t('tripWhere'); $('#ctt').classList.toggle('ph', !has);
+    if (tx) { $('#ctstops').innerHTML = tstops.map((x, i) => `<div class="tstop"><button type="button" class="trow" data-trip="s${i}"><small>${esc(t('stopN', i + 1))}</small><b>${esc(nm(x.v))}</b></button><button type="button" class="stx" data-stx="${i}" aria-label="${esc(t('stopDel'))}">×</button></div>`).join('')
+      + ((q.to !== q.from || toPin) && tstops.length < 3 ? `<button type="button" class="tadd" data-trip="s${tstops.length}">＋ ${esc(t('stopAdd'))}</button>` : '');
+      $('#ctf').textContent = myPos ? t('nearP', nm(q.from)) : nm(q.from); const has = q.to !== q.from || toPin; $('#ctt').textContent = has ? (toPin ? t('nearP', nm(q.to)) : nm(q.to)) : t('tripWhere'); $('#ctt').classList.toggle('ph', !has);
       $('#ptname').textContent = t('taxiName'); if (q.rt.km) $('#pdist').textContent = t('taxiSub', kmf(q.rt.km), q.rt.min); } }
   $('#csend').textContent = job ? t('publish') : svc === 'taxi' ? t('sendTaxi') : t('send');
   { const need = Math.round((+q.total || 0) * 100), b = WAL.bal(), low = b < need || !(need > 0); if (payM === 'wallet' && low) payM = 'cash';
@@ -497,7 +512,7 @@ const steps = o => { if (o.status < 0) return '';
   if (o.service === 'food' && o.rid) { const r = o.rstatus, n = o.status === 3 ? 5 : o.status === 2 || r === 'picked' ? 4 : r === 'ready' ? 3 : r === 'accepted' ? 2 : 1, L = t('fsteps');
     return `<div class="steps s5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}${i === n && o.status < 3 ? ' cur' : ''}"></i>`).join('')}</div><div class="stepl">${L.map((x, i) => `<span class="${i + 1 === n ? 'on' : ''}">${esc(x)}</span>`).join('')}</div>`; }
   return `<div class="steps">${[0, 1, 2, 3].map(i => `<i class="${i <= o.status ? 'on' : ''}${i === o.status && o.status < 3 ? ' cur' : ''}"></i>`).join('')}</div>`; };
-const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
+const where = o => o.to && (o.to !== o.from || o.toPos) ? `${esc(placeLabel(o, 'from'))} → ${(o.stops || []).map(x => esc(nm(x.v)) + ' → ').join('')}${esc(placeLabel(o, 'to'))}` : esc(placeLabel(o, 'from'));
 const isSample = rid => SAMPLES.some(r => r.id === rid);
 let SUP = {};
 function renderAcc() {
@@ -603,7 +618,7 @@ function renderClient() {
     const rate = o.status === 3 && o.pid ? `<div class="rateb"><b>${esc(t('rateQ'))}</b><div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>
       ${o.rating ? (o.rev ? `<p class="note">✓ ${esc(t('revSent'))}</p>` : `<textarea id="rev-${esc(o.id)}" data-rev="${esc(o.id)}" maxlength="300" rows="2" placeholder="${esc(t('revPh'))}"></textarea><button data-a="rev" data-id="${esc(o.id)}">${esc(t('revSend'))}</button><p class="note">${esc(t('revPriv'))}</p>`) : ''}</div>` : '';
     const again = o.status === 3 || o.status === -1 ? `<div class="acts"><button data-a="again" data-id="${esc(o.id)}">↻ ${esc(t('againB'))}</button></div>` : '';
-    const sos = [1, 2].includes(o.status) && o.pid ? `${o.service === 'taxi' ? `<button class="shareb" data-a="tshare" data-id="${esc(o.id)}">📡 ${esc(t('shT'))}</button>` : ''}<button class="sosbtn" data-a="sos" data-id="${esc(o.id)}">🆘 ${esc(t('sosB'))}</button>` : '';
+    const sos = [1, 2].includes(o.status) && o.pid ? `${o.service === 'taxi' && o.paid !== 'wallet' && (o.dchg || 0) < 5 ? `<button class="shareb" data-a="dchg" data-id="${esc(o.id)}">📍 ${esc(t('dchgB'))}</button>` : ''}${o.wfee ? '' : ''}${o.service === 'taxi' ? `<button class="shareb" data-a="tshare" data-id="${esc(o.id)}">📡 ${esc(t('shT'))}</button>` : ''}<button class="sosbtn" data-a="sos" data-id="${esc(o.id)}">🆘 ${esc(t('sosB'))}</button>` : '';
     const can = o.status === 0 ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>`
       : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div>${sos}</div>` : again;
     return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${o.sched ? `<div class="note schl">⏰ ${esc(t('schOn', new Date(o.sched).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })))}</div>` : ''}${dcodeLine(o)}${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
@@ -614,15 +629,17 @@ function renderClient() {
   if (act && $('#c-list').classList.contains('on')) {
     const dp = pros.find(p => p.id === act.pid) || DRV[act.pid], car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon, veh: +(act.pveh ?? dp.veh ?? 0) || 0, hd: +dp.hd || 0 } : null;
     if (!pros.find(p => p.id === act.pid) && !DRVW[act.pid]) DRVW[act.pid] = store.watchDoc('pros', act.pid, d => { DRV[act.pid] = d; renderClient(); });
-    const food = act.service === 'food' && act.rid, A = pt(act, 'from'), B = pt(act, 'to') || A, target = act.status === 1 ? A : B;
+    const food = act.service === 'food' && act.rid, A = pt(act, 'from'), B = pt(act, 'to') || A, ns = act.status === 2 ? nextStop(act) : -1, target = act.status === 1 ? A : ns >= 0 ? stopPt(act.stops[ns], ns) : B;
     const rt = car ? route(car, target, renderClient) : null;
     // arrivée estimée : jusqu'au retrait (et attente du repas), puis jusqu'au client
     let info = '';
     if (rt) { const m1 = Math.max(rt.min, food && act.status === 1 ? readyLeft(act) || 0 : 0), m2 = act.status === 1 && B !== A ? route(A, B, renderClient).min || 0 : 0;
       info = act.status === 1 ? (food ? t('trkPick', act.rname || '', m1) + ' · ' + t('trkYou', Math.round(m1 + m2 + 2)) : t('trkYou', Math.round(m1))) : t('trkYou', Math.round(rt.min)); }
     else info = t('trkNoPos');
+    if (act.wa) info = t('cWait', waitMin(act.wa), WFREE()) + (WRATE() ? ' · ' + t('wRate', eur(WRATE())) : '');
+    else if (ns >= 0) info += ' · ' + t('stopN', ns + 1) + ' : ' + nm(act.stops[ns].v);
     $('#ctrackinfo').textContent = info;
-    draw(getMap('ctrack'), { from: food ? { ...A, label: '🍴 ' + (act.rname || A.label || '') } : A, to: act.to !== act.from || act.toPos ? B : null, car, route: rt && rt.line, fitPad: [40, 30, 30, 30] }, act.id + act.status + (car ? 'c' + car.lat.toFixed(4) + car.lon.toFixed(4) + car.hd : ''));
+    draw(getMap('ctrack'), { from: food ? { ...A, label: '🍴 ' + (act.rname || A.label || '') } : A, to: act.to !== act.from || act.toPos ? B : null, car, route: rt && rt.line, dots: (act.stops || []).slice(act.si || 0).map(x => ({ lat: x.lat, lon: x.lon })), fitPad: [40, 30, 30, 30] }, act.id + act.status + (car ? 'c' + car.lat.toFixed(4) + car.lon.toFixed(4) + car.hd : ''));
   }
 }
 
@@ -765,10 +782,11 @@ function renderPro() {
     curSel = tasks[0].o.id;
     if (tasks.length > 1 && !inc) h += `<div class="stk seq">${tasks.map((x, i) => `<div class="sq ${i === 0 ? 'on' : 'lock'}"><i>${i === 0 ? '▶' : '🔒'}</i><span>${esc(x.k === 'p' ? t('sqPick') : t('sqDrop'))} · n° ${esc(x.o.no || '')}</span><small>${esc(x.k === 'p' ? (x.o.rname || placeLabel(x.o, 'from')) : placeLabel(x.o, 'to'))}</small></div>`).join('')}</div>`;
     const o = cur.find(x => x.id === curSel) || cur[0], S = SV[o.service], A = pt(o, 'from'), B = o.to !== o.from || o.toPos ? pt(o, 'to') : null;
-    const target = o.status === 1 ? A : (B || A), rt = route(here, target, renderPro);
+    const ns = o.status === 2 ? nextStop(o) : -1, SP = ns >= 0 ? stopPt(o.stops[ns], ns) : null;
+    const target = o.status === 1 ? A : (SP || B || A), rt = route(here, target, renderPro);
     const nx = o.status === 1 ? (S.k === 'now' ? (o.service === 'taxi' ? t('onboard') : t('picked')) : t('start')) : t('finish');
-    const ph = (curCT && curCT.cphone) || o.cphone, tgt = o.status === 1 ? A : (B || A), two = !!B;
-    const title = o.status === 1 ? (S.k === 'job' ? t('stPickJob') : o.service === 'taxi' ? t('stPickTaxi') : o.service === 'food' ? t('stPickFood') : t('stPickJob')) : (B ? t('stDrop') : t('stJobRun'));
+    const ph = (curCT && curCT.cphone) || o.cphone, tgt = o.status === 1 ? A : (SP || B || A), two = !!B;
+    const title = SP ? t('stStop', ns + 1, o.stops.length) : o.status === 1 ? (S.k === 'job' ? t('stPickJob') : o.service === 'taxi' ? t('stPickTaxi') : o.service === 'food' ? t('stPickFood') : t('stPickJob')) : (B ? t('stDrop') : t('stJobRun'));
     const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     if (!inc) h += `<div class="task">
     <div class="tstep"><span class="note">${esc(two ? t('stepOf', o.status, 2) : sname(o))} · ${esc(sname(o))}${o.no ? ' · n° ' + esc(o.no) : ''}</span><h3>${esc(title)}</h3><span class="note">${esc(t('eta', kmf(rt.km), rt.min))}</span></div>
@@ -781,18 +799,22 @@ function renderPro() {
       ${o.rid && !isSample(o.rid) ? `<button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}" data-r="1">${ico('<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6"/>')}<span>${esc(t('msgResto'))}${CHAT.unread(o.id, UID, 1) ? ' ●' : ''}</span></button>` : ''}
     </div>
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</div></div>
+    ${o.dchgAt && Date.now() - o.dchgAt < 10 * 60e3 ? `<div class="dchgn">🔁 ${esc(t('dchgDrv', nm(o.to), eur(o.total)))}</div>` : ''}
+    ${o.stops && o.stops.length ? `<div class="stl">${o.stops.map((x, i) => `<span class="${i < (o.si || 0) ? 'ok' : i === ns ? 'on' : ''}">${i < (o.si || 0) ? '✓' : i + 1} ${esc(nm(x.v))}${(o.wl || []).find(w => w.i === i) ? ' · ⏱ ' + esc(t('minS', o.wl.find(w => w.i === i).m)) : ''}</span>`).join('')}<span class="${ns < 0 && o.status === 2 ? 'on' : ''}">🏁 ${esc(nm(o.to))}</span></div>` : ''}
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
     ${o.prepaid ? `<div class="note"><b>${esc(t('payPre', eur(o.fee)))}</b></div>` : o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
     ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
 
-    ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
-      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button type="button" class="pri tmain qrgo" data-a="scanqr" data-id="${esc(o.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M4 12h16"/></svg>${esc(t('qrScanBtn'))}</button>` : (o.status === 2 && needCode(o) ? `<div class="dcin"><label>${esc(t('dcAsk'))}<input id="dc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label><button class="pri tmain" data-a="deliver" data-id="${esc(o.id)}">${esc(t('dcBtn'))}</button><p class="err" id="dce-${esc(o.id)}" role="alert"></p></div>` : slideBtn(t('slideGo', nx), 'next', o.id, 'tmain'))}</div>`;
+    ${o.wa ? `<div class="waitbox"><b data-since="${o.wa}">⏱ ${esc(t('minS', waitMin(o.wa)))}</b><span>${esc(t('wFree', WFREE()))}${WRATE() ? ' · ' + esc(t('wRate', eur(WRATE()))) : ''}</span></div>` : ''}
+    ${o.service === 'taxi' && o.status === 1 && !o.wa ? `<button type="button" class="txtb arrb" data-a="pickArr" data-id="${esc(o.id)}">📍 ${esc(t('arrPick'))}</button>` : ''}
+    ${SP ? slideBtn(t('slideGo', o.wa ? t('stopGo') : t('stopArr')), o.wa ? 'stopGo' : 'stopArr', o.id, 'tmain') : (o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
+      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button type="button" class="pri tmain qrgo" data-a="scanqr" data-id="${esc(o.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M4 12h16"/></svg>${esc(t('qrScanBtn'))}</button>` : (o.status === 2 && needCode(o) ? `<div class="dcin"><label>${esc(t('dcAsk'))}<input id="dc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label><button class="pri tmain" data-a="deliver" data-id="${esc(o.id)}">${esc(t('dcBtn'))}</button><p class="err" id="dce-${esc(o.id)}" role="alert"></p></div>` : slideBtn(t('slideGo', nx), 'next', o.id, 'tmain')))}</div>`;
     setKeep($('#psheet'), h);
-    if (navOn && (navOn.oid !== o.id || navOn.st !== o.status)) { navOn = null; renderNav(); }
+    if (navOn && (navOn.oid !== o.id || navOn.st !== navKey(o))) { navOn = null; renderNav(); }
     if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, meVeh: +me.veh || 0, meHd: myHd, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
     else if (cur.length > 1 || inc) { const all = buildTasks([...cur.map(x => ({ o: x, picked: x.status === 2 })), ...(inc ? incGrp.map(x => ({ o: x, picked: false })) : [])], here), st = stopsOf(all), lg = legsLine(here, st, renderPro);
       draw(getMap('pmap'), { me: here, meVeh: +me.veh || 0, meHd: myHd, stops: st, route: lg.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'multi' + all.map(x => x.o.id + x.k).join('') + lg.real); }
-    else draw(getMap('pmap'), { me: here, meVeh: +me.veh || 0, meHd: myHd, from: A && o.service === 'food' && o.rname && o.status === 1 ? { ...A, label: '🍴 ' + o.rname + ' · ' + (o.rstatus === 'ready' ? t('ofReady') : t('ofColl', readyLeft(o) || 0)) } : A, to: B, route: rt.line, dots: cur.filter(x => x.id !== o.id).flatMap(x => [x.status === 1 ? pt(x, 'from') : null, pt(x, 'to')]).filter(Boolean), fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real + cur.length);
+    else draw(getMap('pmap'), { me: here, meVeh: +me.veh || 0, meHd: myHd, from: A && o.service === 'food' && o.rname && o.status === 1 ? { ...A, label: '🍴 ' + o.rname + ' · ' + (o.rstatus === 'ready' ? t('ofReady') : t('ofColl', readyLeft(o) || 0)) } : A, to: SP || B, route: rt.line, dots: cur.filter(x => x.id !== o.id).flatMap(x => [x.status === 1 ? pt(x, 'from') : null, pt(x, 'to')]).concat(SP ? [B] : [], (o.stops || []).slice(ns + 1).map(x => ({ lat: x.lat, lon: x.lon }))).filter(Boolean), fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real + cur.length);
   } else {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
@@ -1190,8 +1212,8 @@ const mvText = st => { const M = (T[lang] || T.fr).mv; if (!st) return ''; if (s
 const mvIcon = st => !st ? '⬆' : st.type === 'arrive' ? '🏁' : (st.type === 'roundabout' || st.type === 'rotary') ? '⟳' : MVA[st.mod] || '⬆';
 const fmtD = km => km < 1 ? Math.max(10, Math.round(km * 100) * 10) + ' m' : km.toFixed(1).replace('.', ',') + ' km';
 async function navStart(o) {
-  const here = proPos(), tgt = pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); if (!here || !tgt) return;
-  navOn = { oid: o.id, st: o.status, tgt, r: null, i: 1, at: 0, busy: false }; renderNav(); await navReroute();
+  const ns = o.status === 2 ? nextStop(o) : -1, here = proPos(), tgt = ns >= 0 ? stopPt(o.stops[ns], ns) : pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); if (!here || !tgt) return;
+  navOn = { oid: o.id, st: navKey(o), tgt, r: null, i: 1, at: 0, busy: false }; renderNav(); await navReroute();
 }
 async function navReroute() {
   if (!navOn || navOn.busy) return; navOn.busy = true;
@@ -1477,7 +1499,17 @@ document.addEventListener('click', async e => {
     if (v.length !== 4) { if (er) er.textContent = t('dcBad'); inp && inp.focus(); return; }
     b.disabled = true; const ok = await put('orders', id, { status: 3, doneAt: Date.now(), dc: v }, true); b.disabled = false;
     if (!ok) { const e2 = $('#dce-' + id); if (e2) e2.textContent = t('dcWrong'); } return; }
-  if (a === 'next') { const o = orders.find(x => x.id === id); if (o) put('orders', id, o.status === 1 ? { status: 2 } : { status: 3, doneAt: Date.now() }, true); }
+  if (a === 'pickArr' || a === 'stopArr') { put('orders', id, { wa: Date.now() }, true); }
+  if (a === 'stopGo') { const o = orders.find(x => x.id === id); if (o) { const wl = [...(o.wl || []), { i: o.si || 0, m: o.wa ? waitMin(o.wa) : 0 }]; put('orders', id, { si: (o.si || 0) + 1, wa: null, wl, wmin: waitPay(wl) }, true); } }
+  if (a === 'next') { const o = orders.find(x => x.id === id); if (o) {
+    if (o.status === 1) { const d = { status: 2 }; if (o.wa) { const wl = [...(o.wl || []), { i: -1, m: waitMin(o.wa) }]; Object.assign(d, { wa: null, wl, wmin: waitPay(wl) }); } put('orders', id, d, true); }
+    else { const d = { status: 3, doneAt: Date.now() }, wm = o.service === 'taxi' ? waitPay(o.wl) : 0, fee = Math.round(wm * WRATE() * 1e4) / 1e4;
+      // attente payante (au-delà des minutes gratuites, 60 min max), ajoutée au prix ; pas sur une course déjà payée par le solde
+      if (fee > 0 && o.paid !== 'wallet' && !o.wfee) Object.assign(d, { wfee: fee, total: +((+o.total || 0) + fee).toFixed(4) });
+      put('orders', id, d, true); } } }
+  if (a === 'dchg') { dchgFor = id; dchgPt = null; openPicker('d'); }
+  if (a === 'dchgNo') { dchgFor = null; dchgPt = null; const x = $('#dchgbox'); if (x) x.remove(); }
+  if (a === 'dchgOk') { const o = orders.find(x => x.id === dchgFor), q = o && dchgQuote(o); if (q) { b.disabled = true; put('orders', o.id, { to: dchgPt.v, toPos: { lat: dchgPt.lat, lon: dchgPt.lon }, km: +q.km.toFixed(1), total: +q.total.toFixed(4), dchg: (o.dchg || 0) + 1, dchgAt: Date.now() }, true).then(() => { dchgFor = null; dchgPt = null; const x = $('#dchgbox'); if (x) x.remove(); }).catch(e => { b.disabled = false; alert(e.message || e); }); } }
   if (a === 'offer') { const p = (+$('#op-' + id).value) / R(); if (!(p > 0)) { $('#op-' + id).focus(); return; } const o = orders.find(x => x.id === id); const here = proPos(); put('offers', newId('f'), { oid: id, cid: o ? o.cid : '', pid: UID, pname: me.name, pav: myAv || '', pveh: me.veh, plat: here.lat, plon: here.lon, prate: proRate(), price: +p.toFixed(4), msg: $('#om-' + id).value.trim().slice(0, 140), createdAt: Date.now() }); }
   if (a === 'counter') { const inp = $('#nc-' + b.dataset.f), p = (+(inp && inp.value)) / R(); if (!(p > 0)) { inp && inp.focus(); return; } put('offers', b.dataset.f, { counter: +p.toFixed(4), cAt: Date.now() }, true); return; }
   if (a === 'nego-ok') { const f = offers.find(x => x.id === b.dataset.f); if (f && f.counter) put('offers', f.id, { price: f.counter, counter: null, nAt: Date.now() }, true); return; }
@@ -1537,6 +1569,7 @@ async function sendOrder() {
   const o = { pay: payM === 'wallet' && WAL.bal() >= Math.round((+q.total || 0) * 100) ? 'wallet' : 'cash', service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); if (q.cut) o.disc = +q.cut.toFixed(4); o.fee = +(q.total + (q.cdisc || 0) - (q.tip || 0) - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
+  if (svc === 'taxi' && tstops.length) o.stops = tstops.map(x => ({ v: x.v, lat: x.lat, lon: x.lon }));
   { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }
   if (svc === 'food') { const el = $('#rnote'), n = el ? el.value.trim().slice(0, 200) : ''; if (n) o.rnote = n; if (el) { el.value = ''; delete el.dataset.typed; } }
   if (myPos && svc !== 'food') o.fromPos = { lat: +myPos.lat.toFixed(6), lon: +myPos.lon.toFixed(6) };
@@ -1550,10 +1583,10 @@ async function sendOrder() {
   // taxi pour une autre personne : son nom et son téléphone (le téléphone reste privé jusqu'à l'acceptation)
   let forPh = ''; { const fn = ($('#forn') || {}).value || '', fp = ($('#forp') || {}).value || ''; if (svc === 'taxi' && fn.trim() && /^[+0-9 ]{6,20}$/.test(fp.trim())) { o.forN = fn.trim().slice(0, 40); o.cname = o.forN + ' (' + t('forBy', n) + ')'; forPh = fp.trim(); } if ($('#forn')) { $('#forn').value = ''; $('#forp').value = ''; } }
   // même commande renvoyée dans la minute (réseau coupé puis revenu, retour arrière) : on ne la recrée pas
-  { const sig = JSON.stringify([o.service, o.from, o.to, o.items, o.total, o.rid || '', o.title || '']); if (sig === lastSend.sig && Date.now() - lastSend.at < 60e3) { $$('#v-client .tabs button')[1].click(); return; } lastSend = { sig, at: Date.now() }; }
+  { const sig = JSON.stringify([o.service, o.from, o.to, o.stops || 0, o.items, o.total, o.rid || '', o.title || '']); if (sig === lastSend.sig && Date.now() - lastSend.at < 60e3) { $$('#v-client .tabs button')[1].click(); return; } lastSend = { sig, at: Date.now() }; }
   let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 6000))]); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
   o.no = String(no).padStart(3, '0');
-  cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list';
+  cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list'; tstops = [];
   if (q.tip > 0) o.tip = +q.tip.toFixed(4);
   if (q.cdisc > 0 && cpn) { o.cpn = cpn.code; o.cdisc = +q.cdisc.toFixed(4); o.total = +(o.total).toFixed(4); }
   const oid = newId('o'), usedCpn = o.cpn ? cpn : null;
@@ -1579,18 +1612,35 @@ function mpLabel() { const c = mp.m.getCenter(); $('#mplab').textContent = t('ne
 function openPicker(w) {
   mpW = w; $('#mpick').hidden = false; renderMpSaved(); $('#mpq').value = ''; $('#mpr').innerHTML = '';
   const onlyFrom = SV[svc].k === 'job' && !ROUTED(svc);
-  $('#mpt').textContent = w === 'from' ? (onlyFrom ? t('pickTP') : t('pickTF')) : t('pickTT');
+  $('#mpt').textContent = /^s\d$/.test(w) ? t('pickTS', +w.slice(1) + 1) : w === 'd' ? t('dchgT') : w === 'from' ? (onlyFrom ? t('pickTP') : t('pickTF')) : t('pickTT');
   if (!mp) { mp = makeMap($('#mpmap')); mp.m.on('move', mpLabel); }
-  const q = quote(), c = w === 'from' ? q.a : (toPin || q.b);
+  const q = quote(), si = /^s\d$/.test(w) ? +w.slice(1) : -1, dO = w === 'd' && orders.find(x => x.id === dchgFor), c = dO ? pt(dO, 'to') || pt(dO, 'from') : si >= 0 ? (tstops[si] || toPin || q.b) : w === 'from' ? q.a : (toPin || q.b);
   setTimeout(() => { mp.m.invalidateSize(); mp.m.setView([c.lat, c.lon], toPin || myPos ? 17 : 15); mpLabel(); }, 30);
 }
 function closePicker() { $('#mpick').hidden = true; }
+// changement de destination : tout le trajet est recalculé (départ → arrêts → nouvelle destination), le client voit le nouveau prix et confirme
+function dchgQuote(o) {
+  if (!dchgPt) return null; const A = pt(o, 'from'), rt = legsRoute([A, ...(o.stops || []), dchgPt], dchgShow);
+  const base = (cfg.tb + cfg.tk * rt.km) * (1 + surPct(o.from, dchgPt.v) / 100), cd = Math.min(+o.cdisc || 0, base), tip = +o.tip || 0;
+  return { km: rt.km, min: rt.min, total: Math.max(0, base - cd) + tip + (+o.wfee || 0) };
+}
+function dchgShow() {
+  const o = orders.find(x => x.id === dchgFor), q = o && dchgQuote(o); if (!q) return;
+  let x = $('#dchgbox'); if (!x) { x = document.createElement('div'); x.id = 'dchgbox'; x.className = 'dchgbox'; document.body.appendChild(x); }
+  x.innerHTML = `<div class="dchgc" role="dialog" aria-modal="true"><b>${esc(t('dchgT'))}</b><p>${esc(placeLabel(o, 'from'))} → ${(o.stops || []).map(s => esc(nm(s.v)) + ' → ').join('')}<b>${esc(nm(dchgPt.v))}</b></p>
+    <div class="dchgp"><span>${esc(t('dchgOld'))}<s>${esc(eur(o.total))}</s></span><span>${esc(t('dchgNew'))}<b>${esc(eur(q.total))}</b></span></div><p class="note">${esc(t('eta', kmf(q.km), q.min))}</p>
+    <div class="ofbtns"><button class="txtb" data-a="dchgNo">${esc(t('cancel'))}</button><button class="pri" data-a="dchgOk">${esc(t('dchgOk'))}</button></div></div>`;
+}
 $$('.pickb').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.pick)));
 $$('[data-trip]').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.trip)));
+document.addEventListener('click', e => { const b = e.target.closest('#ctstops [data-trip]'); if (b) return openPicker(b.dataset.trip); const x = e.target.closest('#ctstops [data-stx]'); if (x) { tstops.splice(+x.dataset.stx, 1); renderClientForm(); } });
 $('#mpx').addEventListener('click', closePicker);
 $('#mpsv').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const A = addrs()[b.dataset.go]; if (A) mp.m.setView([A.lat, A.lon], 17); });
 $$('.mpsave [data-sv]').forEach(b => b.addEventListener('click', async () => { const c = mp.m.getCenter(), A = { ...addrs(), [b.dataset.sv]: { lat: +c.lat.toFixed(6), lon: +c.lng.toFixed(6) } }; await savePriv({ addrs: A }); b.textContent = '✓ ' + t('adSaved'); renderMpSaved(); }));
-$('#mpok').addEventListener('click', () => { const c = mp.m.getCenter(); pinT = mpW; setPin(c.lat, c.lng); pinFrozen = false; closePicker(); renderClientForm(); });
+$('#mpok').addEventListener('click', () => { const c = mp.m.getCenter();
+  if (/^s\d$/.test(mpW)) { const i = Math.min(+mpW.slice(1), tstops.length); tstops[i] = { v: nearest(c.lat, c.lng).id, lat: +c.lat.toFixed(6), lon: +c.lng.toFixed(6) }; tstops = tstops.slice(0, 3); closePicker(); renderClientForm(); return; }
+  if (mpW === 'd') { dchgPt = { v: nearest(c.lat, c.lng).id, lat: +c.lat.toFixed(6), lon: +c.lng.toFixed(6) }; closePicker(); dchgShow(); return; }
+  pinT = mpW; setPin(c.lat, c.lng); pinFrozen = false; closePicker(); renderClientForm(); });
 $('#mpme').addEventListener('click', () => {
   const go = (lat, lon) => mp.m.setView([lat, lon], 17);
   if (SL) { SL.getCurrent({ timeout: 20000 }).then(p => go(p.lat, p.lon)).catch(alertNote); return; }
@@ -1787,7 +1837,8 @@ async function runCheck() {
   chkRunning = false; if (view() === 'pro') renderPro();
 }
 $('#ptog').addEventListener('click', async () => { if (proSt !== 'approved' || WEBPRO) return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
-function fillCfg() { { const n = cfg.night || {}; if (document.activeElement !== $('#snp')) $('#snp').value = n.pct || ''; if (document.activeElement !== $('#snf')) $('#snf').value = n.from ?? 22; if (document.activeElement !== $('#snt')) $('#snt').value = n.to ?? 6; if (document.activeElement !== $('#szn')) $('#szn').value = Object.entries(cfg.zones || {}).map(([k, v]) => nm(k) + ': ' + v).join('\n'); } if (document.activeElement !== $('#bonTi')) $('#bonTi').value = bonTiers().map(x => x.n + ': ' + +(x.a * R()).toFixed(2)).join('\n'); $('#bonP').value = cfg.bonP === 'day' ? 'day' : 'week'; if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
+function fillCfg() { if ($('#wfree') && document.activeElement !== $('#wfree')) $('#wfree').value = WFREE(); { const n = cfg.night || {}; if (document.activeElement !== $('#snp')) $('#snp').value = n.pct || ''; if (document.activeElement !== $('#snf')) $('#snf').value = n.from ?? 22; if (document.activeElement !== $('#snt')) $('#snt').value = n.to ?? 6; if (document.activeElement !== $('#szn')) $('#szn').value = Object.entries(cfg.zones || {}).map(([k, v]) => nm(k) + ': ' + v).join('\n'); } if (document.activeElement !== $('#bonTi')) $('#bonTi').value = bonTiers().map(x => x.n + ': ' + +(x.a * R()).toFixed(2)).join('\n'); $('#bonP').value = cfg.bonP === 'day' ? 'day' : 'week'; if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
+$('#wfree').addEventListener('input', () => { const v = Math.round(+$('#wfree').value); if (v >= 0 && v <= 30) { cfg.wf = v; put('config', 'tarifs', { ...cfg, comm }); } });
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 let CPNS = [];
 function renderCpns() { const el = $('#aclist'); if (!el) return; el.innerHTML = CPNS.length ? CPNS.sort((a, b) => (b.at || 0) - (a.at || 0)).map(c => `<div class="drow"><span><b>${esc(c.id)}</b> · ${c.pct ? esc(c.pct + ' %') + ' / ' : ''}max ${esc(eur(c.max))}${c.min ? ' · min ' + esc(eur(c.min)) : ''} · ${esc(c.svc)} · ${esc(new Date(c.until).toLocaleDateString())}${c.used ? ' · ' + c.used + '×' : ''}</span><button data-a="cpnTog" data-id="${esc(c.id)}">${c.on ? '⏸' : '▶'}</button></div>`).join('') : ''; }
@@ -2060,3 +2111,6 @@ setInterval(() => {
 
 // Installation sur téléphone (application web)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+
+// minuteur d'attente du chauffeur (rafraîchi sans reconstruire l'écran)
+setInterval(() => { document.querySelectorAll('[data-since]').forEach(e => { const m = waitMin(+e.dataset.since), v = '⏱ ' + t('minS', m); if (e.textContent !== v) e.textContent = v; }); }, 10000);

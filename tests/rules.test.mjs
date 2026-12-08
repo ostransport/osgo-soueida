@@ -12,6 +12,9 @@ await env.withSecurityRulesDisabled(async c => {
   await d.doc('vouchers/h3').set({ code: 'SPD-W', amt: 2000, used: false, at: 1 });
   await d.doc('vouchers/h2').set({ code: 'SPD-Y', amt: 500, used: true, usedBy: 'old', at: 1 });
   await d.doc('orders/o1').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, service: 'taxi' });
+  await d.doc('orders/ms1').set({ cid: 'cli', pid: 'drv', status: 2, total: 5, km: 8, service: 'taxi', stops: [{ v: 'a', lat: 1, lon: 1 }], si: 0 });
+  await d.doc('orders/ms2').set({ cid: 'cli', pid: 'drv', status: 2, total: 5, km: 8, service: 'taxi', paid: 'wallet' });
+  await d.doc('config/tarifs').set({ tb: 1, tk: 0.35, wm: 0.05, wf: 3 }, { merge: true });
   await d.doc('orders/o2').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 1, total: 15, sub: 12, fee: 3, service: 'food' });
   await d.doc('private/cli').set({ role: 'client', client: { fn: 'C' } });
   await d.doc('private/drv').set({ role: 'pro', pro: { fn: 'Karim', ln: 'A', ph: '0944', em: 'k@m' } });
@@ -265,6 +268,19 @@ await t('restaurant can still edit other fields', res.doc('restos/res').update({
 await t('admin can set a restaurant commission', boss.doc('restos/res').update({ comm: 12 }), true);
 await t('admin changes driver phone', boss.doc('private/drv').update({ 'pro.ph': '0999' }), true);
 await t('driver sends a change request', drv.doc('chreq/drv').set({ uid: 'drv', role: 'pro', msg: 'nouveau numéro', name: 'Karim A', phone: '0944', at: 8, done: false }), true);
+
+// --- taxi à plusieurs arrêts, attente, changement de destination ---
+await t('driver cannot finish before the stops are done', drv.doc('orders/ms1').update({ status: 3, doneAt: 9 }), false);
+await t('driver starts waiting at a stop', drv.doc('orders/ms1').update({ wa: Date.now() }), true);
+await t('driver cannot skip two stops at once', drv.doc('orders/ms1').update({ si: 2 }), false);
+await t('driver leaves the stop and logs the wait', drv.doc('orders/ms1').update({ si: 1, wa: null, wl: [{ i: 0, m: 8 }], wmin: 5 }), true);
+await t('waiting fee above the admin rate refused', drv.doc('orders/ms1').update({ status: 3, doneAt: 9, wfee: 1, total: 6 }), false);
+await t('waiting fee cannot be added without raising the total correctly', drv.doc('orders/ms1').update({ status: 3, doneAt: 9, wfee: 0.25, total: 9 }), false);
+await t('driver finishes with the waiting fee', drv.doc('orders/ms1').update({ status: 3, doneAt: 9, wfee: 0.25, total: 5.25 }), true);
+await t('no waiting fee on a ride paid by wallet', drv.doc('orders/ms2').update({ status: 3, doneAt: 9, wfee: 0.1, total: 5.1, wmin: 2 }), false);
+await t('client cannot change destination to a price below the tariff', cli.doc('orders/o1').update({ to: 'b', km: 40, total: 3, dchg: 1, dchgAt: 1 }), false);
+await t('client changes destination accepting the new price', cli.doc('orders/o1').update({ to: 'b', km: 10, total: 4.5, dchg: 1, dchgAt: 1 }), true);
+await t('driver cannot change the destination', drv.doc('orders/o1').update({ to: 'c', dchg: 2 }), false);
 
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
