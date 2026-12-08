@@ -418,6 +418,17 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('config/cities').delete(); });
 }
 
+// --- Speed Pro : devis avec date de rendez-vous ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('orders/sp1').set({ cid: 'cli', status: 0, service: 'plumb', total: 10, from: 'shahba', to: 'shahba' });
+    await f.doc('offers/qf1').set({ oid: 'sp1', cid: 'cli', pid: 'drv', pname: 'P', price: 12, when: 1900000000000, pro: true }); });
+  await t('client cannot invent another appointment date', cli.doc('orders/sp1').update({ status: 1, pid: 'drv', pname: 'P', total: 12, offer: 'qf1', appt: 1900000009999 }), false);
+  await t('client accepts the quote with its date', cli.doc('orders/sp1').update({ status: 1, pid: 'drv', pname: 'P', total: 12, offer: 'qf1', appt: 1900000000000 }), true);
+  await t('chosen professional moves the appointment', drv.doc('orders/sp1').update({ appt: 1900000500000, apptBy: 'p' }), true);
+  await t('professional cannot change the price with the date', drv.doc('orders/sp1').update({ appt: 1900000600000, apptBy: 'p', total: 99 }), false);
+  await t('another account cannot move the appointment', thief.doc('orders/sp1').update({ appt: 1900000700000, apptBy: 'p' }), false);
+  await t('professional documents stay private', thief.doc('ids/drv/photos/cert').get(), false);
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
