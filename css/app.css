@@ -1257,3 +1257,7 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 #v-resto.stf-nomenu [data-t="r-menu"],#v-resto.stf-nomenu #rset,#v-resto.stf-nomenu #ropen,#v-resto.stf-nomenu #rbusy{display:none}
 #v-resto.stf-nostats [data-t="r-stats"],#v-resto.stf-nostats #rstm,#v-resto.stf-nostats #rkpi{display:none}
 #v-resto.stf-noorders [data-t="r-orders"],#v-resto.stf-noorders #rboard,#v-resto.stf-noorders #rdlv{display:none}
+
+/* flotte : heures de travail */
+.frow2.fhead span{font-size:12px;color:var(--mut)}
+.fpanel .frow2>span:not(.fnm){min-width:46px;text-align:end;font-variant-numeric:tabular-nums}

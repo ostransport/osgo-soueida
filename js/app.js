@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { wkH: 'Heures en ligne aujourd\'hui', wkW: 'semaine' });
+Object.assign(T.ar, { wkH: 'ساعات الاتصال اليوم', wkW: 'الأسبوع' });
+Object.assign(T.en, { wkH: 'Hours online today', wkW: 'week' });
 Object.assign(T.fr, { brT: 'Branches', brS: 'Chaque commande va à la branche ouverte la plus proche du client.', brAdd: 'Ajouter une branche', brOn: 'Ouverte', brNone: 'Aucune branche : seulement l\'adresse principale.', brL: b => `Branche : ${b}`,
   stT: 'Employés', stS: 'Invitez vos employés avec un code. Chacun a son propre compte et seulement les droits choisis.', stNone: 'Aucun employé.', stInv: 'Invitations en attente', stNew: 'Nouvel employé', stName: 'Nom de l\'employé', stInvB: 'Créer le code d\'invitation', stNeed: 'Écrivez un nom et choisissez au moins un droit.', stCode: c => `Code : ${c} (valable 7 jours). L'employé l'entre dans Speed Store, après avoir créé son compte.`, stDel: 'Retirer', stDelQ: 'Retirer cet accès ?', stWa: (r, c) => `Speed Store · ${r} : votre code employé est ${c}. Ouvrez Speed Store, créez votre compte, puis entrez le code.`, stPerms: 'Vos droits',
   sp_orders: 'Commandes', sp_menu: 'Menu et réglages', sp_stats: 'Statistiques et relevés',
@@ -1827,7 +1830,9 @@ function renderDrvPages() {
   const tips = sel.reduce((s, o) => s + (+o.tip || 0), 0);
   $$('#pstseg [data-per]').forEach(b => b.classList.toggle('on', b.dataset.per === statPer));
   const bon = bonHtml(mine);
-  setKeep($('#pstats'), `${bon}<div class="drow"><span>${esc(t('dDone'))}</span><b>${sel.length}</b></div><div class="drow"><span>${esc(t('dKm'))}</span><b>${kmf(km)}</b></div><div class="drow"><span>${esc(t('dRev'))}</span><b>${eur(sel.reduce((s, o) => s + net(o), 0))}</b></div>${tips ? `<div class="drow"><span>${esc(t('dTips'))}</span><b>${eur(tips)}</b></div>` : ''}`);
+  const t00 = new Date(); t00.setHours(0, 0, 0, 0); const d0 = new Date(t00), wd = (d0.getDay() + 6) % 7; d0.setDate(d0.getDate() - wd);
+  const hrsL = `<div class="drow"><span>⏱ ${esc(t('wkH'))}</span><b>${hmW(wkSum(t00.getTime(), 1))} · ${esc(t('wkW'))} ${hmW(wkSum(d0.getTime(), 7))}</b></div>`;
+  setKeep($('#pstats'), `${bon}${hrsL}<div class="drow"><span>${esc(t('dDone'))}</span><b>${sel.length}</b></div><div class="drow"><span>${esc(t('dKm'))}</span><b>${kmf(km)}</b></div><div class="drow"><span>${esc(t('dRev'))}</span><b>${eur(sel.reduce((s, o) => s + net(o), 0))}</b></div>${tips ? `<div class="drow"><span>${esc(t('dTips'))}</span><b>${eur(tips)}</b></div>` : ''}`);
   // profil (lecture seule)
   const P_ = VILL, P = (acct && acct.pro) || {}, em = (store && store.email) || P.em || '';
   setKeep($('#pprof'), [[t('dFull'), me.name || [P.fn, P.ln].filter(Boolean).join(' ')], [t('phone'), me.phone || P.ph], [t('dMail'), em], [t('dId'), String(UID || '').slice(0, 8).toUpperCase()], [t('dSince'), P.at ? new Date(P.at).toLocaleDateString(lang === 'ar' ? 'ar' : lang) : '']].filter(r => r[1]).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join(''));
@@ -2181,3 +2186,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 // minuteur d'attente du chauffeur (rafraîchi sans reconstruire l'écran)
 setInterval(() => { document.querySelectorAll('[data-since]').forEach(e => { const m = waitMin(+e.dataset.since), v = '⏱ ' + t('minS', m); if (e.textContent !== v) e.textContent = v; }); }, 10000);
+
+// ---- heures de travail du chauffeur : minutes « en ligne » par jour (vues par la flotte et par le chauffeur) ----
+const dayK = t0 => new Date(t0).toLocaleDateString('en-CA');
+let WK = (() => { try { return JSON.parse(localStorage.getItem('osgo-wk') || '{}'); } catch (e) { return {}; } })(), wkLast = Date.now(), wkSent = 0;
+setInterval(() => {
+  const now = Date.now(), gap = Math.min(now - wkLast, 2 * 60e3); wkLast = now;
+  if (!(me && me.online && isReg('pro') && proSt === 'approved')) return;
+  const k = dayK(now); WK[k] = Math.round(((+WK[k] || 0) + gap / 60e3) * 10) / 10;
+  const keep = Object.keys(WK).sort().slice(-35); WK = Object.fromEntries(keep.map(x => [x, WK[x]])); ls.set('osgo-wk', JSON.stringify(WK));
+  if (now - wkSent > 5 * 60e3 && store) { wkSent = now; put('pros', UID, { wk: Object.fromEntries(Object.entries(WK).map(([a, b]) => [a, Math.round(b)])) }, true); }
+}, 60e3);
+const wkSum = (from, n) => { let m = 0; for (let i = 0; i < n; i++) m += +WK[dayK(from + i * 864e5)] || 0; return m; };
+const hmW = m => Math.floor(m / 60) + ':' + String(Math.round(m) % 60).padStart(2, '0');

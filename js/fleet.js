@@ -132,6 +132,28 @@ export function initFleet(ctx) {
       <section class="fpanel"><b>${esc(f('vList'))} (${vs.length})</b>${vs.length ? `<div class="frows">${vs.map(v => `<div class="frow2"><span class="fav sq">${fi('car', 18)}</span><span class="fnm"><b>${esc(v.plate)}</b> <span class="note">${esc(v.model)} · ${esc(f('vTypes')[v.type] || '')}</span></span><span class="note">${esc(who(v.id))}</span><button class="fghost" data-fl="vdel" data-id="${esc(v.id)}">${esc(f('vDel'))}</button></div>`).join('')}</div>` : `<p class="note">${esc(f('vNone'))}</p>`}</section>`;
   }
   // ---------- comptes : part du propriétaire, dépenses (carburant, entretien), bénéfice par chauffeur et par véhicule, export Excel ----------
+  // ---- heures de travail (temps « en ligne » envoyé par Speed Driver, par jour) ----
+  const dk = t0 => new Date(t0).toLocaleDateString('en-CA');
+  const hrs = m => { m = Math.round(+m || 0); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+  function wkMin(d, from, to) { const W = d.wk || {}; let m = 0; for (let x = from; x < to; x += DAY) m += +W[dk(x)] || 0; return m; }
+  function hoursPanel() {
+    const now = Date.now(), t0 = new Date(); t0.setHours(0, 0, 0, 0); const today = t0.getTime(), wk0 = ctx.weekStart(now), hmax = +(F.hmax || 0);
+    const L = drivers.map(d => ({ d, td: wkMin(d, today, today + DAY), w: wkMin(d, wk0, wk0 + 7 * DAY), pw: wkMin(d, wk0 - 7 * DAY, wk0), avg: wkMin(d, today - 29 * DAY, today + DAY) / 30 }));
+    return `<section class="fpanel"><b>⏱ ${esc(h('hT'))}</b><p class="note">${esc(h('hS'))}</p>
+      <div class="frows"><div class="frow2 fhead"><span class="fnm"></span><span>${esc(h('hToday'))}</span><span>${esc(h('hWeek'))}</span><span>${esc(h('hPrev'))}</span></div>${L.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.d.name || '')}</b>${hmax && x.td > hmax * 60 ? ` <b class="err">⚠️ ${esc(h('hOver', hmax))}</b>` : ''}<span class="note"> · ${esc(h('hAvg', hrs(x.avg)))}</span></span><span>${hrs(x.td)}</span><span><b>${hrs(x.w)}</b></span><span>${hrs(x.pw)}</span></div>`).join('')}</div>
+      <div class="row"><label><span>${esc(h('hMax'))}</span><input id="fhmax" type="number" min="0" max="24" step="1" value="${hmax || ''}" placeholder="0"></label><button class="pri" data-fac="hmax">${esc(g('save'))}</button></div>
+      <button data-fac="hcsv">⬇️ ${esc(h('hCsv'))}</button></section>`;
+  }
+  function hoursCsv() {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0); const days = Array.from({ length: 30 }, (_, i) => t0.getTime() - (29 - i) * DAY);
+    const rows = [['chauffeur', ...days.map(dk), 'total_heures']].concat(drivers.map(d => { const v = days.map(x => +((d.wk || {})[dk(x)] || 0)); return [d.name || '', ...v.map(m => (m / 60).toFixed(2)), (v.reduce((a, b) => a + b, 0) / 60).toFixed(2)]; }));
+    const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `speed-fleet-heures-${dk(Date.now())}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  }
+  const HX = { fr: { hT: 'Heures de travail', hS: 'Temps en ligne dans Speed Driver, par jour.', hToday: "Aujourd'hui", hWeek: 'Cette semaine', hPrev: 'Semaine passée', hAvg: a => `moyenne ${a}/jour`, hMax: 'Limite par jour (heures, 0 = sans limite)', hOver: n => `plus de ${n} h aujourd'hui`, hCsv: 'Exporter les heures (30 jours)' },
+    ar: { hT: 'ساعات العمل', hS: 'وقت الاتصال في Speed Driver، لكل يوم.', hToday: 'اليوم', hWeek: 'هذا الأسبوع', hPrev: 'الأسبوع الماضي', hAvg: a => `المعدل ${a} يومياً`, hMax: 'الحد اليومي (ساعات، 0 = بلا حد)', hOver: n => `أكثر من ${n} ساعة اليوم`, hCsv: 'تصدير الساعات (30 يوماً)' },
+    en: { hT: 'Working hours', hS: 'Time online in Speed Driver, per day.', hToday: 'Today', hWeek: 'This week', hPrev: 'Last week', hAvg: a => `average ${a}/day`, hMax: 'Daily limit (hours, 0 = none)', hOver: n => `over ${n} h today`, hCsv: 'Export hours (30 days)' } };
+  const h = (k, ...x) => { const v = (HX[ctx.lang()] || HX.fr)[k]; return typeof v === 'function' ? v(...x) : v; };
   const FX = {
     fr: { aT: 'Comptes de la flotte', per: ['Cette semaine', 'Ce mois', '30 jours', 'Tout'], share: 'Part du propriétaire (%) sur les gains nets des chauffeurs', shareD: 'Part spécifique (%)', save: 'Enregistrer', saved: 'Enregistré', rev: 'Gains nets chauffeurs', own: 'Part propriétaire', exp: 'Dépenses', prof: 'Bénéfice propriétaire', byDrv: 'Par chauffeur', byVeh: 'Par véhicule', trips: 'courses', km: 'km', eNew: 'Ajouter une dépense', eKind: ['Carburant', 'Entretien', 'Autre'], eAmt: 'Montant', eVeh: 'Véhicule', eNote: 'Note', eAdd: 'Ajouter', eList: 'Dépenses de la période', csv: 'Exporter (Excel)', none: 'Aucune donnée pour cette période.', docs: 'Documents des véhicules', ins: 'Assurance jusqu’au', reg: 'Contrôle / carte grise jusqu’au', expd: 'expiré', soon: d => `dans ${d} j` },
     ar: { aT: 'حسابات الأسطول', per: ['هذا الأسبوع', 'هذا الشهر', '30 يوماً', 'الكل'], share: 'حصة المالك (%) من صافي أرباح السائقين', shareD: 'حصة خاصة (%)', save: 'حفظ', saved: 'تم الحفظ', rev: 'صافي أرباح السائقين', own: 'حصة المالك', exp: 'المصاريف', prof: 'ربح المالك', byDrv: 'حسب السائق', byVeh: 'حسب المركبة', trips: 'مهمة', km: 'كم', eNew: 'إضافة مصروف', eKind: ['وقود', 'صيانة', 'أخرى'], eAmt: 'المبلغ', eVeh: 'المركبة', eNote: 'ملاحظة', eAdd: 'إضافة', eList: 'مصاريف الفترة', csv: 'تصدير (Excel)', none: 'لا توجد بيانات لهذه الفترة.', docs: 'وثائق المركبات', ins: 'التأمين حتى', reg: 'الميكانيك حتى', expd: 'منتهية', soon: d => `خلال ${d} يوماً` },
@@ -156,6 +178,7 @@ export function initFleet(ctx) {
       <div class="row"><label><span>${esc(g('share'))}</span><input id="fshare" type="number" min="0" max="100" step="1" value="${+(F.share || 0)}"></label><button class="pri" data-fac="share">${esc(g('save'))}</button></div><p class="note" id="famsg"></p>
       <button data-fac="csv">⬇️ ${esc(g('csv'))}</button></section>
       <section class="fpanel"><b>${esc(g('byDrv'))}</b>${D.drv.length ? `<div class="frows">${D.drv.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.d.name || '')}</b> <span class="note">${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.rev))} → <b>${esc(m(x.own))}</b></span><label class="fsh"><span class="note">${esc(g('shareD'))}</span><input type="number" min="0" max="100" step="1" data-fsh="${esc(x.d.id)}" value="${(F.shares || {})[x.d.id] ?? ''}" placeholder="${+(F.share || 0)}"></label></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
+      ${hoursPanel()}
       <section class="fpanel"><b>${esc(g('byVeh'))}</b>${D.veh.length ? `<div class="frows">${D.veh.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.v.plate)}</b> <span class="note">${esc(x.v.model || '')} · ${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.own))} − ${esc(m(x.e))} = <b>${esc(m(x.prof))}</b></span></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
       <section class="fpanel"><b>${esc(g('eNew'))}</b><div class="row"><label><span>${esc(g('eVeh'))}</span><select id="fev"><option value="">—</option>${vs.map(v => `<option value="${esc(v.id)}">${esc(v.plate)}</option>`).join('')}</select></label><label><span>${esc(g('eKind')[0])} / …</span><select id="fek">${g('eKind').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('')}</select></label></div>
       <div class="row"><label><span>${esc(g('eAmt'))}</span><input id="fea" type="number" min="0" step="any" inputmode="decimal"></label><label><span>${esc(g('eNote'))}</span><input id="fen" maxlength="60"></label></div><button class="pri" data-fac="eadd">${esc(g('eAdd'))}</button>
@@ -252,6 +275,8 @@ export function initFleet(ctx) {
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-fac]'); if (!b || !F) return; const a = b.dataset.fac, R = ctx.rate ? ctx.rate() : 1;
     if (a === 'per') { aper = +b.dataset.v; render(); }
+    if (a === 'hcsv') { hoursCsv(); return; }
+    if (a === 'hmax') { const v = Math.min(24, Math.max(0, Math.round(+$('#fhmax').value || 0))); await st().put('fleets', uid, { hmax: v }, true).catch(x => console.warn(x)); return; }
     if (a === 'share') { const v = Math.min(100, Math.max(0, Math.round(+$('#fshare').value || 0))); await st().put('fleets', uid, { share: v }, true).catch(x => console.warn(x)); const m = $('#famsg'); if (m) m.textContent = '✓ ' + g('saved'); }
     if (a === 'csv') accCsv();
     if (a === 'eadd') { const amt = (+$('#fea').value || 0) / R; if (!(amt > 0)) { $('#fea').focus(); return; }
