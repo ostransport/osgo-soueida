@@ -450,6 +450,7 @@ export function initAdmin(ctx) {
   document.addEventListener('change', async e => { const c = e.target.closest('[data-cty]'); if (!c || !can('settings')) return;
     const k = c.dataset.cty, f = c.dataset.k, C = JSON.parse(JSON.stringify((S.conf && S.conf.cities) || {})); delete C.id; C[k] = C[k] || {};
     if (f === 'on') C[k].on = c.checked; else if (f === 'mgr') { if (!isOwner()) return; C[k].mgr = c.value; } else { if (c.value === '') delete C[k][f]; else C[k][f] = Math.max(0, +c.value); }
+    await new Promise(r => setTimeout(r, 0)); // laisse finir l'événement avant de redessiner
     try { await ctx.put('config', 'cities', C, false); const m = $('#ctymsg'); if (m) m.textContent = '✓ ' + t('saved'); } catch (x) { alert(x.message || x); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('#v-admin button, #v-admin [data-ago]'); if (!b) return;
