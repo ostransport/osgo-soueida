@@ -318,7 +318,7 @@ const SAMPLES = [
   { id: 'r4', cui: 'sweets', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
-let acct = null, proSt = null, restoSt = null; const fleetTag = new Set();
+let acct = null, proSt = (() => { try { return localStorage.getItem('osgo-prost') || null; } catch (e) { return null; } })(), restoSt = null; const fleetTag = new Set();
 // un restaurant déjà enregistré (fiche restos existante) n'a pas à refaire l'inscription, même si sa fiche privée est incomplète
 // ---- employés de restaurant : un compte « staff » travaille pour le restaurant rid, avec des droits séparés
 let STF = (() => { try { return JSON.parse(localStorage.getItem('osgo-staff') || 'null'); } catch (e) { return null; } })();
@@ -350,7 +350,7 @@ document.addEventListener('click', async e => {
   try { await store.put('chreq', UID, { uid: UID, role, msg, name: L.name, phone: L.phone, at: Date.now(), done: false }); chreq = { msg, at: Date.now(), done: false }; const el = $('#idlock-' + role); el.dataset.open = ''; lockBox(role); }
   catch (x) { console.warn(x); b.disabled = false; b.textContent = t('refused'); }
 });
-let STAFF = [], SINV = []; const RW = { rid: null, stop: [] };
+let pSync = false, STAFF = [], SINV = []; const RW = { rid: null, stop: [] };
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 // ---- Options des plats : tailles (une seule) et suppléments (plusieurs) ; panier « rid:mid|s1|x0.2 » ----
 const hasOpt = m => !!((m.sz && m.sz.length) || (m.x && m.x.length));
@@ -410,7 +410,8 @@ function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = 
 let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
 let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null;
-const W = { mine: [], open: [], pro: [], all: [], resto: [], fleet: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
+let openStop = null, offStop = null;
+const W = { mine: [], open: [], pro: [], all: [], resto: [], fleet: [], offd: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
 // commission sur les restaurants (sur le prix des plats) : réglage à part, par défaut la même que la commission générale
 const rcomm = rid => { if (rid) { const r = (typeof restos !== 'undefined' ? restos : []).find(x => x.id === rid); if (r && r.comm != null && r.comm !== '' && !isNaN(+r.comm)) return Math.min(50, Math.max(0, +r.comm)); } return cfg && cfg.rcomm != null ? +cfg.rcomm : comm; };
@@ -422,10 +423,19 @@ const getMap = id => maps[id] || (maps[id] = makeMap(document.getElementById(id)
 // Position GPS prise en compte seulement dans le gouvernorat de Soueïda ; ailleurs (téléphone de test à l'étranger, GPS faux), on prend le village choisi
 const inZone = q => q && q.lat > 32.2 && q.lat < 33.25 && q.lon > 36.1 && q.lon < 37.25;
 const proPos = () => inZone(live) ? live : { lat: P[me.at].lat, lon: P[me.at].lon };
-const prosPos = p => p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P[p.at] ? { lat: P[p.at].lat, lon: P[p.at].lon } : null;
+// ---- économie Firebase : position précise dans pos/{uid} (lue seulement par le client de la course, la flotte et l'équipe) ;
+// dans pros/{uid}, seulement une position approchée (≈ 200 m) et la case géographique « ogh » quand le chauffeur est en ligne
+const GH32 = '0123456789bcdefghjkmnpqrstuvwxyz';
+function geohash(lat, lon, n) { let a = [-90, 90], o = [-180, 180], h = '', bit = 0, ch = 0, even = true;
+  while (h.length < n) { const r = even ? o : a, v = even ? lon : lat, m = (r[0] + r[1]) / 2; if (v >= m) { ch |= 16 >> bit; r[0] = m; } else r[1] = m; even = !even; if (bit < 4) bit++; else { h += GH32[ch]; bit = 0; ch = 0; } } return h; }
+// cases de 4 caractères (≈ 39 × 20 km) qui couvrent un rayon de km autour d'un point
+const nearCells = (pt, km) => { const dl = km / 111, dn = km / (111 * Math.cos(pt.lat * Math.PI / 180)), S = new Set();
+  for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) S.add(geohash(pt.lat + a * dl, pt.lon + b * dn, 4)); return [...S].sort(); };
+const coarse = v => Math.round(v * 250) / 250; // ≈ 400 m
+const prosPos = p => p.cl && p.cl.lat != null ? { lat: p.cl.lat, lon: p.cl.lon } : p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P[p.at] ? { lat: P[p.at].lat, lon: P[p.at].lon } : null;
 
 function mergeOrders() {
-  const m = new Map();[...W.all, ...W.open, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
+  const m = new Map();[...W.all, ...W.open, ...W.offd, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
   orders = [...m.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   orders.forEach(o => { if (o.cid === UID && o.status === 0 && SV[o.service]?.k === 'now' && Date.now() - (o.createdAt || 0) > 90e3 && Date.now() - (o.createdAt || 0) < 30 * 60e3 && !rushSent.has(o.id) && (o.service !== 'food' || ['accepted', 'ready'].includes(o.rstatus))) { rushSent.add(o.id); sendRush(o.from); } });
   orders.forEach(o => { if (o.cid === UID && o.pay === 'wallet' && o.paid !== 'wallet' && o.pid && [1, 2, 3].includes(o.status) && o.total && !autoPaid.has(o.id)) { autoPaid.add(o.id); WAL.payNow(o); } });
@@ -487,7 +497,7 @@ function quote() {
   const tip = (svc === 'taxi' || svc === 'food') && tipP > 0 ? Math.round((sub + fee - cdisc) * tipP) / 100 : 0;
   return { from: f, to, a, b, rt, sub, total: sub + fee - cdisc + tip, det, cut, cdisc, tip };
 }
-const fresh = p => Date.now() - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3;
+const fresh = p => Date.now() - (p.seen || p.gpsAt || p.updatedAt || 0) < 6 * 60e3; // signe de vie toutes les 2 min
 const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && fresh(p) && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
 // « vers la maison » : le chauffeur ne reçoit que les courses qui le rapprochent de chez lui
 const homeOk = (p, o) => !p.homeOn || !p.home || !P[p.home] || !o ? true : (() => { const H = P[p.home], A = pt(o, 'from'), B = dropPt(o) || A; return A && B && haversine(B, H) < haversine(A, H) + 0.5; })();
@@ -652,10 +662,12 @@ function renderClient() {
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
+  // écoutes de position terminées (course finie) : on les ferme
+  Object.keys(DRVW).forEach(k => { if (!act || act.pid !== k) { try { DRVW[k](); } catch (e) {} try { DRVL['w' + k] && DRVL['w' + k](); } catch (e) {} delete DRVW[k]; delete DRV[k]; delete DRVL[k]; delete DRVL['w' + k]; } });
   $('#ctrackw').hidden = !act;
   if (act && $('#c-list').classList.contains('on')) {
-    const dp = pros.find(p => p.id === act.pid) || DRV[act.pid], car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon, veh: +(act.pveh ?? dp.veh ?? 0) || 0, hd: +dp.hd || 0 } : null;
-    if (!pros.find(p => p.id === act.pid) && !DRVW[act.pid]) DRVW[act.pid] = store.watchDoc('pros', act.pid, d => { DRV[act.pid] = d; renderClient(); });
+    const dp = DRV[act.pid] && DRV[act.pid].on !== false && DRV[act.pid].lat != null ? DRV[act.pid] : DRVL[act.pid] && DRVL[act.pid].lat != null ? DRVL[act.pid] : null, car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon, veh: +(act.pveh ?? dp.veh ?? 0) || 0, hd: +dp.hd || 0 } : null;
+    if (!DRVW[act.pid]) { const k = act.pid; DRVW[k] = store.watchDoc('pos', k, d => { DRV[k] = d; renderClient(); }, () => { if (!DRVL['w' + k]) DRVL['w' + k] = store.watchDoc('pros', k, d => { DRVL[k] = d; renderClient(); }); }); }
     const food = act.service === 'food' && act.rid, A = pt(act, 'from'), B = pt(act, 'to') || A, ns = act.status === 2 ? nextStop(act) : -1, target = act.status === 1 ? A : ns >= 0 ? stopPt(act.stops[ns], ns) : B;
     const rt = car ? route(car, target, renderClient) : null;
     // arrivée estimée : jusqu'au retrait (et attente du repas), puis jusqu'au client
@@ -902,13 +914,27 @@ const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon
 function onPos(lat, lon) {
   if (live && haversine(live, { lat, lon }) * 1000 > 8) { myHd = Math.round(bearing(live, { lat, lon })); ls.set('osgo-hd', String(myHd)); }
   live = { lat, lon };
-  const now = Date.now();
-  if (!lastSent || now - lastSent.t > GPS_EVERY_S * 1000 || haversine(lastSent, live) * 1000 > GPS_MIN_M) {
-    lastSent = { ...live, t: now };
-    store.put('pros', UID, { lat, lon, hd: myHd, gpsAt: now, seen: now }, true).catch(() => saveMe());
+  const now = Date.now(), onJob = orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  // en course : toutes les 20 s (25 m mini) ; en attente : toutes les 45 s (100 m mini) ; immobile : une fois toutes les 3 min ; hors ligne : rien
+  const every = onJob ? GPS_EVERY_S * 1000 : 45e3, minM = onJob ? 25 : GPS_MIN_M;
+  if (me.online && store && (!lastSent || (now - lastSent.t >= every && haversine(lastSent, live) * 1000 > minM) || now - lastSent.t > 3 * 60e3 || (onJob && !lastSent.job))) {
+    lastSent = { ...live, t: now, job: onJob }; sendPos(now);
   }
   if (navOn) navTick();
   if (view() === 'pro') renderPro();
+}
+let lastPros = null, SHR = [], shrStop = null, POSOK = null;
+function sendPos(now) {
+  const L = live; if (!L) return;
+  const act = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2)), vis = [...new Set(act.map(o => o.cid).filter(Boolean))].slice(0, 6);
+  if (POSOK !== false) store.put('pos', UID, { lat: +L.lat.toFixed(6), lon: +L.lon.toFixed(6), hd: myHd, at: now, on: true, veh: +me.veh || 0, fleet: me.fleet || '', vis }, 'set').then(() => { POSOK = true; }).catch(e => { console.warn(e); POSOK = false; });
+  // règles pas encore publiées : position aussi dans pros, comme avant (rien ne casse)
+  if (POSOK === false) store.put('pros', UID, { lat: +L.lat.toFixed(6), lon: +L.lon.toFixed(6), hd: myHd, gpsAt: now, seen: now }, true).catch(() => {});
+  // pros : position approchée (≈ 400 m) au plus une fois par minute, ou signe de vie toutes les 2 min
+  const g = geohash(L.lat, L.lon, 6), cl = { lat: coarse(L.lat), lon: coarse(L.lon) };
+  if (!lastPros || ((lastPros.g !== g || lastPros.cl.lat !== cl.lat || lastPros.cl.lon !== cl.lon) && now - lastPros.t >= 60e3) || now - lastPros.t > 2 * 60e3) { lastPros = { g, cl, t: now }; lastBeat = now; store.put('pros', UID, { ogh: g, cl, seen: now }, true).catch(() => saveMe()); }
+  // partage de la course en direct (lien envoyé par le client) : la position va aussi dans le partage
+  SHR.filter(x => x.exp > now && act.some(o => o.id === x.oid)).forEach(x => store.put('shares', x.id, { lat: +L.lat.toFixed(5), lon: +L.lon.toFixed(5), hd: myHd, at: now }, true).catch(() => {}));
 }
 window.__speedPos = (lat, lon) => onPos(lat, lon); // tests de charge (position simulée)
 // GPS du chauffeur : actif seulement quand il est en ligne
@@ -1034,7 +1060,7 @@ function sosOpen(o) {
     <button class="sosb" data-a="sosShare" data-id="${esc(o ? o.id : '')}">📍 ${esc(t('sosShare'))}</button><button class="sosb" data-a="sosSpeed" data-id="${esc(o ? o.id : '')}">📣 ${esc(t('sosSpeed'))}</button>
     <p class="note" id="sosmsg" aria-live="polite"></p><button class="txtb" data-a="sosX">${esc(t('qrClose'))}</button></div>`;
 }
-let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
+const DRVL = {}; let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
 const sosPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(gpsLast || myPos || null), { enableHighAccuracy: true, timeout: 8000 }); } catch (e) { ok(gpsLast || myPos || null); } });
 function againOrder(o) {
   $$('#v-client .tabs button')[0].click();
@@ -1436,7 +1462,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.authbox input')) { const b = e.target.closest('.reg').querySelector('[data-au="go"]'); if (b) b.click(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-r="cancel"]')) { clientRegOpen = false; render(); return; } const b = e.target.closest('[data-r="go"]'); if (b) { const box = b.closest('.reg'); submitReg(box.id.slice(4), box, b); } });
-const stBanner = st => st === 'approved' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
+const stBanner = st => st === 'approved' || st == null || st === '' ? '' : `<div class="banner ${st === 'rejected' ? 'no' : ''}">${esc(t(st === 'rejected' ? 'rejected' : 'pending'))}</div>`;
 function render() { const v = view(); if (v === 'partner') { renderPartner(); return; } if (v === 'fleet') { FLEET.render(); return; } if (['client', 'pro', 'resto'].includes(v) && renderReg(v)) return; if (v === 'client') renderClient(); if (v === 'resto') renderResto(); if (v === 'pro') renderPro(); if (v === 'admin') renderAdmin(); }
 function route_() { const v = view(); $$('body>[id^=v-]').forEach(e => e.hidden = e.id !== 'v-' + v); window.scrollTo(0, 0); render(); }
 window.addEventListener('hashchange', route_);
@@ -1447,7 +1473,7 @@ let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
 async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
-function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [], av: me.av || '' } : {}), name: me.name, phone: '', busy: !!me.busy, seen: Date.now(), skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: Date.now(), ...(live ? { lat: live.lat, lon: live.lon, gpsAt: Date.now() } : {}) }, !create); }
+function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [], av: me.av || '' } : {}), name: me.name, phone: '', busy: !!me.busy, seen: Date.now(), skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: (me.updatedAt = Date.now()), ...(me.online && live ? { ogh: geohash(live.lat, live.lon, 6), cl: { lat: coarse(live.lat), lon: coarse(live.lon) } } : { ogh: null }) }, !create); if (!create && store && isReg('pro') && !me.online) put('pos', UID, { on: false, vis: [], at: Date.now() }, 'set'); }
 
 // ---------- événements ----------
 document.addEventListener('click', async e => {
@@ -2037,7 +2063,8 @@ route_();
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
-    proSt = d ? d.status || 'pending' : null; if (window.__speedOpenWatch) window.__speedOpenWatch(); myAv = (d && d.av) || ''; me.fleet = (d && d.fleet) || ''; me.fleetName = (d && d.fleetName) || '';
+    proSt = d ? d.status || 'pending' : null; ls.set('osgo-prost', proSt || '');
+    if (!pSync && me.name && view() === 'pro' && isReg('pro')) { pSync = true; if (d && (+me.updatedAt || 0) > (+d.updatedAt || 0) || d && !!d.online !== !!me.online) saveMe(); } if (window.__speedOpenWatch) window.__speedOpenWatch(); myAv = (d && d.av) || ''; me.fleet = (d && d.fleet) || ''; me.fleetName = (d && d.fleetName) || '';
     if (d) { let ch = false; if (!me.name && d.name) { me.name = d.name; ch = true; } if ((!me.skills || !me.skills.length) && d.skills && d.skills.length) { me.skills = d.skills; ch = true; }
       if (d.veh != null && me.veh !== d.veh) { me.veh = d.veh; ch = true; } if (d.at && P[d.at] && me.at !== d.at && !me.atSet) { me.at = d.at; ch = true; } if (d.rad && !me.radSet) { me.rad = d.rad; }
       if (!me.phone && acct && acct.pro && acct.pro.ph) { me.phone = acct.pro.ph; ch = true; }
@@ -2057,6 +2084,7 @@ route_();
   RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; mergeOrders(); }));
   if (!STF) { RW.stop.push(store.watch('staff', [['rid', '==', rid]], d => { STAFF = d || []; renderStaff(); })); RW.stop.push(store.watch('sinv', [['rid', '==', rid]], d => { SINV = (d || []).filter(x => !x.used); renderStaff(); })); }
   RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null;
+    if (d && !STF && rme.name && (+rme.updatedAt || 0) > (+d.updatedAt || 0) + 1000) setTimeout(() => saveResto(), 0); // modifié hors ligne : on envoie
     // nouveau téléphone / appli réinstallée : on reprend la fiche du serveur (menu, réglages), sinon un enregistrement effacerait le menu
     if (d && ((!rme.menu || !rme.menu.length) && (d.menu || []).length || (+d.updatedAt || 0) > (+rme.updatedAt || 0))) {
       rme = { ...rme, name: d.name || rme.name, phone: d.phone || rme.phone, at: d.at || rme.at, cui: d.cui || rme.cui, menu: d.menu || [], hours: d.hours || {}, minOrd: +d.minOrd || 0, busy: d.busy || null, promo: d.promo || null, branches: d.branches || [], open: !!d.open, updatedAt: +d.updatedAt || 0 };
@@ -2067,17 +2095,16 @@ route_();
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
   // missions libres : lisibles seulement par un chauffeur validé (règle Firestore) → écoute lancée à la validation
-  let openStop = null; window.__speedOpenWatch = () => { if (!openStop && proSt === 'approved') openStop = store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); }); }; window.__speedOpenWatch();
+  window.__speedOpenWatch = () => { if (!offStop && proSt === 'approved') offStop = store.watch('orders', [['disp.pid', '==', UID]], d => { W.offd = d; mergeOrders(); }); nearTick(); }; window.__speedOpenWatch();
   store.watch('orders', [['pid', '==', UID]], d => { W.pro = d; mergeOrders(); });
   if (store.isAdmin && (ADMIN.can('orders') || ADMIN.can('finance'))) store.watch('orders', [], d => { W.all = d; mergeOrders(); });
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
-  store.watch('pros', [['online', '==', true]], d => { pros = d.filter(p => P[p.at]); render(); });
+  nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
   if (acctRole() === 'fleet' || view() === 'fleet') store.watch('orders', [['fleet', '==', UID]], d => { W.fleet = d; mergeOrders(); });
-  store.watch('restos', [], d => { restos = d; render(); });
-  if (rme.name && view() === 'resto' && !STF) saveResto();
+  store.watch('restos', store.isAdmin ? [] : [['status', '==', 'approved']], d => { restos = d; render(); });
   store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
-  if (me.name && view() === 'pro') { saveMe(); if (me.online) gps(true); }
+  if (me.name && view() === 'pro' && me.online) gps(true); // la fiche n'est réécrite que si elle a changé (voir l'écoute pros/{uid})
   render();
 })();
 
@@ -2118,6 +2145,30 @@ function stackTick(now) {
 }
 // forte demande (heure de pointe ou 3 commandes en attente) : un chauffeur qui a refusé reçoit les commandes normalement
 const busyNow = () => { try { return (RUSH && Date.now() - (+RUSH.at || 0) < 20 * 60e3) || orders.filter(o => o.status === 0 && SV[o.service]?.k === 'now').length >= 3; } catch (e) { return false; } };
+// chauffeurs proches : écoute seulement des cases géographiques autour du point utile, et seulement quand c'est utile
+const NW = { key: '', stop: [], data: {} };
+function nearWatch(pt) {
+  const key = pt ? nearCells(pt, 15).join(',') : ''; if (key === NW.key) return;
+  NW.stop.forEach(f => { try { f(); } catch (e) {} }); NW.stop = []; NW.data = {}; NW.key = key; NW.sig = '';
+  if (!key) { if (pros.length) { pros = []; render(); } return; }
+  key.split(',').forEach(c => NW.stop.push(store.watch('pros', [['ogh', '>=', c], ['ogh', '<', c + '~']], d => { NW.data[c] = d; const nx = Object.values(NW.data).flat().filter(p => P[p.at] && p.online), sig = JSON.stringify(nx); if (sig === NW.sig) return; NW.sig = sig; pros = nx; render(); })));
+}
+function nearTick() {
+  if (!store || !UID) return; let pt = null; const v = view(), vis = !document.hidden;
+  const mineOpen = orders.find(o => o.cid === UID && o.status === 0 && SV[o.service]?.k === 'now');
+  if (v === 'pro' && me.online && proSt === 'approved') pt = proPos();
+  else if (mineOpen) pt = pt_(mineOpen);
+  else if (v === 'client' && vis) { try { const q = quote(); pt = q.a; } catch (e) { pt = P[$('#from') && $('#from').value]; } }
+  nearWatch(pt && pt.lat != null ? pt : null);
+  // commandes libres : seulement en ligne ; partages de course : seulement pendant une course
+  const onl = me.online && proSt === 'approved', seeOpen = v === 'pro' && proSt === 'approved' && (me.online || vis);
+  if (seeOpen && !openStop) openStop = store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); });
+  if (!seeOpen && openStop) { openStop(); openStop = null; W.open = []; mergeOrders(); }
+  const onJob = onl && orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  if (onJob && !shrStop) shrStop = store.watch('shares', [['pid', '==', UID]], d => { SHR = d || []; });
+  if (!onJob && shrStop) { shrStop(); shrStop = null; SHR = []; }
+}
+const pt_ = o => pt(o, 'from');
 function dispatchTick() {
   if (!store || !UID) return;
   const now = Date.now();
@@ -2131,7 +2182,7 @@ function dispatchTick() {
         .sort((a, b) => haversine(pt(a, 'from'), here) - haversine(pt(b, 'from'), here))[0];
       if (alt && !(lastW[alt.id] && now - lastW[alt.id] < 4000)) { noAnsAt = 0; lastW[alt.id] = now; alt.disp = { pid: UID, until: now + OFFER_MS }; put('orders', alt.id, { disp: { pid: UID, until: now + OFFER_MS }, tried: alt.tried || [] }, true); }
     } }
-  if (me.online && proSt === 'approved' && now - lastBeat > 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
+  if (me.online && proSt === 'approved' && now - lastBeat > 2 * 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
   for (const o of orders) {
     if (o.status !== 0 || SV[o.service]?.k !== 'now') continue;
     if (o.sched && o.sched - now > 15 * 60e3) continue; // programmée : pas encore
@@ -2196,7 +2247,7 @@ setInterval(() => {
   if (!(me && me.online && isReg('pro') && proSt === 'approved')) return;
   const k = dayK(now); WK[k] = Math.round(((+WK[k] || 0) + gap / 60e3) * 10) / 10;
   const keep = Object.keys(WK).sort().slice(-35); WK = Object.fromEntries(keep.map(x => [x, WK[x]])); ls.set('osgo-wk', JSON.stringify(WK));
-  if (now - wkSent > 5 * 60e3 && store) { wkSent = now; put('pros', UID, { wk: Object.fromEntries(Object.entries(WK).map(([a, b]) => [a, Math.round(b)])) }, true); }
+  if (now - wkSent > 15 * 60e3 && store) { wkSent = now; put('pros', UID, { wk: Object.fromEntries(Object.entries(WK).map(([a, b]) => [a, Math.round(b)])) }, true); }
 }, 60e3);
 const wkSum = (from, n) => { let m = 0; for (let i = 0; i < n; i++) m += +WK[dayK(from + i * 864e5)] || 0; return m; };
 const hmW = m => Math.floor(m / 60) + ':' + String(Math.round(m) % 60).padStart(2, '0');

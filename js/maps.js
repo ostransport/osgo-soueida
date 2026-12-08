@@ -113,10 +113,15 @@ export function route(a, b, onReady) {
       .then(j => {
         const rt = j.routes && j.routes[0];
         if (!rt) throw 0;
-        cache.set(k, { km: rt.distance / 1000, min: Math.round(rt.duration / 60), line: rt.geometry.coordinates.map(([x, y]) => [y, x]), real: true });
+        // point « accroché » à une route trop loin du village, ou détour absurde (frontière fermée, piste) : on garde la ligne directe
+        const snapKm = (j.waypoints || []).reduce((m, w) => Math.max(m, (+w.distance || 0) / 1000), 0), km = rt.distance / 1000, straight = haversine(a, b);
+        if (snapKm > 1.5 || km > straight * 2.6 + 4) throw 0;
+        // la ligne part du point exact et arrive au point exact : elle passe toujours par les repères numérotés
+        const line = [[a.lat, a.lon], ...rt.geometry.coordinates.map(([x, y]) => [y, x]), [b.lat, b.lon]];
+        cache.set(k, { km, min: Math.round(rt.duration / 60), line, real: true });
         onReady && onReady();
       })
-      .catch(() => cache.set(k, guess));
+      .catch(() => { cache.set(k, guess); onReady && onReady(); });
   }
   return guess;
 }

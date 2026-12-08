@@ -75,7 +75,7 @@ async function firebaseStore() {
     // Écritures liées (portefeuille) : tout passe ou rien ne passe ; chaque document est fusionné
     async batch(ops) { const b = F.writeBatch(db); ops.forEach(([c, id, d]) => b.set(F.doc(db, c, id), d, { merge: true })); await b.commit(); },
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
-    watchDoc(c, id, cb) { return F.onSnapshot(F.doc(db, c, id), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => console.warn(c, e.code)); },
+    watchDoc(c, id, cb, onErr) { return F.onSnapshot(F.doc(db, c, id), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => { console.warn(c, e.code); if (onErr) onErr(e); }); },
     async take(id, patch) {
       return F.runTransaction(db, async tx => {
         const r = F.doc(db, 'orders', id), s = await tx.get(r);
@@ -109,11 +109,13 @@ function demoStore() {
   const subs = new Set();
   const fresh = () => { try { data = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {} }; // relire juste avant d'écrire : pas d'écrasement entre onglets
   const save = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} emit(); };
-  const ok = (d, filters) => (filters || []).every(([f, op, v]) =>
-    op === '==' ? d[f] === v : op === 'array-contains' ? Array.isArray(d[f]) && d[f].includes(v) : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
+  const gv = (d, f) => f.split('.').reduce((x, k) => x == null ? undefined : x[k], d);
+  const ok = (d0, filters) => (filters || []).every(([f, op, v]) => { const d = { [f]: gv(d0, f) }; return (
+    op === '>=' ? d[f] != null && d[f] >= v : op === '<' ? d[f] != null && d[f] < v : op === '<=' ? d[f] != null && d[f] <= v : op === '>' ? d[f] != null && d[f] > v :
+    op === '==' ? d[f] === v : op === 'array-contains' ? Array.isArray(d[f]) && d[f].includes(v) : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true); });
   // compteur « comme Firestore » (démo seulement) : une lecture par document nouveau ou modifié livré à chaque écoute, 1 au minimum par requête
   const M = (window.__fsm = window.__fsm || { r: 0, w: 0, d: 0, b: 0, by: {}, wby: {} }), mr = (c, n) => { M.r += n; M.by[c] = (M.by[c] || 0) + n; };
-  const emit = () => subs.forEach(s => { const L = Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f)), prev = s.seen, now = new Map();
+  const emit = () => subs.forEach(s => { const L = Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f) && (!s.id || d.id === s.id)), prev = s.seen, now = new Map();
     let n = 0; L.forEach(d => { const j = JSON.stringify(d); now.set(d.id, j); if (!prev || prev.get(d.id) !== j) { n++; M.b += j.length; } }); if (!prev && !n) n = 1; s.seen = now; if (n) mr(s.c, n);
     s.cb(L); });
   // L'événement « storage » arrive dans les autres onglets en même temps que les données (le message BroadcastChannel pouvait arriver avant)
@@ -143,7 +145,7 @@ function demoStore() {
     },
     async signOut() { try { sessionStorage.removeItem('osgo-demo-admin'); } catch (e) {} },
     watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
-    watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
+    watchDoc(c, id, cb) { const s = { c, f: [], id, cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     async put(c, id, d, merge) { M.w++; M.wby[c] = (M.wby[c] || 0) + 1; fresh(); if (c === 'orders' && d && 'hc' in d && !(data.hcodes && data.hcodes[id] && data.hcodes[id].c === d.hc)) throw new Error('permission-denied'); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
     async del(c, id) { M.d++; fresh(); if (data[c]) delete data[c][id]; save(); },
     async bump(c, id, k) { M.w++; fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },

@@ -150,11 +150,13 @@ service cloud.firestore {
     // Partage du trajet en direct (lien secret, 6 h) : créé par le client de la course ; lisible par le lien seulement
     match /shares/{id} {
       allow get: if authed() && resource.data.exp > request.time.toMillis();
-      allow list: if false;
+      allow list: if authed() && resource.data.pid == me();
       allow create: if authed() && request.resource.data.cid == me() && get(/databases/$(db)/documents/orders/$(request.resource.data.oid)).data.cid == me()
                     && request.resource.data.exp <= request.time.toMillis() + 6 * 3600 * 1000 + 60000
                     && request.resource.data.keys().hasOnly(['cid', 'oid', 'pid', 'pname', 'veh', 'to', 'exp']);
-      allow update: if false;
+      // le chauffeur de la course y met sa position tant que le partage est valide
+      allow update: if authed() && resource.data.pid == me() && resource.data.exp > request.time.toMillis() && changes(['lat', 'lon', 'hd', 'at'])
+                    && request.resource.data.lat is number && request.resource.data.lon is number;
       allow delete: if authed() && resource.data.cid == me();
     }
     // Réclamations : la personne crée et suit sa demande (ajout de messages), l'équipe répond et clôture
@@ -261,6 +263,14 @@ service cloud.firestore {
                     || (resource.data.pid == me() && changes(['price', 'counter', 'cAt', 'msg', 'nAt'])));
     }
     // Profil public du chauffeur. Il ne peut pas se valider lui-même : seul l'admin (droit « drivers ») change « status ».
+    // Position précise du chauffeur : lui-même, le client de sa course en cours (liste « vis »), le propriétaire de sa flotte, l'équipe
+    match /pos/{uid} {
+      allow read: if authed() && (uid == me() || me() in resource.data.get('vis', []) || resource.data.get('fleet', '') == me() || can('drivers') || can('orders'));
+      // (aucune lecture supplémentaire dans la règle : une écriture de position ne coûte qu'une écriture)
+      allow write: if authed() && uid == me()
+                    && request.resource.data.keys().hasOnly(['lat', 'lon', 'hd', 'at', 'on', 'veh', 'fleet', 'vis'])
+                    && request.resource.data.get('vis', []) is list && request.resource.data.get('vis', []).size() <= 6;
+    }
     match /pros/{uid} {
       allow read: if authed();
       allow create: if authed() && uid == me() && request.resource.data.status == 'pending' && get(/databases/$(db)/documents/private/$(uid)).data.get('role', 'pro') == 'pro';

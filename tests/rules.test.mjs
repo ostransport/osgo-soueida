@@ -303,6 +303,15 @@ await t('driver cannot change the destination', drv.doc('orders/ms3').update({ t
   await t('removed staff can no longer read orders', stfu.doc('orders/o2').get(), false);
 }
 
+// --- positions précises des chauffeurs (pos) et partage de course ---
+await t('driver writes his precise position', drv.doc('pos/drv').set({ lat: 32.7, lon: 36.5, hd: 0, at: 1, on: true, veh: 0, fleet: '', vis: ['cli'] }), true);
+await t('driver cannot write someone else position', drv.doc('pos/other').set({ lat: 1, lon: 1, at: 1 }), false);
+await t('driver cannot add unknown fields to his position', drv.doc('pos/drv').set({ lat: 1, lon: 1, at: 1, note: 'x' }), false);
+await t('client of the current ride reads the driver position', cli.doc('pos/drv').get(), true);
+await t('another user cannot read the driver position', thief.doc('pos/drv').get(), false);
+await t('another user cannot list driver positions', thief.collection('pos').get(), false);
+await t('admin team reads driver positions', boss.collection('pos').get(), true);
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

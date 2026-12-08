@@ -22,10 +22,14 @@ try {
   if (!sh.exists()) throw 0; const S = sh.data();
   $('t').textContent = 'رحلة Speed مع ' + (S.pname || 'السائق');
   let car = null, dest = S.to ? L.marker([S.to.lat, S.to.lon]).addTo(m) : null, fit = false;
-  F.onSnapshot(F.doc(db, 'pros', S.pid), d => { const p = d.data(); if (!p || p.lat == null) { $('s').textContent = 'بانتظار موقع السائق…'; return; }
+  const show = p => {
     const ll = [p.lat, p.lon], ic = L.divIcon({ className: 'mk', html: `<i>${ICO[+S.veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] });
     if (car) car.setLatLng(ll); else car = L.marker(ll, { icon: ic }).addTo(m);
-    if (S.to) { const km = m.distance(ll, [S.to.lat, S.to.lon]) / 1000 * 1.3; $('s').textContent = 'الوصول خلال ~' + Math.max(1, Math.round(km / 35 * 60)) + ' دقيقة · آخر تحديث ' + new Date(p.gpsAt || p.seen || Date.now()).toLocaleTimeString('ar'); }
-    if (!fit) { fit = true; m.fitBounds(S.to ? [ll, [S.to.lat, S.to.lon]] : [ll, ll], { padding: [60, 60], maxZoom: 15 }); } });
+    if (S.to) { const km = m.distance(ll, [S.to.lat, S.to.lon]) / 1000 * 1.3; $('s').textContent = 'الوصول خلال ~' + Math.max(1, Math.round(km / 35 * 60)) + ' دقيقة · آخر تحديث ' + new Date(p.at || p.gpsAt || p.seen || Date.now()).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }); }
+    if (!fit) { fit = true; m.fitBounds(S.to ? [ll, [S.to.lat, S.to.lon]] : [ll, ll], { padding: [60, 60], maxZoom: 15 }); } };
+  $('s').textContent = 'بانتظار موقع السائق…';
+  // position mise dans le partage par l'appli du chauffeur ; ancienne méthode (fiche du chauffeur) si rien n'arrive
+  F.onSnapshot(F.doc(db, 'shares', id), d => { const p = d.data(); if (p && p.lat != null) show(p); }, () => {});
+  setTimeout(() => { if (!car) F.onSnapshot(F.doc(db, 'pros', S.pid), d => { const p = d.data(); if (p && p.lat != null) show(p); }, () => {}); }, 15000);
 } catch (e) { $('t').textContent = 'انتهت صلاحية الرابط'; $('s').textContent = 'هذا الرابط لم يعد صالحاً (6 ساعات بعد إنشائه).'; }
 </script></body></html>

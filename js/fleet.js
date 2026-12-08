@@ -74,7 +74,9 @@ export function initFleet(ctx) {
   function start(id) {
     uid = id;
     st().watchDoc('fleets', uid, d => { F = d; ctx.rerender(); });
-    st().watch('pros', [['fleet', '==', uid]], d => { drivers = d; ctx.rerender(); });
+    let raw = [], POS = {}; const mix = () => { drivers = raw.map(d => { const q = POS[d.id]; return q && q.on !== false && q.lat != null ? { ...d, lat: q.lat, lon: q.lon, hd: q.hd, gpsAt: q.at } : d; }); ctx.rerender(); };
+    st().watch('pros', [['fleet', '==', uid]], d => { raw = d; mix(); });
+    st().watch('pos', [['fleet', '==', uid]], d => { POS = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
     st().watch('reviews', [['fleet', '==', uid]], d => { revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
   }
   const net = o => ctx.net(o);
