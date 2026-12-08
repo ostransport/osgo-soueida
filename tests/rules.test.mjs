@@ -321,6 +321,25 @@ await t('order without the time stamp in the account refused', cli.doc('orders/r
   const b2 = cli.batch(); b2.set(cli.doc('orders/rl2'), { cid: 'cli', status: 0, service: 'taxi', total: 5, km: 1, createdAt: T + 5000 }); b2.set(cli.doc('private/cli'), { lastOrd: T + 5000 }, { merge: true }); await t('second order 5 s later refused', b2.commit(), false); }
 { const b = cli.batch(); b.set(cli.doc('private/cli'), { lastOrd: Date.now() + 10 * 60e3 }, { merge: true }); await t('time stamp in the future refused', b.commit(), false); }
 
+// --- rôles de l'équipe : auditeur en lecture seule, finance, espèces ---
+await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('admins/aud').set({ role: 'staff', active: true, perms: { audit: true } }); await f.doc('admins/fin').set({ role: 'staff', active: true, perms: { finance: true } }); await f.doc('admins/mkt').set({ role: 'staff', active: true, perms: { marketing: true } }); });
+{ const aud = as('aud'), fin = as('fin'), mkt = as('mkt');
+  await t('auditor reads orders', aud.collection('orders').get(), true);
+  await t('auditor reads wallets', aud.doc('wallets/cli').get(), true);
+  await t('auditor cannot change an order', aud.doc('orders/o1').update({ status: -1 }), false);
+  await t('auditor cannot change a wallet', aud.doc('wallets/cli').set({ bal: 999999, op: 'adm', ref: 'x', at: 1 }), false);
+  await t('finance records a cash settlement', fin.doc('cashset/c1').set({ who: 'drv', kind: 'd', amt: 12.5, exp: 12.5, ref: 'r', by: 'fin', at: 1 }), true);
+  await t('cash settlements cannot be edited', fin.doc('cashset/c1').update({ amt: 1 }), false);
+  await t('cash settlements cannot be deleted', fin.doc('cashset/c1').delete(), false);
+  await t('driver sees his own settlements', drv.doc('cashset/c1').get(), true);
+  await t('driver cannot record a settlement', drv.doc('cashset/c2').set({ who: 'drv', kind: 'd', amt: 99, by: 'drv', at: 1 }), false);
+  await t('finance sets the cash limit', fin.doc('config/cash').set({ cashMax: 50 }), true);
+  await t('finance cannot change the tariffs', fin.doc('config/tarifs').set({ tb: 0.1 }, { merge: true }), false);
+  await t('marketing creates a coupon', mkt.doc('coupons/MKT10').set({ on: true, pct: 10, max: 1, until: 9e12 }), true);
+  await t('marketing cannot read wallets', mkt.doc('wallets/cli').get(), false);
+  await t('refund journal entry cannot be edited', fin.doc('ledger/rf_x').set({ kind: 'refund', amt: 1, by: 'fin', at: 1 }).then(() => fin.doc('ledger/rf_x').update({ amt: 9 })), false);
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

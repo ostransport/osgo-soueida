@@ -62,10 +62,10 @@ async function firebaseStore() {
       finally { await A.signOut(a2).catch(() => {}); }
     },
     async changePassword(pw) { await A.updatePassword(auth.currentUser, pw); },
-    watch(c, filters, cb) {
+    watch(c, filters, cb, lim) {
       let q = F.collection(db, c);
-      if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(300));
-      else q = F.query(q, F.limit(300));
+      if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(lim || 300));
+      else q = F.query(q, F.limit(lim || 300));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(c, e.code));
     },
     // merge === 'set' : fusion qui crée le document s'il n'existe pas encore (updateDoc échoue sur un document absent)

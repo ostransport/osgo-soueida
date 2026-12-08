@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { cashOver: (b, l) => `Limite d'espèces dépassée : ${b} à remettre à Speed (limite ${l}). Les nouvelles courses reprendront après votre versement.` });
+Object.assign(T.ar, { cashOver: (b, l) => `تجاوزت حد النقد: عليك تسليم ${b} لـ Speed (الحد ${l}). تعود الطلبات الجديدة بعد التسليم.` });
+Object.assign(T.en, { cashOver: (b, l) => `Cash limit exceeded: ${b} to hand over to Speed (limit ${l}). New rides resume after your settlement.` });
 Object.assign(T.fr, { wkH: 'Heures en ligne aujourd\'hui', wkW: 'semaine' });
 Object.assign(T.ar, { wkH: 'ساعات الاتصال اليوم', wkW: 'الأسبوع' });
 Object.assign(T.en, { wkH: 'Hours online today', wkW: 'week' });
@@ -814,6 +817,7 @@ function renderPro() {
   const sheetH = () => $('#psheet').offsetHeight;
   const chkCard = `<div class="card inc"><b>${esc(t('selfieT'))}</b><div class="note">${esc(t('chkBanner'))}</div><button class="pri" style="min-height:54px" data-a="chk">${esc(t('chkBtn'))}</button></div>`;
   if (cur.length && me.chkDue) h += `<p class="chknote">📸 ${esc(t('chkAfter'))}</p>`;
+  { const cs = isReg('pro') && proSt === 'approved' ? cashState() : null; if (cs && cs.over && !cur.length) h += `<div class="banner no">💵 ${esc(t('cashOver', eur(cs.bal), eur(cs.lim)))}</div>`; }
   $('#psheet').classList.toggle('mini', sheetMin && !inc);
   if (cur.length) {
     if (inc) h += offerHtml(incM, here, incGrp);
@@ -925,6 +929,9 @@ function onPos(lat, lon) {
   if (view() === 'pro') renderPro();
 }
 let lastPros = null, SHR = [], shrStop = null, POSOK = null;
+// espèces : commission due à Speed sur les courses payées en espèces, moins les versements enregistrés par l'équipe ; au-delà de la limite, plus de nouvelles courses
+let CASHS = [], myCashMax = null;
+function cashState() { const due = orders.filter(o => o.pid === UID && o.status === 3 && o.paid !== 'wallet').reduce((a, o) => a + ofBase(o) * comm / 100 * stackF(o), 0), paid = CASHS.reduce((a, x) => a + (+x.amt || 0), 0), lim = myCashMax != null ? myCashMax : +(cfg.cashMax || 0), bal = due - paid; return { bal, lim, over: lim > 0 && bal > lim }; }
 function sendPos(now) {
   const L = live; if (!L) return;
   const act = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2)), vis = [...new Set(act.map(o => o.cid).filter(Boolean))].slice(0, 6);
@@ -991,7 +998,7 @@ async function scanQR(oid) {
   const v = ov.querySelector('video'), err = ov.querySelector('.qrerr'); let st = null, live = true;
   const close = () => { live = false; if (st) st.getTracks().forEach(x => x.stop()); ov.remove(); };
   const submit = async c => { c = String(c || '').trim(); if (!/^[0-9]{6}$/.test(c)) { err.textContent = t('qrBad'); return; }
-    live = false; const ok = await put('orders', oid, { rstatus: 'picked', hc: c }, true);
+    live = false; const o0 = orders.find(x => x.id === oid) || {}; const ok = await put('orders', oid, { rstatus: 'picked', hc: c, ts: { ...(o0.ts || {}), pk: Date.now() } }, true);
     if (ok) { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} close(); renderPro(); } else { err.textContent = t('qrBad'); live = true; loop(); } };
   ov.querySelector('[data-k="x"]').onclick = close;
   ov.querySelector('[data-k="ok"]').onclick = () => submit(ov.querySelector('.qrman input').value);
@@ -1507,7 +1514,7 @@ document.addEventListener('click', async e => {
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
   if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price, offer: f.id }, true); }
   if (a === 'take') { b.disabled = true; let ok = false; const ids = (b.dataset.grp || id).split(',').filter(Boolean);
-    for (const tid of ids) { try { const o0 = orders.find(x => x.id === tid), stk = !!(o0 && o0.disp && o0.disp.stack); const r = await store.take(tid, { status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}), ...(stk ? { stack: true, stackPct: Math.min(100, Math.max(10, Math.round(+o0.disp.sp || stackPct()))) } : {}) }); if (tid === ids[0]) ok = r; } catch (e) { console.warn(e); } }
+    for (const tid of ids) { try { const o0 = orders.find(x => x.id === tid), stk = !!(o0 && o0.disp && o0.disp.stack); const r = await store.take(tid, { ts: { s1: Date.now() }, status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}), ...(stk ? { stack: true, stackPct: Math.min(100, Math.max(10, Math.round(+o0.disp.sp || stackPct()))) } : {}) }); if (tid === ids[0]) ok = r; } catch (e) { console.warn(e); } }
     if (!ok) b.textContent = t('taken'); }
   if (a === 'rhand') {
     const v = ($('#hc-' + id).value || '').trim(), c = RC[id];
@@ -1591,7 +1598,7 @@ document.addEventListener('click', async e => {
   if (a === 'pickArr' || a === 'stopArr') { put('orders', id, { wa: Date.now() }, true); }
   if (a === 'stopGo') { const o = orders.find(x => x.id === id); if (o) { const wl = [...(o.wl || []), { i: o.si || 0, m: o.wa ? waitMin(o.wa) : 0 }]; put('orders', id, { si: (o.si || 0) + 1, wa: null, wl, wmin: waitPay(wl) }, true); } }
   if (a === 'next') { const o = orders.find(x => x.id === id); if (o) {
-    if (o.status === 1) { const d = { status: 2 }; if (o.wa) { const wl = [...(o.wl || []), { i: -1, m: waitMin(o.wa) }]; Object.assign(d, { wa: null, wl, wmin: waitPay(wl) }); } put('orders', id, d, true); }
+    if (o.status === 1) { const d = { status: 2, ts: { ...(o.ts || {}), s2: Date.now() } }; if (o.wa) { const wl = [...(o.wl || []), { i: -1, m: waitMin(o.wa) }]; Object.assign(d, { wa: null, wl, wmin: waitPay(wl) }); } put('orders', id, d, true); }
     else { const d = { status: 3, doneAt: Date.now() }, wm = o.service === 'taxi' ? waitPay(o.wl) : 0, fee = Math.round(wm * WRATE() * 1e4) / 1e4;
       // attente payante (au-delà des minutes gratuites, 60 min max), ajoutée au prix ; pas sur une course déjà payée par le solde
       if (fee > 0 && o.paid !== 'wallet' && !o.wfee) Object.assign(d, { wfee: fee, total: +((+o.total || 0) + fee).toFixed(4) });
@@ -2066,7 +2073,7 @@ route_();
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
-    proSt = d ? d.status || 'pending' : null; ls.set('osgo-prost', proSt || '');
+    proSt = d ? d.status || 'pending' : null; ls.set('osgo-prost', proSt || ''); myCashMax = d && d.cashMax != null && d.cashMax !== '' ? +d.cashMax : null;
     if (!pSync && me.name && view() === 'pro' && isReg('pro')) { pSync = true; if (d && (+me.updatedAt || 0) > (+d.updatedAt || 0) || d && !!d.online !== !!me.online) saveMe(); } if (window.__speedOpenWatch) window.__speedOpenWatch(); myAv = (d && d.av) || ''; me.fleet = (d && d.fleet) || ''; me.fleetName = (d && d.fleetName) || '';
     if (d) { let ch = false; if (!me.name && d.name) { me.name = d.name; ch = true; } if ((!me.skills || !me.skills.length) && d.skills && d.skills.length) { me.skills = d.skills; ch = true; }
       if (d.veh != null && me.veh !== d.veh) { me.veh = d.veh; ch = true; } if (d.at && P[d.at] && me.at !== d.at && !me.atSet) { me.at = d.at; ch = true; } if (d.rad && !me.radSet) { me.rad = d.rad; }
@@ -2098,15 +2105,16 @@ route_();
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
   // missions libres : lisibles seulement par un chauffeur validé (règle Firestore) → écoute lancée à la validation
-  window.__speedOpenWatch = () => { if (!offStop && proSt === 'approved') offStop = store.watch('orders', [['disp.pid', '==', UID]], d => { W.offd = d; mergeOrders(); }); nearTick(); }; window.__speedOpenWatch();
+  window.__speedOpenWatch = () => { if (!offStop && proSt === 'approved') { offStop = store.watch('orders', [['disp.pid', '==', UID]], d => { W.offd = d; mergeOrders(); }); store.watch('cashset', [['who', '==', UID]], d => { CASHS = d || []; renderPro(); }); } nearTick(); }; window.__speedOpenWatch();
   store.watch('orders', [['pid', '==', UID]], d => { W.pro = d; mergeOrders(); });
-  if (store.isAdmin && (ADMIN.can('orders') || ADMIN.can('finance'))) store.watch('orders', [], d => { W.all = d; mergeOrders(); });
+  // équipe : commandes des 90 derniers jours (plus ancien : exports et relevés), au lieu de « tout » limité à 300
+  if (store.isAdmin && (ADMIN.canR('orders') || ADMIN.canR('finance'))) store.watch('orders', [['createdAt', '>=', Date.now() - 90 * 864e5]], d => { W.all = d; mergeOrders(); }, 20000);
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
   if (acctRole() === 'fleet' || view() === 'fleet') store.watch('orders', [['fleet', '==', UID]], d => { W.fleet = d; mergeOrders(); });
   store.watch('restos', store.isAdmin ? [] : [['status', '==', 'approved']], d => { restos = d; render(); });
-  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'); if (c) { cfg = { ...TARIFS, ...c }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
+  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro' && me.online) gps(true); // la fiche n'est réécrite que si elle a changé (voir l'écoute pros/{uid})
   render();
 })();
@@ -2192,7 +2200,7 @@ function dispatchTick() {
   if (!store || !UID) return;
   const now = Date.now();
   stackTick(now);
-  const amPro = me.online && proSt === 'approved' && !me.chkDue && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  const amPro = me.online && proSt === 'approved' && !me.chkDue && !cashState().over && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
   // offre laissée sans réponse (ni acceptée ni refusée) : on lui propose tout de suite une autre commande, sans pénalité
   if (amPro) { orders.forEach(o => { if (o.status === 0 && o.disp && o.disp.pid === UID && o.disp.until <= now && !noAns.has(o.id)) { noAns.add(o.id); noAnsAt = now; } });
     if (noAnsAt && now - noAnsAt < 20000 && !orders.some(o => o.status === 0 && o.disp && o.disp.pid === UID && o.disp.until > now)) {

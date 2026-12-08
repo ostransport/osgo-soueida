@@ -1261,3 +1261,13 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 /* flotte : heures de travail */
 .frow2.fhead span{font-size:12px;color:var(--mut)}
 .fpanel .frow2>span:not(.fnm){min-width:46px;text-align:end;font-variant-numeric:tabular-nums}
+
+/* admin : tableau de bord, historique, espèces, lecture seule */
+.dfil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.dfil select{flex:1;min-width:130px}
+.tile.hi strong{color:var(--gold,#00c2ff)}.tile.warn strong{color:#ff6b6b}
+.dchart{width:100%;height:auto;margin-top:6px}.dchart text{font-size:11px;fill:currentColor;opacity:.7}.dchart .cg{fill:#5b6b95}.dchart .cr{fill:#00c2ff}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline:6px 2px}.lg.cg{background:#5b6b95}.lg.cr{background:#00c2ff}
+.odet{grid-column:1/-1;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}.otl{margin:4px 0;padding-inline-start:18px;font-size:13px}.otl li{margin:2px 0}.otl li.adm{color:#ffb020}
+.cpay2{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.clim{width:90px;margin-inline-start:6px}
+.rolesel{display:flex;gap:8px;align-items:center;margin:6px 0}
+#v-admin.ro [data-aa]:not([data-aa="o-det"]):not([data-aa="d-gran"]),#v-admin.ro .asg,#v-admin.ro #tnew,#v-admin.ro input[data-clim],#v-admin.ro [data-rcm]{display:none!important}
