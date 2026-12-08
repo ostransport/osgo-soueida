@@ -78,6 +78,11 @@ Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an orde
 Object.assign(T.fr, { selfieH: "Contrôle surprise : prenez un selfie pour confirmer que c'est bien vous qui travaillez.", chkBanner: "Selfie de contrôle demandé. Vous ne recevrez pas de nouvelle demande avant de l'avoir pris (vous pouvez terminer la course en cours).", chkBtn: 'Prendre le selfie' });
 Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيلفي لتأكيد أنك أنت من يعمل.', chkBanner: 'مطلوب سيلفي للتحقق. لن تصلك طلبات جديدة قبل التقاطه (يمكنك إنهاء الرحلة الحالية).', chkBtn: 'التقط السيلفي' });
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
+const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
+document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { rnoteL: 'Allergies ou demande pour le restaurant', rnotePh: 'Ex. : allergie aux noix, sans oignon, peu épicé…', rnoteS: 'Le restaurant voit cette note sur votre commande.', rnoteR: 'Note du client (allergie / demande)', legalL: 'Conditions générales et confidentialité' });
+Object.assign(T.ar, { rnoteL: 'حساسية أو طلب خاص للمطعم', rnotePh: 'مثلاً: حساسية من المكسرات، بدون بصل، قليل الحار…', rnoteS: 'يرى المطعم هذه الملاحظة على طلبك.', rnoteR: 'ملاحظة الزبون (حساسية / طلب)', legalL: 'الشروط العامة وسياسة الخصوصية' });
+Object.assign(T.en, { rnoteL: 'Allergies or request for the restaurant', rnotePh: 'E.g. nut allergy, no onion, mild…', rnoteS: 'The restaurant sees this note on your order.', rnoteR: 'Customer note (allergy / request)', legalL: 'Terms and privacy' });
 Object.assign(T.fr, { etaPick: 'Retrait', etaDrop: 'Livraison', etaDropN: n => `${n} livraisons`, etaTot: 'Total', etaMin: m => `~${m} min` });
 Object.assign(T.ar, { etaPick: 'الاستلام', etaDrop: 'التوصيل', etaDropN: n => `${n} توصيلات`, etaTot: 'المجموع', etaMin: m => `~${m} د` });
 Object.assign(T.en, { etaPick: 'Pick-up', etaDrop: 'Delivery', etaDropN: n => `${n} deliveries`, etaTot: 'Total', etaMin: m => `~${m} min` });
@@ -439,7 +444,8 @@ function renderFood(q) {
     } else {
       if (!n) { fstep = 'menu'; return renderFood(q); }
       h = `<h2>${esc(t('fCartT'))}</h2><div class="note">${esc(r.name)}</div><div class="mlist">${r.menu.filter(m => cart[r.id + ':' + m.id]).map(row).join('')}</div>
-      <div class="sumrow"><span>${esc(t('fSub'))}</span><b>${esc(eur2(q.sub))}</b></div><div class="sumrow"><span>${esc(t('fFee'))}</span><b>${esc(eur2(q.total - q.sub))}</b></div><h3 class="fh3">${esc(t('fWhere'))}</h3>`;
+      <div class="sumrow"><span>${esc(t('fSub'))}</span><b>${esc(eur2(q.sub))}</b></div><div class="sumrow"><span>${esc(t('fFee'))}</span><b>${esc(eur2(q.total - q.sub))}</b></div>
+      <label class="rnotel"><span>⚠️ ${esc(t('rnoteL'))}</span><textarea id="rnote" maxlength="200" rows="2" placeholder="${esc(t('rnotePh'))}"></textarea><small class="note">${esc(t('rnoteS'))}</small></label><h3 class="fh3">${esc(t('fWhere'))}</h3>`;
     }
   }
   setKeep($('#fui'), h);
@@ -800,7 +806,9 @@ async function scanQR(oid) {
   try {
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {} }
     if (!det) await loadLib('js/vendor/jsQR.js', 'jsQR');
-    st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); v.srcObject = st; loop();
+    st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); v.srcObject = st;
+    try { const tr = st.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.zoom) await tr.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] }); } catch (e) {}
+    loop();
   } catch (e) { err.textContent = t('qrNoCam'); }
 }
 function renderRStats(mine) {
@@ -828,7 +836,7 @@ function renderResto() {
   const ago = o => { const m = Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60e3)); return m < 1 ? t('rJustNow') : m < 60 ? t('rMinAgo', m) : new Date(o.createdAt).toLocaleTimeString(LOC[lang], { hour: '2-digit', minute: '2-digit' }); };
   const card = (o, act, st) => `<article class="rord ${st || ''}"><header><b class="rno">${o.no ? 'n° ' + esc(o.no) : ''}</b><span class="rago">${esc(ago(o))}</span><span class="rcli">${esc((o.cname || '').split(' ')[0])}</span></header>
     <ul class="ritems">${(o.items || []).map(i => `<li><b>${esc(String(i.q || 1))}×</b><span>${esc(i.n || '')}</span>${i.p != null ? `<em>${eur((+i.p || 0) * (i.q || 1))}</em>` : ''}</li>`).join('')}</ul>
-    <div class="rsum"><span>${esc(t('rSub'))}</span><b>${eur(o.sub ?? o.total)}</b></div>${o.note ? `<div class="rnote">📝 ${esc(o.note)}</div>` : ''}
+    <div class="rsum"><span>${esc(t('rSub'))}</span><b>${eur(o.sub ?? o.total)}</b></div>${o.rnote ? `<div class="ralg"><b>⚠️ ${esc(t('rnoteR'))}</b><span>${esc(o.rnote)}</span></div>` : ''}${o.note ? `<div class="rnote">📝 ${esc(o.note)}</div>` : ''}
     <div class="rto">📍 ${esc(placeLabel(o, 'to'))}</div>${WAL.restoLine(o)}
     ${o.status >= 1 && o.pname ? `<div class="rdrv"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><b>${esc(o.pname)}</b><span class="note">${esc(t('rDrvRole'))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="rnodrv">${esc(t('noDriver'))}</div>` : ''}
     ${act || ''}${hand(o)}</article>`;
@@ -1243,6 +1251,7 @@ $('#csend').addEventListener('click', async () => {
   if (svc === 'food') { o.rid = r.id; o.rname = r.name; o.sub = +q.sub.toFixed(4); o.fee = +(q.total - q.sub).toFixed(4); o.rstatus = r.sample ? 'ready' : 'new'; }
   if (toPin && q.b === toPin) o.toPos = { lat: +toPin.lat.toFixed(6), lon: +toPin.lon.toFixed(6) };
   { const n = $('#pnote').value.trim().slice(0, 120); if (n) o.note = n; $('#pnote').value = ''; }
+  if (svc === 'food') { const el = $('#rnote'), n = el ? el.value.trim().slice(0, 200) : ''; if (n) o.rnote = n; if (el) { el.value = ''; delete el.dataset.typed; } }
   if (myPos && svc !== 'food') o.fromPos = { lat: +myPos.lat.toFixed(6), lon: +myPos.lon.toFixed(6) };
 
   if (VEHQ(svc)) { o.nveh = +$('#nveh').value || 0; const kg = Math.round(+$('#kg').value || 0); if (kg > 0) o.kg = Math.min(kg, 99999); }
@@ -1417,7 +1426,7 @@ function renderDrvPages() {
   const rec = orders.filter(o => o.pid === UID && o.status >= 1).sort((a, b) => (b.doneAt || b.createdAt || 0) - (a.doneAt || a.createdAt || 0)).slice(0, 6);
   setKeep($('#phelp'), `<p class="hhi">${esc(t('dHi'))} 👋</p><h2 class="hq">${esc(t('dHowHelp'))}</h2>
     ${rec.length ? `<h3 class="dsec">${esc(t('dRecent'))}</h3><div class="hcards">${rec.map(o => `<div class="hcard"><div><b>${esc(o.rname || sname(o))}</b><small>${esc(new Date(o.doneAt || o.createdAt || 0).toLocaleString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></div><div><span>${esc((o.cname || '').split(' ')[0])}</span><b>n° ${esc(o.no || '')}</b></div></div>`).join('')}</div>` : ''}
-    <div class="dlist faq">${['q1', 'q2', 'q3', 'q4', 'q5'].map(k => `<details><summary>${esc(t('dF' + k))}</summary><p>${esc(t('dA' + k))}</p></details>`).join('')}</div><p class="note mapcr">${esc(t('mapCr'))}</p>`);
+    <div class="dlist faq">${['q1', 'q2', 'q3', 'q4', 'q5'].map(k => `<details><summary>${esc(t('dF' + k))}</summary><p>${esc(t('dA' + k))}</p></details>`).join('')}</div><p class="note mapcr"><a href="${legalUrl()}" target="_blank" rel="noopener">${esc(t('legalL'))}</a></p><p class="note mapcr">${esc(t('mapCr'))}</p>`);
 }
 $('#pstseg').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { statPer = b.dataset.per; renderDrvPages(); } });
 $('#v-pro').addEventListener('change', e => { const x = e.target.closest('[data-set]'); if (!x) return;
