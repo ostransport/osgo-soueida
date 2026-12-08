@@ -405,6 +405,19 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('outsider cannot write in the fleet log', fx.doc('fleetlog/000000000000003_abcd').set({ fleet: 'fo', by: 'fx', a: 'x', d: '', at: Date.now() }), false);
 }
 
+// --- villes, tarifs par ville, maintenance ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('admins/setx').set({ role: 'staff', active: true, perms: { settings: true } }); });
+  const setx = as('setx');
+  await t('settings team configures cities', setx.doc('config/cities').set({ shahba: { tb: 3, tk: 1 }, qanawat: { on: false } }), true);
+  await t('settings team cannot set maintenance (owner only)', setx.doc('config/maint').set({ all: true }), false);
+  await t('owner sets maintenance', boss.doc('config/maint').set({ all: false, go: false, msg: 'x' }), true);
+  await t('city tariff is enforced on new orders (too cheap refused)', mko(cli, 'cli', 'ct1', { cid: 'cli', status: 0, service: 'taxi', total: 3, km: 2, from: 'shahba', to: 'x' }), false);
+  await t('order at the city tariff accepted', mko(cli, 'cli', 'ct2', { cid: 'cli', status: 0, service: 'taxi', total: 5, km: 2, from: 'shahba', to: 'x' }), true);
+  await t('no new order from a disabled city', mko(cli, 'cli', 'ct3', { cid: 'cli', status: 0, service: 'taxi', total: 9, km: 2, from: 'qanawat', to: 'x' }), false);
+  await t('other cities keep the general tariff', mko(cli, 'cli', 'ct4', { cid: 'cli', status: 0, service: 'taxi', total: 2, km: 2, from: 'soueida-centre', to: 'x' }), true);
+  await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('config/cities').delete(); });
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

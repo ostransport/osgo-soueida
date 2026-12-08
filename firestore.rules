@@ -37,9 +37,13 @@ service cloud.firestore {
       function waitOk() { return request.resource.data.get('wmin', 0) is int && request.resource.data.get('wmin', 0) >= 0 && request.resource.data.get('wmin', 0) <= 60
           && (request.resource.data.get('wl', []) is list && request.resource.data.get('wl', []).size() <= 4)
           && (request.resource.data.get('wa', null) == null || (request.resource.data.wa is int && request.resource.data.wa <= request.time.toMillis() + 120000)); }
+      // tarifs propres à une ville (config/cities) : sinon tarifs généraux ; ville désactivée : pas de nouvelle commande au départ
+      function cty(o) { return exists(/databases/$(db)/documents/config/cities) ? get(/databases/$(db)/documents/config/cities).data.get(o.get('from', '-'), {}) : {}; }
+      function ctf(o, k, d) { return cty(o).get(k, null) is number ? cty(o).get(k, 0) : tf(k, d); }
+      function cityOn(o) { return cty(o).get('on', true) != false; }
       function priceOk(o) { let km = o.get('km', 0); let tip = o.get('tip', 0); let tot = o.total + o.get('cdisc', 0) - tip;
-        return cdOk(o) && tip is number && tip >= 0 && tip <= o.total * 0.2 && (o.get('service', '') != 'taxi' || tot >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
-            && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
+        return cdOk(o) && cityOn(o) && tip is number && tip >= 0 && tip <= o.total * 0.2 && (o.get('service', '') != 'taxi' || tot >= (ctf(o, 'tb', 1) + ctf(o, 'tk', 0.35) * km) * 0.9 - 0.05)
+            && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (ctf(o, 'fb', 0.5) + ctf(o, 'fk', 0.15) * km) * 0.9 - 0.05
                                          && tot >= o.sub + o.fee - 0.05 && tot <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
@@ -587,7 +591,8 @@ service cloud.firestore {
     }
     match /config/{id} {
       allow read: if true;
-      allow write: if can('settings') || (id == 'cash' && can('finance')) || (id == 'growth' && can('marketing'));
+      // maintenance : propriétaire seulement ; villes et tarifs : équipe « settings »
+      allow write: if (id == 'maint' && isOwner()) || (id != 'maint' && (can('settings') || (id == 'cash' && can('finance')) || (id == 'growth' && can('marketing'))));
     }
     // Équipe : chacun lit son propre document ; seul le propriétaire gère l'équipe.
     match /admins/{uid} {

@@ -19,6 +19,7 @@ try { window.__bm && __bm('modules'); } catch (e) {}
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+window.__errs = []; { const pushE = m => { try { window.__errs.push({ at: Date.now(), m: String(m).slice(0, 200) }); if (window.__errs.length > 50) window.__errs.shift(); } catch (e) {} }; window.addEventListener('error', e => pushE(e.message || e)); window.addEventListener('unhandledrejection', e => pushE((e.reason && (e.reason.message || e.reason)) || 'promise')); }
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let lang = ls.get('osgo-lang') || 'ar'; // langue officielle des plateformes : l'arabe ; 2e langue : l'anglais
 
@@ -82,6 +83,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { mntT: 'Maintenance en cours', mntS: 'Speed revient dans quelques minutes. Merci de votre patience.' });
+Object.assign(T.ar, { mntT: 'صيانة جارية', mntS: 'يعود Speed خلال دقائق. شكراً لصبركم.' });
+Object.assign(T.en, { mntT: 'Maintenance in progress', mntS: 'Speed will be back in a few minutes. Thank you for your patience.' });
 Object.assign(T.fr, { rFinT: 'Finances', rFinS: 'Solde, versements, règlements avec Speed et relevés.', rRevT: 'Avis clients', rTeamT: 'Équipe', rSetT: 'Paramètres', rsbS: 'Portail marchand' });
 Object.assign(T.ar, { rFinT: 'المالية', rFinS: 'الرصيد والسحوبات والتسويات مع Speed والكشوف.', rRevT: 'تقييمات الزبائن', rTeamT: 'الفريق', rSetT: 'الإعدادات', rsbS: 'بوابة التاجر' });
 Object.assign(T.en, { rFinT: 'Finances', rFinS: 'Balance, payouts, settlements with Speed and statements.', rRevT: 'Customer reviews', rTeamT: 'Team', rSetT: 'Settings', rsbS: 'Merchant portal' });
@@ -499,16 +503,24 @@ const MAJ_TOWNS = ['soueida-centre', 'shahba', 'salkhad', 'qanawat', 'al-kafr', 
 document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) { const el = document.getElementById(g.dataset.goto); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 
 // ---------- client ----------
+// tarifs propres à une ville (config/cities, réglés dans l'admin) : sinon le tarif général
+let CITIES = {};
+const ct = (k, place) => { const c = CITIES[place]; return c && c[k] != null && c[k] !== '' && !isNaN(+c[k]) ? +c[k] : cfg[k]; };
+// mode maintenance (config/maint) : message plein écran pour l'appli concernée ; l'administration reste ouverte
+function maint(M) { let el = $('#maintov'); const on = M && !(store && store.isAdmin) && view() !== 'admin' && (M.all || (APP && M[APP]));
+  if (!on) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'maintov'; el.className = 'sosm'; document.body.appendChild(el); }
+  el.hidden = false; el.innerHTML = `<div class="sosp"><h2>🛠️ ${esc(t('mntT'))}</h2><p>${esc(M.msg || t('mntS'))}</p></div>`; }
 function quote() {
   const S = SV[svc], r = curResto();
   const f = svc === 'food' ? (r ? r.at : 'soueida-centre') : $('#from').value, to = S.k === 'job' && !ROUTED(svc) ? f : $('#to').value;
   const a = svc !== 'food' && myPos ? myPos : P[f], b = toPin && to !== f || toPin && (ROUTED(svc) || S.k === 'now') ? toPin : P[to];
   const rt = svc === 'taxi' && tstops.length ? legsRoute([a, ...tstops, b], renderClientForm) : (ROUTED(svc) || S.k === 'now') && (f !== to || toPin || (myPos && svc !== 'food')) ? route(a, b, renderClientForm) : { km: 0, min: 0, line: null };
   let sub = 0, fee = 0, det = '';
-  if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)) + (tstops.length ? ' · ' + t('stopsN', tstops.length) : ''); }
+  if (svc === 'taxi') { fee = ct('tb', f) + ct('tk', f) * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)) + (tstops.length ? ' · ' + t('stopsN', tstops.length) : ''); }
   const sur = surPct(f, to); if (sur && (svc === 'taxi' || svc === 'food')) fee = fee * (1 + sur / 100);
   let cut = 0;
-  if (svc === 'food') { sub = cartLines(r).reduce((a, l) => a + l.unit * l.q, 0); cut = promoCut(r, sub); sub -= cut; fee = (cfg.fb + cfg.fk * rt.km) * (1 + surPct(f, to) / 100); det = t('detFood', eur(sub), eur(fee)); }
+  if (svc === 'food') { sub = cartLines(r).reduce((a, l) => a + l.unit * l.q, 0); cut = promoCut(r, sub); sub -= cut; fee = (ct('fb', f) + ct('fk', f) * rt.km) * (1 + surPct(f, to) / 100); det = t('detFood', eur(sub), eur(fee)); }
   if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); if (svc === 'parcel' && !sub) sub = cfg.pb + cfg.pk * rt.km; det = t('detJob'); }
   let cdisc = 0;
   if (cpn && (cpn.svc === 'all' || cpn.svc === svc) && sub + fee >= (cpn.min || 0)) cdisc = Math.min(+cpn.max || 0, cpn.pct ? (sub + fee) * cpn.pct / 100 : +cpn.max || 0, sub + fee);
@@ -1689,7 +1701,7 @@ async function sendOrder() {
   if (svc === 'food' && r.minOrd && q.sub + (q.cut || 0) < r.minOrd) { const m = $('.minord'); if (m) m.scrollIntoView({ block: 'center' }); return; }
   const its = svc === 'food' ? cartLines(r).map(l => ({ n: l.label, p: +l.unit.toFixed(4), q: l.q, mid: l.m.id, ...(l.code ? { opt: l.code } : {}) })) : [];
   const cph = $('#cphone').value.trim();
-  { const bv = isBlk(q.from) ? q.from : isBlk(q.to) ? q.to : null; const m = $('#cblk');
+  { const bv = isBlk(q.from) ? q.from : isBlk(q.to) ? q.to : (CITIES[q.from] && CITIES[q.from].on === false) ? q.from : null; const m = $('#cblk');
     if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
     m.hidden = true; }
   const o = { pay: payM === 'wallet' && WAL.bal() >= Math.round((+q.total || 0) * 100) ? 'wallet' : 'cash', service: svc, cid: UID, cname: n, from: q.from, to: q.to, km: +(+q.rt.km || 0).toFixed(1), total: +q.total.toFixed(4), items: its, status: 0, createdAt: Date.now() };
@@ -2146,7 +2158,7 @@ route_();
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
   if (acctRole() === 'fleet' || acctRole() === 'fstaff' || view() === 'fleet') store.watch('orders', [['fleet', '==', FST ? FST.fleet : UID]], d => { W.fleet = d; mergeOrders(); }, 1500);
   store.watch('restos', store.isAdmin ? [] : [['status', '==', 'approved']], d => { restos = d; render(); });
-  store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
+  store.watch('config', [], d => { CITIES = d.find(x => x.id === 'cities') || {}; maint(d.find(x => x.id === 'maint')); SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro' && me.online) gps(true); // la fiche n'est réécrite que si elle a changé (voir l'écoute pros/{uid})
   render();
 })();
