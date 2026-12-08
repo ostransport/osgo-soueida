@@ -81,6 +81,7 @@ jobs:
           build go     "Speed Go"     com.speedsweida.go    "${BASE}?app=go"  "assembleRelease"
           build store  "Speed Store"  com.speedsweida.store "${BASE}?app=store" "assembleRelease"
           build fleet  "Speed Fleet"  com.speedsweida.fleet "${BASE}?app=fleet" "assembleRelease"
+          build pro    "Speed Pro"    com.speedsweida.pro   "${BASE}?app=pro"   "assembleRelease"
           build driver "Speed Driver" com.speedsweida.driver "${BASE}?app=driver" "assembleRelease assembleDebug"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Speed-test.apk"
           # « Speed.apk » : copie de Speed Driver (lien court)
@@ -89,7 +90,7 @@ jobs:
       - name: Vérifier la signature
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          for f in SpeedGo SpeedDriver SpeedStore SpeedFleet; do $BT/apksigner verify --verbose --print-certs out/$f.apk | tee -a out/signature.txt; $BT/aapt2 dump badging out/$f.apk | grep -E "^package|application-label:" ; done
+          for f in SpeedGo SpeedDriver SpeedStore SpeedFleet SpeedPro; do $BT/apksigner verify --verbose --print-certs out/$f.apk | tee -a out/signature.txt; $BT/aapt2 dump badging out/$f.apk | grep -E "^package|application-label:" ; done
           ls -la out
 
       - uses: actions/upload-artifact@v4

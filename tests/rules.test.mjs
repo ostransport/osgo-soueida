@@ -429,6 +429,15 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('professional documents stay private', thief.doc('ids/drv/photos/cert').get(), false);
 }
 
+// --- bannières marketing ---
+{ await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('admins/mk2').set({ role: 'staff', active: true, perms: { marketing: true } }); });
+  const mk2 = as('mk2');
+  await t('marketing publishes a Speed Go banner', mk2.doc('banners/b1').set({ title: 'Promo', txt: 'x', on: true, at: 1 }), true);
+  await t('anyone reads banners', env.unauthenticatedContext().firestore().doc('banners/b1').get(), true);
+  await t('a client cannot publish a banner', cli.doc('banners/b2').set({ title: 'Pub', on: true }), false);
+  await t('banner title length is limited', mk2.doc('banners/b3').set({ title: 'x'.repeat(80), on: true }), false);
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

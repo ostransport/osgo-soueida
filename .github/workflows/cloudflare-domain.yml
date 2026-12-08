@@ -16,7 +16,7 @@ jobs:
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$A/pages/projects/speedsweida/domains"
-          for D in speedsweida.com www.speedsweida.com; do
+          for D in speedsweida.com www.speedsweida.com pro.speedsweida.com; do
             echo "== $D"
             curl -s -X POST "$API" -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data "{\"name\":\"$D\"}" | python3 -c 'import sys,json; r=json.load(sys.stdin); print("ajout:", "ok" if r.get("success") else [e.get("message") for e in r.get("errors",[])])'
           done

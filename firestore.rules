@@ -203,6 +203,13 @@ service cloud.firestore {
       allow create: if authed() && request.resource.data.uid == me() && id == request.resource.data.c + '_' + me();
       allow update, delete: if false;
     }
+    // Bannières publicitaires de Speed Go : lues par tous, écrites par l'équipe marketing
+    match /banners/{id} {
+      allow read: if true;
+      allow write: if can('marketing') && request.resource.data.title is string && request.resource.data.title.size() <= 50
+                    && request.resource.data.get('txt', '') is string && request.resource.data.get('txt', '').size() <= 120;
+      allow delete: if can('marketing');
+    }
     // Annonce de l'équipe affichée dans les applis (bandeau)
     match /announce/{id} {
       allow read: if true;

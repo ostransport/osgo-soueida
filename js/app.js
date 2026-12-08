@@ -648,13 +648,21 @@ const SVG_BG = { plumb: 'linear-gradient(135deg,#a5f3fc,#06b6d4)', elec: 'linear
 Object.assign(T.fr, { hHi: n => n ? `Salut ${n} 👋` : 'Salut 👋', hWhere: 'Où allez-vous ?', hTaxiS: 'Prix affiché avant de partir', hFoodS: 'Vos restos préférés, livrés chauds', hMore: 'Tout ce dont vous avez besoin', hPromo: '⚡ Rapide, local et sûr : des chauffeurs vérifiés partout à Soueïda.' });
 Object.assign(T.ar, { hHi: n => n ? `أهلاً ${n} 👋` : 'أهلاً 👋', hWhere: 'إلى أين؟', hTaxiS: 'السعر يظهر قبل الانطلاق', hFoodS: 'مطاعمك المفضّلة، توصيل ساخن', hMore: 'كل ما تحتاجه', hPromo: '⚡ سريع، محلي وآمن: سائقون موثّقون في كل السويداء.' });
 Object.assign(T.en, { hHi: n => n ? `Hi ${n} 👋` : 'Hi 👋', hWhere: 'Where to?', hTaxiS: 'Price shown before you go', hFoodS: 'Your favourite food, delivered hot', hMore: 'Everything you need', hPromo: '⚡ Fast, local and safe: verified drivers all over Sweida.' });
+// bannières de l'équipe marketing (collection banners, seulement celles en ligne : une seule écoute, 10 au plus)
+let BAN = [], banW = false;
+function banHtml() {
+  if (!banW && store) { banW = true; store.watch('banners', [['on', '==', true]], d => { BAN = d || []; if (view() === 'client') renderHome(); }, 10); }
+  const now = Date.now(), city = ($('#from') && $('#from').value) || (acct && acct.client && acct.client.vil) || '';
+  const L = BAN.filter(b => (!b.from || b.from <= now) && (!b.to || b.to >= now) && (!b.city || b.city === city)).slice(0, 5);
+  return L.length ? `<div class="cban">${L.map(b => `<button type="button" class="cbn ${esc(b.col || 'cyan')}" ${b.svc && SV[b.svc] ? `data-s="${esc(b.svc)}"` : ''}><b>${esc(b.title)}</b>${b.txt ? `<span>${esc(b.txt)}</span>` : ''}</button>`).join('')}</div>` : '';
+}
 function renderHome() {
   const fn = acct && acct.client && acct.client.fn;
   const tile = k => `<button data-s="${k}" class="st"><span class="se" style="background:${SVG_BG[k]}">${EMO[k]}</span><b>${esc(T[lang].svc[k])}</b></button>`;
   $('#cgrid').innerHTML = `<div class="chi"><b>${esc(t('hHi', fn))}</b></div>
   <button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
   <div class="cbig"><button data-s="taxi" class="bt taxi"><b>${esc(T[lang].svc.taxi)}</b><span>${esc(t('hTaxiS'))}</span><i>🚕</i></button><button data-s="food" class="bt food"><b>${esc(T[lang].svc.food)}</b><span>${esc(t('hFoodS'))}</span><i>🍔</i></button></div>
-  <div class="cpromo">${esc(t('hPromo'))}</div>
+  ${banHtml()}<div class="cpromo">${esc(t('hPromo'))}</div>
   <h3 class="fh3">${esc(t('hMore'))}</h3>
   <div class="cmini">${Object.keys(SV).filter(k => k !== 'taxi' && k !== 'food').map(tile).join('')}</div>`;
 }
