@@ -1156,3 +1156,8 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .admcall{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}.admcall b{font-size:17px}.admcall span{font-size:14px}
 
 .alog{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}.alr{font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}.alr code{direction:ltr;unicode-bidi:embed;font-size:12px}.alr small{display:block;color:var(--mut);direction:ltr;text-align:start;word-break:break-all;font-size:11px}
+
+.rdlv{margin:8px 0}.rdgo{width:100%;min-height:52px;font-size:16px}
+.rdcard{display:flex;flex-direction:column;gap:10px}.rdcard .acts{display:flex;gap:8px}.rdcard .acts button{flex:1;min-height:48px}
+.rdpay{border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.rdpay label{display:flex;gap:8px;align-items:flex-start}
+.rdsum{background:var(--card);border-radius:12px;padding:8px 12px}.rdsum .tot b{color:var(--ac,#7df9ff);font-size:18px}

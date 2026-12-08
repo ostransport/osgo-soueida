@@ -80,6 +80,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { rdBtn: 'Demander un livreur Speed', rdHow: 'Pour une commande reçue par téléphone ou WhatsApp : Speed calcule la livraison et l’envoie aux livreurs disponibles.', rdName: 'Nom du client', rdPh: 'Téléphone du client', rdTo: 'Village / quartier de livraison', rdVal: 'Montant de la commande', rdAddr: 'Adresse précise', rdAddrPh: 'Rue, repère, bâtiment…', rdPay: 'Paiement', rdCash: 'Le client paie tout au livreur (commande + livraison)', rdPre: 'Commande déjà payée : le livreur encaisse seulement la livraison', rdDist: 'Distance', rdFee: 'Livraison', rdCollect: 'Le livreur encaisse auprès du client', rdSend: 'Envoyer aux livreurs', rdCancel: 'Annuler', rdBadC: 'Nom et téléphone du client obligatoires.', rdBadV: 'Indiquez le montant de la commande.', rdBadA: 'Indiquez l’adresse précise.', rdFail: 'Envoi impossible : vérifiez la connexion.', rdOk: n => `Commande n° ${n} envoyée aux livreurs : elle apparaît dans « En préparation ».`, rdItem: 'Commande par téléphone / WhatsApp', payPre: f => `Commande déjà payée : encaissez seulement la livraison (${f}).` });
+Object.assign(T.ar, { rdBtn: 'اطلب سائق Speed', rdHow: 'لطلب وصلك بالهاتف أو واتساب: يحسب Speed رسوم التوصيل ويرسله إلى السائقين المتاحين.', rdName: 'اسم الزبون', rdPh: 'هاتف الزبون', rdTo: 'قرية / حي التوصيل', rdVal: 'قيمة الطلب', rdAddr: 'العنوان بالتفصيل', rdAddrPh: 'الشارع، علامة مميزة، البناء…', rdPay: 'الدفع', rdCash: 'الزبون يدفع كل شيء للسائق (الطلب + التوصيل)', rdPre: 'الطلب مدفوع مسبقاً: السائق يحصّل رسوم التوصيل فقط', rdDist: 'المسافة', rdFee: 'التوصيل', rdCollect: 'يحصّل السائق من الزبون', rdSend: 'أرسل إلى السائقين', rdCancel: 'إلغاء', rdBadC: 'اسم الزبون وهاتفه مطلوبان.', rdBadV: 'اكتب قيمة الطلب.', rdBadA: 'اكتب العنوان بالتفصيل.', rdFail: 'تعذّر الإرسال: تحقّق من الاتصال.', rdOk: n => `أُرسل الطلب رقم ${n} إلى السائقين، وهو يظهر في «قيد التحضير».`, rdItem: 'طلب عبر الهاتف / واتساب', payPre: f => `الطلب مدفوع مسبقاً: حصّل رسوم التوصيل فقط (${f}).` });
+Object.assign(T.en, { rdBtn: 'Request a Speed courier', rdHow: 'For an order received by phone or WhatsApp: Speed prices the delivery and sends it to available couriers.', rdName: 'Customer name', rdPh: 'Customer phone', rdTo: 'Delivery village / area', rdVal: 'Order amount', rdAddr: 'Exact address', rdAddrPh: 'Street, landmark, building…', rdPay: 'Payment', rdCash: 'Customer pays everything to the courier (order + delivery)', rdPre: 'Order already paid: courier collects the delivery fee only', rdDist: 'Distance', rdFee: 'Delivery', rdCollect: 'Courier collects from the customer', rdSend: 'Send to couriers', rdCancel: 'Cancel', rdBadC: 'Customer name and phone are required.', rdBadV: 'Enter the order amount.', rdBadA: 'Enter the exact address.', rdFail: 'Could not send: check the connection.', rdOk: n => `Order no. ${n} sent to couriers: it shows under "Preparing".`, rdItem: 'Phone / WhatsApp order', payPre: f => `Order already paid: collect the delivery fee only (${f}).` });
 Object.assign(T.fr, { admCallT: 'Une commande vous attend', admCallS: 'Il y a beaucoup de demandes : appuyez sur GO pour passer en ligne, puis acceptez ou refusez.' });
 Object.assign(T.ar, { admCallT: 'طلب بانتظارك', admCallS: 'الطلبات كثيرة: اضغط «ابدأ» للاتصال، ثم اقبل الطلب أو ارفضه.' });
 Object.assign(T.en, { admCallT: 'An order is waiting for you', admCallS: 'Demand is high: tap GO to go online, then accept or decline.' });
@@ -484,7 +487,7 @@ const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.sta
 const sname = o => T[lang].svc[o.service] || '';
 // code de livraison à 4 chiffres : le client le donne au chauffeur à la remise (le chauffeur ne peut pas le lire)
 const DC = {}, dcAsk = new Set();
-const needCode = o => o.service !== 'taxi';
+const needCode = o => o.service !== 'taxi' && o.src !== 'store'; // commande téléphone du restaurant : le client n'a pas l'appli, donc pas de code
 function dcodeLine(o) {
   if (!needCode(o) || o.status < 0 || o.status > 2) return '';
   if (!DC[o.id]) { const l = ls.get('osgo-dc-' + o.id); if (l) DC[o.id] = l; else if (!dcAsk.has(o.id) && store) { dcAsk.add(o.id); store.get('dcodes', o.id).then(d => { if (d && d.c) { DC[o.id] = d.c; render(); } }).catch(() => {}); } }
@@ -668,7 +671,7 @@ function renderPro() {
     </div>
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</div></div>
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
-    ${o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
+    ${o.prepaid ? `<div class="note"><b>${esc(t('payPre', eur(o.fee)))}</b></div>` : o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
     ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
 
     ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
@@ -825,7 +828,51 @@ function renderRStats(mine) {
     <section class="rbox"><h3>${esc(t('rTop'))}</h3>${top.length ? top.map(([n, d]) => `<div class="rbar"><span>${esc(n)}</span><i style="width:${Math.round(d.q / mx * 100)}%"></i><b>${d.q}×</b></div>`).join('') : `<p class="note">${esc(t('rNoData'))}</p>`}</section>
     <section class="rbox"><h3>${esc(t('rHours'))}</h3><div class="rhrs">${hrs.map((v, h) => `<span title="${h}h" style="height:${Math.max(3, Math.round(v / hm * 100))}%"></span>`).join('')}</div><div class="dax"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div></section>`);
 }
+// ---- Le restaurant demande un livreur Speed pour une commande reçue par téléphone ou WhatsApp ----
+let rdOpen = false, rdMsg = '';
+function rdQuote() {
+  const to = ($('#rdto') || {}).value || rme.at, A = P[rme.at], B = P[to], rt = A && B && to !== rme.at ? route(A, B, renderRdlv) : { km: 0, min: 0 };
+  const sub = Math.max(0, (+(($('#rdval') || {}).value) || 0) / R()), fee = cfg.fb + cfg.fk * (+rt.km || 0);
+  const pre = ($('[name=rdpay]:checked') || {}).value === 'pre';
+  return { to, rt, sub, fee, total: sub + fee, pre, collect: pre ? fee : sub + fee };
+}
+function renderRdlv() {
+  const el = $('#rdlv'); if (!el) return;
+  if (restoSt !== 'approved') { el.innerHTML = ''; return; }
+  if (!rdOpen) { el.innerHTML = `<button class="pri rdgo" data-a="rd-open">🛵 ${esc(t('rdBtn'))}</button>${rdMsg ? `<p class="note ok">${esc(rdMsg)}</p>` : ''}`; return; }
+  if (!el.querySelector('#rdval')) {
+    const vs = Object.keys(P).sort((a, b) => nm(a).localeCompare(nm(b), lang)).map(id => `<option value="${esc(id)}"${id === rme.at ? ' selected' : ''}>${esc(nm(id))}</option>`).join('');
+    el.innerHTML = `<div class="card rdcard"><b>🛵 ${esc(t('rdBtn'))}</b><p class="note">${esc(t('rdHow'))}</p>
+      <div class="row"><label><span>${esc(t('rdName'))}</span><input id="rdnm" maxlength="60" autocomplete="off"></label><label><span>${esc(t('rdPh'))}</span><input id="rdph" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label></div>
+      <div class="row"><label><span>${esc(t('rdTo'))}</span><select id="rdto">${vs}</select></label><label><span>${esc(t('rdVal'))} (${esc(cfg.cur === 'SYP' ? 'ل.س' : '$')})</span><input id="rdval" type="number" inputmode="decimal" min="0" step="any"></label></div>
+      <label><span>${esc(t('rdAddr'))}</span><input id="rdaddr" maxlength="120" placeholder="${esc(t('rdAddrPh'))}"></label>
+      <fieldset class="rdpay"><legend>${esc(t('rdPay'))}</legend><label><input type="radio" name="rdpay" value="cash" checked> ${esc(t('rdCash'))}</label><label><input type="radio" name="rdpay" value="pre"> ${esc(t('rdPre'))}</label></fieldset>
+      <div class="rdsum" id="rdsum"></div><p class="err" id="rderr" role="alert"></p>
+      <div class="acts"><button class="pri" data-a="rd-send">${esc(t('rdSend'))}</button><button data-a="rd-close">${esc(t('rdCancel'))}</button></div></div>`;
+    el.querySelectorAll('input,select').forEach(i => i.addEventListener('input', renderRdlv));
+  }
+  const q = rdQuote();
+  $('#rdsum').innerHTML = `<div class="sumrow"><span>${esc(t('rdDist'))}</span><b>${esc(q.rt.km ? kmf(q.rt.km) + (lang === 'ar' ? ' كم' : ' km') : '—')}</b></div><div class="sumrow"><span>${esc(t('rdFee'))}</span><b>${esc(eur(q.fee))}</b></div><div class="sumrow tot"><span>${esc(t('rdCollect'))}</span><b>${esc(eur(q.collect))}</b></div>`;
+}
+async function rdSend(b) {
+  const nmv = $('#rdnm').value.trim(), ph = $('#rdph').value.trim(), q = rdQuote(), err = $('#rderr');
+  if (!nmv || !/^[+0-9 ]{6,20}$/.test(ph)) { err.textContent = t('rdBadC'); return; }
+  if (!(q.sub > 0) && !q.pre) { err.textContent = t('rdBadV'); return; }
+  if (q.to === rme.at && !$('#rdaddr').value.trim()) { err.textContent = t('rdBadA'); return; }
+  if (b.disabled) return; b.disabled = true; err.textContent = '';
+  const o = { service: 'food', src: 'store', pay: 'cash', cid: UID, cname: nmv, rid: UID, rname: rme.name || '', from: rme.at, to: q.to, km: +(+q.rt.km || 0).toFixed(1),
+    items: [{ n: t('rdItem'), p: +q.sub.toFixed(4), q: 1 }], sub: +q.sub.toFixed(4), fee: +q.fee.toFixed(4), total: +(q.sub + q.fee).toFixed(4), status: 0, rstatus: 'accepted', prep: 10, prepAt: Date.now(), createdAt: Date.now(), tried: [] };
+  if (q.pre) o.prepaid = true;
+  const ad = $('#rdaddr').value.trim().slice(0, 120); if (ad) o.note = ad;
+  let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 6000))]); } catch (e) { no = Math.floor(Math.random() * 1000); }
+  o.no = String(no).padStart(3, '0');
+  const oid = newId('o'), ok = await put('orders', oid, o);
+  if (!ok) { err.textContent = t('rdFail'); b.disabled = false; return; }
+  await put('contacts', oid, { cid: UID, cphone: ph, rid: UID });
+  rdOpen = false; rdMsg = t('rdOk', o.no); renderRdlv(); renderResto();
+}
 function renderResto() {
+  renderRdlv();
   if (isReg('resto')) walBox('#rstm', STM.listHtml(UID, 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === UID && o.status === 3).length);
   if (isReg('resto')) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
   if (isReg('resto')) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
@@ -1183,6 +1230,9 @@ document.addEventListener('click', async e => {
     put('orders', id, { rstatus: 'picked' }, true);
   }
   if (a === 'scanqr') { scanQR(id); return; }
+  if (a === 'rd-open') { rdOpen = true; rdMsg = ''; renderRdlv(); return; }
+  if (a === 'rd-close') { rdOpen = false; renderRdlv(); return; }
+  if (a === 'rd-send') { rdSend(b); return; }
   if (a === 'chk') { runCheck(); return; }
   if (a === 'goOff') { $('#pstop').click(); return; }
   if (a === 'refuse') { refAsk = id; renderPro(); return; }

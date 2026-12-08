@@ -33,7 +33,8 @@ export function initStatements(ctx) {
       .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
     const lines = mine.map(o => {
       const food = o.service === 'food' && o.fee != null;
-      const gross = role === 'resto' ? +o.sub || 0 : food ? +o.fee || 0 : +o.total || 0;
+      // commande téléphone / WhatsApp envoyée par le restaurant : pas de commission sur son montant, seulement sur la livraison (chauffeur)
+      const gross = role === 'resto' ? (o.src === 'store' ? 0 : +o.sub || 0) : food ? +o.fee || 0 : +o.total || 0;
       const f = role !== 'resto' && o.stack ? Math.min(1, (+o.stackPct || 50) / 100) : 1;
       const cm = r2(gross - (gross - gross * (role === 'resto' ? rc : c) / 100) * f);
       return { at: o.doneAt, no: o.no || '', svc: o.service, gross: r2(gross), comm: cm, net: r2(gross - cm), wal: o.paid === 'wallet' };

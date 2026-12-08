@@ -194,6 +194,13 @@ await t('driver cannot write a call', drv.doc('calls/drv').set({ at: 1 }), false
 await t('boss sends a call to an offline driver', boss.doc('calls/drv').set({ at: 5 }), true);
 await t('anyone can read one call (no personal data)', env.unauthenticatedContext().firestore().doc('calls/drv').get(), true);
 await t('nobody can list calls', thief.collection('calls').get(), false);
+// --- le restaurant demande un livreur (commande téléphone / WhatsApp) ---
+const so = { service: 'food', src: 'store', cid: 'res', rid: 'res', rname: 'Chez A', from: 'a', to: 'b', km: 4, sub: 5, fee: 1.1, total: 6.1, status: 0, rstatus: 'accepted', items: [] };
+await t('approved restaurant requests a courier', res.doc('orders/st1').set(so), true);
+await t('restaurant cannot underprice the delivery', res.doc('orders/st2').set({ ...so, fee: 0.1, total: 5.1 }), false);
+await t('restaurant cannot request for another restaurant', res.doc('orders/st3').set({ ...so, rid: 'other' }), false);
+await t('driver cannot create a store delivery', drv.doc('orders/st4').set({ ...so, cid: 'drv', rid: 'drv' }), false);
+await t('restaurant stores the customer phone', res.doc('contacts/st1').set({ cid: 'res', cphone: '0999', rid: 'res' }), true);
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);
