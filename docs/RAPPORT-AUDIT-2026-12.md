@@ -131,3 +131,40 @@ La refonte couvre aussi :
   - Solutions de repli pour les anciennes WebView Huawei (couleurs, cases à cocher).
   - Caméra par nom d'objectif, avec repli automatique.
 - **Indépendance.** Aucun lien avec OS Transport (facturation, comptes, données).
+
+## 6. Mise à jour : Speed Pro, Admin complété, coûts recalculés
+
+### Speed Pro (سبيد برو) : 6e application
+- Adresse : `pro.speedsweida.com` (et `speedsweida.com/pro/`), application Android « Speed Pro » (com.speedsweida.pro), couleur violette.
+- Inscription professionnelle : métiers (ménage, mécanique, bricolage, plomberie, électricité, peinture, climatisation, jardinage, déménagement), expérience, présentation, zone, documents privés (identité, photo, diplôme, photo d'un travail), validation par Speed Admin.
+- Demandes des clients de Speed Go (selon métiers et distance) → devis (prix, date et heure proposées, message), négociation, retrait.
+- Rendez-vous : date du devis choisi, changement de date par le professionnel, appel du client, début et fin du travail.
+- Messagerie, avis clients, revenus (montant, commission Speed, net, espèces, commission due), export Excel, assistance.
+- Speed Go : nouveaux services Plomberie, Électricité, Peinture, Climatisation ; badge « Speed Pro ✓ » et date proposée sur les devis ; rendez-vous affiché sur la commande.
+- Speed Admin : filtre « Speed Pro » dans les chauffeurs/prestataires (validation, documents, identifiant Speed).
+- Sécurité vérifiée par les règles : le client ne peut accepter que la date du devis ; seul le professionnel choisi peut déplacer le rendez-vous (sans toucher au prix) ; documents privés.
+
+### Speed Admin : cahier des charges complété
+- Campagnes et bannières : bannières en haut de Speed Go (période, ville, service lié, couleur), arrêt et relance ; résultats des codes promo (utilisations, montant offert, commandes générées).
+- Comptabilité complète : synthèse 12 mois (commandes, montant, revenus Speed, promotions, résultat), créances (espèces à recevoir), dettes (soldes détenus), remboursements, export Excel ; en plus du journal financier, des contre-écritures et des archives.
+- Assistance : tickets attribuables à un membre de l'équipe, priorité « urgent », filtres « Mes tickets » et « Non attribués ».
+
+### Coûts Firebase recalculés (après toutes les modifications, optimisations conservées)
+Prix officiels Firestore, région simple, par mois, avec l'offre gratuite déduite. Hypothèses : 5 % de chauffeurs, 1 % de professionnels Speed Pro, 1,5 % de restaurants, 5 commandes et 0,4 demande de service par 100 utilisateurs et par jour.
+
+| Utilisateurs | Lectures / jour | Écritures / jour | Coût Firestore / mois | Dont Speed Pro (lectures / jour) |
+|---|---|---|---|---|
+| 1 000 | ≈ 52 000 | ≈ 6 000 | ≈ 0,01 $ | ≈ 500 |
+| 5 000 | ≈ 396 000 | ≈ 50 000 | ≈ 6,85 $ | ≈ 3 000 |
+| 10 000 | ≈ 793 000 | ≈ 100 000 | ≈ 16 $ | ≈ 7 800 |
+| 50 000 | ≈ 4 040 000 | ≈ 500 000 | ≈ 91 $ | ≈ 111 000 |
+| 100 000 | ≈ 8 260 000 | ≈ 1 000 000 | ≈ 187 $ | ≈ 402 000 |
+
+- Vers 1 000 utilisateurs actifs, le quota gratuit Spark (50 000 lectures par jour) est atteint : au-delà, l'application serait ralentie en fin de journée. Le forfait Blaze devient alors nécessaire (coût réel ≈ 0,01 $/mois à cette taille). **Rien n'est activé sans votre accord.**
+- Cloud Functions (si activées) : ≈ 0 $ (dans le gratuit) + ≈ 0,20 $/mois d'infrastructure. SMS : non activés (ils seraient le poste le plus cher : 36 $ à 9 240 $/mois selon la taille).
+- Sans les optimisations faites, les mêmes tailles coûteraient de 13 $ à 139 000 $ par mois.
+- Les écritures du tableau sont arrondies ; le détail est dans `docs/cout-firebase-model.py`.
+
+### Activations manuelles en plus
+- `pro.speedsweida.com` : ajouter un enregistrement DNS CNAME `pro` → `speedsweida.pages.dev`, puis lancer l'action GitHub « Cloudflare : relier le domaine » (déjà prête). En attendant, Speed Pro marche sur `speedsweida.com/pro/`.
+- Republier les règles Firebase (rules.html) pour Speed Pro, les bannières et le reste.

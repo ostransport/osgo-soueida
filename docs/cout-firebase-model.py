@@ -26,8 +26,20 @@ def scen(U, opt):
     gps_r = gps_w*listeners                               # chaque position renvoyée à chaque écouteur
     disp_r = orders*6*(drv_conc if not opt else min(drv_conc, 25))                           # commandes libres (status 0) vues par les chauffeurs en ligne
     rules_r = order_w*2                                   # get()/exists() dans les règles
-    reads = open_r + gps_r + disp_r + rules_r + orders*20
-    br = dict(open=open_r, gps=gps_r, disp=disp_r, rules=rules_r)
+    # --- ajouts décembre 2026 : Speed Pro, bannières, villes / maintenance, journal de flotte, Fleet, comptabilité
+    spros = max(10, round(U*0.01)); jobs = U*0.004            # professionnels ; demandes de services / jour
+    sp_opens = spros*0.5*3                                      # la moitié ouvre Speed Pro 3 fois / jour
+    open_jobs = max(5, jobs*0.5)                                # demandes ouvertes en même temps (status 0, tous services)
+    sp_r = sp_opens*(open_jobs + 20 + 8) + jobs*3*spros*0.05    # demandes ouvertes + mes travaux + config ; mises à jour vues par ~5 % des pros
+    sp_w = jobs*(3*1.0 + 4)                                     # 3 devis / demande, choix, rendez-vous, début, fin, avis
+    ban_r = opens*3 if opt else opens*3                         # bannières en ligne (3 en moyenne) à chaque ouverture
+    cfg_r = (opens + drivers*2)*2                               # config/cities et config/maint (lus avec la config)
+    rule_city = orders*1                                        # tarif de la ville lu par la règle à chaque commande
+    fleets = max(2, round(U*0.001)); fleet_r = fleets*3*min(1500, orders*30*0.3/fleets) if opt else 0   # Speed Fleet : commandes de la flotte (cache local : ~1 relecture complète / jour / appareil)
+    fleet_w = fleets*10                                         # journal d'activité, contrats, dépenses
+    reads = open_r + gps_r + disp_r + rules_r + orders*20 + sp_r + ban_r + cfg_r + rule_city + fleet_r
+    writes += sp_w + fleet_w
+    br = dict(open=open_r, gps=gps_r, disp=disp_r, rules=rules_r, spro=sp_r, banners=ban_r, fleet=fleet_r)
     # --- facture
     r_cost = max(0, reads - FREE_R)*R_READ*D; w_cost = max(0, writes - FREE_W)*R_WRITE*D
     del_cost = 0
@@ -52,7 +64,7 @@ def extras(U):
     return dict(inv=round(inv), fn=fn+fn_cpu, infra=infra, sms=sms, new=new, loy=loy, ref=ref, plus=plus)
 import json
 out = []
-for U in [1000, 5000, 10000, 50000]:
+for U in [1000, 5000, 10000, 50000, 100000]:
     a, b, x = scen(U, False), scen(U, True), extras(U)
     out.append(dict(cur=a, opt=b, x=x))
     print(U, '| cur reads/day', a['reads_day'], 'writes/day', a['writes_day'], f"fs ${a['firestore']:.2f}", '| opt reads/day', b['reads_day'], f"fs ${b['firestore']:.2f}",
