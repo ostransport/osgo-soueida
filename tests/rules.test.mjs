@@ -225,6 +225,14 @@ await t('client adds a message', cli.doc('tickets/k1').update({ msgs: [{ by: 'u'
 await t('client cannot rewrite history', cli.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: 'changed', at: 1 }, { by: 'u', txt: 'more', at: 2 }, { by: 'u', txt: 'x', at: 3 }], upd: 3, st: 'open' }), false);
 await t('another user cannot read the complaint', drv.doc('tickets/k1').get(), false);
 await t('team answers', boss.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: 'help', at: 1 }, { by: 'u', txt: 'more', at: 2 }, { by: 'a', txt: 'ok', at: 3 }], st: 'answered', upd: 3 }), true);
+// --- codes promo ---
+await t('team creates a promo code', boss.doc('coupons/WELCOME').set({ on: true, pct: 50, max: 1, min: 0, svc: 'all', until: Date.now() + 864e5, at: 1 }), true);
+await t('client cannot create a promo code', cli.doc('coupons/FREE').set({ on: true, pct: 100, max: 99, until: Date.now() + 864e5 }), false);
+const co = { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: 2, total: 0.7, cpn: 'WELCOME', cdisc: 1, tried: [] };
+await t('coupon order without the usage record refused', cli.doc('orders/cp0').set(co), false);
+{ const bt = cli.batch(); bt.set(cli.doc('orders/cp1'), co); bt.set(cli.doc('cpnuse/WELCOME_cli'), { uid: 'cli', c: 'WELCOME', oid: 'cp1', at: 1 }); await t('client orders with a promo code', bt.commit(), true); }
+{ const bt = cli.batch(); bt.set(cli.doc('orders/cp2'), co); bt.set(cli.doc('cpnuse/WELCOME_cli'), { uid: 'cli', c: 'WELCOME', oid: 'cp2', at: 2 }, { merge: true }); await t('promo code used only once', bt.commit(), false); }
+{ const bt = cli.batch(); bt.set(cli.doc('orders/cp3'), { ...co, cdisc: 5, total: -3.3 }); bt.set(cli.doc('cpnuse/WELCOME_x'), { uid: 'cli', c: 'WELCOME', oid: 'cp3', at: 2 }); await t('discount above the coupon maximum refused', bt.commit(), false); }
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);

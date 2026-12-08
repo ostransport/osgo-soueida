@@ -101,6 +101,7 @@
       <div class="map"><div id="cmap" class="lmap"></div><button class="mypos" id="mypos" data-i="myPos"></button></div>
       <p class="note" data-i="pinHint"></p>
       <label><span data-i="pnote"></span><input id="pnote" maxlength="120" data-ip="pnotePh"></label>
+      <details class="xcpn" id="xcpn"><summary data-i="cpnT"></summary><div class="row"><input id="cpnin" maxlength="20" autocapitalize="characters" autocomplete="off" data-ip="cpnPh"><button type="button" data-a="cpnApply" data-i="cpnApply"></button></div><p class="note" id="cpnmsg" aria-live="polite"></p></details>
       <div class="xopts" id="xopts"><details id="xsch"><summary data-i="schT"></summary><label><span data-i="schL"></span><input id="schat" type="datetime-local"></label><p class="note" data-i="schS"></p></details>
       <details id="xfor"><summary data-i="forT"></summary><div class="row"><label><span data-i="forN"></span><input id="forn" maxlength="40"></label><label><span data-i="forP"></span><input id="forp" type="tel" maxlength="20"></label></div><p class="note" data-i="forS"></p></details></div>
       <div class="card price"><span class="ptico" id="ptico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M5 11h14v5H5zM7 16v2M17 16v2"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div><b id="ptname" hidden></b><div id="pdist" class="note"></div><div id="pdet" class="note"></div></div><strong id="ptot"></strong></div>
@@ -283,6 +284,12 @@
       <div class="row"><label><span data-i="pb"></span><input data-c="pb" type="number" step="any" min="0"></label><label><span data-i="pk"></span><input data-c="pk" type="number" step="any" min="0"></label></div>
       <div class="row"><label><span data-i="fb"></span><input data-c="fb" type="number" step="any" min="0"></label><label><span data-i="fk"></span><input data-c="fk" type="number" step="any" min="0"></label></div>
       <p class="note" data-i="tariffNote"></p></div>
+    <div class="card" id="acpn"><b data-i="acT"></b><p class="note" data-i="acS"></p>
+      <div class="row"><label><span data-i="acCode"></span><input id="acc" maxlength="20" autocapitalize="characters"></label><label><span data-i="acPct"></span><input id="acp" type="number" min="0" max="100" step="1"></label></div>
+      <div class="row"><label><span data-i="acMax"></span><input id="acm" type="number" min="0" step="any"></label><label><span data-i="acMin"></span><input id="acn" type="number" min="0" step="any"></label></div>
+      <div class="row"><label><span data-i="acDays"></span><input id="acd" type="number" min="1" max="365" value="30"></label><label><span data-i="acSvc"></span><select id="acs"><option value="all" data-i="acAll"></option><option value="taxi" data-i="acTaxi"></option><option value="food" data-i="acFood"></option></select></label></div>
+      <button class="pri" id="acgo" data-i="acCreate"></button><p class="note" id="acmsg"></p><div id="aclist"></div></div>
+    <div class="card"><b data-i="anT"></b><p class="note" data-i="anS"></p><textarea id="antxt" rows="2" maxlength="200"></textarea><div class="row"><button class="pri" id="ango" data-i="anGo"></button><button id="anoff" data-i="anOff"></button></div><p class="note" id="anmsg"></p></div>
     <div class="card"><b data-i="bonT"></b><p class="note" data-i="bonS"></p>
       <div class="row"><label><span data-i="bonN"></span><input id="bonN" type="number" min="0" step="1"></label><label><span data-i="bonA"></span><input id="bonA" type="number" min="0" step="any"></label></div></div>
     <div class="card"><b data-i="supT"></b>

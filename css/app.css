@@ -1200,3 +1200,5 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .tkst{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--line)}.tkst.answered{background:#0e3a4a;color:#7df9ff}.tkst.closed{opacity:.6}
 .tkth{display:flex;flex-direction:column;gap:6px;margin:8px 0}.tkm{max-width:85%;padding:6px 10px;border-radius:12px;background:var(--line)}.tkm.a{align-self:flex-end;background:#0e3a4a}.tkm p{margin:2px 0}.tkm small{color:var(--mut)}
 .tktxt{width:100%}
+.annb{position:sticky;top:0;z-index:3000;display:flex;gap:10px;align-items:center;padding:10px 14px;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b;font-weight:700}.annb span{flex:1}.annb button{background:none;border:0;font-size:22px;color:#04222b}
+.xcpn summary{cursor:pointer;font-weight:700;color:var(--ac,#00c2ff)}.cpnl{display:block;color:#3ecf6e}

@@ -20,10 +20,15 @@ service cloud.firestore {
     match /orders/{id} {
       // prix minimum vérifié côté serveur (tarifs de l'admin) : un client ne peut pas envoyer un prix trop bas
       function tf(k, d) { return exists(/databases/$(db)/documents/config/tarifs) ? get(/databases/$(db)/documents/config/tarifs).data.get(k, d) : d; }
-      function priceOk(o) { let km = o.get('km', 0);
-        return (o.get('service', '') != 'taxi' || o.total >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
+      // code promo : réduction limitée par le coupon (montant maximum), une seule fois par personne (cpnuse écrit dans le même lot)
+      function cdOk(o) { return !('cpn' in o) || (o.cpn is string && exists(/databases/$(db)/documents/coupons/$(o.cpn))
+          && get(/databases/$(db)/documents/coupons/$(o.cpn)).data.on == true && get(/databases/$(db)/documents/coupons/$(o.cpn)).data.until > request.time.toMillis()
+          && o.cdisc is number && o.cdisc > 0 && o.cdisc <= get(/databases/$(db)/documents/coupons/$(o.cpn)).data.max + 0.01
+          && existsAfter(/databases/$(db)/documents/cpnuse/$(o.cpn + '_' + me())) && !exists(/databases/$(db)/documents/cpnuse/$(o.cpn + '_' + me()))); }
+      function priceOk(o) { let km = o.get('km', 0); let tot = o.total + o.get('cdisc', 0);
+        return cdOk(o) && (o.get('service', '') != 'taxi' || tot >= (tf('tb', 1) + tf('tk', 0.35) * km) * 0.9 - 0.05)
             && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (tf('fb', 0.5) + tf('fk', 0.15) * km) * 0.9 - 0.05
-                                         && o.total >= o.sub + o.fee - 0.05 && o.total <= o.sub + o.fee + 0.05)); }
+                                         && tot >= o.sub + o.fee - 0.05 && tot <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
       // Lisible : missions libres (chauffeurs), ses commandes, ses missions, son restaurant, ou l'équipe autorisée
       allow read: if authed() && ((resource.data.status == 0 && proOk()) || resource.data.cid == me() || resource.data.pid == me() || resource.data.get('rid', '') == me()
@@ -138,6 +143,21 @@ service cloud.firestore {
                         && request.resource.data.msgs[0:resource.data.msgs.size()] == resource.data.msgs
                         && request.resource.data.msgs[request.resource.data.msgs.size() - 1].by == 'u');
       allow delete: if false;
+    }
+    // Codes promo : créés par l'équipe ; lus un par un par les clients (pas de liste) ; utilisation unique par personne
+    match /coupons/{code} {
+      allow get: if authed();
+      allow list, write: if can('finance') || can('orders');
+    }
+    match /cpnuse/{id} {
+      allow read: if authed() && (resource.data.uid == me() || can('finance'));
+      allow create: if authed() && request.resource.data.uid == me() && id == request.resource.data.c + '_' + me();
+      allow update, delete: if false;
+    }
+    // Annonce de l'équipe affichée dans les applis (bandeau)
+    match /announce/{id} {
+      allow read: if true;
+      allow write: if can('orders') || can('drivers');
     }
     // Alerte SOS (client ou chauffeur) : créée par la personne, lue et traitée par l'équipe
     match /sos/{id} {
