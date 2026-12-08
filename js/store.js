@@ -66,7 +66,7 @@ async function firebaseStore() {
       let q = F.collection(db, c);
       if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(lim || 300));
       else q = F.query(q, F.limit(lim || 300));
-      return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(c, e.code));
+      return F.onSnapshot(q, s => { try { if (window.__werr) delete window.__werr[c]; } catch (x) {} cb(s.docs.map(d => ({ id: d.id, ...d.data() }))); }, e => { console.warn(c, e.code); try { (window.__werr = window.__werr || {})[c] = e.code || String(e); } catch (x) {} });
     },
     // merge === 'set' : fusion qui crée le document s'il n'existe pas encore (updateDoc échoue sur un document absent)
     async put(c, id, data, merge) { const r = F.doc(db, c, id); merge === 'set' ? await F.setDoc(r, data, { merge: true }) : merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },
