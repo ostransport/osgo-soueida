@@ -13,6 +13,7 @@ await env.withSecurityRulesDisabled(async c => {
   await d.doc('vouchers/h2').set({ code: 'SPD-Y', amt: 500, used: true, usedBy: 'old', at: 1 });
   await d.doc('orders/o1').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, service: 'taxi' });
   await d.doc('orders/ms1').set({ cid: 'cli', pid: 'drv', status: 2, total: 5, km: 8, service: 'taxi', stops: [{ v: 'a', lat: 1, lon: 1 }], si: 0 });
+  await d.doc('orders/ms3').set({ cid: 'cli', pid: 'drv', status: 1, total: 5, km: 8, service: 'taxi' });
   await d.doc('orders/ms2').set({ cid: 'cli', pid: 'drv', status: 2, total: 5, km: 8, service: 'taxi', paid: 'wallet' });
   await d.doc('config/tarifs').set({ tb: 1, tk: 0.35, wm: 0.05, wf: 3 }, { merge: true });
   await d.doc('orders/o2').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 1, total: 15, sub: 12, fee: 3, service: 'food' });
@@ -278,9 +279,9 @@ await t('waiting fee above the admin rate refused', drv.doc('orders/ms1').update
 await t('waiting fee cannot be added without raising the total correctly', drv.doc('orders/ms1').update({ status: 3, doneAt: 9, wfee: 0.25, total: 9 }), false);
 await t('driver finishes with the waiting fee', drv.doc('orders/ms1').update({ status: 3, doneAt: 9, wfee: 0.25, total: 5.25 }), true);
 await t('no waiting fee on a ride paid by wallet', drv.doc('orders/ms2').update({ status: 3, doneAt: 9, wfee: 0.1, total: 5.1, wmin: 2 }), false);
-await t('client cannot change destination to a price below the tariff', cli.doc('orders/o1').update({ to: 'b', km: 40, total: 3, dchg: 1, dchgAt: 1 }), false);
-await t('client changes destination accepting the new price', cli.doc('orders/o1').update({ to: 'b', km: 10, total: 4.5, dchg: 1, dchgAt: 1 }), true);
-await t('driver cannot change the destination', drv.doc('orders/o1').update({ to: 'c', dchg: 2 }), false);
+await t('client cannot change destination to a price below the tariff', cli.doc('orders/ms3').update({ to: 'b', km: 40, total: 3, dchg: 1, dchgAt: 1 }), false);
+await t('client changes destination accepting the new price', cli.doc('orders/ms3').update({ to: 'b', km: 10, total: 4.5, dchg: 1, dchgAt: 1 }), true);
+await t('driver cannot change the destination', drv.doc('orders/ms3').update({ to: 'c', dchg: 2 }), false);
 
 // --- branches et employés de restaurant ---
 { const stfu = as('stf');
