@@ -136,7 +136,7 @@ function demoStore() {
     async signOut() { try { sessionStorage.removeItem('osgo-demo-admin'); } catch (e) {} },
     watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
-    async put(c, id, d, merge) { fresh(); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
+    async put(c, id, d, merge) { fresh(); if (c === 'orders' && d && 'hc' in d && !(data.hcodes && data.hcodes[id] && data.hcodes[id].c === d.hc)) throw new Error('permission-denied'); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
     async del(c, id) { fresh(); if (data[c]) delete data[c][id]; save(); },
     async bump(c, id, k) { fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },
     async batch(ops) { fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },

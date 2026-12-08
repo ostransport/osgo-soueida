@@ -69,6 +69,10 @@ service cloud.firestore {
         // le restaurant accepte, refuse ou signale « prêt »
         || (authed() && resource.data.get('rid', '') == me() && changes(['rstatus','prep','prepAt','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
             && request.resource.data.get('prep', 0) <= 45)
+        // le livreur scanne le QR du restaurant : la commande passe « remise au livreur »
+        || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['rstatus','hc'])
+            && resource.data.get('rstatus', '') in ['accepted', 'ready'] && request.resource.data.rstatus == 'picked'
+            && exists(/databases/$(db)/documents/hcodes/$(id)) && request.resource.data.hc == get(/databases/$(db)/documents/hcodes/$(id)).data.c)
         // le chauffeur choisi fait avancer sa mission
         || (authed() && resource.data.get('pid', '') == me() && changes(['status','doneAt','dc']) && request.resource.data.status in [2, 3]
             && request.resource.data.status == resource.data.status + 1
@@ -86,6 +90,14 @@ service cloud.firestore {
       allow create: if authed() && request.resource.data.cid == me() && ord().cid == me();
       allow update: if authed() && ((resource.data.cid == me() && request.resource.data.cid == me())
                   || (ord().get('pid', '') == me() && ord().status in [1, 2] && changes(['pphone'])));
+      allow delete: if can('orders');
+    }
+    // QR de retrait : seulement le restaurant (et l'équipe) le lit ; jamais modifiable
+    match /hcodes/{oid} {
+      allow read: if authed() && (resource.data.rid == me() || can('orders'));
+      allow create: if authed() && request.resource.data.rid == me() && get(/databases/$(db)/documents/orders/$(oid)).data.get('rid', '') == me()
+                    && request.resource.data.keys().hasOnly(['rid', 'c']) && request.resource.data.c is string && request.resource.data.c.matches('[0-9]{6}');
+      allow update: if false;
       allow delete: if can('orders');
     }
     // Code de livraison : seulement le client (et l'équipe) le lit ; jamais modifiable

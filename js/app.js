@@ -78,6 +78,12 @@ Object.assign(T.en, { supT: 'Support', supS: 'A question, a problem with an orde
 Object.assign(T.fr, { selfieH: "Contrôle surprise : prenez un selfie pour confirmer que c'est bien vous qui travaillez.", chkBanner: "Selfie de contrôle demandé. Vous ne recevrez pas de nouvelle demande avant de l'avoir pris (vous pouvez terminer la course en cours).", chkBtn: 'Prendre le selfie' });
 Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيلفي لتأكيد أنك أنت من يعمل.', chkBanner: 'مطلوب سيلفي للتحقق. لن تصلك طلبات جديدة قبل التقاطه (يمكنك إنهاء الرحلة الحالية).', chkBtn: 'التقط السيلفي' });
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
+Object.assign(T.fr, { etaPick: 'Retrait', etaDrop: 'Livraison', etaDropN: n => `${n} livraisons`, etaTot: 'Total', etaMin: m => `~${m} min` });
+Object.assign(T.ar, { etaPick: 'الاستلام', etaDrop: 'التوصيل', etaDropN: n => `${n} توصيلات`, etaTot: 'المجموع', etaMin: m => `~${m} د` });
+Object.assign(T.en, { etaPick: 'Pick-up', etaDrop: 'Delivery', etaDropN: n => `${n} deliveries`, etaTot: 'Total', etaMin: m => `~${m} min` });
+Object.assign(T.fr, { qrScanBtn: 'Scanner le QR du restaurant', qrScanT: 'Scannez le QR affiché par le restaurant', qrManPh: 'ou tapez le code (6 chiffres)', qrManOk: 'Valider', qrClose: 'Fermer', qrBad: 'Code incorrect.', qrOther: "Ce QR est celui d'une autre commande.", qrNoCam: 'Caméra indisponible : tapez le code affiché sous le QR.', hqrT: 'Le livreur scanne ce QR', hqrS: 'La commande passe « remise au livreur » toute seule.' });
+Object.assign(T.ar, { qrScanBtn: 'امسح رمز QR من المطعم', qrScanT: 'امسح رمز QR المعروض لدى المطعم', qrManPh: 'أو اكتب الرمز (6 أرقام)', qrManOk: 'تأكيد', qrClose: 'إغلاق', qrBad: 'الرمز غير صحيح.', qrOther: 'هذا الرمز لطلب آخر.', qrNoCam: 'الكاميرا غير متاحة: اكتب الرمز المكتوب تحت QR.', hqrT: 'السائق يمسح هذا الرمز', hqrS: 'يتحوّل الطلب إلى «تم التسليم للسائق» تلقائياً.' });
+Object.assign(T.en, { qrScanBtn: "Scan the restaurant's QR", qrScanT: 'Scan the QR shown by the restaurant', qrManPh: 'or type the code (6 digits)', qrManOk: 'Confirm', qrClose: 'Close', qrBad: 'Wrong code.', qrOther: 'This QR belongs to another order.', qrNoCam: 'Camera unavailable: type the code shown under the QR.', hqrT: 'The courier scans this QR', hqrS: 'The order switches to "handed to the courier" by itself.' });
 Object.assign(T.fr, { tripWhere: 'Où allez-vous ?', taxiName: 'Speed Taxi', taxiSub: (k, m) => `4 places · ${k} · ~${m} min`, sendTaxi: 'Commander Speed Taxi' });
 Object.assign(T.ar, { tripWhere: 'إلى أين؟', taxiName: 'سبيد تاكسي', taxiSub: (k, m) => `٤ مقاعد · ${k} · ~${m} د`, sendTaxi: 'اطلب سبيد تاكسي' });
 Object.assign(T.en, { tripWhere: 'Where to?', taxiName: 'Speed Taxi', taxiSub: (k, m) => `4 seats · ${k} · ~${m} min`, sendTaxi: 'Order Speed Taxi' });
@@ -524,6 +530,13 @@ function ofVil(grp) {
   const A = [...new Set(grp.map(o => o.from).filter(Boolean))].map(nm), B = [...new Set(grp.map(o => o.to || o.from).filter(Boolean))].map(nm), sep = lang === 'ar' ? '، ' : ', ';
   return A.join(sep) + (lang === 'ar' ? '  ←  ' : '  →  ') + B.join(sep);
 }
+// temps estimé : retrait (route + préparation restante) puis livraisons dans l'ordre du trajet (≈ 35 km/h sur route, 2 min par remise)
+function etaOf(grp, here) {
+  const mn = (a, b) => a && b ? haversine(a, b) * 1.3 / 35 * 60 : 0, T = buildTasks(grp.map(o => ({ o })), here);
+  let at = here, m = 0, pick = 0;
+  T.forEach(x => { if (x.k === 'p') { const A = pt(x.o, 'from'); m += mn(at, A); if (x.o.service === 'food' && x.o.rid) m = Math.max(m, readyLeft(x.o) || 0); at = A || at; pick = m; } else { const D = dropPt(x.o); m += mn(at, D) + 2; at = D || at; } });
+  return { pick: Math.max(1, Math.round(pick)), drop: Math.max(1, Math.round(m - pick)), tot: Math.max(1, Math.round(m)) };
+}
 function offerHtml(inc, here, grp) {
   grp = grp && grp.length ? grp : [inc];
   const sec = Math.max(0, Math.ceil((inc.disp.until - Date.now()) / 1000)), stk = !!(inc.disp && inc.disp.stack && grp.length === 1);
@@ -533,6 +546,7 @@ function offerHtml(inc, here, grp) {
   return `<div class="offer sheetoff simple">
     <div class="ofbar"><i id="cdr2" style="width:${Math.round(sec / (OFFER_MS / 1000) * 100)}%"></i><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
     <b class="ofamt">${stk ? '+' : ''}${eur(total)}</b><p class="ofsub">${esc(title)}</p>
+    ${(() => { const E = etaOf(grp, here); return `<div class="ofeta"><span><small>${esc(t('etaPick'))}</small><b>${esc(t('etaMin', E.pick))}</b></span><span><small>${esc(grp.length > 1 ? t('etaDropN', grp.length) : t('etaDrop'))}</small><b>${esc(t('etaMin', E.drop))}</b></span><span class="tot"><small>${esc(t('etaTot'))}</small><b>${esc(t('etaMin', E.tot))}</b></span></div>`; })()}
     <div class="ofvil">${esc(ofVil(grp))}</div>
     <div class="ofline"><span>${esc(from)}</span><b>${esc(rn)}</b></div>
     ${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}
@@ -640,9 +654,9 @@ function renderPro() {
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
     ${o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
     ${o.rid && !isSample(o.rid) ? (() => { const rs = restos.find(x => x.id === o.rid) || {}; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
-    ${o.status === 1 && o.rid && !isSample(o.rid) && curCT && curCT.pcode ? `<div class="pcode"><span>${esc(t('pcode'))}</span><b>${esc(curCT.pcode)}</b><small>${esc(t('pcodeGive'))}</small></div>` : ''}
+
     ${o.service === 'food' && o.status === 1 && o.rstatus && !['ready', 'picked'].includes(o.rstatus) ? `<button disabled class="tmain">${esc(t('waitReady'))}</button>`
-      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button disabled class="tmain">${esc(t('waitHand'))}</button>` : (o.status === 2 && needCode(o) ? `<div class="dcin"><label>${esc(t('dcAsk'))}<input id="dc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label><button class="pri tmain" data-a="deliver" data-id="${esc(o.id)}">${esc(t('dcBtn'))}</button><p class="err" id="dce-${esc(o.id)}" role="alert"></p></div>` : slideBtn(t('slideGo', nx), 'next', o.id, 'tmain'))}</div>`;
+      : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button type="button" class="pri tmain qrgo" data-a="scanqr" data-id="${esc(o.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M4 12h16"/></svg>${esc(t('qrScanBtn'))}</button>` : (o.status === 2 && needCode(o) ? `<div class="dcin"><label>${esc(t('dcAsk'))}<input id="dc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label><button class="pri tmain" data-a="deliver" data-id="${esc(o.id)}">${esc(t('dcBtn'))}</button><p class="err" id="dce-${esc(o.id)}" role="alert"></p></div>` : slideBtn(t('slideGo', nx), 'next', o.id, 'tmain'))}</div>`;
     setKeep($('#psheet'), h);
     if (navOn && (navOn.oid !== o.id || navOn.st !== o.status)) { navOn = null; renderNav(); }
     if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
@@ -744,6 +758,44 @@ Object.assign(T.fr, { rMinAgo: m => `il y a ${m} min`, rsNew: "Nouvelles", rsCur
 Object.assign(T.ar, { rMinAgo: m => `قبل ${m} د`, rsNew: "جديدة", rsCur: "تحضير", rsWait: "جاهزة", rsDone: "منجزة", rStats: "الإحصائيات", rStatsT: "الإحصائيات", rP1: "اليوم", rP7: "7 أيام", rP30: "30 يوماً", rJustNow: "الآن", rSub: "المجموع الفرعي", rDrvRole: "موصّل Speed", rPrepQ: "قبول — جاهز خلال:", rMin: "د", rkSales: "المبيعات", rkOrders: "الطلبات", rkAvg: "متوسط الطلب", rkPrep: "متوسط التحضير", rkCom: "عمولة Speed", rTop: "الأطباق الأكثر مبيعاً", rHours: "الطلبات حسب الساعة", rNoData: "لا مبيعات بعد في هذه الفترة." });
 Object.assign(T.en, { rMinAgo: m => `${m} min ago`, rsNew: "New", rsCur: "Preparing", rsWait: "Ready", rsDone: "Done", rStats: "Statistics", rStatsT: "Statistics", rP1: "Today", rP7: "7 days", rP30: "30 days", rJustNow: "just now", rSub: "Subtotal", rDrvRole: "Speed courier", rPrepQ: "Accept — ready in:", rMin: "min", rkSales: "Sales", rkOrders: "Orders", rkAvg: "Average order", rkPrep: "Avg. preparation", rkCom: "Speed commission", rTop: "Best-selling dishes", rHours: "Orders by hour", rNoData: "No sales in this period yet." });
 let rfTouched = false, rPer = 1;
+// ---- QR de retrait : le restaurant l'affiche, le livreur le scanne ----
+const HC = {}, hcChk = {}, hcBusy = new Set();
+const libs = {};
+const loadLib = (src, g) => window[g] ? Promise.resolve(window[g]) : (libs[src] = libs[src] || new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok(window[g]); sc.onerror = ko; document.head.appendChild(sc); }));
+function hcEnsure(oid) {
+  if (hcBusy.has(oid) || (HC[oid] && Date.now() - (hcChk[oid] || 0) < 4000)) return; hcBusy.add(oid); hcChk[oid] = Date.now();
+  (async () => { let d = null; try { d = await store.get('hcodes', oid); } catch (e) {}
+    if (!d) { const a = new Uint32Array(1); crypto.getRandomValues(a); const c = HC[oid] || String(100000 + a[0] % 900000); if (await put('hcodes', oid, { rid: UID, c })) d = { c }; }
+    if (d && HC[oid] !== d.c) { HC[oid] = d.c; renderResto(); } hcBusy.delete(oid); })();
+}
+function qrSvg(txt) {
+  if (!window.qrcode) { loadLib('js/vendor/qrcode.js', 'qrcode').then(() => renderResto()).catch(() => {}); return ''; }
+  const q = window.qrcode(0, 'M'); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+}
+async function scanQR(oid) {
+  const ov = document.createElement('div'); ov.className = 'qrscan';
+  ov.innerHTML = `<video playsinline autoplay muted></video><div class="qrfr"></div><div class="qrbot"><b>${esc(t('qrScanT'))}</b><p class="note qrerr" role="alert"></p><div class="qrman"><input inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${esc(t('qrManPh'))}"><button class="pri" type="button" data-k="ok">${esc(t('qrManOk'))}</button></div><button type="button" class="txtb" data-k="x">${esc(t('qrClose'))}</button></div>`;
+  document.body.appendChild(ov);
+  const v = ov.querySelector('video'), err = ov.querySelector('.qrerr'); let st = null, live = true;
+  const close = () => { live = false; if (st) st.getTracks().forEach(x => x.stop()); ov.remove(); };
+  const submit = async c => { c = String(c || '').trim(); if (!/^[0-9]{6}$/.test(c)) { err.textContent = t('qrBad'); return; }
+    live = false; const ok = await put('orders', oid, { rstatus: 'picked', hc: c }, true);
+    if (ok) { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} close(); renderPro(); } else { err.textContent = t('qrBad'); live = true; loop(); } };
+  ov.querySelector('[data-k="x"]').onclick = close;
+  ov.querySelector('[data-k="ok"]').onclick = () => submit(ov.querySelector('.qrman input').value);
+  const read = txt => { const m = /^SPD:([^:]+):([0-9]{6})$/.exec(String(txt || '').trim()); if (!m) return false; if (m[1] !== oid) { err.textContent = t('qrOther'); return false; } submit(m[2]); return true; };
+  let det = null, cv = null;
+  const loop = async () => { if (!live) return;
+    try { if (v.readyState >= 2) {
+      if (det) { const r = await det.detect(v); if (r[0] && read(r[0].rawValue)) return; }
+      else if (window.jsQR) { cv = cv || document.createElement('canvas'); const w = cv.width = Math.min(640, v.videoWidth), h = cv.height = Math.round(v.videoHeight * w / v.videoWidth); const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h); if (r && read(r.data)) return; } } } catch (e) {}
+    setTimeout(loop, 250); };
+  try {
+    if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {} }
+    if (!det) await loadLib('js/vendor/jsQR.js', 'jsQR');
+    st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); v.srcObject = st; loop();
+  } catch (e) { err.textContent = t('qrNoCam'); }
+}
 function renderRStats(mine) {
   const since = Date.now() - rPer * 864e5, L = (mine || orders.filter(o => o.rid === UID)).filter(o => (o.createdAt || 0) >= since && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus));
   const sales = L.reduce((a, o) => a + (+o.sub || 0), 0), dishes = {};
@@ -765,7 +817,7 @@ function renderResto() {
   $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk'); $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#rneed').hidden = !!ready;
   const mine = orders.filter(o => o.rid === UID), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
-  const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? `<div class="row hand"><label><span>${esc(t('pcodeAsk'))}</span><input id="hc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="pri" data-a="rhand" data-id="${esc(o.id)}">${esc(t('handover'))}</button></div><p class="err" id="he-${esc(o.id)}" role="alert"></p>` : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
+  const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? (hcEnsure(o.id), HC[o.id] ? `<div class="hqr"><div class="qrbox">${qrSvg('SPD:' + o.id + ':' + HC[o.id])}</div><div><b>${esc(t('hqrT'))}</b><small>${esc(t('hqrS'))}</small><span class="hqc">${esc(HC[o.id])}</span></div></div>` : `<p class="note">…</p>`) : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
   const ago = o => { const m = Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60e3)); return m < 1 ? t('rJustNow') : m < 60 ? t('rMinAgo', m) : new Date(o.createdAt).toLocaleTimeString(LOC[lang], { hour: '2-digit', minute: '2-digit' }); };
   const card = (o, act, st) => `<article class="rord ${st || ''}"><header><b class="rno">${o.no ? 'n° ' + esc(o.no) : ''}</b><span class="rago">${esc(ago(o))}</span><span class="rcli">${esc((o.cname || '').split(' ')[0])}</span></header>
     <ul class="ritems">${(o.items || []).map(i => `<li><b>${esc(String(i.q || 1))}×</b><span>${esc(i.n || '')}</span>${i.p != null ? `<em>${eur((+i.p || 0) * (i.q || 1))}</em>` : ''}</li>`).join('')}</ul>
@@ -1109,6 +1161,7 @@ document.addEventListener('click', async e => {
     if (!c || !c.pcode || v !== String(c.pcode)) { $('#he-' + id).textContent = t('badCode'); $('#hc-' + id).focus(); return; }
     put('orders', id, { rstatus: 'picked' }, true);
   }
+  if (a === 'scanqr') { scanQR(id); return; }
   if (a === 'chk') { runCheck(); return; }
   if (a === 'goOff') { $('#pstop').click(); return; }
   if (a === 'refuse') { refAsk = id; renderPro(); return; }
@@ -1515,7 +1568,7 @@ route_();
 // ---------- envoi automatique au chauffeur libre le plus proche (taxi, repas) ----------
 // Sans serveur : l'appli du client, et celle du chauffeur le plus proche, font avancer la proposition.
 // Le chauffeur a OFFER_MS pour accepter ; s'il refuse ou ne répond pas, la course passe au suivant.
-const OFFER_MS = 30000, lastW = {}; let lastBeat = 0;
+const OFFER_MS = 30000, lastW = {}, noAns = new Set(); let lastBeat = 0, noAnsAt = 0;
 // Commandes groupées : un livreur qui a déjà UNE commande repas se voit proposer une commande repas proche de son trajet
 // (récupération à moins de 1,5 km de sa récupération ou de sa position, livraison à moins de 2,5 km de sa livraison)
 let lastStack = 0;
@@ -1525,10 +1578,10 @@ function stackTick(now) {
   if (!me.online || proSt !== 'approved' || me.chkDue || now - lastStack < 5000) return;
   const mine = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
   // 2e commande seulement quand la 1re est récupérée (validée) ; sinon elles arrivent ensemble à l'offre
-  if (mine.length !== 1 || mine[0].service !== 'food' || mine[0].status !== 2) return;
+  if (!mine.length || mine.length >= maxBatch() || mine.some(o => o.service !== 'food' || o.status !== 2)) return;
   if (orders.some(o => o.status === 0 && o.disp && o.disp.pid === UID && o.disp.until > now)) return;
-  const c = mine[0], cA = pt(c, 'from'), D1 = pt(c, c.to !== c.from || c.toPos ? 'to' : 'from'), here = proPos();
-  const P = c.status === 1 && cA ? cA : here; if (!P || !D1) return;
+  const c = mine[0], cA = pt(c, 'from'), here = proPos(), Ds = mine.map(dropPt).filter(Boolean);
+  const P = here; if (!P || !Ds.length) return; const D1 = Ds.reduce((a, b) => haversine(P, b) > haversine(P, a) ? b : a);
   let best = null;
   orders.forEach(o => {
     if (!(o.status === 0 && o.service === 'food' && o.cid !== UID && ['accepted', 'ready'].includes(o.rstatus) && !(o.disp && o.disp.until > now) && !myRefused(o.id))) return;
@@ -1538,7 +1591,7 @@ function stackTick(now) {
     // sur le chemin : faire les deux livraisons ne rallonge presque pas par rapport à la plus lointaine
     const via = Math.min(haversine(P, D1) + haversine(D1, D2), haversine(P, D2) + haversine(D2, D1)), far = Math.max(haversine(P, D1), haversine(P, D2));
     if (via > far * 1.35 + 2) return;
-    const xkm = haversine(D1, D2) * 1.25, extra = cfg.fb + cfg.fk * xkm, sp = o.fee > 0 ? Math.min(100, Math.max(10, Math.round(100 * extra / +o.fee))) : stackPct();
+    const xkm = Math.min(...Ds.map(d => haversine(d, D2))) * 1.25, extra = cfg.fb + cfg.fk * xkm, sp = o.fee > 0 ? Math.min(100, Math.max(10, Math.round(100 * extra / +o.fee))) : stackPct();
     if (!best || xkm < best.xkm) best = { o, xkm, sp };
   });
   if (!best) return;
@@ -1552,6 +1605,14 @@ function dispatchTick() {
   const now = Date.now();
   stackTick(now);
   const amPro = me.online && proSt === 'approved' && !me.chkDue && !orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  // offre laissée sans réponse (ni acceptée ni refusée) : on lui propose tout de suite une autre commande, sans pénalité
+  if (amPro) { orders.forEach(o => { if (o.status === 0 && o.disp && o.disp.pid === UID && o.disp.until <= now && !noAns.has(o.id)) { noAns.add(o.id); noAnsAt = now; } });
+    if (noAnsAt && now - noAnsAt < 20000 && !orders.some(o => o.status === 0 && o.disp && o.disp.pid === UID && o.disp.until > now)) {
+      const here = proPos(), alt = here && orders.filter(o => o.status === 0 && SV[o.service]?.k === 'now' && o.cid !== UID && !noAns.has(o.id) && !myRefused(o.id) && !(o.disp && o.disp.until > now)
+        && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && SV[o.service].s.some(k => (me.skills || []).includes(k)) && pt(o, 'from') && haversine(pt(o, 'from'), here) <= (+me.rad || 5))
+        .sort((a, b) => haversine(pt(a, 'from'), here) - haversine(pt(b, 'from'), here))[0];
+      if (alt && !(lastW[alt.id] && now - lastW[alt.id] < 4000)) { noAnsAt = 0; lastW[alt.id] = now; alt.disp = { pid: UID, until: now + OFFER_MS }; put('orders', alt.id, { disp: { pid: UID, until: now + OFFER_MS }, tried: alt.tried || [] }, true); }
+    } }
   if (me.online && proSt === 'approved' && now - lastBeat > 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
   for (const o of orders) {
     if (o.status !== 0 || SV[o.service]?.k !== 'now') continue;
@@ -1567,25 +1628,32 @@ function dispatchTick() {
     const c = near.filter(p => !tried.includes(p.id) && !(p.id === UID && myRefused(o.id))).map(p => ({ p, k: haversine(prosPos(p), A) + (p.refAt && now - p.refAt < REF_MS && !busyNow() ? 1e4 : 0) })).sort((x, y) => x.k - y.k)[0];
     if (!amC && (!c || c.p.id !== UID)) continue; // un chauffeur ne se propose la course que s'il est le plus proche
     if (!c && !d) continue;
-    const sib = !amC && c && c.p.id === UID && !orders.some(x => x.pid === UID && (x.status === 1 || x.status === 2)) ? batchSib(o, now) : null;
+    const sibs = !amC && c && c.p.id === UID && !orders.some(x => x.pid === UID && (x.status === 1 || x.status === 2)) ? batchSibs(o, now) : [];
     lastW[o.id] = now;
-    put('orders', o.id, { disp: c ? { pid: c.p.id, until: now + OFFER_MS, ...(sib ? { grp: o.id } : {}) } : null, tried }, true);
-    if (sib) { lastW[sib.o.id] = now; sib.o.disp = { pid: UID, until: now + OFFER_MS }; }
-    if (sib) put('orders', sib.o.id, { disp: { pid: UID, until: now + OFFER_MS, stack: 1, sp: sib.sp, xkm: Math.round(sib.xkm * 10) / 10, grp: o.id }, tried: sib.o.tried || [] }, true);
+    put('orders', o.id, { disp: c ? { pid: c.p.id, until: now + OFFER_MS, ...(sibs.length ? { grp: o.id } : {}) } : null, tried }, true);
+    sibs.forEach(sib => { lastW[sib.o.id] = now; sib.o.disp = { pid: UID, until: now + OFFER_MS };
+      put('orders', sib.o.id, { disp: { pid: UID, until: now + OFFER_MS, stack: 1, sp: sib.sp, xkm: Math.round(sib.xkm * 10) / 10, grp: o.id }, tried: sib.o.tried || [] }, true); });
   }
 }
 // deux commandes ensemble : même restaurant, livraison de la 2e sur le chemin de la 1re (payée selon la distance entre les deux livraisons)
-function batchSib(o, now) {
+// forte demande : jusqu'à 5 livraisons ensemble ; sinon 2
+const maxBatch = () => busyNow() ? 5 : 2;
+function batchSibs(o, now) {
+  const out = []; for (let i = 1; i < maxBatch(); i++) { const b = batchSib(o, now, out); if (!b) break; out.push(b); } return out;
+}
+function batchSib(o, now, have = []) {
   if (o.service !== 'food' || !o.rid) return null;
-  const A = pt(o, 'from'), D1 = pt(o, o.to !== o.from || o.toPos ? 'to' : 'from'); if (!A || !D1) return null;
+  const A = pt(o, 'from'), D0 = pt(o, o.to !== o.from || o.toPos ? 'to' : 'from'); if (!A || !D0) return null;
+  const Ds = [D0, ...have.map(h => dropPt(h.o)).filter(Boolean)], D1 = Ds.reduce((a, b) => haversine(A, b) > haversine(A, a) ? b : a);
   let best = null;
   orders.forEach(x => {
+    if (have.some(h => h.o.id === x.id)) return;
     if (x.id === o.id || x.status !== 0 || x.service !== 'food' || !x.rid || x.cid === UID || !['accepted', 'ready'].includes(x.rstatus) || (x.disp && x.disp.until > now) || myRefused(x.id)) return;
     const A2 = pt(x, 'from'), D2 = pt(x, x.to !== x.from || x.toPos ? 'to' : 'from'); if (!D2 || !A2) return;
     if (x.rid !== o.rid && haversine(A, A2) > 1.5) return; // un autre restaurant tout près (sur le chemin)
     const via = Math.min(haversine(A, D1) + haversine(D1, D2), haversine(A, D2) + haversine(D2, D1)), far = Math.max(haversine(A, D1), haversine(A, D2));
     if (via > far * 1.35 + 2) return;
-    const xkm = haversine(D1, D2) * 1.25, extra = cfg.fb + cfg.fk * xkm, sp = x.fee > 0 ? Math.min(100, Math.max(10, Math.round(100 * extra / +x.fee))) : stackPct();
+    const xkm = Math.min(...Ds.map(d => haversine(d, D2))) * 1.25, extra = cfg.fb + cfg.fk * xkm, sp = x.fee > 0 ? Math.min(100, Math.max(10, Math.round(100 * extra / +x.fee))) : stackPct();
     if (!best || xkm < best.xkm) best = { o: x, xkm, sp };
   });
   return best;

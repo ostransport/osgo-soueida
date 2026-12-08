@@ -180,6 +180,15 @@ await t('driver cannot deliver without the code', drv.doc('orders/k1').update({ 
 await t('driver cannot deliver with a wrong code', drv.doc('orders/k1').update({ status: 3, doneAt: 1, dc: '1111' }), false);
 await t('driver delivers with the client code', drv.doc('orders/k1').update({ status: 3, doneAt: 1, dc: '4821' }), true);
 await t('taxi trip ends without a code', drv.doc('orders/q3').update({ status: 3, doneAt: 1 }), true);
+// --- QR de retrait au restaurant ---
+await t('driver cannot mark picked without the QR', drv.doc('orders/q4').update({ rstatus: 'picked' }), false);
+await t('restaurant stores the pick-up QR code', res.doc('hcodes/q4').set({ rid: 'res', c: '482915' }), true);
+await t('driver cannot read the pick-up QR code', drv.doc('hcodes/q4').get(), false);
+await t('other restaurant cannot create the QR', d2.doc('hcodes/q2').set({ rid: 'drv2', c: '111111' }), false);
+await t('restaurant cannot change the QR later', res.doc('hcodes/q4').set({ rid: 'res', c: '000000' }), false);
+await t('driver cannot use a wrong QR', drv.doc('orders/q4').update({ rstatus: 'picked', hc: '111111' }), false);
+await t('driver scans the QR: picked', drv.doc('orders/q4').update({ rstatus: 'picked', hc: '482915' }), true);
+await t('then pickup is allowed', drv.doc('orders/q4').update({ status: 2 }), true);
 // --- demande habituelle par heure ---
 await t('order adds 1 to its hour (first)', cli.doc('demand/h13').set({ n: 1 }), true);
 await t('order adds 1 to its hour', cli.doc('demand/h13').set({ n: 2 }), true);
