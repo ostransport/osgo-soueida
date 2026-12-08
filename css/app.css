@@ -905,7 +905,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 #v-pro .drive>.pill .pav{display:none}#v-pro .drive>.pill{justify-content:space-between;padding:6px 8px 6px 16px}[dir=rtl] #v-pro .drive>.pill{padding:6px 16px 6px 8px}#v-pro .drive>.pill .pst{flex:1;min-width:0;overflow:hidden}#v-pro .drive>.pill .pst b{overflow:hidden;text-overflow:ellipsis}
 /* Offre de course : panneau en bas, la carte reste visible au-dessus (itinéraire) ; boutons Refuser / Accepter */
 #v-pro.hasoffer .sheet{max-height:66%;padding-bottom:0}
-.sheetoff{display:flex;flex-direction:column;gap:10px;animation:offin .25s ease}
+.sheetoff{display:flex;flex-direction:column;gap:10px}
 .sheetoff .ofh{display:flex;align-items:center;gap:14px}
 .sheetoff .ring{width:64px;height:64px;flex:none}.sheetoff .ring span{font-size:20px}
 .sheetoff .ofm{display:flex;flex-direction:column;gap:2px;min-width:0}

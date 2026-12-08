@@ -553,7 +553,7 @@ function offerHtml(inc, here, grp) {
   const title = stk ? t('ofAddT') : t('ofEarnT'), from = grp.length > 1 ? t('ofFromN', grp.length) : stk ? t('ofFromX') : inc.service === 'taxi' ? t('ofFromTaxi') : t('ofFrom1');
   const btn = stk ? t('ofAddBtn') : t('accept');
   return `<div class="offer sheetoff simple">
-    <div class="ofbar"><i id="cdr2" style="width:${Math.round(sec / (OFFER_MS / 1000) * 100)}%"></i><span id="cdn" data-until="${inc.disp.until}">${sec}</span></div>
+    <div class="ofbar"><i id="cdr2"></i><span id="cdn" data-until="${inc.disp.until}" data-tot="${inc.disp.off ? 1200 : OFFER_MS / 1000}"></span></div>
     <b class="ofamt">${stk ? '+' : ''}${eur(total)}</b><p class="ofsub">${esc(title)}</p>
     ${(() => { const E = etaOf(grp, here); return `<div class="ofeta"><span><small>${esc(t('etaPick'))}</small><b>${esc(t('etaMin', E.pick))}</b></span><span><small>${esc(grp.length > 1 ? t('etaDropN', grp.length) : t('etaDrop'))}</small><b>${esc(t('etaMin', E.drop))}</b></span><span class="tot"><small>${esc(t('etaTot'))}</small><b>${esc(t('etaMin', E.tot))}</b></span></div>`; })()}
     <div class="ofvil">${esc(ofVil(grp))}</div>
@@ -1682,7 +1682,7 @@ function batchSib(o, now, have = []) {
 }
 setInterval(() => {
   dispatchTick();
-  const cd = $('#cdn'); if (cd && view() === 'pro') { const s = Math.ceil((+cd.dataset.until - Date.now()) / 1000); if (s <= 0) renderPro(); else { cd.textContent = s; const b2 = $('#cdr2'); if (b2) b2.style.width = Math.round(s / (OFFER_MS / 1000) * 100) + '%'; const r = $('#cdr'); if (r) r.style.strokeDashoffset = (119.4 * (1 - s / (OFFER_MS / 1000))).toFixed(1); } }
+  const cd = $('#cdn'); if (cd && view() === 'pro') { const s = Math.ceil((+cd.dataset.until - Date.now()) / 1000); if (s <= 0) renderPro(); else { const tot = +cd.dataset.tot || OFFER_MS / 1000; cd.textContent = s > 99 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s; const b2 = $('#cdr2'); if (b2) b2.style.width = Math.min(100, Math.round(s / tot * 100)) + '%'; const r = $('#cdr'); if (r) r.style.strokeDashoffset = (119.4 * (1 - s / (OFFER_MS / 1000))).toFixed(1); } }
 }, 1000);
 
 // Installation sur téléphone (application web)
