@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Speed – règles Firestore</title>
+<style>body{margin:0;background:#0a1128;color:#eef3ff;font:16px/1.6 system-ui,Tahoma,Arial,sans-serif}main{max-width:720px;margin:0 auto;padding:18px}
+button,a.b{display:block;width:100%;min-height:54px;border:0;border-radius:14px;font:700 17px system-ui;margin:10px 0;text-align:center;line-height:54px;text-decoration:none;cursor:pointer}
+.pri{background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}.sec{background:#233056;color:#fff}
+ol{padding-inline-start:22px}textarea{width:100%;height:220px;background:#141e3d;color:#cfe;border:1px solid #233056;border-radius:10px;font:12px monospace;direction:ltr}
+#ok{color:#3ecf6e;font-weight:700;min-height:1.5em}</style></head>
+<body><main>
+<h1>Règles Firestore – Speed</h1>
+<ol><li>Appuyez sur <b>« Copier les règles »</b>.</li><li>Appuyez sur <b>« Ouvrir la console Firebase »</b>.</li><li>Dans l'onglet <b>Règles</b> : effacez tout, collez, puis <b>Publier</b>.</li></ol>
+<button class="pri" id="cp">Copier les règles</button><p id="ok" aria-live="polite"></p>
+<a class="b sec" href="https://console.firebase.google.com/project/osgo-soueida/firestore/rules" target="_blank" rel="noopener">Ouvrir la console Firebase</a>
+<textarea id="r" readonly>chargement…</textarea>
+</main>
+<script>
+fetch('firestore.rules?d=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(x => { document.getElementById('r').value = x; });
+document.getElementById('cp').onclick = async () => { const t = document.getElementById('r'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } document.getElementById('ok').textContent = '✓ Copié (' + t.value.split('\n').length + ' lignes). Ouvrez maintenant la console.'; };
+</script>
+</body></html>
