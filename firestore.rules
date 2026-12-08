@@ -72,6 +72,10 @@ service cloud.firestore {
             && request.resource.data.get('stack', false) == (resource.data.disp.get('stack', 0) == 1)
             && (!request.resource.data.get('stack', false) || (request.resource.data.stackPct is number && request.resource.data.stackPct >= 10 && request.resource.data.stackPct <= 100))
             && request.resource.data.get('fleet', '') in ['', myFleet()])
+        // le chauffeur note le client (1 à 5) et peut signaler un problème, une fois la course terminée
+        || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 3 && changes(['crate', 'crep'])
+            && (!('crate' in request.resource.data) || (request.resource.data.crate is int && request.resource.data.crate >= 1 && request.resource.data.crate <= 5))
+            && (!('crep' in request.resource.data) || (request.resource.data.crep is string && request.resource.data.crep.size() <= 300)))
         // le chauffeur d'une flotte marque sa course pour que le propriétaire de la flotte la voie
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
         // le restaurant accepte, refuse ou signale « prêt »

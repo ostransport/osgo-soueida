@@ -213,6 +213,8 @@ const gone = as('gone');
 await t('owner marks an account deleted', boss.doc('deleted/gone').set({ at: 1, by: 'boss' }), true);
 await t('deleted account cannot register again', gone.doc('private/gone').set({ role: 'client', client: { fn: 'x' } }), false);
 await t('deleted person reads the deletion notice', gone.doc('deleted/gone').get(), true);
+// --- le chauffeur note le client ---
+await t('driver cannot rate before the end', drv.doc('orders/st1').update({ crate: 4 }), false);
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);

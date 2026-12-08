@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { crQ: 'Noter le client', crRep: 'Signaler un problème', crPh: 'Ex. : client absent, adresse fausse, comportement…', crSent: 'Problème signalé à Speed' });
+Object.assign(T.ar, { crQ: 'قيّم الزبون', crRep: 'أبلغ عن مشكلة', crPh: 'مثلاً: الزبون غير موجود، العنوان خاطئ، سوء تعامل…', crSent: 'تم إبلاغ Speed بالمشكلة' });
+Object.assign(T.en, { crQ: 'Rate the customer', crRep: 'Report a problem', crPh: 'E.g. customer absent, wrong address, behaviour…', crSent: 'Problem reported to Speed' });
 Object.assign(T.fr, { bonT: 'Prime hebdomadaire des chauffeurs', bonS: 'Prime versée par Speed quand un chauffeur termine ce nombre de courses dans la semaine (lundi → dimanche). 0 = pas de prime.', bonN: 'Courses par semaine', bonA: 'Montant de la prime', bonDrv: (n, a) => `Prime de la semaine : ${n} courses = ${a}`, bonWon: 'Objectif atteint 🎉 La prime vous sera versée par Speed.', bonLeft: (k, n) => `${k} / ${n} courses cette semaine`, dWork: 'Travail', dHome: 'Mon domicile', dHomeOn: 'Courses vers la maison', dHomeS: 'Ne recevoir que les courses qui vous rapprochent de chez vous.', dDocs: 'Mes documents', dDocsS: 'Indiquez les dates d’expiration : l’appli vous prévient 30 jours avant.', dExp_lic: 'Permis de conduire', dExp_ins: 'Assurance', dExp_reg: 'Carte grise', dExpired: 'Expiré : à renouveler', dExpSoon: d => `Expire dans ${d} jours` });
 Object.assign(T.ar, { bonT: 'مكافأة السائقين الأسبوعية', bonS: 'مكافأة يدفعها Speed عندما يُنهي السائق هذا العدد من المهام خلال الأسبوع (الاثنين ← الأحد). 0 = بدون مكافأة.', bonN: 'عدد المهام أسبوعياً', bonA: 'قيمة المكافأة', bonDrv: (n, a) => `مكافأة الأسبوع: ${n} مهمة = ${a}`, bonWon: 'تم تحقيق الهدف 🎉 سيدفع لك Speed المكافأة.', bonLeft: (k, n) => `${k} / ${n} مهمة هذا الأسبوع`, dWork: 'العمل', dHome: 'مكان سكني', dHomeOn: 'طلبات باتجاه المنزل', dHomeS: 'استقبل فقط الطلبات التي تقرّبك من منزلك.', dDocs: 'وثائقي', dDocsS: 'أدخل تواريخ الانتهاء: ينبّهك التطبيق قبل 30 يوماً.', dExp_lic: 'رخصة القيادة', dExp_ins: 'التأمين', dExp_reg: 'ميكانيك المركبة', dExpired: 'منتهية: يجب تجديدها', dExpSoon: d => `تنتهي خلال ${d} يوماً` });
 Object.assign(T.en, { bonT: 'Weekly driver bonus', bonS: 'Bonus paid by Speed when a driver completes this many jobs in the week (Monday → Sunday). 0 = no bonus.', bonN: 'Jobs per week', bonA: 'Bonus amount', bonDrv: (n, a) => `Weekly bonus: ${n} jobs = ${a}`, bonWon: 'Goal reached 🎉 Speed will pay your bonus.', bonLeft: (k, n) => `${k} / ${n} jobs this week`, dWork: 'Work', dHome: 'My home', dHomeOn: 'Jobs towards home', dHomeS: 'Only receive jobs that bring you closer to home.', dDocs: 'My documents', dDocsS: 'Enter expiry dates: the app warns you 30 days before.', dExp_lic: 'Driving licence', dExp_ins: 'Insurance', dExp_reg: 'Vehicle registration', dExpired: 'Expired: renew it', dExpSoon: d => `Expires in ${d} days` });
@@ -762,7 +765,9 @@ function renderPro() {
   $('#pearn').textContent = eur(done.reduce((s, o) => s + net(o), 0)); $('#pcount').textContent = t('doneN', done.length);
   $('#prate').textContent = proRate() || t('noRate');
   if (!$('#p-map').classList.contains('on')) renderDrvPages();
-  setKeep($('#phist'), done.length ? done.slice(0, 20).map(o => `<div class="drow"><span>${esc(o.rname || sname(o))}<small>${where(o)} · ${esc(new Date(o.doneAt || o.createdAt || 0).toLocaleDateString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short' }))}</small></span><b>${eur(net(o))}</b></div>`).join('') : `<p class="note">${esc(t('dNone'))}</p>`);
+  setKeep($('#phist'), done.length ? done.slice(0, 20).map(o => `<div class="drow hrow"><span>${esc(o.rname || sname(o))}<small>${where(o)} · ${esc(new Date(o.doneAt || o.createdAt || 0).toLocaleDateString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short' }))}</small></span><b>${eur(net(o))}</b>
+    <div class="crate"><span class="note">${esc(t('crQ'))}</span><span class="stars">${[1, 2, 3, 4, 5].map(i => `<button data-a="crate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.crate || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</span>
+    ${o.crep ? `<small class="note">⚠️ ${esc(t('crSent'))}</small>` : `<details><summary class="note">⚠️ ${esc(t('crRep'))}</summary><textarea id="crep-${esc(o.id)}" maxlength="300" rows="2" placeholder="${esc(t('crPh'))}"></textarea><button data-a="crep" data-id="${esc(o.id)}">${esc(t('revSend'))}</button></details>`}</div></div>`).join('') : `<p class="note">${esc(t('dNone'))}</p>`);
 }
 
 // GPS du chauffeur : actif seulement quand il est en ligne
@@ -1333,6 +1338,8 @@ document.addEventListener('click', async e => {
     put('orders', id, { rstatus: 'picked' }, true);
   }
   if (a === 'scanqr') { scanQR(id); return; }
+  if (a === 'crate') { put('orders', id, { crate: Math.min(5, Math.max(1, +b.dataset.r | 0)) }, true); return; }
+  if (a === 'crep') { const el = $('#crep-' + id), v = el ? el.value.trim().slice(0, 300) : ''; if (v) put('orders', id, { crep: v }, true); return; }
   if (a === 'fav') { const f = favR(), on = f.includes(id); savePriv({ favR: on ? f.filter(x => x !== id) : [...f, id].slice(-50) }); renderClientForm(); return; }
   if (a === 'again') { const o = orders.find(x => x.id === id); if (o) againOrder(o); return; }
   if (a === 'sos') { sosOpen(orders.find(x => x.id === id)); return; }

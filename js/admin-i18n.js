@@ -127,3 +127,6 @@ Object.assign(ADM.en, { a_delAcc: 'Delete account', a_confirmAcc: 'Confirm: dele
 Object.assign(ADM.fr, { ex_lic: 'Permis', ex_ins: 'Assurance', ex_reg: 'Carte grise', ex_warn: 'Documents expirés ou bientôt :', bon_won: k => `Prime de la semaine gagnée (${k} courses) : à verser` });
 Object.assign(ADM.ar, { ex_lic: 'الرخصة', ex_ins: 'التأمين', ex_reg: 'الميكانيك', ex_warn: 'وثائق منتهية أو قريبة الانتهاء:', bon_won: k => `ربح مكافأة الأسبوع (${k} مهمة): يجب دفعها` });
 Object.assign(ADM.en, { ex_lic: 'Licence', ex_ins: 'Insurance', ex_reg: 'Registration', ex_warn: 'Documents expired or expiring:', bon_won: k => `Weekly bonus earned (${k} jobs): to pay` });
+Object.assign(ADM.fr, { rep_t: n => `Signalements des chauffeurs (${n})` });
+Object.assign(ADM.ar, { rep_t: n => `بلاغات السائقين (${n})` });
+Object.assign(ADM.en, { rep_t: n => `Driver reports (${n})` });

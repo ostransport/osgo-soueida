@@ -1189,3 +1189,4 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .bonbar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.bonbar i{display:block;height:100%;background:linear-gradient(90deg,#00c2ff,#00f5d4)}
 small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .warnl{color:#f5b400}.okl{color:#3ecf6e;font-weight:700}
+.hrow{flex-wrap:wrap}.hrow .crate{flex-basis:100%;display:flex;flex-direction:column;gap:4px;margin-top:4px}.hrow .crate textarea{width:100%}
