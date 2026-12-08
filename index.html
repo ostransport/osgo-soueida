@@ -221,13 +221,14 @@
     </div>
     <div class="pane" id="r-stats">
       <h2 class="rph" data-i="rStatsT"></h2>
-      <div class="rseg" id="rsper"><button type="button" data-rp="1" class="on" data-i="rP1"></button><button type="button" data-rp="7" data-i="rP7"></button><button type="button" data-rp="30" data-i="rP30"></button></div>
+      <div class="rseg" id="rsper"><button type="button" data-rp="1" class="on" data-i="rP1"></button><button type="button" data-rp="7" data-i="rP7"></button><button type="button" data-rp="30" data-i="rP30"></button><button type="button" data-rp="365" data-i="rP365"></button></div>
       <div id="rstats"></div>
     </div>
     <div class="pane" id="r-menu">
       <h2 class="rph" data-i="rMenu"></h2>
       <div class="card"><b data-i="addItem"></b>
         <div class="row"><label><span data-i="itemName"></span><input id="inm" data-ip="itemNamePh" maxlength="60"></label><label><span data-i="itemPrice"></span><input id="ipr" type="number" min="0" step="any" inputmode="decimal"></label></div>
+        <label><span data-i="mCat"></span><input id="icat" maxlength="30" list="mcats" data-ip="mCatPh"></label>
         <div class="mph" id="iphv"><span>📷</span><b data-i="itemPhoto"></b></div>
         <div class="row mphb"><label class="btn"><input id="iph" type="file" accept="image/*" capture="environment" hidden><span data-i="takePhotoBtn"></span></label><label class="btn"><input id="iphg" type="file" accept="image/*" hidden><span data-i="galleryBtn"></span></label></div>
         <p class="err" id="ierr" role="alert"></p>
@@ -242,7 +243,7 @@
       <label><span data-i="rZone"></span><select id="rat"></select></label>
       <label><span data-i="rCui"></span><select id="rcui"></select></label>
       <button class="pri" id="rsave" data-i="save"></button><p class="note" id="rsaved"></p></div>
-      <div id="rset"></div><div id="rstaff"></div>
+      <div id="rset"></div><div id="rprn"></div><div id="rrevs"></div><div id="rstaff"></div>
       <div id="rwal"></div>
       <div id="rstm"></div>
       <div class="card acccard" data-acc hidden></div>

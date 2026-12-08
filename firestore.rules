@@ -63,6 +63,10 @@ service cloud.firestore {
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
         // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
+        // le client note le restaurant (1 à 5) et laisse un mot, une fois la commande terminée
+        || (authed() && resource.data.cid == me() && resource.data.status == 3 && resource.data.get('rid', '') != '' && changes(['rrate', 'rrev'])
+            && (!('rrate' in request.resource.data) || (request.resource.data.rrate is int && request.resource.data.rrate >= 1 && request.resource.data.rrate <= 5))
+            && (!('rrev' in request.resource.data) || (request.resource.data.rrev is string && request.resource.data.rrev.size() <= 200)))
         || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer','rev'])
             && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
             // le client annule, ou choisit une vraie offre (même prestataire, même prix) ; il ne peut ni terminer ni attribuer lui-même
@@ -96,7 +100,8 @@ service cloud.firestore {
         // le chauffeur d'une flotte marque sa course pour que le propriétaire de la flotte la voie
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
         // le restaurant accepte, refuse ou signale « prêt »
-        || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && changes(['rstatus','prep','prepAt','status']) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
+        || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && changes(['rstatus','prep','prepAt','status','rreason','rrtxt','ts'])
+            && (!('rrtxt' in request.resource.data) || (request.resource.data.rrtxt is string && request.resource.data.rrtxt.size() <= 120)) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
             && request.resource.data.get('prep', 0) <= 45)
         // le livreur scanne le QR du restaurant : la commande passe « remise au livreur »
         || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['rstatus','hc','ts'])

@@ -1271,3 +1271,13 @@ small.warn{color:#f5b400}small.err{color:#ff6b6b}
 .cpay2{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.clim{width:90px;margin-inline-start:6px}
 .rolesel{display:flex;gap:8px;align-items:center;margin:6px 0}
 #v-admin.ro [data-aa]:not([data-aa="o-det"]):not([data-aa="d-gran"]),#v-admin.ro .asg,#v-admin.ro #tnew,#v-admin.ro input[data-clim],#v-admin.ro [data-rcm]{display:none!important}
+/* Speed Store : refus avec motif, impression, livreur, avis, catégories */
+.rrejw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border-radius:12px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3)}
+.rrejw b{width:100%;font-size:13px}.rrejw button{flex:1;min-width:120px}
+.rprn{margin-top:8px;width:100%;background:transparent;border:1px dashed var(--line);color:var(--mut);border-radius:10px;min-height:36px;font:inherit;font-size:13px}
+.rcour{margin-top:6px;padding:6px 10px;border-radius:10px;background:rgba(0,194,255,.1);font-size:13px;font-weight:700}
+.revavg{font-size:15px;margin:6px 0}.revavg b{font-size:26px}.revrow{border-top:1px solid var(--line);padding:6px 0}.revrow span:first-child{color:#ffb020;margin-inline-end:8px}.revrow p{margin:2px 0}
+h3.mcat{margin:12px 2px 4px;font-size:15px}
+#rboard .rord.is-new{animation:rpulse 1.6s ease-in-out infinite}
+@keyframes rpulse{0%,100%{box-shadow:0 0 0 0 rgba(0,194,255,.0)}50%{box-shadow:0 0 0 4px rgba(0,194,255,.35)}}
+@media (min-width:700px) and (max-width:1099px){.rboard{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.rboard .rcol{display:block!important}#rseg{display:none}}
