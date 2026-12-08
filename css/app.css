@@ -1161,3 +1161,6 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .rdcard{display:flex;flex-direction:column;gap:10px}.rdcard .acts{display:flex;gap:8px}.rdcard .acts button{flex:1;min-height:48px}
 .rdpay{border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.rdpay label{display:flex;gap:8px;align-items:flex-start}
 .rdsum{background:var(--card);border-radius:12px;padding:8px 12px}.rdsum .tot b{color:var(--ac,#7df9ff);font-size:18px}
+
+.ofdet{margin:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.ofdet summary{cursor:pointer;font-weight:700;color:var(--mut);font-size:14px}
+.ofgrid{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:8px;font-size:14px}.ofgrid span{color:var(--mut)}.ofgrid b.hi{color:#7df9ff}
