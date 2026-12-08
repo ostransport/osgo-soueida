@@ -127,6 +127,18 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if authed() && resource.data.cid == me();
     }
+    // Réclamations : la personne crée et suit sa demande (ajout de messages), l'équipe répond et clôture
+    match /tickets/{id} {
+      allow read: if authed() && (resource.data.uid == me() || can('orders') || can('clients'));
+      allow create: if authed() && request.resource.data.uid == me() && request.resource.data.st == 'open' && request.resource.data.msgs.size() == 1
+                    && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'cat', 'oid', 'st', 'at', 'upd', 'msgs']);
+      allow update: if can('orders') || can('clients')
+                    || (authed() && resource.data.uid == me() && changes(['msgs', 'upd', 'st']) && request.resource.data.st == 'open'
+                        && request.resource.data.msgs.size() > resource.data.msgs.size() && request.resource.data.msgs.size() <= 40
+                        && request.resource.data.msgs[0:resource.data.msgs.size()] == resource.data.msgs
+                        && request.resource.data.msgs[request.resource.data.msgs.size() - 1].by == 'u');
+      allow delete: if false;
+    }
     // Alerte SOS (client ou chauffeur) : créée par la personne, lue et traitée par l'équipe
     match /sos/{id} {
       allow create: if authed() && request.resource.data.uid == me() && request.resource.data.done == false

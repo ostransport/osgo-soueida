@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { tkT: 'Centre d’aide : réclamations', tkS: 'Un problème ? Écrivez-nous : l’équipe Speed vous répond ici, et vous suivez votre demande.', tkCat: 'Sujet', tkOrd: 'Commande concernée', tkC_order: 'Commande', tkC_pay: 'Paiement / remboursement', tkC_driver: 'Chauffeur / client', tkC_app: 'Application', tkC_other: 'Autre', tkPh: 'Décrivez le problème…', tkSend: 'Envoyer', tkShort: 'Écrivez quelques mots de plus.', tkOk: 'Demande envoyée : vous serez notifié de la réponse ici.', tkSt_open: 'En cours', tkSt_answered: 'Répondu', tkSt_closed: 'Clôturé', tkTeam: 'Équipe Speed', tkMe: 'Moi', tkReply: 'Répondre…' });
+Object.assign(T.ar, { tkT: 'مركز المساعدة: الشكاوى', tkS: 'عندك مشكلة؟ اكتب لنا: يرد عليك فريق Speed هنا، وتتابع طلبك.', tkCat: 'الموضوع', tkOrd: 'الطلب المعني', tkC_order: 'طلب', tkC_pay: 'دفع / استرداد', tkC_driver: 'سائق / زبون', tkC_app: 'التطبيق', tkC_other: 'أخرى', tkPh: 'اشرح المشكلة…', tkSend: 'إرسال', tkShort: 'اكتب تفاصيل أكثر.', tkOk: 'تم إرسال الطلب: ستجد الرد هنا.', tkSt_open: 'قيد المعالجة', tkSt_answered: 'تم الرد', tkSt_closed: 'مغلق', tkTeam: 'فريق Speed', tkMe: 'أنا', tkReply: 'ردّ…' });
+Object.assign(T.en, { tkT: 'Help centre: complaints', tkS: 'A problem? Write to us: the Speed team answers here and you can follow your request.', tkCat: 'Topic', tkOrd: 'Order concerned', tkC_order: 'Order', tkC_pay: 'Payment / refund', tkC_driver: 'Driver / customer', tkC_app: 'App', tkC_other: 'Other', tkPh: 'Describe the problem…', tkSend: 'Send', tkShort: 'Write a few more words.', tkOk: 'Request sent: the answer will appear here.', tkSt_open: 'In progress', tkSt_answered: 'Answered', tkSt_closed: 'Closed', tkTeam: 'Speed team', tkMe: 'Me', tkReply: 'Reply…' });
 Object.assign(T.fr, { shT: 'Partager le trajet en direct', shMsg: u => `Suivez mon trajet Speed en direct : ${u}` });
 Object.assign(T.ar, { shT: 'شارك الرحلة مباشرة', shMsg: u => `تابع رحلتي مع Speed مباشرة: ${u}` });
 Object.assign(T.en, { shT: 'Share the trip live', shMsg: u => `Follow my Speed trip live: ${u}` });
@@ -916,6 +919,22 @@ function renderRStats(mine) {
     <section class="rbox"><h3>${esc(t('rTop'))}</h3>${top.length ? top.map(([n, d]) => `<div class="rbar"><span>${esc(n)}</span><i style="width:${Math.round(d.q / mx * 100)}%"></i><b>${d.q}×</b></div>`).join('') : `<p class="note">${esc(t('rNoData'))}</p>`}</section>
     <section class="rbox"><h3>${esc(t('rHours'))}</h3><div class="rhrs">${hrs.map((v, h) => `<span title="${h}h" style="height:${Math.max(3, Math.round(v / hm * 100))}%"></span>`).join('')}</div><div class="dax"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div></section>`);
 }
+// ---- Centre d'aide : réclamations suivies (client, chauffeur, restaurant) ; l'équipe répond dans l'administration ----
+let TK = [], tkStop = null, tkOpen = '';
+function tkStart() { if (tkStop || !store || !UID) return; tkStop = store.watch('tickets', [['uid', '==', UID]], d => { TK = (d || []).sort((a, b) => (b.upd || b.at) - (a.upd || a.at)); renderTickets(); }); }
+function renderTickets() {
+  const cats = ['order', 'pay', 'driver', 'app', 'other'];
+  $$('[data-tk]').forEach(el => {
+    const mine = orders.filter(o => o.cid === UID || o.pid === UID || o.rid === UID).slice(0, 15);
+    if (!el.querySelector('#tktxt') || el.dataset.l !== lang) { el.dataset.l = lang;
+      el.innerHTML = `<b>🎧 ${esc(t('tkT'))}</b><p class="note">${esc(t('tkS'))}</p>
+        <div class="row"><label><span>${esc(t('tkCat'))}</span><select class="tkcat">${cats.map(c => `<option value="${c}">${esc(t('tkC_' + c))}</option>`).join('')}</select></label><label><span>${esc(t('tkOrd'))}</span><select class="tkord"><option value="">—</option>${mine.map(o => `<option value="${esc(o.id)}">n° ${esc(o.no || '')} · ${esc(sname(o))}</option>`).join('')}</select></label></div>
+        <textarea id="tktxt" class="tktxt" rows="3" maxlength="600" placeholder="${esc(t('tkPh'))}"></textarea><button class="pri" data-a="tkNew">${esc(t('tkSend'))}</button><p class="note tkmsg" aria-live="polite"></p><div class="tklist"></div>`; }
+    el.querySelector('.tklist').innerHTML = TK.length ? TK.map(k => `<details class="tk ${k.st}" ${tkOpen === k.id ? 'open' : ''} data-tkid="${esc(k.id)}"><summary><b>${esc(t('tkC_' + k.cat) || '')}</b> · <span class="tkst ${k.st}">${esc(t('tkSt_' + k.st))}</span>${(k.msgs || []).slice(-1)[0] && (k.msgs || []).slice(-1)[0].by === 'a' && k.st !== 'closed' ? ' ●' : ''}<small class="note"> ${esc(new Date(k.at).toLocaleDateString(lang === 'ar' ? 'ar-SY' : lang))}</small></summary>
+      <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by}"><small>${esc(m.by === 'a' ? t('tkTeam') : t('tkMe'))} · ${esc(new Date(m.at).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
+      ${k.st !== 'closed' ? `<div class="row"><input class="tkrep" maxlength="600" placeholder="${esc(t('tkReply'))}"><button data-a="tkRep" data-id="${esc(k.id)}">${esc(t('tkSend'))}</button></div>` : ''}</details>`).join('') : '';
+  });
+}
 // ---- Speed Go : favoris, adresses enregistrées, recommander, SOS, suppression du compte ----
 const SOSN = { police: '112', amb: '110', fire: '113' }; // Syrie : police 112, ambulance 110, pompiers 113
 const favR = () => (acct && Array.isArray(acct.favR) ? acct.favR : []);
@@ -1380,6 +1399,11 @@ document.addEventListener('click', async e => {
     const ok = await put('shares', sid, { cid: UID, oid: o.id, pid: o.pid, pname: o.pname || '', veh: +(o.pveh ?? 0) || 0, to: B ? { lat: +B.lat.toFixed(5), lon: +B.lon.toFixed(5) } : null, exp: Date.now() + 6 * 3600e3 });
     b.disabled = false; if (!ok) return;
     const url = 'https://speedsweida.com/share.html#' + sid; location.href = 'https://wa.me/?text=' + encodeURIComponent(t('shMsg', url)); return; }
+  if (a === 'tkNew') { const box = b.closest('[data-tk]'), txt = box.querySelector('.tktxt').value.trim().slice(0, 600), m = box.querySelector('.tkmsg'); if (txt.length < 5) { m.textContent = t('tkShort'); return; }
+    b.disabled = true; const now = Date.now(), ok = await put('tickets', newId('k'), { uid: UID, role: view() === 'pro' ? 'pro' : view() === 'resto' ? 'resto' : 'client', name: (acct && ((acct.client && acct.client.fn) || (acct.pro && acct.pro.fn) || (acct.resto && acct.resto.rn))) || me.name || '', cat: box.querySelector('.tkcat').value, oid: box.querySelector('.tkord').value, st: 'open', at: now, upd: now, msgs: [{ by: 'u', txt, at: now }] });
+    b.disabled = false; m.textContent = ok ? t('tkOk') : t('rdFail'); if (ok) box.querySelector('.tktxt').value = ''; return; }
+  if (a === 'tkRep') { const k = TK.find(x => x.id === id), inp = b.closest('details').querySelector('.tkrep'), txt = inp.value.trim().slice(0, 600); if (!k || !txt) return; tkOpen = id;
+    const now = Date.now(); await put('tickets', id, { msgs: [...(k.msgs || []), { by: 'u', txt, at: now }].slice(-40), upd: now, st: 'open' }, true); return; }
   if (a === 'optX') { $('#optm').hidden = true; return; }
   if (a === 'optAdd') { const el = $('#optm'), r = curResto(); if (!r || r.id !== el.dataset.r) { el.hidden = true; return; }
     const si = (el.querySelector('[name=osz]:checked') || {}).value, xs = [...el.querySelectorAll('[name=ox]:checked')].map(x => x.value);
@@ -1809,6 +1833,7 @@ route_();
     store.batch = async ops => { const r = await raw.batch(ops); (ops || []).forEach(x => log('batch', x[0], x[1], x[2])); return r; };
   }
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
+  tkStart();
   // compte supprimé par l'équipe Speed : on le dit clairement et on déconnecte
   if (!store.isAdmin) store.watchDoc('deleted', UID, d => { if (!d) return;
     let el = $('#delacc'); if (!el) { el = document.createElement('div'); el.id = 'delacc'; el.className = 'sosm'; document.body.appendChild(el); }

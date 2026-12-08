@@ -218,6 +218,13 @@ await t('driver cannot rate before the end', drv.doc('orders/st1').update({ crat
 // --- partage du trajet ---
 await t('stranger cannot share someone else trip', thief.doc('shares/sh1').set({ cid: 'thief', oid: 'q4', pid: 'drv', pname: '', veh: 0, to: null, exp: Date.now() + 3600e3 }), false);
 await t('nobody lists the shared trips', thief.collection('shares').get(), false);
+// --- réclamations ---
+await t('client opens a complaint', cli.doc('tickets/k1').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'open', at: 1, upd: 1, msgs: [{ by: 'u', txt: 'help', at: 1 }] }), true);
+await t('client cannot write as the team', cli.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: 'help', at: 1 }, { by: 'a', txt: 'fake', at: 2 }], upd: 2, st: 'open' }), false);
+await t('client adds a message', cli.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: 'help', at: 1 }, { by: 'u', txt: 'more', at: 2 }], upd: 2, st: 'open' }), true);
+await t('client cannot rewrite history', cli.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: 'changed', at: 1 }, { by: 'u', txt: 'more', at: 2 }, { by: 'u', txt: 'x', at: 3 }], upd: 3, st: 'open' }), false);
+await t('another user cannot read the complaint', drv.doc('tickets/k1').get(), false);
+await t('team answers', boss.doc('tickets/k1').update({ msgs: [{ by: 'u', txt: 'help', at: 1 }, { by: 'u', txt: 'more', at: 2 }, { by: 'a', txt: 'ok', at: 3 }], st: 'answered', upd: 3 }), true);
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);

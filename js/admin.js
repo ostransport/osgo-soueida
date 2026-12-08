@@ -69,6 +69,10 @@ export function initAdmin(ctx) {
     // Alertes SOS non traitées (en haut, en rouge) et demandes de suppression de compte
     const sos = (S.sos || []).filter(x => !x.done).sort((a, b) => b.at - a.at);
     if (sos.length) h = `<section class="apanel sosal"><h3>🆘 ${esc(t('sos_t', sos.length))}</h3>${sos.map(x => `<div class="alrow"><div><b>${esc(x.role === 'pro' ? t('al_r_pro') : t('al_r_client'))}${x.no ? ' · n° ' + esc(x.no) : ''}</b><div class="note">${esc(new Date(x.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}${(S.allPros.find(p => p.id === x.uid) || {}).name ? ' · ' + esc(S.allPros.find(p => p.id === x.uid).name) : ''}</div></div>${x.lat != null ? `<a class="lnk" target="_blank" rel="noopener" href="https://maps.google.com/?q=${x.lat},${x.lon}">📍 ${esc(t('sos_map'))}</a>` : ''}<button data-aa="sos-done" data-id="${esc(x.id)}">${esc(t('sos_done'))}</button></div>`).join('')}</section>` + h;
+    const tks = (S.tk || []).filter(x => x.st !== 'closed').sort((a, b) => (b.upd || b.at) - (a.upd || a.at));
+    if ((can('orders') || can('clients')) && tks.length) h += `<section class="apanel"><h3>🎧 ${esc(t('tk_t', tks.length))}</h3>${tks.map(k => `<details class="tk ${k.st}"><summary><b>${esc(k.name || k.uid.slice(0, 6))}</b> · ${esc(t('tk_c_' + k.cat) || k.cat)} · ${esc(k.role)}${k.oid ? ' · ' + esc((o.find(x => x.id === k.oid) || {}).no ? 'n° ' + (o.find(x => x.id === k.oid) || {}).no : '') : ''} <span class="tkst ${k.st}">${esc(k.st === 'answered' ? t('tk_ans') : t('tk_new'))}</span></summary>
+      <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by === 'a' ? 'u' : 'a'}"><small>${esc(m.by === 'a' ? 'Speed' : k.name || '')} · ${esc(new Date(m.at).toLocaleString())}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
+      <div class="row"><input data-tkr="${esc(k.id)}" maxlength="600" placeholder="${esc(t('tk_reply'))}"><button class="pri" data-aa="tk-rep" data-id="${esc(k.id)}">${esc(t('tk_send'))}</button><button data-aa="tk-close" data-id="${esc(k.id)}">${esc(t('tk_close'))}</button></div></details>`).join('')}</section>`;
     const reps = o.filter(x => x.crep).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 15);
     if (reps.length && can('orders')) h += `<section class="apanel"><h3>⚠️ ${esc(t('rep_t', reps.length))}</h3>${reps.map(x => `<div class="alrow"><div><b>n° ${esc(x.no || '')} · ${esc(x.pname || '')} → ${esc(x.cname || '')}${x.crate ? ' · ' + '★'.repeat(x.crate) : ''}</b><div class="note">${esc(x.crep)}</div></div></div>`).join('')}</section>`;
     const dels = (S.privs || []).filter(x => x.delReq);
@@ -307,6 +311,8 @@ export function initAdmin(ctx) {
       if (off) await ctx.put('calls', p.id, { at: now });
     }
     if (a === 'o-unasg') ctx.put('orders', id, { disp: null }, true);
+    if (a === 'tk-rep') { const k = (S.tk || []).find(x => x.id === id), inp = document.querySelector(`[data-tkr="${id}"]`), txt = inp ? inp.value.trim().slice(0, 600) : ''; if (k && txt) { const now = Date.now(); await ctx.put('tickets', id, { msgs: [...(k.msgs || []), { by: 'a', txt, at: now }].slice(-40), st: 'answered', upd: now }, true); } }
+    if (a === 'tk-close') ctx.put('tickets', id, { st: 'closed', upd: Date.now() }, true);
     if (a === 'sos-done') ctx.put('sos', id, { done: true, by: ctx.uid ? ctx.uid() : '' }, true);
     if (a === 'del-ask') { S.confirm = 'del' + id; ctx.rerender(); }
     if (a === 'del-go') { S.confirm = null; await delAccount(id); ctx.rerender(); }
@@ -408,6 +414,7 @@ export function initAdmin(ctx) {
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
+    if (can('orders') || can('clients')) st.watch('tickets', [], d => { S.tk = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });
     if (isOwner()) st.watch('perf', [], d => { S.perf = (d || []).sort((a, b) => b.at - a.at).slice(0, 50); if (S.sec === 'team') ctx.rerender(); });
     if (isOwner()) st.watch('adminlog', [], d => { S.alog = (d || []).sort((a, b) => b.at - a.at).slice(0, 300); if (S.sec === 'team') ctx.rerender(); });

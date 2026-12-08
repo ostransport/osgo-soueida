@@ -130,3 +130,6 @@ Object.assign(ADM.en, { ex_lic: 'Licence', ex_ins: 'Insurance', ex_reg: 'Registr
 Object.assign(ADM.fr, { rep_t: n => `Signalements des chauffeurs (${n})` });
 Object.assign(ADM.ar, { rep_t: n => `بلاغات السائقين (${n})` });
 Object.assign(ADM.en, { rep_t: n => `Driver reports (${n})` });
+Object.assign(ADM.fr, { tk_t: n => `Réclamations à traiter (${n})`, tk_c_order: 'Commande', tk_c_pay: 'Paiement / remboursement', tk_c_driver: 'Chauffeur / client', tk_c_app: 'Application', tk_c_other: 'Autre', tk_new: 'nouveau message', tk_ans: 'répondu', tk_reply: 'Réponse de l’équipe…', tk_send: 'Répondre', tk_close: 'Clôturer' });
+Object.assign(ADM.ar, { tk_t: n => `شكاوى بحاجة لمعالجة (${n})`, tk_c_order: 'طلب', tk_c_pay: 'دفع / استرداد', tk_c_driver: 'سائق / زبون', tk_c_app: 'التطبيق', tk_c_other: 'أخرى', tk_new: 'رسالة جديدة', tk_ans: 'تم الرد', tk_reply: 'ردّ الفريق…', tk_send: 'ردّ', tk_close: 'إغلاق' });
+Object.assign(ADM.en, { tk_t: n => `Complaints to handle (${n})`, tk_c_order: 'Order', tk_c_pay: 'Payment / refund', tk_c_driver: 'Driver / customer', tk_c_app: 'App', tk_c_other: 'Other', tk_new: 'new message', tk_ans: 'answered', tk_reply: 'Team answer…', tk_send: 'Reply', tk_close: 'Close' });
