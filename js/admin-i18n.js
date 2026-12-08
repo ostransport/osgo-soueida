@@ -201,3 +201,6 @@ Object.assign(ADM.en, { g_mkt: 'Marketing', s_growth: 'Campaigns & banners', sd_
 Object.assign(ADM.fr, { rv_old: 'Les règles Firebase publiées sont anciennes', rv_oldS: 'Des actions sont refusées par le serveur (envoi des commandes aux livreurs, nouvelles fonctions). Ouvrez rules.html et publiez les règles (2 minutes).' });
 Object.assign(ADM.ar, { rv_old: 'قواعد Firebase المنشورة قديمة', rv_oldS: 'يرفض الخادم بعض العمليات (إرسال الطلبات للسائقين، الميزات الجديدة). افتح rules.html وانشر القواعد (دقيقتان).' });
 Object.assign(ADM.en, { rv_old: 'The published Firebase rules are outdated', rv_oldS: 'The server refuses some actions (sending orders to drivers, new features). Open rules.html and publish the rules (2 minutes).' });
+Object.assign(ADM.fr, { o_fil: n => `filtre actif (${n} commandes chargées au total)`, o_clr: 'Tout afficher' });
+Object.assign(ADM.ar, { o_fil: n => `يوجد فلتر (${n} طلباً محمّلاً في المجموع)`, o_clr: 'عرض الكل' });
+Object.assign(ADM.en, { o_fil: n => `filter on (${n} orders loaded in total)`, o_clr: 'Show all' });

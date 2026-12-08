@@ -216,7 +216,7 @@ export function initAdmin(ctx) {
     const f = S.f.orders, sv = S.f.svc;
     const list = ctx.orders().filter(o => (f === 'all' || (f === 'pending' && o.status === 0) || (f === 'live' && (o.status === 1 || o.status === 2)) || (f === 'done' && o.status === 3) || (f === 'cancel' && o.status === -1))
       && (sv === 'all' || o.service === sv) && qmatch('orders', o.no, o.cname, cph(o), o.pname, o.rname, o.biz && o.biz.n));
-    return archiveHtml() + `<div class="fbar">${chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])}<div class="frow"><select data-afs="svc"><option value="all">${esc(t('allSvc'))}</option>${Object.keys(SV).map(k => `<option value="${k}" ${sv === k ? 'selected' : ''}>${esc(T[lang()].svc[k])}</option>`).join('')}</select>${searchBox('orders')}</div></div>` + `<p class="note cntl">${esc(t('s_orders'))} : ${list.length}</p>` + orderTable(list, true);
+    return archiveHtml() + `<div class="fbar">${chips('orders', [['all', t('all')], ['pending', t('f_pending')], ['live', t('f_live')], ['done', t('f_done')], ['cancel', t('f_cancel')]])}<div class="frow"><select data-afs="svc"><option value="all">${esc(t('allSvc'))}</option>${Object.keys(SV).map(k => `<option value="${k}" ${sv === k ? 'selected' : ''}>${esc(T[lang()].svc[k])}</option>`).join('')}</select>${searchBox('orders')}</div></div>` + `<p class="note cntl">${esc(t('s_orders'))} : ${list.length}${sv !== 'all' || f !== 'all' || S.q.orders ? ` · <b>${esc(t('o_fil', ctx.orders().length))}</b> <button data-aa="o-clr">✕ ${esc(t('o_clr'))}</button>` : ''}</p>` + orderTable(list, true);
   }
   function dossier(kind, x) {
     const o = S.open && S.open.id === x.id ? S.open : null;
@@ -489,6 +489,7 @@ export function initAdmin(ctx) {
     if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
     if (a === 'd-gran') { S.df.gran = +id; render(); return; }
     if (a === 'tk-f') { S.tkf = id; render(); return; }
+    if (a === 'o-clr') { S.f.orders = 'all'; S.f.svc = 'all'; S.q.orders = ''; render(); return; }
     if (a === 'bn-add' && can('marketing')) { const ti = $('#bnti').value.trim().slice(0, 50); if (!ti) { $('#bnti').focus(); return; } const d = v => v ? new Date(v + 'T00:00').getTime() : 0;
       const ok = await ctx.put('banners', 'b' + Date.now().toString(36), { title: ti, txt: $('#bntx').value.trim().slice(0, 120), svc: $('#bnsv').value, city: $('#bnct').value, from: d($('#bnf').value), to: d($('#bnto').value) ? d($('#bnto').value) + 864e5 - 1 : 0, col: $('#bncol').value, on: true, by: ctx.uid(), at: Date.now() }); if (!ok) alert(t('refused')); return; }
     if (a === 'bn-tog' && can('marketing')) { const b = (S.ban || []).find(x => x.id === id); if (b) await ctx.put('banners', id, { on: !b.on }, true); return; }
