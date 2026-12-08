@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { optSize: 'Taille (un seul choix)', optX: 'Suppléments (plusieurs choix)', optAdd: 'Ajouter au panier', optHas: 'options', optEdit: 'Options du plat', optSzPh: 'Moyen: 0\nGrand: 1000', optXPh: 'Fromage: 500\nSauce piquante: 0', optHow: 'Une option par ligne, « nom: prix en plus » (0 si gratuit). Laissez vide pour aucune option.' });
+Object.assign(T.ar, { optSize: 'الحجم (خيار واحد)', optX: 'إضافات (عدة خيارات)', optAdd: 'أضف إلى السلة', optHas: 'خيارات', optEdit: 'خيارات الطبق', optSzPh: 'وسط: 0\nكبير: 1000', optXPh: 'جبنة: 500\nصوص حار: 0', optHow: 'خيار في كل سطر: «الاسم: السعر الإضافي» (0 إذا كان مجانياً). اتركه فارغاً بدون خيارات.' });
+Object.assign(T.en, { optSize: 'Size (one choice)', optX: 'Extras (several choices)', optAdd: 'Add to cart', optHas: 'options', optEdit: 'Dish options', optSzPh: 'Medium: 0\nLarge: 1000', optXPh: 'Cheese: 500\nHot sauce: 0', optHow: 'One option per line, “name: extra price” (0 if free). Leave empty for no options.' });
 Object.assign(T.fr, { crQ: 'Noter le client', crRep: 'Signaler un problème', crPh: 'Ex. : client absent, adresse fausse, comportement…', crSent: 'Problème signalé à Speed' });
 Object.assign(T.ar, { crQ: 'قيّم الزبون', crRep: 'أبلغ عن مشكلة', crPh: 'مثلاً: الزبون غير موجود، العنوان خاطئ، سوء تعامل…', crSent: 'تم إبلاغ Speed بالمشكلة' });
 Object.assign(T.en, { crQ: 'Rate the customer', crRep: 'Report a problem', crPh: 'E.g. customer absent, wrong address, behaviour…', crSent: 'Problem reported to Speed' });
@@ -291,6 +294,28 @@ document.addEventListener('click', async e => {
   catch (x) { console.warn(x); b.disabled = false; b.textContent = t('refused'); }
 });
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
+// ---- Options des plats : tailles (une seule) et suppléments (plusieurs) ; panier « rid:mid|s1|x0.2 » ----
+const hasOpt = m => !!((m.sz && m.sz.length) || (m.x && m.x.length));
+function cartLines(r) {
+  if (!r) return [];
+  return Object.entries(cart).filter(([k, q]) => q > 0 && k.startsWith(r.id + ':')).map(([k, q]) => {
+    const [base, ...code] = k.slice(r.id.length + 1).split('|'), m = r.menu.find(x => x.id === base); if (!m) return null;
+    let si = null, xs = []; code.forEach(c => { if (c[0] === 's') si = +c.slice(1); if (c[0] === 'x') xs = c.slice(1).split('.').filter(Boolean).map(Number); });
+    const S = si != null && m.sz ? m.sz[si] : null, X = xs.map(i => (m.x || [])[i]).filter(Boolean);
+    const unit = (+m.p || 0) + (S ? +S.p || 0 : 0) + X.reduce((a, x) => a + (+x.p || 0), 0);
+    return { k, m, q, unit, code: code.join('|'), label: m.n + (S ? ' · ' + S.n : '') + (X.length ? ' + ' + X.map(x => x.n).join(', ') : '') };
+  }).filter(Boolean);
+}
+const parseOpts = txt => String(txt || '').split(/[\n,،]/).map(l => l.trim()).filter(Boolean).slice(0, 12).map(l => { const m = /^(.*?)[:=]\s*([\d.,]+)\s*$/.exec(l); return m ? { n: m[1].trim().slice(0, 30), p: Math.max(0, (+m[2].replace(',', '.') || 0) / R()) } : { n: l.slice(0, 30), p: 0 }; }).filter(o => o.n);
+const fmtOpts = a => (a || []).map(o => o.n + (o.p ? ': ' + +(o.p * R()).toFixed(2) : '')).join('\n');
+function optOpen(r, m) {
+  let el = $('#optm'); if (!el) { el = document.createElement('div'); el.id = 'optm'; el.className = 'sosm'; document.body.appendChild(el); }
+  el.hidden = false; el.dataset.r = r.id; el.dataset.m = m.id;
+  el.innerHTML = `<div class="sosp optp" role="dialog" aria-modal="true"><h2>${esc(m.n)}</h2><p class="note">${esc(eur(m.p))}</p>
+    ${m.sz && m.sz.length ? `<h4>${esc(t('optSize'))}</h4>${m.sz.map((o, i) => `<label class="optl"><input type="radio" name="osz" value="${i}" ${i === 0 ? 'checked' : ''}> <span>${esc(o.n)}</span><b>${o.p ? '+' + esc(eur(o.p)) : ''}</b></label>`).join('')}` : ''}
+    ${m.x && m.x.length ? `<h4>${esc(t('optX'))}</h4>${m.x.map((o, i) => `<label class="optl"><input type="checkbox" name="ox" value="${i}"> <span>${esc(o.n)}</span><b>${o.p ? '+' + esc(eur(o.p)) : ''}</b></label>`).join('')}` : ''}
+    <button class="pri" data-a="optAdd">${esc(t('optAdd'))}</button><button class="txtb" data-a="optX">${esc(t('qrClose'))}</button></div>`;
+}
 // ---- Réglages du restaurant : horaires par jour, minimum de commande, mode débordé, promotion ----
 // hours = { 0..6 (dimanche = 0): ['HH:MM', 'HH:MM'] ou null (fermé) } ; absent = pas d'horaire (ouvert quand le restaurant le décide)
 const hm = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -388,7 +413,7 @@ function quote() {
   let sub = 0, fee = 0, det = '';
   if (svc === 'taxi') { fee = cfg.tb + cfg.tk * rt.km; det = t('detTaxi', eur(cfg.tb), eur(cfg.tk)); }
   let cut = 0;
-  if (svc === 'food') { if (r) r.menu.forEach(m => sub += (cart[r.id + ':' + m.id] || 0) * m.p); cut = promoCut(r, sub); sub -= cut; fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
+  if (svc === 'food') { sub = cartLines(r).reduce((a, l) => a + l.unit * l.q, 0); cut = promoCut(r, sub); sub -= cut; fee = cfg.fb + cfg.fk * rt.km; det = t('detFood', eur(sub), eur(fee)); }
   if (S.k === 'job') { sub = (+$('#jbud').value || 0) / R(); if (svc === 'parcel' && !sub) sub = cfg.pb + cfg.pk * rt.km; det = t('detJob'); }
   return { from: f, to, a, b, rt, sub, total: sub + fee, det, cut };
 }
@@ -477,15 +502,18 @@ function renderFood(q) {
     <div class="rlist">${list.length ? list.map(r => `<button type="button" class="rcard${r.open ? '' : ' closed'}" data-fr="${esc(r.id)}"${r.open ? '' : ' disabled'}><div class="rban" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span>${!r.open ? `<em>${esc(t('fClosed'))}</em>` : r.sample ? `<em class="ex">${esc(t('fEx'))}</em>` : ''}</div><div class="rinfo"><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span><div class="rmeta"><span>🕒 ${esc(eta(r))}</span><span>🛵 ${esc(eur(fee(r)))}</span>${r.promo ? `<span class="promob">🏷️ −${r.promo.pct}%${r.promo.min ? ' ' + esc(t('promoMin', eur(r.promo.min))) : ''}</span>` : ''}${r.busy ? `<span class="busyb">⏳ ${esc(t('busyB'))}</span>` : ''}</div></div></button>`).join('') : `<div class="empty">${esc(t('fEmpty'))}</div>`}</div>`;
   } else {
     const r = curResto(); if (!r) { fstep = 'list'; return renderFood(q); }
-    const n = r.menu.reduce((a, m) => a + (cart[r.id + ':' + m.id] || 0), 0);
-    const row = m => { const k = r.id + ':' + m.id, c = cart[k] || 0; return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b><span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
+    const CL = cartLines(r), n = CL.reduce((a, l) => a + l.q, 0);
+    const lineRow = l => `<div class="mitem"><div><b>${esc(l.label)}</b><span class="mp">${esc(eur(l.unit))}</span></div><div class="qty"><button type="button" data-q="${esc(l.k)}" data-d="-1" aria-label="−">−</button><b>${l.q}</b><button type="button" data-q="${esc(l.k)}" data-d="1" aria-label="+">+</button></div></div>`;
+    const row = m => { const k = r.id + ':' + m.id, c = hasOpt(m) ? CL.filter(l => l.m.id === m.id).reduce((a, l) => a + l.q, 0) : cart[k] || 0;
+      if (hasOpt(m)) return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b><span class="mp">${esc(eur(m.p))} · <small>${esc(t('optHas'))}</small></span></div>${c ? `<b class="optc">×${c}</b>` : ''}<button type="button" class="madd" data-opt="${esc(m.id)}" aria-label="+">+</button></div>`;
+      return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b><span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
     if (fstep === 'menu') {
       if (!n && fstep === 'cart') fstep = 'menu';
       h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span></div><div class="rhead"><h2>${esc(r.name)}${r.sample ? '' : ` <button type="button" class="favb${favR().includes(r.id) ? ' on' : ''}" data-a="fav" data-id="${esc(r.id)}" aria-pressed="${favR().includes(r.id)}" aria-label="${esc(t('favL'))}">${favR().includes(r.id) ? '♥' : '♡'}</button>`}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
       <div class="mlist">${r.menu.map(row).join('')}</div>${n ? `<button type="button" class="cartbar" data-fc>${esc(t('fCart', t('fItems', n), eur2(q.sub)))}</button>` : ''}`;
     } else {
       if (!n) { fstep = 'menu'; return renderFood(q); }
-      h = `<h2>${esc(t('fCartT'))}</h2><div class="note">${esc(r.name)}</div><div class="mlist">${r.menu.filter(m => cart[r.id + ':' + m.id]).map(row).join('')}</div>
+      h = `<h2>${esc(t('fCartT'))}</h2><div class="note">${esc(r.name)}</div><div class="mlist">${CL.map(lineRow).join('')}</div>
       ${q.cut ? `<div class="sumrow promo"><span>🏷️ ${esc(t('promoL', r.promo.pct))}</span><b>−${esc(eur2(q.cut))}</b></div>` : ''}<div class="sumrow"><span>${esc(t('fSub'))}</span><b>${esc(eur2(q.sub))}</b></div><div class="sumrow"><span>${esc(t('fFee'))}</span><b>${esc(eur2(q.total - q.sub))}</b></div>
       ${r.minOrd && q.sub + q.cut < r.minOrd ? `<p class="err minord">${esc(t('minOrdE', eur(r.minOrd)))}</p>` : ''}
       <label class="rnotel"><span>⚠️ ${esc(t('rnoteL'))}</span><textarea id="rnote" maxlength="200" rows="2" placeholder="${esc(t('rnotePh'))}"></textarea><small class="note">${esc(t('rnoteS'))}</small></label><h3 class="fh3">${esc(t('fWhere'))}</h3>`;
@@ -912,7 +940,7 @@ function againOrder(o) {
   svc = o.service; pinFrozen = false; toPin = o.toPos || null; myPos = o.service !== 'food' && o.fromPos ? o.fromPos : null; fq = ''; cart = {};
   if (o.from && P[o.from]) $('#from').value = o.from; if (o.to && P[o.to]) $('#to').value = o.to;
   if (o.service === 'food' && o.rid) { $('#resto').value = o.rid; const r = curResto();
-    if (r && r.id === o.rid) { (o.items || []).forEach(it => { const m = r.menu.find(x => x.n === it.n && x.av !== false); if (m) cart[r.id + ':' + m.id] = it.q || 1; }); fstep = Object.keys(cart).length ? 'cart' : 'menu'; } else fstep = 'list'; }
+    if (r && r.id === o.rid) { (o.items || []).forEach(it => { const m = r.menu.find(x => (it.mid ? x.id === it.mid : x.n === it.n) && x.av !== false); if (m) cart[r.id + ':' + m.id + (it.opt ? '|' + it.opt : '')] = it.q || 1; }); fstep = Object.keys(cart).length ? 'cart' : 'menu'; } else fstep = 'list'; }
   else cstep = 'form';
   renderMenu(); renderClientForm(); window.scrollTo(0, 0);
 }
@@ -1018,7 +1046,7 @@ function renderResto() {
   $('#rsales').textContent = eur(mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)).reduce((s, o) => s + (+o.sub || 0), 0));
   $('#rbadge').innerHTML = nw.length ? `<span class="tag">${nw.length}</span>` : '';
   if (nw.length > lastNew) { beep(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} if (SL && SL.alert && document.hidden) SL.alert({ id: 7003, title: t('ntResto'), body: t('ntRestoB') }).catch(() => {}); } lastNew = nw.length;
-  $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
+  $('#rmenu').innerHTML = rme.menu.length ? rme.menu.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><details class="mopt"><summary>⚙️ ${esc(t('optEdit'))}${hasOpt(m) ? ' ✓' : ''}</summary><label><span>${esc(t('optSize'))}</span><textarea rows="3" data-msz="${esc(m.id)}" placeholder="${esc(t('optSzPh'))}">${esc(fmtOpts(m.sz))}</textarea></label><label><span>${esc(t('optX'))}</span><textarea rows="3" data-mx="${esc(m.id)}" placeholder="${esc(t('optXPh'))}">${esc(fmtOpts(m.x))}</textarea></label><p class="note">${esc(t('optHow'))}</p><button data-a="mopt" data-id="${esc(m.id)}">${esc(t('save'))}</button></details><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`;
 }
 let lastNew = 0;
 function saveResto(create) { rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', UID, { ...(create ? { status: 'pending' } : {}), owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone, at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, updatedAt: rme.updatedAt }, !create); }
@@ -1315,6 +1343,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.fr) { $('#resto').value = b.dataset.fr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.fr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
   if ('fc' in b.dataset) { fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
   if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; toPin = null; myPos = null; fstep = 'list'; fq = ''; if (svc === 'food' && acct && acct.client && P[acct.client.vil]) $('#to').value = acct.client.vil; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
+  if (b.dataset.opt) { const r = curResto(), m = r && r.menu.find(x => x.id === b.dataset.opt); if (m) optOpen(r, m); return; }
   if (b.dataset.q) { cart[b.dataset.q] = Math.max(0, (cart[b.dataset.q] || 0) + +b.dataset.d); renderMenu(); renderClientForm(); return; }
   const a = b.dataset.a, id = b.dataset.id; if (!a) return;
   if (a === 'cancel') { const o = orders.find(x => x.id === id); if (o && o.status === 0) put('orders', id, { status: -1 }, true); }
@@ -1322,6 +1351,7 @@ document.addEventListener('click', async e => {
   if (a === 'racc') put('orders', id, { rstatus: 'accepted', prep: Math.min(90, Math.max(5, (+b.dataset.m || 15) + busyAdd(rme))), prepAt: Date.now() }, true);
   if (a === 'rrej') put('orders', id, { rstatus: 'rejected', status: -1 }, true);
   if (a === 'rready') put('orders', id, { rstatus: 'ready' }, true);
+  if (a === 'mopt') { const m = rme.menu.find(x => x.id === id); if (m) { m.sz = parseOpts($(`[data-msz="${id}"]`).value); m.x = parseOpts($(`[data-mx="${id}"]`).value); if (!m.sz.length) delete m.sz; if (!m.x.length) delete m.x; saveResto(); renderResto(); } return; }
   if (a === 'mav') { const m = rme.menu.find(x => x.id === id); if (m) { m.av = m.av === false; saveResto(); renderResto(); } }
   if (a === 'mdel') { rme.menu = rme.menu.filter(x => x.id !== id); saveResto(); renderResto(); }
   if (a === 'rate') { const o = orders.find(x => x.id === id); if (o && o.status === 3) put('orders', id, { rating: Math.min(5, Math.max(1, +b.dataset.r | 0)) }, true); }
@@ -1338,6 +1368,10 @@ document.addEventListener('click', async e => {
     put('orders', id, { rstatus: 'picked' }, true);
   }
   if (a === 'scanqr') { scanQR(id); return; }
+  if (a === 'optX') { $('#optm').hidden = true; return; }
+  if (a === 'optAdd') { const el = $('#optm'), r = curResto(); if (!r || r.id !== el.dataset.r) { el.hidden = true; return; }
+    const si = (el.querySelector('[name=osz]:checked') || {}).value, xs = [...el.querySelectorAll('[name=ox]:checked')].map(x => x.value);
+    const k = r.id + ':' + el.dataset.m + (si != null ? '|s' + si : '') + (xs.length ? '|x' + xs.join('.') : ''); cart[k] = (cart[k] || 0) + 1; el.hidden = true; renderMenu(); renderClientForm(); return; }
   if (a === 'crate') { put('orders', id, { crate: Math.min(5, Math.max(1, +b.dataset.r | 0)) }, true); return; }
   if (a === 'crep') { const el = $('#crep-' + id), v = el ? el.value.trim().slice(0, 300) : ''; if (v) put('orders', id, { crep: v }, true); return; }
   if (a === 'fav') { const f = favR(), on = f.includes(id); savePriv({ favR: on ? f.filter(x => x !== id) : [...f, id].slice(-50) }); renderClientForm(); return; }
@@ -1426,7 +1460,7 @@ async function sendOrder() {
   if (!$('#cphone').value.trim()) $('#cphone').value = acct.client.ph;
   const S = SV[svc], q = quote(), r = curResto(); if (svc === 'food' && !r) return;
   if (svc === 'food' && r.minOrd && q.sub + (q.cut || 0) < r.minOrd) { const m = $('.minord'); if (m) m.scrollIntoView({ block: 'center' }); return; }
-  const its = svc === 'food' ? r.menu.filter(m => cart[r.id + ':' + m.id]).map(m => ({ n: m.n, p: m.p, q: cart[r.id + ':' + m.id] })) : [];
+  const its = svc === 'food' ? cartLines(r).map(l => ({ n: l.label, p: +l.unit.toFixed(4), q: l.q, mid: l.m.id, ...(l.code ? { opt: l.code } : {}) })) : [];
   const cph = $('#cphone').value.trim();
   { const bv = isBlk(q.from) ? q.from : isBlk(q.to) ? q.to : null; const m = $('#cblk');
     if (bv) { m.textContent = t('blkMsg', (P[bv] || {})[lang === 'ar' ? 'a' : 'n'] || bv); m.hidden = false; blkAlert('order', bv, { service: svc, from: q.from, to: q.to, name: n, ph: cph }); return; }
