@@ -52,6 +52,8 @@
 .cx .tile strong,.cx .ftile strong,.cx .rkpi>div b{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .cx .tile::after,.cx .ftile::after,.cx .rkpi>div::after{content:"";position:absolute;inset-inline-start:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);opacity:.85}
 [dir=rtl] .cx .tile::after,[dir=rtl] .cx .ftile::after,[dir=rtl] .cx .rkpi>div::after{border-radius:3px 0 0 3px}
+/* les anciennes WebView (Huawei sans Google) ignorent color-mix : couleur pleine d'abord */
+.cx .tile.hi,.cx .ftile.hi{background:var(--acc)!important}
 .cx .tile.hi,.cx .ftile.hi{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#0f172a))!important;border-color:transparent!important}
 .cx .tile.hi span,.cx .tile.hi strong,.cx .ftile.hi span,.cx .ftile.hi strong{color:#fff!important}.cx .tile.hi::after,.cx .ftile.hi::after{display:none}
 .cx .tile.warn strong{color:var(--bad)}
@@ -76,7 +78,7 @@
 #v-resto.cx .rord.is-new{border-inline-start-color:var(--bad)!important}#v-resto.cx .rord.is-cur{border-inline-start-color:var(--warn)!important}#v-resto.cx .rord.is-wait{border-inline-start-color:var(--acc)!important}#v-resto.cx .rord.is-done{border-inline-start-color:var(--ok)!important}
 #v-resto.cx .ritems{background:var(--soft)!important;border:1px solid var(--line)}
 #v-resto.cx .ritems li b{color:var(--acc)!important}
-#v-resto.cx .racc .prep button{background:var(--acc-soft)!important;color:var(--side-onink)!important;border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)!important;font-weight:800}
+#v-resto.cx .racc .prep button{background:var(--acc-soft)!important;color:var(--side-onink)!important;border:1px solid var(--line)!important;border-color:color-mix(in srgb,var(--acc) 30%,transparent)!important;font-weight:800}
 #v-resto.cx .racc .prep button:hover{background:var(--acc)!important;color:#fff!important}
 #v-resto.cx .rdrv,#v-resto.cx .rempty{background:var(--soft)}
 #v-resto.cx .rempty{border:1.5px dashed var(--line)}
@@ -203,11 +205,11 @@
 #v-admin.cx .aph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #v-admin.cx .dfil{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 #v-admin.cx .dchart{width:100%;height:auto;max-height:280px;background:var(--soft);border-radius:12px;border:1px solid var(--line)}
-#v-admin.cx .dchart .cg{fill:color-mix(in srgb,var(--acc) 35%,#cbd5e1)}#v-admin.cx .dchart .cr{fill:var(--acc)}
+#v-admin.cx .dchart .cg{fill:#9fd6ee;fill:color-mix(in srgb,var(--acc) 35%,#cbd5e1)}#v-admin.cx .dchart .cr{fill:var(--acc)}
 #v-admin.cx .dchart text{fill:var(--mut);font-size:11px}
 #v-admin.cx .dchart .gl{stroke:var(--line);stroke-width:1}
-#v-admin.cx .lg.cg{background:color-mix(in srgb,var(--acc) 35%,#cbd5e1)}#v-admin.cx .lg.cr{background:var(--acc)}
-#v-admin.cx .banner{background:var(--acc-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:12px}
+#v-admin.cx .lg.cg{background:#9fd6ee;background:color-mix(in srgb,var(--acc) 35%,#cbd5e1)}#v-admin.cx .lg.cr{background:var(--acc)}
+#v-admin.cx .banner{background:var(--acc-soft);color:var(--ink);border:1px solid var(--line);border-color:color-mix(in srgb,var(--acc) 30%,transparent);border-radius:12px}
 #v-admin.cx .amenu{position:fixed;inset-inline-end:14px;top:64px;z-index:1200;box-shadow:var(--sh2)}
 #v-admin.cx #alog{max-width:420px;margin:48px auto!important}
 #v-admin.cx .stack td,#v-admin.cx .stack th{white-space:normal}
@@ -252,4 +254,15 @@
   .cx .card,.cx .apanel,.cx .fpanel,.cx .rbox{padding:14px}
   #v-admin.cx .ahead h2,#v-fleet.cx .fdash h1{font-size:21px}
   #v-fleet.cx .fctr{grid-template-columns:1fr 1fr}
+}
+#v-resto.cx #rmenu .mcat{grid-column:1/-1;margin:6px 0 0;font-size:15px;font-weight:800}
+/* tablette (600-899 px) : pleine largeur, les 4 colonnes de commandes en 2 × 2 */
+@media (min-width:600px) and (max-width:899px){
+  #v-resto.cx.app,#v-fleet.cx.app,#v-admin.cx.app{max-width:none}
+  #v-resto.cx .rboard{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  #v-resto.cx .rboard .rcol{display:block!important;background:var(--soft);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+  #v-resto.cx .rcol h3{display:flex}
+  #v-resto.cx #r-orders .rseg{display:none}
+  #v-resto.cx .rkpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #v-resto.cx .rtabs{width:100%;left:0;transform:none}
 }
