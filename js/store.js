@@ -76,6 +76,8 @@ async function firebaseStore() {
     async batch(ops) { const b = F.writeBatch(db); ops.forEach(([c, id, d]) => b.set(F.doc(db, c, id), d, { merge: true })); await b.commit(); },
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
     // page triée (pagination par curseur) : lim documents à partir de « after » (valeur du champ de tri)
+    // pagination par identifiant (égalités seulement + ordre des identifiants : aucun index composite à créer)
+    async pageId(c, filters, lim, after) { const q = [...(filters || []).map(([f, op, v]) => F.where(f, op, v)), F.orderBy(F.documentId()), ...(after != null ? [F.startAfter(after)] : []), F.limit(lim || 50)]; const s = await F.getDocs(F.query(F.collection(db, c), ...q)); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
     async page(c, filters, field, dir, lim, after) { const q = [...(filters || []).map(([f, op, v]) => F.where(f, op, v)), F.orderBy(field, dir || 'desc'), ...(after != null ? [F.startAfter(after)] : []), F.limit(lim || 50)]; const s = await F.getDocs(F.query(F.collection(db, c), ...q)); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
     // lecture unique (pas d'écoute) : on paie seulement les documents renvoyés, une fois
     async query(c, filters, lim) { const s = await F.getDocs(F.query(F.collection(db, c), ...(filters || []).map(([f, op, v]) => F.where(f, op, v)), F.limit(lim || 50))); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
@@ -154,6 +156,7 @@ function demoStore() {
     async del(c, id) { M.d++; fresh(); if (data[c]) delete data[c][id]; save(); },
     async bump(c, id, k) { M.w++; fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },
     async batch(ops) { M.w += ops.length; fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },
+    async pageId(c, filters, lim, after) { fresh(); let L = Object.entries(data[c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, filters)).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0); if (after != null) L = L.filter(d => d.id > after); L = L.slice(0, lim || 50); mr(c, Math.max(1, L.length)); return L; },
     async page(c, filters, field, dir, lim, after) { fresh(); const sg = dir === 'asc' ? 1 : -1; let L = Object.entries(data[c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, filters) && d[field] != null).sort((a, b) => sg * (a[field] - b[field])); if (after != null) L = L.filter(d => sg * (d[field] - after) > 0); L = L.slice(0, lim || 50); mr(c, Math.max(1, L.length)); return L; },
     async query(c, filters, lim) { fresh(); const L = Object.entries(data[c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, filters)).slice(0, lim || 50); mr(c, Math.max(1, L.length)); L.forEach(d => { M.b += JSON.stringify(d).length; }); return L; },
     async get(c, id) { mr(c, 1); { const x = data[c] && data[c][id]; if (x) M.b += JSON.stringify(x).length; } fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },

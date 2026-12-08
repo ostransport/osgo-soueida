@@ -5,7 +5,7 @@ import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './confi
 import { createStore } from './store.js?v=__V__';
 import { makeMap, draw, route, haversine, navRoute } from './maps.js?v=__V__';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
-import { takePhoto } from './camera.js?v=__V__';
+import { takePhoto, rearStream } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
 import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
@@ -269,7 +269,7 @@ Object.assign(T.en, { roleN: { client: 'client', pro: 'driver / provider', resto
 const acctRole = () => acct ? (acct.role || ['pro', 'resto', 'fleet', 'client'].find(r => acct[r]) || null) : null;
 // l'appli client est ouverte à tous les comptes (un chauffeur ou un restaurant peut aussi commander) ; chauffeur et restaurant restent séparés
 // Un e-mail (ou numéro) = une seule plateforme : Speed Go, Speed Driver OU Speed Store. Le compte administrateur ne sert à aucune.
-const roleOk = role => !acctRole() || acctRole() === role || (role === 'resto' && acctRole() === 'staff');
+const roleOk = role => !acctRole() || acctRole() === role || (role === 'resto' && acctRole() === 'staff') || (role === 'fleet' && acctRole() === 'fstaff');
 const isAdmPg = () => location.hash.replace('#', '') === ADMIN_ROUTE;
 const LANGS_ALL = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 const langs = () => ['ar', 'en', 'fr']; // arabe à l'ouverture, puis anglais, puis français
@@ -334,6 +334,7 @@ let restos = [];
 let acct = null, proSt = (() => { try { return localStorage.getItem('osgo-prost') || null; } catch (e) { return null; } })(), restoSt = null; const fleetTag = new Set();
 // un restaurant déjà enregistré (fiche restos existante) n'a pas à refaire l'inscription, même si sa fiche privée est incomplète
 // ---- employés de restaurant : un compte « staff » travaille pour le restaurant rid, avec des droits séparés
+let FST = (() => { try { return JSON.parse(localStorage.getItem('osgo-fstaff') || 'null'); } catch (e) { return null; } })();
 let STF = (() => { try { return JSON.parse(localStorage.getItem('osgo-staff') || 'null'); } catch (e) { return null; } })();
 const rid0 = () => STF && STF.rid ? STF.rid : UID;
 const sp = p => !STF || (STF.perms || []).includes(p);
@@ -1023,13 +1024,12 @@ async function scanQR(oid) {
   const loop = async () => { if (!live) return;
     try { if (v.readyState >= 2) {
       if (det) { const r = await det.detect(v); if (r[0] && read(r[0].rawValue)) return; }
-      else if (window.jsQR) { cv = cv || document.createElement('canvas'); const w = cv.width = Math.min(640, v.videoWidth), h = cv.height = Math.round(v.videoHeight * w / v.videoWidth); const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h); if (r && read(r.data)) return; } } } catch (e) {}
+      else if (window.jsQR) { cv = cv || document.createElement('canvas'); const w = cv.width = Math.min(960, v.videoWidth), h = cv.height = Math.round(v.videoHeight * w / v.videoWidth); const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h); if (r && read(r.data)) return; } } } catch (e) {}
     setTimeout(loop, 250); };
   try {
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {} }
     if (!det) await loadLib('js/vendor/jsQR.js', 'jsQR');
-    st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); v.srcObject = st;
-    try { const tr = st.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.zoom) await tr.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] }); } catch (e) {}
+    st = await rearStream('environment'); if (!live) { st.getTracks().forEach(x => x.stop()); return; } v.srcObject = st; v.play && v.play().catch(() => {});
     loop();
   } catch (e) { err.textContent = t('qrNoCam'); }
 }
@@ -1378,7 +1378,7 @@ const STM = initStatements({ restoComm: uid => { const r = restos.find(x => x.id
   info: (uid, role, fz) => fz && fz.name ? { name: fz.name, phone: fz.phone } : uid === UID && lockedId(role) ? lockedId(role) : (ADMIN.people().find(p => p.id === uid) || {}),
   rerender: () => { if (['pro', 'resto'].includes(view())) render(); else if (view() === 'admin') renderAdmin(); } });
 const FLEET = initFleet({ rate: () => R(), $, esc, t, native: NATIVE, lang: () => lang, store: () => store, orders: () => orders, money: n => eur2(n), net: o => net(o), where: o => placeLabel(o, 'from') + (o.to ? ' → ' + placeLabel(o, 'to') : ''),
-  weekStart: ts => STM.weekStart(ts), reg: () => isReg('fleet'), rerender: () => { if (view() === 'fleet') FLEET.render(); },
+  weekStart: ts => STM.weekStart(ts), reg: () => isReg('fleet') || !!FST, fstaff: () => FST, setFstaff: n => { FST = n; ls.set('osgo-fstaff', JSON.stringify(n)); location.reload(); }, due: o => o.status === 3 && o.paid !== 'wallet' ? ofBase(o) * comm / 100 * stackF(o) : 0, rerender: () => { if (view() === 'fleet') FLEET.render(); },
   state: () => { if (!store || acct === null) return 'auth'; if (store.anon && !store.isAdmin) return 'auth'; return store.isAdmin || !roleOk('fleet') ? 'wrong' : 'ok'; },
   authHtml: am => authHtml(am), stmHtml: people => STM.adminHtml(people),
   wrongHtml: () => `<div class="pend"><div class="pendico">🔒</div><h2>${esc(t('wrongT'))}</h2><p class="note">${esc(store && store.isAdmin ? t('wrongA') : t('wrongS', (T[lang].roleN || T.fr.roleN)[acctRole()], (T[lang].roleN || T.fr.roleN).fleet))}</p>${store && store.isAdmin ? '' : `<div class="note">${esc(idShow(store && store.email))}</div>`}<button class="pri" data-acc-out style="min-height:54px">${esc(t('wrongOut'))}</button></div>` });
@@ -2095,7 +2095,9 @@ route_();
     try { (store.userLogout || store.signOut || (() => {})).call(store); } catch (e) {} });
   WAL.start(UID);
   if (APP === 'driver' || view() === 'pro') { store.watch('demand', [], d => { DEM = {}; (d || []).forEach(x => { DEM[x.id] = +x.n || 0; }); if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
-  FLEET.start(UID);
+  FLEET.start(FST ? FST.fleet : UID);
+  if (FST || acctRole() === 'fstaff') store.watchDoc('fstaff', UID, d => { if (!d) { if (FST) { FST = null; try { localStorage.removeItem('osgo-fstaff'); } catch (e) {} alert(t('sjGone')); location.reload(); } return; }
+    const n = { fleet: d.fleet, perms: d.perms || [], name: d.name || '' }, ch = !FST || FST.fleet !== n.fleet || (FST.perms || []).join() !== n.perms.join(); FST = n; ls.set('osgo-fstaff', JSON.stringify(n)); if (ch) location.reload(); });
   STM.watch(UID, !!(store.isAdmin && ADMIN.can('finance')));
   store.watchDoc('chreq', UID, d => { chreq = d; if (isReg('pro')) lockBox('pro'); if (isReg('resto')) lockBox('resto'); });
   store.watchDoc('pros', UID, d => {
@@ -2138,7 +2140,7 @@ route_();
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
-  if (acctRole() === 'fleet' || view() === 'fleet') store.watch('orders', [['fleet', '==', UID]], d => { W.fleet = d; mergeOrders(); });
+  if (acctRole() === 'fleet' || acctRole() === 'fstaff' || view() === 'fleet') store.watch('orders', [['fleet', '==', FST ? FST.fleet : UID]], d => { W.fleet = d; mergeOrders(); }, 1500);
   store.watch('restos', store.isAdmin ? [] : [['status', '==', 'approved']], d => { restos = d; render(); });
   store.watch('config', [], d => { SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro' && me.online) gps(true); // la fiche n'est réécrite que si elle a changé (voir l'écoute pros/{uid})

@@ -364,7 +364,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
     await f.doc('orders/cc1').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', disp: { pid: 'drv', until: Date.now() + 60000 } });
     await f.doc('orders/pw2').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', paid: 'wallet' }); await f.doc('orders/pw3').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', paid: 'wallet' });
     await f.doc('wallets/cli').set({ bal: 5000, op: 'x', ref: 'x', at: 1 }); });
-  const drv2 = as('drv2'), take = db => db.doc('orders/cc1').update({ status: 1, pid: db === drv ? 'drv' : 'drv2', pname: 'x' });
+  const fin = as('fin'), drv2 = as('drv2'), take = db => db.doc('orders/cc1').update({ status: 1, pid: db === drv ? 'drv' : 'drv2', pname: 'x' });
   const r = await Promise.allSettled([take(drv), take(drv2)]);
   await t('two drivers accept the same order: only the offered driver wins', Promise.resolve(r.filter(x => x.status === 'fulfilled').length === 1 && r[0].status === 'fulfilled' ? 1 : Promise.reject(new Error('both or none'))), true);
   await t('a second driver cannot take an already taken order', drv2.doc('orders/cc1').update({ status: 1, pid: 'drv2', pname: 'y' }), false);
@@ -375,6 +375,34 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   // double saisie d'un versement : même identifiant séquentiel → refusée
   await t('cash settlement recorded once', fin.doc('cashset/cs_drv_7').set({ who: 'drv', kind: 'd', amt: 10, by: 'fin', at: 1 }), true);
   await t('double entry of the same settlement refused', fin.doc('cashset/cs_drv_7').set({ who: 'drv', kind: 'd', amt: 10, by: 'fin', at: 2 }), false);
+}
+
+// --- employés de flotte ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('fleets/fo').set({ name: 'F', status: 'approved', vehicles: [] }); await f.doc('private/fo').set({ role: 'fleet', fleet: { co: 'F' } });
+    await f.doc('pros/fd').set({ name: 'FD', status: 'approved', fleet: 'fo' }); await f.doc('pos/fd').set({ lat: 1, lon: 1, at: 1, on: true, fleet: 'fo' }); await f.doc('private/fs').set({ role: 'fleet' }); });
+  const fo = as('fo'), fs = as('fs'), fx = as('fx');
+  await t('fleet owner creates an employee invitation', fo.doc('fsinv/FLT12345').set({ fleet: 'fo', name: 'Sami', perms: ['drivers'], used: false, at: 1, until: Date.now() + 86400000 }), true);
+  await t('another account cannot invite for the fleet', fx.doc('fsinv/FLT99999').set({ fleet: 'fo', name: 'X', perms: ['accounts'], used: false, at: 1, until: Date.now() + 86400000 }), false);
+  const join = (db, u, perms) => { const b = db.batch(); b.set(db.doc('private/' + u), { role: 'fstaff', fstaff: { fleet: 'fo' } }, { merge: true }); b.set(db.doc('fstaff/' + u), { fleet: 'fo', perms, name: 'Sami', code: 'FLT12345', at: 1 }); b.set(db.doc('fsinv/FLT12345'), { used: true, usedBy: u, usedAt: 1 }, { merge: true }); return b.commit(); };
+  await t('fleet employee cannot join with more rights than invited', join(fs, 'fs', ['drivers', 'accounts']), false);
+  await t('fleet employee joins with the code', join(fs, 'fs', ['drivers']), true);
+  await t('a used fleet code cannot be reused', join(fx, 'fx', ['drivers']), false);
+  await t('fleet employee cannot raise his own rights', fs.doc('fstaff/fs').update({ perms: ['drivers', 'accounts', 'map'] }), false);
+  await t('fleet employee reads the fleet', fs.doc('fleets/fo').get(), true);
+  await t('fleet employee (drivers) assigns a vehicle', fs.doc('pros/fd').update({ fleetVeh: 'v1' }), true);
+  await t('fleet employee cannot remove a driver from the fleet', fs.doc('pros/fd').update({ fleet: '' }), false);
+  await t('fleet employee without « map » cannot read positions', fs.doc('pos/fd').get(), false);
+  await t('fleet employee without « accounts » cannot change shares', fs.doc('fleets/fo').update({ share: 50 }), false);
+  await t('fleet employee cannot rename or approve the fleet', fs.doc('fleets/fo').update({ status: 'approved', name: 'Y' }), false);
+  await t('owner gives the « map » right', fo.doc('fstaff/fs').update({ perms: ['drivers', 'map'] }), true);
+  await t('fleet employee with « map » reads positions', fs.doc('pos/fd').get(), true);
+  await t('activity log entry by the employee', fs.doc('fleetlog/000000000000001_abcd').set({ fleet: 'fo', by: 'fs', bn: 'Sami', a: 'veh-set', d: 'FD → v1', at: Date.now() }), true);
+  await t('activity log cannot be forged for another person', fs.doc('fleetlog/000000000000002_abcd').set({ fleet: 'fo', by: 'fo', a: 'x', d: '', at: Date.now() }), false);
+  await t('activity log cannot be changed', fo.doc('fleetlog/000000000000001_abcd').update({ d: 'rien' }), false);
+  await t('activity log cannot be deleted', fo.doc('fleetlog/000000000000001_abcd').delete(), false);
+  await t('owner reads the activity log', fo.collection('fleetlog').where('fleet', '==', 'fo').get(), true);
+  await t('employee cannot read the activity log', fs.collection('fleetlog').where('fleet', '==', 'fo').get(), false);
+  await t('outsider cannot write in the fleet log', fx.doc('fleetlog/000000000000003_abcd').set({ fleet: 'fo', by: 'fx', a: 'x', d: '', at: Date.now() }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

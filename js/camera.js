@@ -23,6 +23,26 @@ function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); strea
  * Ouvre la caméra et renvoie (Promise) la photo en data URL JPEG, ou null si annulé.
  * o = { title, hint, facing: 'user' | 'environment', txt: { shot, retake, use, close, camErr } }
  */
+// Caméra arrière PRINCIPALE, zoom 1×, mise au point continue (QR et photos).
+// Sur les téléphones à plusieurs objectifs (Huawei, Samsung, iPhone), « environment » peut ouvrir le téléobjectif
+// ou un mode recadré : on choisit l'objectif principal par son nom, sinon le premier objectif arrière.
+export async function rearStream(facing) {
+  const gum = c => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
+  const base = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  let s = await gum({ facingMode: { ideal: facing || 'environment' }, ...base });
+  if ((facing || 'environment') === 'environment') try {
+    const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label);
+    const back = ds.filter(d => /back|rear|environment|arri[eè]re|خلف/i.test(d.label)), bad = /tele|ultra|wide|macro|depth|zoom|[0-9]x\b/i;
+    const main = back.find(d => /camera2? 0\b/i.test(d.label)) || back.find(d => /^back camera$/i.test(d.label.trim())) || back.find(d => !bad.test(d.label)) || back[0];
+    const cur = (s.getVideoTracks()[0].getSettings() || {}).deviceId;
+    if (main && main.deviceId && main.deviceId !== cur) { const s2 = await gum({ deviceId: { exact: main.deviceId }, ...base }).catch(() => null); if (s2) { s.getTracks().forEach(t => t.stop()); s = s2; } }
+  } catch (e) {}
+  const tr = s.getVideoTracks()[0], cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+  // zoom normal 1× (jamais le zoom maximal ni minimal imposé par l'appareil) et mise au point automatique continue
+  if (cp.zoom) try { await tr.applyConstraints({ advanced: [{ zoom: Math.min(cp.zoom.max, Math.max(cp.zoom.min, 1)) }] }); } catch (e) {}
+  if (cp.focusMode && cp.focusMode.includes('continuous')) try { await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+  return s;
+}
 export function takePhoto(o) {
   const c = el(), v = c.querySelector('video'), img = c.querySelector('img'), e = c.querySelector('.came');
   const shot = c.querySelector('.camshot'), re = c.querySelector('.camretake'), use = c.querySelector('.camuse'), close = c.querySelector('.camclose');
@@ -37,7 +57,7 @@ export function takePhoto(o) {
       e.textContent = ''; live(true); shot.disabled = true;
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no-camera');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: o.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        stream = await rearStream(o.facing);
         v.srcObject = stream; await v.play().catch(() => {}); shot.disabled = false;
       } catch (err) { e.textContent = o.txt.camErr; shot.disabled = true; }
     };

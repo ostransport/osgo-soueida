@@ -9,7 +9,7 @@ const TX = {
     p1: ['👥', 'Vos chauffeurs', 'Invitez-les avec votre code : ils rejoignent votre flotte depuis Speed Driver.'], p2: ['📍', 'En direct', 'Qui est en ligne, où, et quelle course est en cours.'], p3: ['🚗', 'Vos véhicules', 'Ajoutez vos véhicules et attribuez-les à vos chauffeurs.'], p4: ['📄', 'Relevés', 'Chaque semaine, les gains de chaque chauffeur et de toute la flotte, en PDF.'],
     regT: 'Inscrire ma flotte', fn: 'Prénom', ln: 'Nom', co: 'Nom de la flotte / entreprise', ph: 'Téléphone', nv: 'Nombre de véhicules', go: 'Envoyer ma demande', req: 'Remplissez tous les champs.', errAcc: 'ce compte est peut-être déjà utilisé sur une autre plateforme Speed : déconnectez-vous et créez un compte avec un autre e-mail ou numéro.',
     pendT: 'Demande envoyée', pendS: 'Speed vérifie votre flotte. Votre tableau de bord s’ouvre dès la validation.', rejT: 'Flotte non validée', rejS: 'Contactez le support Speed.',
-    tabs: ['Aperçu', 'Chauffeurs', 'Carte', 'Véhicules', 'Relevés', 'Comptes'],
+    tabs: ['Aperçu', 'Chauffeurs', 'Carte', 'Véhicules', 'Relevés', 'Comptes', 'Rapports', 'Équipe'],
     kOn: 'En ligne', kDr: 'Chauffeurs', kTd: 'Courses aujourd’hui', kTdE: 'Gains aujourd’hui', kWk: 'Gains cette semaine',
     code: 'Code d’invitation', codeS: 'Donnez ce code à vos chauffeurs : dans Speed Driver › Profil › Flotte, ils le tapent pour rejoindre votre flotte.', codeNew: 'Créer un code', codeRe: 'Nouveau code', copy: 'Copier', copied: 'Copié', revT: (n, a) => `${n} avis clients · ${a} ★`,
     none: 'Aucun chauffeur pour le moment. Partagez votre code d’invitation.', on: 'en ligne', off: 'hors ligne', busy: 'en course', st: { pending: 'en attente de validation', approved: 'validé', suspended: 'suspendu', rejected: 'refusé' },
@@ -22,7 +22,7 @@ const TX = {
     p1: ['👥', 'سائقوك', 'ادعُهم برمزك: ينضمون إلى أسطولك من تطبيق Speed Driver.'], p2: ['📍', 'مباشرة', 'من المتصل، أين، وما الرحلة الجارية.'], p3: ['🚗', 'مركباتك', 'أضف مركباتك ووزّعها على سائقيك.'], p4: ['📄', 'كشوف', 'كل أسبوع أرباح كل سائق وكل الأسطول في PDF.'],
     regT: 'تسجيل أسطولي', fn: 'الاسم', ln: 'الكنية', co: 'اسم الأسطول / الشركة', ph: 'الهاتف', nv: 'عدد المركبات', go: 'إرسال الطلب', req: 'املأ كل الحقول.', errAcc: 'ربما هذا الحساب مستخدم في منصة Speed أخرى: سجّل الخروج وأنشئ حساباً ببريد أو رقم آخر.',
     pendT: 'تم إرسال الطلب', pendS: 'تتحقق Speed من أسطولك. تُفتح لوحة التحكم بعد الموافقة.', rejT: 'لم تتم الموافقة على الأسطول', rejS: 'تواصل مع دعم Speed.',
-    tabs: ['نظرة عامة', 'السائقون', 'الخريطة', 'المركبات', 'الكشوف', 'الحسابات'],
+    tabs: ['نظرة عامة', 'السائقون', 'الخريطة', 'المركبات', 'الكشوف', 'الحسابات', 'التقارير', 'الفريق'],
     kOn: 'متصل', kDr: 'السائقون', kTd: 'رحلات اليوم', kTdE: 'أرباح اليوم', kWk: 'أرباح هذا الأسبوع',
     code: 'رمز الدعوة', codeS: 'أعطِ هذا الرمز لسائقيك: في Speed Driver › الملف › الأسطول يكتبونه للانضمام.', codeNew: 'إنشاء رمز', codeRe: 'رمز جديد', copy: 'نسخ', copied: 'تم النسخ', revT: (n, a) => `${n} تقييمات · ${a} ★`,
     none: 'لا يوجد سائقون بعد. شارك رمز الدعوة.', on: 'متصل', off: 'غير متصل', busy: 'في رحلة', st: { pending: 'بانتظار الموافقة', approved: 'موافق عليه', suspended: 'موقوف', rejected: 'مرفوض' },
@@ -35,7 +35,7 @@ const TX = {
     p1: ['👥', 'Your drivers', 'Invite them with your code: they join your fleet from Speed Driver.'], p2: ['📍', 'Live', 'Who is online, where, and which trip is in progress.'], p3: ['🚗', 'Your vehicles', 'Add your vehicles and assign them to your drivers.'], p4: ['📄', 'Statements', 'Every week, earnings per driver and for the whole fleet, as PDF.'],
     regT: 'Register my fleet', fn: 'First name', ln: 'Last name', co: 'Fleet / company name', ph: 'Phone', nv: 'Number of vehicles', go: 'Send my request', req: 'Fill in all fields.', errAcc: 'this account may already be used on another Speed platform: sign out and create an account with another e-mail or number.',
     pendT: 'Request sent', pendS: 'Speed is checking your fleet. Your dashboard opens once approved.', rejT: 'Fleet not approved', rejS: 'Contact Speed support.',
-    tabs: ['Overview', 'Drivers', 'Map', 'Vehicles', 'Statements', 'Accounts'],
+    tabs: ['Overview', 'Drivers', 'Map', 'Vehicles', 'Statements', 'Accounts', 'Reports', 'Team'],
     kOn: 'Online', kDr: 'Drivers', kTd: 'Trips today', kTdE: 'Earnings today', kWk: 'Earnings this week',
     code: 'Invitation code', codeS: 'Give this code to your drivers: in Speed Driver › Profile › Fleet they type it to join your fleet.', codeNew: 'Create a code', codeRe: 'New code', copy: 'Copy', copied: 'Copied', revT: (n, a) => `${n} client reviews · ${a} ★`,
     none: 'No drivers yet. Share your invitation code.', on: 'online', off: 'offline', busy: 'on a trip', st: { pending: 'awaiting approval', approved: 'approved', suspended: 'suspended', rejected: 'refused' },
@@ -53,6 +53,40 @@ Object.assign(TX.ar, { cta: 'سجّل أسطولك', how: 'كيف يعمل', ste
 Object.assign(TX.en, { cta: 'Register my fleet', how: 'How it works', steps: [['Register your fleet', 'Create your account and describe your fleet in 2 minutes.'], ['Speed approves', 'Our team checks your request, usually within 24 h.'], ['Invite your drivers', 'Share your code: they join the fleet from Speed Driver.']], feat: 'Everything to run your fleet',
   regS: 'Step 2 of 3: your fleet details.', authS: 'Step 1 of 3: create your account or sign in.', pSteps: ['Request sent', 'Checked by Speed', 'Dashboard access'], sum: 'Your request', share: 'Share on WhatsApp', shareMsg: (n, c) => `Join my fleet ${n} on Speed: open Speed Driver › Profile › Fleet and type the code ${c}`,
   topT: 'Driver activity today', noTrip: 'No completed trip today.', trips: n => `${n} trip${n > 1 ? 's' : ''}`, kVeh: 'Vehicles', vList: 'Your vehicles', vNew: 'New vehicle', menu: 'Menu' });
+const PXT = {
+  fr: { staffNo: 'Le code d’invitation des chauffeurs est géré par le propriétaire de la flotte.', jT: 'Employé d’une flotte ?', jS: 'Le propriétaire vous a donné un code à 8 caractères : tapez-le ici (au lieu d’inscrire une flotte).', jB: 'Rejoindre', jBad: 'Code inconnu, expiré ou déjà utilisé.',
+    cT: 'Contrat', cTs: ['Commission (%)', 'Location du véhicule', 'Salaire'], cV: ['Part propriétaire (%)', 'Loyer par semaine', 'Salaire par mois'], cS: 'Début',
+    per: ['Cette semaine', 'Ce mois', '30 jours', 'Tout'], cashL: 'Espèces encaissées', dueL: 'Commission Speed (espèces)', kTrips: 'Courses terminées', kCanc: 'Annulées',
+    rT: 'Rapport de la flotte', pT: 'Performances des chauffeurs', pdf: 'Rapport PDF', xls: 'Rapport Excel', dueN: 'Commission Speed (espèces) : ce que les chauffeurs doivent reverser à Speed sur les courses payées en espèces (les courses payées avec le solde sont réglées automatiquement).',
+    docN: 'Documents des chauffeurs : vérifiés par Speed et visibles seulement par le chauffeur et l’équipe Speed (le statut « validé » le confirme). Documents des véhicules : onglet Comptes.',
+    cols: ['Chauffeur', 'Courses', 'Annulées', 'Note', 'Heures', 'Gains / h', 'km', 'Gains nets', 'Part propriétaire', 'Espèces', 'Dû à Speed', 'Statut'],
+    lT: 'Journal d’activité', lS: 'Toutes les actions du propriétaire et des employés (non modifiable).', lNone: 'Aucune action enregistrée.', lMore: 'Plus ancien',
+    ev: { 'drv-rm': 'Chauffeur retiré', 'veh-add': 'Véhicule ajouté', 'veh-del': 'Véhicule supprimé', 'veh-set': 'Véhicule attribué', hmax: 'Limite d’heures', share: 'Part par défaut', 'exp-add': 'Dépense ajoutée', 'exp-del': 'Dépense supprimée', contract: 'Contrat', inv: 'Invitation employé', 'inv-del': 'Invitation annulée', 'staff-rm': 'Employé retiré', 'staff-perm': 'Droits changés', code: 'Code chauffeurs' },
+    tT: 'Employés de la flotte', tS: 'Invitez un employé : il crée son compte dans Speed Fleet et tape le code. Il ne voit que ce que vous cochez et ne peut jamais changer ses droits.', tName: 'Nom de l’employé', tInv: 'Créer le code d’invitation', tReq: 'Nom et au moins un droit.', tCode: c => `Code à donner : ${c} (valable 7 jours, une seule fois)`, tPend: 'Invitations en attente', tUntil: 'jusqu’au', tList: 'Employés', tNone: 'Aucun employé.', tRm: 'Retirer', sRmQ: 'Retirer cet employé ?',
+    pm: { drivers: 'Chauffeurs', map: 'Carte', vehicles: 'Véhicules', accounts: 'Comptes et rapports' } },
+  ar: { staffNo: 'رمز دعوة السائقين يديره صاحب الأسطول.', jT: 'موظف في أسطول؟', jS: 'أعطاك صاحب الأسطول رمزاً من 8 أحرف: اكتبه هنا (بدلاً من تسجيل أسطول).', jB: 'انضمام', jBad: 'رمز غير معروف أو منتهٍ أو مستخدم.',
+    cT: 'العقد', cTs: ['عمولة (%)', 'تأجير المركبة', 'راتب'], cV: ['حصة المالك (%)', 'الإيجار أسبوعياً', 'الراتب شهرياً'], cS: 'البداية',
+    per: ['هذا الأسبوع', 'هذا الشهر', '30 يوماً', 'الكل'], cashL: 'النقد المحصّل', dueL: 'عمولة Speed (نقداً)', kTrips: 'رحلات منجزة', kCanc: 'ملغاة',
+    rT: 'تقرير الأسطول', pT: 'أداء السائقين', pdf: 'تقرير PDF', xls: 'تقرير Excel', dueN: 'عمولة Speed (نقداً): ما يجب على السائقين دفعه لـ Speed عن الرحلات المدفوعة نقداً (الرحلات المدفوعة من الرصيد تُسوّى تلقائياً).',
+    docN: 'وثائق السائقين: تتحقق منها Speed ولا يراها إلا السائق وفريق Speed (حالة «موافق عليه» تؤكد ذلك). وثائق المركبات: تبويب الحسابات.',
+    cols: ['السائق', 'الرحلات', 'ملغاة', 'التقييم', 'الساعات', 'الربح / ساعة', 'كم', 'صافي الأرباح', 'حصة المالك', 'نقداً', 'المستحق لـ Speed', 'الحالة'],
+    lT: 'سجل النشاط', lS: 'كل إجراءات المالك والموظفين (غير قابل للتعديل).', lNone: 'لا توجد إجراءات مسجلة.', lMore: 'الأقدم',
+    ev: { 'drv-rm': 'إزالة سائق', 'veh-add': 'إضافة مركبة', 'veh-del': 'حذف مركبة', 'veh-set': 'تخصيص مركبة', hmax: 'حد الساعات', share: 'الحصة الافتراضية', 'exp-add': 'إضافة مصروف', 'exp-del': 'حذف مصروف', contract: 'عقد', inv: 'دعوة موظف', 'inv-del': 'إلغاء دعوة', 'staff-rm': 'إزالة موظف', 'staff-perm': 'تغيير الصلاحيات', code: 'رمز السائقين' },
+    tT: 'موظفو الأسطول', tS: 'ادعُ موظفاً: ينشئ حسابه في Speed Fleet ويكتب الرمز. لا يرى إلا ما تختاره ولا يستطيع تغيير صلاحياته أبداً.', tName: 'اسم الموظف', tInv: 'إنشاء رمز الدعوة', tReq: 'الاسم وصلاحية واحدة على الأقل.', tCode: c => `الرمز: ${c} (صالح 7 أيام، لمرة واحدة)`, tPend: 'دعوات معلّقة', tUntil: 'حتى', tList: 'الموظفون', tNone: 'لا يوجد موظفون.', tRm: 'إزالة', sRmQ: 'إزالة هذا الموظف؟',
+    pm: { drivers: 'السائقون', map: 'الخريطة', vehicles: 'المركبات', accounts: 'الحسابات والتقارير' } },
+  en: { staffNo: 'The drivers’ invitation code is managed by the fleet owner.', jT: 'Fleet employee?', jS: 'The owner gave you an 8-character code: type it here (instead of registering a fleet).', jB: 'Join', jBad: 'Unknown, expired or already used code.',
+    cT: 'Contract', cTs: ['Commission (%)', 'Vehicle rental', 'Salary'], cV: ['Owner share (%)', 'Rent per week', 'Salary per month'], cS: 'Start',
+    per: ['This week', 'This month', '30 days', 'All'], cashL: 'Cash collected', dueL: 'Speed commission (cash)', kTrips: 'Completed trips', kCanc: 'Cancelled',
+    rT: 'Fleet report', pT: 'Driver performance', pdf: 'PDF report', xls: 'Excel report', dueN: 'Speed commission (cash): what drivers must pay Speed for trips paid in cash (trips paid with the balance are settled automatically).',
+    docN: 'Driver documents: checked by Speed and visible only to the driver and the Speed team (the “approved” status confirms it). Vehicle documents: Accounts tab.',
+    cols: ['Driver', 'Trips', 'Cancelled', 'Rating', 'Hours', 'Earnings / h', 'km', 'Net earnings', 'Owner share', 'Cash', 'Due to Speed', 'Status'],
+    lT: 'Activity log', lS: 'Every action by the owner and employees (cannot be changed).', lNone: 'No action recorded.', lMore: 'Older',
+    ev: { 'drv-rm': 'Driver removed', 'veh-add': 'Vehicle added', 'veh-del': 'Vehicle deleted', 'veh-set': 'Vehicle assigned', hmax: 'Hours limit', share: 'Default share', 'exp-add': 'Expense added', 'exp-del': 'Expense deleted', contract: 'Contract', inv: 'Employee invitation', 'inv-del': 'Invitation cancelled', 'staff-rm': 'Employee removed', 'staff-perm': 'Rights changed', code: 'Drivers code' },
+    tT: 'Fleet employees', tS: 'Invite an employee: they create their account in Speed Fleet and type the code. They only see what you tick and can never change their own rights.', tName: 'Employee name', tInv: 'Create invitation code', tReq: 'A name and at least one right.', tCode: c => `Code to give: ${c} (valid 7 days, single use)`, tPend: 'Pending invitations', tUntil: 'until', tList: 'Employees', tNone: 'No employees.', tRm: 'Remove', sRmQ: 'Remove this employee?',
+    pm: { drivers: 'Drivers', map: 'Map', vehicles: 'Vehicles', accounts: 'Accounts & reports' } }
+};
+const px = (k, ...x) => { const L = (typeof __fl === 'function' ? __fl() : 'fr'); const v = (PXT[L] || PXT.fr)[k] ?? PXT.fr[k]; return typeof v === 'function' ? v(...x) : v; };
+let __fl = null;
 // icônes au trait
 const FI = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/>', pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   car: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18.5" r="1.5"/><circle cx="16" cy="18.5" r="1.5"/><path d="M9 11l1-3h4l1 3"/>', doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>', grid: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -67,16 +101,25 @@ function copyTxt(txt) {
   try { navigator.clipboard.writeText(txt); return true; } catch (e) { return false; }
 }
 export function initFleet(ctx) {
-  const { $, esc } = ctx;
+  const { $, esc } = ctx; __fl = () => ctx.lang();
   const f = (k, ...x) => { const v = (TX[ctx.lang()] || TX.fr)[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...x) : v; };
   let F = null, drivers = [], revs = [], tab = 0, map = null, marks = {}, uid = null;
   const st = () => ctx.store();
+  // employé de la flotte : seulement les onglets de ses droits ; le propriétaire voit tout
+  const own = () => !(ctx.fstaff && ctx.fstaff());
+  const P = p => own() || ((ctx.fstaff() || {}).perms || []).includes(p);
+  const tabOk = i => i === 0 || (i === 1 && P('drivers')) || (i === 2 && P('map')) || (i === 3 && P('vehicles')) || ((i === 4 || i === 5) && P('accounts')) || (i === 6 && (P('accounts') || P('drivers'))) || (i === 7 && own());
+  let LOG = [], LOGX = [], LOGM = null, STAFF = [], INV = [], logW = false;
+  // journal d'activité : identifiants décroissants dans le temps (les plus récents d'abord, sans index composite)
+  const lid = () => String(9e14 - Date.now()).padStart(15, '0') + '_' + Math.random().toString(36).slice(2, 6);
+  const log = (a, d) => st().put('fleetlog', lid(), { fleet: uid, by: st().uid, bn: String((ctx.fstaff() || {}).name || (F && F.owner) || '').slice(0, 40), a, d: String(d || '').slice(0, 200), at: Date.now() }).catch(x => console.warn(x));
   function start(id) {
     uid = id;
     st().watchDoc('fleets', uid, d => { F = d; ctx.rerender(); });
+    if (own()) { st().watch('fstaff', [['fleet', '==', uid]], d => { STAFF = d || []; ctx.rerender(); }); st().watch('fsinv', [['fleet', '==', uid]], d => { INV = (d || []).filter(x => !x.used && x.until > Date.now()); ctx.rerender(); }); }
     let raw = [], POS = {}; const mix = () => { drivers = raw.map(d => { const q = POS[d.id]; return q && q.on !== false && q.lat != null ? { ...d, lat: q.lat, lon: q.lon, hd: q.hd, gpsAt: q.at } : d; }); ctx.rerender(); };
     st().watch('pros', [['fleet', '==', uid]], d => { raw = d; mix(); });
-    st().watch('pos', [['fleet', '==', uid]], d => { POS = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+    if (P('map')) st().watch('pos', [['fleet', '==', uid]], d => { POS = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
     st().watch('reviews', [['fleet', '==', uid]], d => { revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
   }
   const net = o => ctx.net(o);
@@ -93,7 +136,8 @@ export function initFleet(ctx) {
     <div class="row"><label><span>${esc(f('fn'))}</span><input data-fr="fn" maxlength="40" autocomplete="given-name"></label><label><span>${esc(f('ln'))}</span><input data-fr="ln" maxlength="40" autocomplete="family-name"></label></div>
     <label><span>${esc(f('co'))}</span><input data-fr="co" maxlength="60" autocomplete="organization"></label>
     <div class="row"><label><span>${esc(f('ph'))}</span><input data-fr="ph" type="tel" maxlength="30" placeholder="09xx xxx xxx" autocomplete="tel"></label><label><span>${esc(f('nv'))}</span><input data-fr="nv" type="number" min="1" max="500" value="2" inputmode="numeric"></label></div>
-    <button class="pri fbig" data-fl="reg">${esc(f('go'))}</button><p class="err" id="frerr" role="alert"></p></section>`;
+    <button class="pri fbig" data-fl="reg">${esc(f('go'))}</button><p class="err" id="frerr" role="alert"></p></section>
+    <section class="fpanel"><b>👤 ${esc(px('jT'))}</b><p class="note">${esc(px('jS'))}</p><div class="row"><input id="fsjc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ABCD2345"><button class="pri" data-fl="fjoin">${esc(px('jB'))}</button></div><p class="err" id="fsjerr" role="alert"></p></section>`;
   const pend = (t1, t2, rej) => `<section class="fpanel fpend"><div class="fpi ${rej ? 'no' : ''}">${fi(rej ? 'out' : 'clock', 30)}</div><h2>${esc(t1)}</h2><p class="note">${esc(t2)}</p>
     ${rej ? '' : `<ol class="ftl">${f('pSteps').map((x, i) => `<li class="${i === 0 ? 'done' : i === 1 ? 'cur' : ''}"><span>${i === 0 ? fi('check', 14) : i + 1}</span>${esc(x)}</li>`).join('')}</ol>`}
     ${F ? `<div class="fsum"><b>${esc(f('sum'))}</b><dl><dt>${esc(f('co'))}</dt><dd>${esc(F.name || '')}</dd><dt>${esc(f('fn'))}</dt><dd>${esc(F.owner || '')}</dd><dt>${esc(f('ph'))}</dt><dd>${esc(F.phone || '')}</dd><dt>${esc(f('nv'))}</dt><dd>${esc(F.nv || '')}</dd></dl></div>` : ''}
@@ -109,7 +153,7 @@ export function initFleet(ctx) {
     const msg = F.code ? f('shareMsg', F.name || '', F.code) : '';
     return `<div class="ftiles">${tile(f('kOn'), on + ' / ' + drivers.length)}${tile(f('kTd'), td.length)}${tile(f('kTdE'), ctx.money(sum(td)))}${tile(f('kWk'), ctx.money(sum(wk)), 'hi')}</div>
       <section class="fpanel fcodep"><div class="fph">${fi('key')}<div><b>${esc(f('code'))}</b><p class="note">${esc(f('codeS'))}</p></div></div>
-      ${F.code ? `<div class="fcode">${esc(F.code)}</div><div class="fbtns"><button data-fl="copy">${esc(f('copy'))}</button><button data-fl="share">${esc(f('share'))}</button><button class="fghost" data-fl="code">${esc(f('codeRe'))}</button></div><p class="err" id="fcmsg"></p>` : `<button class="pri" data-fl="code">${esc(f('codeNew'))}</button>`}</section>
+      ${!own() ? `<p class="note">${esc(px('staffNo'))}</p>` : F.code ? `<div class="fcode">${esc(F.code)}</div><div class="fbtns"><button data-fl="copy">${esc(f('copy'))}</button><button data-fl="share">${esc(f('share'))}</button><button class="fghost" data-fl="code">${esc(f('codeRe'))}</button></div><p class="err" id="fcmsg"></p>` : `<button class="pri" data-fl="code">${esc(f('codeNew'))}</button>`}</section>
       <section class="fpanel"><b>${esc(f('topT'))}</b>${per.length ? `<div class="frows">${per.map(x => `<div class="frow2"><span class="fav">${esc((x.d.name || '?').trim().charAt(0).toUpperCase())}</span><span class="fnm">${esc(x.d.name || '')}</span><span class="note">${esc(f('trips', x.n))}</span><b>${esc(ctx.money(x.e))}</b></div>`).join('')}</div>` : `<p class="note">${esc(f('noTrip'))}</p>`}</section>`;
   }
   function driverList() {
@@ -123,8 +167,9 @@ export function initFleet(ctx) {
         <div class="fdst"><div><span class="note">${esc(f('today'))}</span><b>${esc(ctx.money(td.reduce((a, o) => a + net(o), 0)))}</b><span class="note">${esc(f('trips', td.length))}</span></div><div><span class="note">${esc(f('week'))}</span><b>${esc(ctx.money(wk.reduce((a, o) => a + net(o), 0)))}</b><span class="note">${esc(f('trips', wk.length))}</span></div></div>
         ${cur ? `<div class="fcur">${fi('pin', 16)} ${esc(f('cur'))} : ${esc(ctx.where(cur))}</div>` : ''}
         ${(() => { const l = revs.filter(r => r.pid === d.id); return l.length ? `<details class="revs"><summary>💬 ${esc(f('revT', l.length, (l.reduce((a, r) => a + (+r.stars || 0), 0) / l.length).toFixed(1)))}</summary>${l.slice(0, 10).map(r => `<div class="rv"><b>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</b><p>${esc(r.txt || '')}</p></div>`).join('')}</details>` : ''; })()}
-        <label><span>${esc(f('veh'))}</span><select data-fv="${esc(d.id)}"><option value="">${esc(f('noVeh'))}</option>${vs.map(v => `<option value="${esc(v.id)}" ${d.fleetVeh === v.id ? 'selected' : ''}>${esc(v.plate + ' · ' + v.model)}</option>`).join('')}</select></label>
-        <button class="fghost fdanger" data-fl="rm" data-id="${esc(d.id)}">${esc(f('rm'))}</button></div>`;
+        ${perfLine(d)}
+        <label><span>${esc(f('veh'))}</span><select data-fv="${esc(d.id)}" ${P('drivers') ? '' : 'disabled'}><option value="">${esc(f('noVeh'))}</option>${vs.map(v => `<option value="${esc(v.id)}" ${d.fleetVeh === v.id ? 'selected' : ''}>${esc(v.plate + ' · ' + v.model)}</option>`).join('')}</select></label>
+        ${own() ? `<button class="fghost fdanger" data-fl="rm" data-id="${esc(d.id)}">${esc(f('rm'))}</button>` : ''}</div>`;
     }).join('')}</div>`;
   }
   function vehicles() {
@@ -167,7 +212,7 @@ export function initFleet(ctx) {
   const shareOf = id => { const sp = (F.shares || {})[id]; return sp != null && sp !== '' ? +sp : +(F.share || 0); };
   function accData() {
     const from = perFrom(), done = myOrders().filter(o => o.status === 3 && (o.doneAt || 0) >= from), ex = (F.exp || []).filter(x => (x.at || 0) >= from);
-    const drv = drivers.map(d => { const l = done.filter(o => o.pid === d.id), rev = l.reduce((a, o) => a + net(o), 0), own = rev * shareOf(d.id) / 100, km = l.reduce((a, o) => a + (+o.km || 0), 0); return { d, n: l.length, rev, own, km, veh: d.fleetVeh || '' }; });
+    const drv = drivers.map(d => { const l = done.filter(o => o.pid === d.id), rev = l.reduce((a, o) => a + net(o), 0), own = ownOf(d.id, rev, from, l), km = l.reduce((a, o) => a + (+o.km || 0), 0); return { d, n: l.length, rev, own, km, veh: d.fleetVeh || '' }; });
     const veh = (F.vehicles || []).map(v => { const ds = drv.filter(x => x.veh === v.id), own = ds.reduce((a, x) => a + x.own, 0), e = ex.filter(x => x.vid === v.id).reduce((a, x) => a + (+x.amt || 0), 0); return { v, n: ds.reduce((a, x) => a + x.n, 0), km: ds.reduce((a, x) => a + x.km, 0), own, e, prof: own - e }; });
     const rev = drv.reduce((a, x) => a + x.rev, 0), own = drv.reduce((a, x) => a + x.own, 0), e = ex.reduce((a, x) => a + (+x.amt || 0), 0);
     return { drv, veh, ex, rev, own, e, prof: own - e };
@@ -179,7 +224,7 @@ export function initFleet(ctx) {
       <div class="ftiles">${[[g('rev'), m(D.rev)], [g('own'), m(D.own)], [g('exp'), m(D.e)], [g('prof'), m(D.prof)]].map(([l, v], i) => `<div class="ftile ${i === 3 ? 'hi' : ''}"><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
       <div class="row"><label><span>${esc(g('share'))}</span><input id="fshare" type="number" min="0" max="100" step="1" value="${+(F.share || 0)}"></label><button class="pri" data-fac="share">${esc(g('save'))}</button></div><p class="note" id="famsg"></p>
       <button data-fac="csv">⬇️ ${esc(g('csv'))}</button></section>
-      <section class="fpanel"><b>${esc(g('byDrv'))}</b>${D.drv.length ? `<div class="frows">${D.drv.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.d.name || '')}</b> <span class="note">${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.rev))} → <b>${esc(m(x.own))}</b></span><label class="fsh"><span class="note">${esc(g('shareD'))}</span><input type="number" min="0" max="100" step="1" data-fsh="${esc(x.d.id)}" value="${(F.shares || {})[x.d.id] ?? ''}" placeholder="${+(F.share || 0)}"></label></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
+      <section class="fpanel"><b>${esc(g('byDrv'))}</b>${D.drv.length ? `<div class="frows">${D.drv.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.d.name || '')}</b> <span class="note">${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.rev))} → <b>${esc(m(x.own))}</b></span>${ctrEd(x.d.id)}</div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
       ${hoursPanel()}
       <section class="fpanel"><b>${esc(g('byVeh'))}</b>${D.veh.length ? `<div class="frows">${D.veh.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.v.plate)}</b> <span class="note">${esc(x.v.model || '')} · ${x.n} ${esc(g('trips'))} · ${x.km.toFixed(0)} ${esc(g('km'))}</span></span><span>${esc(m(x.own))} − ${esc(m(x.e))} = <b>${esc(m(x.prof))}</b></span></div>`).join('')}</div>` : `<p class="note">${esc(g('none'))}</p>`}</section>
       <section class="fpanel"><b>${esc(g('eNew'))}</b><div class="row"><label><span>${esc(g('eVeh'))}</span><select id="fev"><option value="">—</option>${vs.map(v => `<option value="${esc(v.id)}">${esc(v.plate)}</option>`).join('')}</select></label><label><span>${esc(g('eKind')[0])} / …</span><select id="fek">${g('eKind').map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('')}</select></label></div>
@@ -220,18 +265,20 @@ export function initFleet(ctx) {
     if (!F || !ctx.reg()) { key = 'form' + ctx.lang() + (F ? F.status : ''); if (box.dataset.k !== key) { box.innerHTML = F ? pend(f('pendT'), f('pendS')) : regForm(); box.dataset.k = key; } return; }
     if (F.status !== 'approved') { key = 'st' + F.status + ctx.lang(); if (box.dataset.k !== key) { box.innerHTML = F.status === 'pending' ? pend(f('pendT'), f('pendS')) : pend(f('rejT'), f('rejS'), true); box.dataset.k = key; } return; }
     // tableau de bord (redessiné sauf la carte et les champs en cours de saisie)
-    if (box.dataset.k !== 'dash' + ctx.lang()) {
-      const TI = ['grid', 'users', 'map', 'car', 'doc', 'key'];
+    if (box.dataset.k !== 'dash' + ctx.lang() + (own() ? '' : (ctx.fstaff().perms || []).join())) {
+      const TI = ['grid', 'users', 'map', 'car', 'doc', 'key', 'doc', 'users'];
       box.innerHTML = `<header class="fdash"><div><span class="note">Speed Fleet</span><h1>${esc(F.name || '')}</h1></div><button class="fghost" data-acc-out title="${esc(f('out'))}">${fi('out', 18)}<span>${esc(f('out'))}</span></button></header>
-        <nav class="ftabs">${f('tabs').map((x, i) => `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${fi(TI[i], 18)}<span>${esc(x)}</span></button>`).join('')}</nav><div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div>`;
-      box.dataset.k = 'dash' + ctx.lang();
+        <nav class="ftabs">${f('tabs').map((x, i) => tabOk(i) ? `<button data-ft="${i}" class="${i === tab ? 'on' : ''}">${fi(TI[i], 18)}<span>${esc(x)}</span></button>` : '').join('')}</nav><div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div>`;
+      box.dataset.k = 'dash' + ctx.lang() + (own() ? '' : (ctx.fstaff().perms || []).join());
     }
+    if (!tabOk(tab)) tab = 0;
     box.querySelectorAll('[data-ft]').forEach(b => b.classList.toggle('on', +b.dataset.ft === tab));
     $('#fmapw').hidden = tab !== 2;
     const pane = $('#fpane'), typing = pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
     if (tab === 2) { pane.innerHTML = ''; drawMap(); return; }
     if (typing) return;
-    pane.innerHTML = tab === 0 ? kpis() : tab === 1 ? driverList() : tab === 3 ? vehicles() : tab === 5 ? accounts() : ctx.stmHtml(drivers.map(d => ({ id: d.id, role: 'pro', name: d.name || '', phone: '' })), myOrders());
+    if (tab === 6 && own() && !logW) { logW = true; st().watch('fleetlog', [['fleet', '==', uid]], d => { LOG = (d || []).sort((a, b) => b.at - a.at); if (tab === 6) render(); }, 100); }
+    pane.innerHTML = tab === 0 ? kpis() : tab === 1 ? driverList() : tab === 3 ? vehicles() : tab === 5 ? accounts() : tab === 6 ? reports() : tab === 7 ? team() : ctx.stmHtml(drivers.map(d => ({ id: d.id, role: 'pro', name: d.name || '', phone: '' })), myOrders());
   }
 
   async function register(b) {
@@ -263,37 +310,143 @@ export function initFleet(ctx) {
     const a = b.dataset.fl;
     if (a === 'goreg') { e.preventDefault(); const r = document.getElementById('freg'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'reg') register(b);
-    if (a === 'code') { b.disabled = true; const m = document.getElementById('fcmsg'); try { await newCode(); if (m) m.textContent = ''; } catch (x) { console.warn(x); if (m) m.textContent = ctx.t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); } b.disabled = false; }
+    if (a === 'code') { if (!own()) return; b.disabled = true; const m = document.getElementById('fcmsg'); try { await newCode(); log('code', F.code ? 'renew' : 'new'); if (m) m.textContent = ''; } catch (x) { console.warn(x); if (m) m.textContent = ctx.t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); } b.disabled = false; }
     if (a === 'copy') { b.textContent = copyTxt(F.code) ? '✓ ' + f('copied') : f('copy'); setTimeout(() => { b.textContent = f('copy'); }, 2000); }
     if (a === 'share') { const u = 'https://wa.me/?text=' + encodeURIComponent(f('shareMsg', F.name || '', F.code || '')); if (ctx.native) location.href = u; else window.open(u, '_blank', 'noopener'); }
-    if (a === 'rm' && confirm(f('rmQ'))) await st().put('pros', b.dataset.id, { fleet: '', fleetName: '', fleetCode: '', fleetVeh: '' }, true).catch(x => console.warn(x));
+    if (a === 'rm' && own() && confirm(f('rmQ'))) { const nmx = (drivers.find(d => d.id === b.dataset.id) || {}).name || ''; await st().put('pros', b.dataset.id, { fleet: '', fleetName: '', fleetCode: '', fleetVeh: '' }, true).then(() => log('drv-rm', nmx)).catch(x => console.warn(x)); }
+    if (a === 'fjoin') { fjoin(b); return; }
     if (a === 'vadd') {
       const plate = $('#fvp').value.trim().slice(0, 20), model = $('#fvm').value.trim().slice(0, 40); if (!plate) { $('#fvp').focus(); return; }
       const v = { id: 'v' + Date.now().toString(36), plate, model, type: +$('#fvt').value };
-      await st().put('fleets', uid, { vehicles: [...(F.vehicles || []), v] }, true).catch(x => console.warn(x)); $('#fvp').value = ''; $('#fvm').value = ''; document.activeElement.blur && document.activeElement.blur(); render();
+      await st().put('fleets', uid, { vehicles: [...(F.vehicles || []), v] }, true).then(() => log('veh-add', plate + ' ' + model)).catch(x => console.warn(x)); $('#fvp').value = ''; $('#fvm').value = ''; document.activeElement.blur && document.activeElement.blur(); render();
     }
-    if (a === 'vdel') await st().put('fleets', uid, { vehicles: (F.vehicles || []).filter(v => v.id !== b.dataset.id) }, true).catch(x => console.warn(x));
+    if (a === 'vdel') { const pl = ((F.vehicles || []).find(v => v.id === b.dataset.id) || {}).plate || ''; await st().put('fleets', uid, { vehicles: (F.vehicles || []).filter(v => v.id !== b.dataset.id) }, true).then(() => log('veh-del', pl)).catch(x => console.warn(x)); }
   });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-fac]'); if (!b || !F) return; const a = b.dataset.fac, R = ctx.rate ? ctx.rate() : 1;
     if (a === 'per') { aper = +b.dataset.v; render(); }
     if (a === 'hcsv') { hoursCsv(); return; }
-    if (a === 'hmax') { const v = Math.min(24, Math.max(0, Math.round(+$('#fhmax').value || 0))); await st().put('fleets', uid, { hmax: v }, true).catch(x => console.warn(x)); return; }
-    if (a === 'share') { const v = Math.min(100, Math.max(0, Math.round(+$('#fshare').value || 0))); await st().put('fleets', uid, { share: v }, true).catch(x => console.warn(x)); const m = $('#famsg'); if (m) m.textContent = '✓ ' + g('saved'); }
+    if (a === 'hmax') { const v = Math.min(24, Math.max(0, Math.round(+$('#fhmax').value || 0))); await st().put('fleets', uid, { hmax: v }, true).then(() => log('hmax', v)).catch(x => console.warn(x)); return; }
+    if (a === 'share') { const v = Math.min(100, Math.max(0, Math.round(+$('#fshare').value || 0))); await st().put('fleets', uid, { share: v }, true).then(() => log('share', v + ' %')).catch(x => console.warn(x)); const m = $('#famsg'); if (m) m.textContent = '✓ ' + g('saved'); }
     if (a === 'csv') accCsv();
     if (a === 'eadd') { const amt = (+$('#fea').value || 0) / R; if (!(amt > 0)) { $('#fea').focus(); return; }
       const x = { id: 'e' + Date.now().toString(36), vid: $('#fev').value, k: +$('#fek').value, amt: +amt.toFixed(4), n: $('#fen').value.trim().slice(0, 60), at: Date.now() };
-      await st().put('fleets', uid, { exp: [...(F.exp || []), x].slice(-500) }, true).catch(x => console.warn(x)); }
-    if (a === 'edel') await st().put('fleets', uid, { exp: (F.exp || []).filter(x => x.id !== b.dataset.id) }, true).catch(x => console.warn(x));
+      await st().put('fleets', uid, { exp: [...(F.exp || []), x].slice(-500) }, true).then(() => log('exp-add', (g('eKind')[x.k] || '') + ' ' + x.amt.toFixed(2) + ' $ ' + x.n)).catch(x => console.warn(x)); }
+    if (a === 'edel') { const ex = (F.exp || []).find(x => x.id === b.dataset.id) || {}; await st().put('fleets', uid, { exp: (F.exp || []).filter(x => x.id !== b.dataset.id) }, true).then(() => log('exp-del', (+ex.amt || 0).toFixed(2) + ' $ ' + (ex.n || ''))).catch(x => console.warn(x)); }
+    if (a === 'rpdf') { reportPdf(); return; }
+    if (a === 'rcsv') { reportCsv(); return; }
+    if (a === 'lmore') { const last = (LOGX.length ? LOGX : LOG).slice(-1)[0]; try { const L = await st().pageId('fleetlog', [['fleet', '==', uid]], 50, last ? last.id : null); LOGX = (LOGX.length ? LOGX : LOG.slice()).concat(L.filter(x => !LOG.some(y => y.id === x.id))); LOGM = L.length === 50; } catch (x) { console.warn(x); } render(); return; }
+    if (a === 'inv') { invite(b); return; }
+    if (a === 'invdel') { await st().del('fsinv', b.dataset.id).then(() => log('inv-del', b.dataset.id)).catch(x => console.warn(x)); return; }
+    if (a === 'invcp') { b.textContent = copyTxt(b.dataset.id) ? '✓' : b.dataset.id; return; }
+    if (a === 'srm' && confirm(px('sRmQ'))) { const sm = STAFF.find(x => x.id === b.dataset.id) || {}; await st().del('fstaff', b.dataset.id).then(() => log('staff-rm', sm.name || '')).catch(x => console.warn(x)); return; }
   });
   document.addEventListener('change', async e => {
+    const ct = e.target.closest('[data-fct]'); if (ct && F) { const id = ct.dataset.fct, row = ct.closest('.fctr'), q = k => (row.querySelector(`[data-fct="${id}"][data-k="${k}"]`) || {}).value || '';
+      const c = { t: q('t') || 'com', v: Math.max(0, +q('v') || 0), s: q('s') || '' }; if (c.t !== 'com') c.v = +(c.v / (ctx.rate ? ctx.rate() : 1)).toFixed(4); else c.v = Math.min(100, Math.round(c.v));
+      const C = { ...(F.contracts || {}), [id]: c }; await st().put('fleets', uid, { contracts: C }, true).then(() => log('contract', ((drivers.find(d => d.id === id) || {}).name || '') + ' · ' + c.t + ' ' + c.v + (c.s ? ' · ' + c.s : ''))).catch(x => console.warn(x)); return; }
+    const sp = e.target.closest('[data-fsp]'); if (sp && own()) { const sm = STAFF.find(x => x.id === sp.dataset.fsp); if (!sm) return; const L = [...sp.closest('.fstf').querySelectorAll('[data-fsp]')].filter(x => x.checked).map(x => x.dataset.p); if (!L.length) { sp.checked = true; return; }
+      await st().put('fstaff', sm.id, { perms: L }, true).then(() => log('staff-perm', (sm.name || '') + ' : ' + L.join(', '))).catch(x => console.warn(x)); return; }
     const sh = e.target.closest('[data-fsh]'); if (sh && F) { const v = sh.value === '' ? null : Math.min(100, Math.max(0, Math.round(+sh.value))); const S2 = { ...(F.shares || {}) }; if (v == null) delete S2[sh.dataset.fsh]; else S2[sh.dataset.fsh] = v; await st().put('fleets', uid, { shares: S2 }, true).catch(x => console.warn(x)); return; }
     const vd = e.target.closest('[data-fvd]'); if (vd && F) { await st().put('fleets', uid, { vehicles: (F.vehicles || []).map(v => v.id === vd.dataset.id ? { ...v, [vd.dataset.fvd]: vd.value } : v) }, true).catch(x => console.warn(x)); return; }
   });
   document.addEventListener('change', e => {
     const s = e.target.closest('[data-fv]'); if (!s) return;
-    st().put('pros', s.dataset.fv, { fleetVeh: s.value }, true).then(() => { s.blur(); }).catch(x => console.warn(x));
+    st().put('pros', s.dataset.fv, { fleetVeh: s.value }, true).then(() => { s.blur(); log('veh-set', ((drivers.find(d => d.id === s.dataset.fv) || {}).name || '') + ' → ' + (((F.vehicles || []).find(v => v.id === s.value) || {}).plate || '—')); }).catch(x => console.warn(x));
   });
+  // ---------- contrats : commission (%), location du véhicule (par semaine) ou salaire (par mois) ----------
+  const CT = ['com', 'rent', 'sal'];
+  function ownOf(id, rev, from, l) {
+    const c = (F.contracts || {})[id];
+    if (!c || !c.t || c.t === 'com') return rev * (c && c.v != null && c.v !== '' ? +c.v : shareOf(id)) / 100;
+    const now = Date.now(), s0 = c.s ? new Date(c.s).getTime() : 0, base = from || s0 || (l.length ? Math.min(...l.map(o => o.doneAt || now)) : now), f0 = Math.max(base, s0 || 0);
+    const days = Math.max(0, (now - f0) / DAY);
+    return c.t === 'rent' ? (+c.v || 0) * days / 7 : rev - (+c.v || 0) * days / 30;
+  }
+  function ctrEd(id) {
+    const c = (F.contracts || {})[id] || { t: 'com', v: (F.shares || {})[id] ?? '' }, R = ctx.rate ? ctx.rate() : 1, dis = P('accounts') ? '' : 'disabled';
+    const v = c.t === 'com' ? (c.v ?? '') : c.v != null && c.v !== '' ? +(c.v * R).toFixed(2) : '';
+    return `<div class="fctr"><label><span class="note">${esc(px('cT'))}</span><select data-fct="${esc(id)}" data-k="t" ${dis}>${CT.map((k, i) => `<option value="${k}" ${c.t === k ? 'selected' : ''}>${esc(px('cTs')[i])}</option>`).join('')}</select></label>
+      <label><span class="note">${esc(px('cV')[Math.max(0, CT.indexOf(c.t || 'com'))])}</span><input type="number" min="0" step="any" data-fct="${esc(id)}" data-k="v" value="${esc(v)}" placeholder="${c.t === 'com' ? +(F.share || 0) : ''}" ${dis}></label>
+      <label><span class="note">${esc(px('cS'))}</span><input type="date" data-fct="${esc(id)}" data-k="s" value="${esc(c.s || '')}" ${dis}></label></div>`;
+  }
+  // ---------- performances (par période) ----------
+  function perfData() {
+    const now = Date.now(), from = perFrom(), O = myOrders(), stars = l => l.length ? l.reduce((a, r) => a + (+r.stars || 0), 0) / l.length : null;
+    return drivers.map(d => {
+      const mine = O.filter(o => o.pid === d.id), done = mine.filter(o => o.status === 3 && (o.doneAt || 0) >= from), canc = mine.filter(o => o.status === -1 && (o.createdAt || 0) >= from);
+      const rev = done.reduce((a, o) => a + net(o), 0), cash = done.filter(o => o.paid !== 'wallet'), mins = wkMin(d, Math.max(from, now - 400 * DAY) - (Math.max(from, now - 400 * DAY) % DAY), now + DAY);
+      const rv = revs.filter(r => r.pid === d.id && (r.at || 0) >= from);
+      return { d, n: done.length, canc: canc.length, rev, own: ownOf(d.id, rev, from, done), km: done.reduce((a, o) => a + (+o.km || 0), 0), mins, perH: mins > 0 ? rev / (mins / 60) : 0,
+        cashIn: cash.reduce((a, o) => a + (+o.total || 0), 0), due: cash.reduce((a, o) => a + (ctx.due ? ctx.due(o) : 0), 0), stars: stars(rv), nrev: rv.length, ctr: (F.contracts || {})[d.id] || null };
+    });
+  }
+  function perfLine(d) {
+    const x = perfData().find(y => y.d.id === d.id); if (!x) return '';
+    return `<div class="fperf note">📊 ${esc(px('per')[aper] || '')} : ${x.n} ${esc(g('trips'))} · ${x.stars != null ? '★ ' + x.stars.toFixed(1) + ' · ' : ''}${esc(hrs(x.mins))} h · ${esc(px('cashL'))} ${esc(ctx.money(x.cashIn))}</div>`;
+  }
+  const lbl = k => px('ev')[k] || k;
+  function reports() {
+    const L = perfData(), m = ctx.money, T0 = L.reduce((a, x) => ({ n: a.n + x.n, canc: a.canc + x.canc, rev: a.rev + x.rev, own: a.own + x.own, cashIn: a.cashIn + x.cashIn, due: a.due + x.due, mins: a.mins + x.mins }), { n: 0, canc: 0, rev: 0, own: 0, cashIn: 0, due: 0, mins: 0 });
+    const logs = LOGX.length ? LOGX : LOG;
+    return `<section class="fpanel"><b>📊 ${esc(px('rT'))}</b><div class="fchips">${g('per').map((x, i) => `<button data-fac="per" data-v="${i}" class="${i === aper ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
+      <div class="ftiles">${[[px('kTrips'), String(T0.n)], [px('kCanc'), String(T0.canc)], [g('rev'), m(T0.rev)], [g('own'), m(T0.own)], [px('cashL'), m(T0.cashIn)], [px('dueL'), m(T0.due)]].map(([l, v]) => `<div class="ftile"><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+      <div class="fbtns"><button class="pri" data-fac="rpdf">🖨️ ${esc(px('pdf'))}</button><button data-fac="rcsv">⬇️ ${esc(px('xls'))}</button></div><p class="note">${esc(px('dueN'))}</p></section>
+      <section class="fpanel"><b>${esc(px('pT'))}</b>${L.length ? `<div class="ftw"><table class="ftab"><thead><tr>${px('cols').map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.d.name || '')}</b><br><span class="note">${esc(px('cTs')[Math.max(0, CT.indexOf((x.ctr && x.ctr.t) || 'com'))])}</span></td><td>${x.n}</td><td>${x.canc}</td><td>${x.stars != null ? '★ ' + x.stars.toFixed(1) + ' (' + x.nrev + ')' : '—'}</td><td>${esc(hrs(x.mins))}</td><td>${esc(m(x.perH))}</td><td>${x.km.toFixed(0)}</td><td>${esc(m(x.rev))}</td><td><b>${esc(m(x.own))}</b></td><td>${esc(m(x.cashIn))}</td><td>${esc(m(x.due))}</td><td>${esc(f('st')[x.d.status] || x.d.status || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="note">${esc(f('none'))}</p>`}
+      <p class="note">${esc(px('docN'))}</p></section>
+      ${own() ? `<section class="fpanel"><b>🗒️ ${esc(px('lT'))}</b><p class="note">${esc(px('lS'))}</p>${logs.length ? `<div class="alog">${logs.map(x => `<div class="alr"><span class="note">${esc(new Date(x.at).toLocaleString())} · ${esc(x.bn || '')}</span> <b>${esc(lbl(x.a))}</b> ${esc(x.d || '')}</div>`).join('')}</div>${LOGM !== false && logs.length >= 50 ? `<button data-fac="lmore">${esc(px('lMore'))}</button>` : ''}` : `<p class="note">${esc(px('lNone'))}</p>`}</section>` : ''}`;
+  }
+  function reportCsv() {
+    const L = perfData(), r2 = n => (+n || 0).toFixed(2), D = accData();
+    const rows = [['rapport', 'Speed Fleet', F.name || '', g('per')[aper], new Date().toISOString().slice(0, 10)], [], ['chauffeur', 'contrat', 'courses', 'annulees', 'note', 'avis', 'heures', 'gains_par_heure_usd', 'km', 'gains_nets_usd', 'part_proprietaire_usd', 'especes_encaissees_usd', 'commission_speed_due_usd', 'statut']];
+    L.forEach(x => rows.push([x.d.name || '', (x.ctr && x.ctr.t) || 'com', x.n, x.canc, x.stars != null ? x.stars.toFixed(2) : '', x.nrev, (x.mins / 60).toFixed(2), r2(x.perH), x.km.toFixed(1), r2(x.rev), r2(x.own), r2(x.cashIn), r2(x.due), x.d.status || '']));
+    rows.push([], ['vehicule', 'modele', 'courses', 'km', 'part_proprietaire_usd', 'depenses_usd', 'benefice_usd', 'assurance', 'carte_grise']);
+    D.veh.forEach(x => rows.push([x.v.plate, x.v.model || '', x.n, x.km.toFixed(1), r2(x.own), r2(x.e), r2(x.prof), x.v.ins || '', x.v.reg || '']));
+    rows.push([], ['depense', 'vehicule', 'montant_usd', 'date', 'note']); D.ex.forEach(x => rows.push([['carburant', 'entretien', 'autre'][+x.k] || '', ((F.vehicles || []).find(v => v.id === x.vid) || {}).plate || '', r2(x.amt), new Date(x.at).toISOString().slice(0, 10), x.n || '']));
+    rows.push([], ['total', '', '', '', '', '', '', '', '', r2(D.rev), r2(D.own), '', '', ''], ['depenses', r2(D.e)], ['benefice_proprietaire', r2(D.prof)]);
+    const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `speed-fleet-rapport-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  }
+  // rapport PDF : page imprimable (Imprimer › Enregistrer en PDF), en arabe de droite à gauche si besoin
+  function reportPdf() {
+    const L = perfData(), D = accData(), m = ctx.money, rtl = ctx.lang() === 'ar', e2 = x => esc(String(x));
+    const html = `<!doctype html><html lang="${ctx.lang()}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Speed Fleet</title><style>body{font-family:system-ui,Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0}h2{font-size:15px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:start}th{background:#f3f3f3}.k{display:flex;gap:10px;flex-wrap:wrap}.k div{border:1px solid #ddd;border-radius:8px;padding:6px 10px}.k b{display:block;font-size:14px}.n{color:#666;font-size:11px}</style></head><body>
+      <h1>Speed Fleet · ${e2(F.name || '')}</h1><p class="n">${e2(px('rT'))} · ${e2(g('per')[aper])} · ${e2(new Date().toLocaleString())}</p>
+      <div class="k">${[[g('rev'), m(D.rev)], [g('own'), m(D.own)], [g('exp'), m(D.e)], [g('prof'), m(D.prof)]].map(([a, b]) => `<div>${e2(a)}<b>${e2(b)}</b></div>`).join('')}</div>
+      <h2>${e2(px('pT'))}</h2><table><thead><tr>${px('cols').map(c => `<th>${e2(c)}</th>`).join('')}</tr></thead><tbody>${L.map(x => `<tr><td>${e2(x.d.name || '')}</td><td>${x.n}</td><td>${x.canc}</td><td>${x.stars != null ? x.stars.toFixed(1) : '—'}</td><td>${e2(hrs(x.mins))}</td><td>${e2(m(x.perH))}</td><td>${x.km.toFixed(0)}</td><td>${e2(m(x.rev))}</td><td>${e2(m(x.own))}</td><td>${e2(m(x.cashIn))}</td><td>${e2(m(x.due))}</td><td>${e2(f('st')[x.d.status] || '')}</td></tr>`).join('')}</tbody></table>
+      <h2>${e2(g('byVeh'))}</h2><table><thead><tr><th>${e2(f('vPlate'))}</th><th>${e2(f('vModel'))}</th><th>${e2(g('trips'))}</th><th>km</th><th>${e2(g('own'))}</th><th>${e2(g('exp'))}</th><th>${e2(g('prof'))}</th></tr></thead><tbody>${D.veh.map(x => `<tr><td>${e2(x.v.plate)}</td><td>${e2(x.v.model || '')}</td><td>${x.n}</td><td>${x.km.toFixed(0)}</td><td>${e2(m(x.own))}</td><td>${e2(m(x.e))}</td><td>${e2(m(x.prof))}</td></tr>`).join('')}</tbody></table>
+      <p class="n">${e2(px('dueN'))}</p></body></html>`;
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
+    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+    setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (x) { console.warn(x); } setTimeout(() => fr.remove(), 60000); }, 300);
+  }
+  // ---------- équipe : employés de la flotte avec droits séparés (seul le propriétaire les donne) ----------
+  const PERMS = ['drivers', 'map', 'vehicles', 'accounts'];
+  function team() {
+    return `<section class="fpanel"><b>👤 ${esc(px('tT'))}</b><p class="note">${esc(px('tS'))}</p>
+      <label><span>${esc(px('tName'))}</span><input id="fsin" maxlength="40"></label><div class="fperms">${PERMS.map(k => `<label class="chk"><input type="checkbox" data-fip="${k}" ${k === 'drivers' ? 'checked' : ''}> ${esc(px('pm')[k])}</label>`).join('')}</div>
+      <button class="pri" data-fac="inv">${esc(px('tInv'))}</button><p class="err" id="fsimsg"></p>
+      ${INV.length ? `<b>${esc(px('tPend'))}</b><div class="frows">${INV.map(x => `<div class="frow2"><span class="fnm"><b>${esc(x.name || '')}</b> <span class="note">${esc((x.perms || []).map(k => px('pm')[k]).join(', '))} · ${esc(px('tUntil'))} ${esc(new Date(x.until).toLocaleDateString())}</span></span><button data-fac="invcp" data-id="${esc(x.id)}">${esc(x.id)}</button><button class="fghost" data-fac="invdel" data-id="${esc(x.id)}">✕</button></div>`).join('')}</div>` : ''}</section>
+      <section class="fpanel"><b>${esc(px('tList'))} (${STAFF.length})</b>${STAFF.length ? `<div class="frows">${STAFF.map(x => `<div class="frow2 fstf"><span class="fnm"><b>${esc(x.name || '')}</b></span><span class="fperms">${PERMS.map(k => `<label class="chk"><input type="checkbox" data-fsp="${esc(x.id)}" data-p="${k}" ${(x.perms || []).includes(k) ? 'checked' : ''}> ${esc(px('pm')[k])}</label>`).join('')}</span><button class="fghost fdanger" data-fac="srm" data-id="${esc(x.id)}">${esc(px('tRm'))}</button></div>`).join('')}</div>` : `<p class="note">${esc(px('tNone'))}</p>`}</section>`;
+  }
+  async function invite(b) {
+    const name = ($('#fsin').value || '').trim().slice(0, 40), perms = [...document.querySelectorAll('[data-fip]')].filter(x => x.checked).map(x => x.dataset.fip), msg = $('#fsimsg');
+    if (!name || !perms.length) { msg.textContent = px('tReq'); return; }
+    const code = [...crypto.getRandomValues(new Uint32Array(8))].map(x => CODEA[x % CODEA.length]).join('');
+    b.disabled = true; msg.textContent = '';
+    try { await st().put('fsinv', code, { fleet: uid, name, perms, used: false, until: Date.now() + 7 * DAY, at: Date.now() }); log('inv', name + ' · ' + perms.join(', ')); msg.textContent = px('tCode', code); $('#fsin').value = ''; }
+    catch (x) { console.warn(x); msg.textContent = ctx.t('refused'); }
+    b.disabled = false;
+  }
+  async function fjoin(b) {
+    const code = String(($('#fsjc') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), er = $('#fsjerr'); er.textContent = '';
+    const inv = code.length === 8 ? await st().get('fsinv', code).catch(() => null) : null;
+    if (!inv || inv.used || !(inv.until > Date.now())) { er.textContent = px('jBad'); return; }
+    b.disabled = true; const me = st().uid, n = { fleet: inv.fleet, perms: inv.perms || [], name: inv.name || '' };
+    const ok = await st().batch([['private', me, { role: 'fstaff', fstaff: { fleet: n.fleet, name: n.name, at: Date.now() } }], ['fstaff', me, { ...n, code, at: Date.now() }], ['fsinv', code, { used: true, usedBy: me, usedAt: Date.now() }]]).then(() => true).catch(x => { console.warn(x); return false; });
+    b.disabled = false; if (!ok) { er.textContent = ctx.t('refused'); return; }
+    ctx.setFstaff(n);
+  }
   return { start, render, fleet: () => F };
 }
 
