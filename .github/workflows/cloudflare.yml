@@ -52,11 +52,13 @@ jobs:
           npx --yes wrangler@3 pages deploy _site --project-name=speedsweida --branch=main --commit-dirty=true
       - name: Tester le site publié (chaque appli s'ouvre, Firebase connecté, aucune erreur)
         if: steps.cfg.outputs.ok == '1'
+        timeout-minutes: 12
         working-directory: tests
         run: |
           sleep 20
-          npm i --no-save playwright@1.49.1 >/dev/null 2>&1
-          npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 2>&1 | tail -1
+          npx playwright install --with-deps chromium 2>&1 | tail -2
+          cp $GITHUB_WORKSPACE/tests/smoke.mjs /tmp/pw/
           node smoke.mjs https://speedsweida.pages.dev
           echo "--- comparaison GitHub Pages (actuel) ---"
           node smoke.mjs https://speedsweida.com || true
