@@ -121,3 +121,6 @@ Object.assign(ADM.en, { pf_t: 'Slow starts (diagnostics)', pf_s: 'When an app ta
 Object.assign(ADM.fr, { sos_t: n => `Alertes SOS à traiter (${n})`, sos_map: 'Position', sos_done: 'Traité', del_t: n => `Demandes de suppression de compte (${n})`, del_s: 'À traiter sous 30 jours. « Supprimer les données » efface le profil et les pièces d’identité ; les commandes passées restent pour la comptabilité.', del_do: 'Supprimer les données' });
 Object.assign(ADM.ar, { sos_t: n => `تنبيهات طوارئ بحاجة لمعالجة (${n})`, sos_map: 'الموقع', sos_done: 'تمت المعالجة', del_t: n => `طلبات حذف الحساب (${n})`, del_s: 'تُعالج خلال 30 يوماً. «حذف البيانات» يمسح الملف الشخصي وصور الهوية؛ الطلبات السابقة تبقى للمحاسبة.', del_do: 'حذف البيانات' });
 Object.assign(ADM.en, { sos_t: n => `SOS alerts to handle (${n})`, sos_map: 'Location', sos_done: 'Handled', del_t: n => `Account deletion requests (${n})`, del_s: 'Handle within 30 days. “Delete data” erases the profile and ID photos; past orders stay for accounting.', del_do: 'Delete data' });
+Object.assign(ADM.fr, { a_delAcc: 'Supprimer le compte', a_confirmAcc: 'Confirmer : supprimer définitivement' });
+Object.assign(ADM.ar, { a_delAcc: 'حذف الحساب', a_confirmAcc: 'تأكيد: حذف نهائي' });
+Object.assign(ADM.en, { a_delAcc: 'Delete account', a_confirmAcc: 'Confirm: delete permanently' });

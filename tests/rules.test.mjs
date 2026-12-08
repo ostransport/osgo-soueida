@@ -207,6 +207,12 @@ await t('nobody sends an SOS for someone else', cli.doc('sos/s2').set({ uid: 'dr
 await t('driver cannot read another SOS', drv.doc('sos/s1').get(), false);
 await t('boss marks the SOS handled', boss.doc('sos/s1').update({ done: true, by: 'boss' }), true);
 await t('client cannot close his SOS himself', cli.doc('sos/s1').update({ done: false }), false);
+// --- compte supprimé ---
+await t('only the owner marks an account deleted', drv.doc('deleted/cli').set({ at: 1 }), false);
+const gone = as('gone');
+await t('owner marks an account deleted', boss.doc('deleted/gone').set({ at: 1, by: 'boss' }), true);
+await t('deleted account cannot register again', gone.doc('private/gone').set({ role: 'client', client: { fn: 'x' } }), false);
+await t('deleted person reads the deletion notice', gone.doc('deleted/gone').get(), true);
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);

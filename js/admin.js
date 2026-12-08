@@ -36,7 +36,15 @@ export function initAdmin(ctx) {
   const ico = k => `<svg class="aico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
   const chips = (k, opts) => `<div class="fchips">${opts.map(([v, l]) => `<button data-af="${k}" data-v="${v}" class="${S.f[k] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
   const searchBox = k => `<input class="asearch" data-aq="${k}" value="${esc(S.q[k] || '')}" placeholder="${esc(t('search'))}">`;
-  const del2 = (kind, id) => S.confirm === kind + id ? `<button class="danger" data-aa="${kind}-del" data-id="${esc(id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="${kind}" data-id="${esc(id)}">${esc(t('a_delete'))}</button>`;
+  // Suppression complète d'un compte (propriétaire) : profil, pièces d'identité, fiche chauffeur / restaurant / flotte ;
+  // le compte est marqué « supprimé » (deleted/{uid}) : il ne peut plus se réinscrire ni commander. Les commandes passées restent pour la comptabilité.
+  async function delAccount(uid) {
+    const st = store(), x = S.allPros.find(y => y.id === uid) || {};
+    await st.put('deleted', uid, { at: Date.now(), by: ctx.uid() }).catch(() => {});
+    await Promise.all([st.del('private', uid), st.del('pros', uid), st.del('restos', uid), st.del('fleets', uid), st.del('ids', uid),
+      ...(x.docs && x.docs.length ? x.docs : ['id', 'selfie', 'car', 'reg', 'lic', 'check']).map(k => st.del('ids/' + uid + '/photos', k))].map(p => p.catch(() => {})));
+  }
+  const del2 = (kind, id) => S.confirm === kind + id ? `<button class="danger" data-aa="${kind}-del" data-id="${esc(id)}">${esc(t('a_confirmAcc'))}</button>` : `<button class="danger" data-aa="ask" data-k="${kind}" data-id="${esc(id)}">🗑 ${esc(t('a_delAcc'))}</button>`;
 
   // ---------- sections ----------
   // tâches qui attendent une action (affichées en tête du tableau de bord)
@@ -130,7 +138,7 @@ export function initAdmin(ctx) {
     return S.fleets.slice().sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1)).map(x => {
       const dr = S.allPros.filter(p => p.fleet === x.id), ord = done.filter(o => o.fleet === x.id);
       return `<div class="card fleetadm"><div class="rq"><div><b>🚖 ${esc(x.name || '')}</b> · ${esc(stLabel(x.status))}<div class="note">${esc(x.owner || '')} · ${esc(x.phone || '')}${x.em ? ' · ' + esc(x.em) : ''}</div><div class="note">${esc(t('fl_n', x.nv || 0, dr.length))} · ${esc(t('fl_trips', ord.length, eur(ord.reduce((s, o) => s + (+o.total || 0), 0))))}</div></div>
-        <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}</div></div>
+        <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}${isOwner() ? del2('f', x.id) : ''}</div></div>
         <details><summary>${esc(t('fl_drv'))} (${dr.length})</summary>${dr.length ? `<ul class="fldrv">${dr.map(p => `<li>${esc(p.name || '')} · <span class="note">${esc(stLabel(p.status || 'pending'))}${p.online ? ' · 🟢' : ''}</span></li>`).join('')}</ul>` : `<p class="note">${esc(t('fl_nodrv'))}</p>`}</details></div>`;
     }).join('');
   }
@@ -148,7 +156,7 @@ export function initAdmin(ctx) {
         <div class="note">${esc((p.skills || []).map(k => T[lang()].sk[k]).join(', '))} · ${esc(T[lang()].vehs[p.veh] ?? '')} · ${esc(t('missions', done.length))} ${esc(avg)}</div>
         ${revList(p.id)}
         ${dossier('d', p)}
-        <div class="acts"><button data-aa="d-file" data-id="${esc(p.id)}">${esc(S.open && S.open.id === p.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('d', p)}${del2('d', p.id)}</div></div>`;
+        <div class="acts"><button data-aa="d-file" data-id="${esc(p.id)}">${esc(S.open && S.open.id === p.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('d', p)}${(isOwner() ? del2('d', p.id) : '')}</div></div>`;
       }).join('')}</div>` : `<div class="empty">${esc(t('none'))}</div>`);
   }
   function restos() {
@@ -161,7 +169,7 @@ export function initAdmin(ctx) {
         <div class="note">${esc(r.owner || '')} · ${esc(r.phone || '')} · ${esc(nm(r.at))}</div>
         <div class="note">${esc(r.open ? t('rOpen') : t('rClosed'))} · ${esc(t('menuN', (r.menu || []).length))} · ${esc(t('salesToday'))} ${eur(sales)}</div>
         ${dossier('r', r)}
-        <div class="acts"><button data-aa="r-file" data-id="${esc(r.id)}">${esc(S.open && S.open.id === r.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('r', r)}${r.open ? `<button data-aa="r-close" data-id="${esc(r.id)}">${esc(t('a_close'))}</button>` : ''}${del2('r', r.id)}</div></div>`;
+        <div class="acts"><button data-aa="r-file" data-id="${esc(r.id)}">${esc(S.open && S.open.id === r.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('r', r)}${r.open ? `<button data-aa="r-close" data-id="${esc(r.id)}">${esc(t('a_close'))}</button>` : ''}${(isOwner() ? del2('r', r.id) : '')}</div></div>`;
       }).join('')}</div>` : `<div class="empty">${esc(t('none'))}</div>`);
   }
   function clients() {
@@ -169,7 +177,7 @@ export function initAdmin(ctx) {
     const list = S.privs.filter(p => p.client && qmatch('clients', p.client.fn, p.client.ln, p.client.em, p.client.ph));
     return `<div class="fbar">${searchBox('clients')}</div>` + (list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('team_name'))}</th><th>${esc(t('em'))}</th><th>${esc(t('ph'))}</th><th>${esc(t('vil'))}</th><th>${esc(t('s_orders'))}</th><th>${esc(t('lastOrder'))}</th></tr></thead><tbody>${list.map(p => {
       const c = p.client, mine = o.filter(x => x.cid === p.id);
-      return `<tr><td data-l="${esc(t('team_name'))}">${esc(c.fn + ' ' + c.ln)}</td><td data-l="${esc(t('em'))}">${esc(c.em)}</td><td data-l="${esc(t('ph'))}">${esc(c.ph)}</td><td data-l="${esc(t('vil'))}">${esc(nm(c.vil))}</td><td class="n" data-l="${esc(t('s_orders'))}">${mine.length}</td><td data-l="${esc(t('lastOrder'))}">${esc(fdt(mine[0] && mine[0].createdAt))}</td></tr>`;
+      return `<tr><td data-l="${esc(t('team_name'))}">${esc(c.fn + ' ' + c.ln)}</td><td data-l="${esc(t('em'))}">${esc(c.em)}</td><td data-l="${esc(t('ph'))}">${esc(c.ph)}</td><td data-l="${esc(t('vil'))}">${esc(nm(c.vil))}</td><td class="n" data-l="${esc(t('s_orders'))}">${mine.length}</td><td data-l="${esc(t('lastOrder'))}">${esc(fdt(mine[0] && mine[0].createdAt))}</td>${isOwner() ? `<td>${del2('c', p.id)}</td>` : ''}</tr>`;
     }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`);
   }
   function periodOrders() {
@@ -297,7 +305,7 @@ export function initAdmin(ctx) {
     if (a === 'o-unasg') ctx.put('orders', id, { disp: null }, true);
     if (a === 'sos-done') ctx.put('sos', id, { done: true, by: ctx.uid ? ctx.uid() : '' }, true);
     if (a === 'del-ask') { S.confirm = 'del' + id; ctx.rerender(); }
-    if (a === 'del-go') { S.confirm = null; const st = store(); try { await st.del('private', id); } catch (e) {} try { await st.del('ids', id); } catch (e) {} ctx.rerender(); }
+    if (a === 'del-go') { S.confirm = null; await delAccount(id); ctx.rerender(); }
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
     if (a === 'r-close') ctx.put('restos', id, { open: false }, true);
@@ -349,8 +357,8 @@ export function initAdmin(ctx) {
       const [pv, ...ph] = await Promise.all([st.get('private', id).catch(() => null), ...kinds.map(k => st.get('ids/' + id + '/photos', k).catch(() => null))]);
       S.open = { id, priv: pv, chkAt: x.chkAt, photos: kinds.map((k, i) => [k, ph[i] && ph[i].img]) }; render(); return;
     }
-    if (a === 'd-del') { S.confirm = null; const x = S.allPros.find(y => y.id === id) || {}; await Promise.all([st.del('pros', id), ...(x.docs || ['id']).map(k => st.del('ids/' + id + '/photos', k))]).catch(() => {}); }
-    if (a === 'r-del') { S.confirm = null; await st.del('restos', id).catch(() => {}); }
+    if (a === 'd-del' || a === 'r-del' || a === 'c-del' || a === 'f-del') { S.confirm = null; await delAccount(id); render(); }
+
     if (a === 'csv') {
       const rows = [['date', 'service', 'client', 'telephone_client', 'prestataire', 'restaurant', 'depart', 'arrivee', 'total_usd', 'repas_usd', 'livraison_usd', 'commission_usd', 'note']]
         .concat(periodOrders().map(o => [new Date(o.doneAt || o.createdAt).toISOString(), o.service, o.cname, cph(o), o.pname, o.rname || '', nm(o.from), nm(o.to), (+o.total || 0).toFixed(2), (+o.sub || 0).toFixed(2), (+o.fee || 0).toFixed(2), commOf(o).toFixed(2), o.rating || '']));

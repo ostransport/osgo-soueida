@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { accDelT: 'Compte supprimé', accDelS: 'Ce compte a été supprimé par l’équipe Speed. Pour toute question, contactez le support Speed.' });
+Object.assign(T.ar, { accDelT: 'تم حذف الحساب', accDelS: 'تم حذف هذا الحساب من قبل فريق Speed. لأي استفسار تواصل مع دعم Speed.' });
+Object.assign(T.en, { accDelT: 'Account deleted', accDelS: 'This account was deleted by the Speed team. For any question, contact Speed support.' });
 Object.assign(T.fr, { promoMin: v => `dès ${v}`, promoL: p => `Promotion du restaurant (−${p} %)`, busyB: 'Très demandé', minOrdE: v => `Commande minimum chez ce restaurant : ${v}. Ajoutez des plats.`, rsT: 'Réglages du restaurant', rsHours: 'Horaires d’ouverture', rsHoursS: 'Hors de ces horaires, le restaurant n’apparaît pas comme ouvert aux clients, même si le bouton « Ouvert » est activé.', rsHoursOn: 'Utiliser des horaires', rsMin: 'Commande minimum', rsMinL: 'Montant minimum des plats', rsPromo: 'Promotion', rsPct: 'Réduction (%) — 0 pour aucune', rsPMin: 'À partir de (montant)', rsSaved: 'Réglages enregistrés', rsBusyQ: 'Débordé ? Ajoutez du temps de préparation pendant 1 h :', rsBusyOn: (a, m) => `Mode débordé : +${a} min de préparation (encore ${m} min)`, rsBusyOff: 'Arrêter' });
 Object.assign(T.ar, { promoMin: v => `من ${v}`, promoL: p => `عرض المطعم (−${p} %)`, busyB: 'ضغط طلبات', minOrdE: v => `الحد الأدنى للطلب من هذا المطعم: ${v}. أضف أطباقاً.`, rsT: 'إعدادات المطعم', rsHours: 'ساعات العمل', rsHoursS: 'خارج هذه الساعات لا يظهر المطعم مفتوحاً للزبائن، حتى لو كان زر «مفتوح» مفعّلاً.', rsHoursOn: 'استخدام ساعات عمل', rsMin: 'الحد الأدنى للطلب', rsMinL: 'أقل قيمة للأطباق', rsPromo: 'عرض وخصم', rsPct: 'الخصم (%) — 0 بدون خصم', rsPMin: 'ابتداءً من (قيمة)', rsSaved: 'تم حفظ الإعدادات', rsBusyQ: 'ضغط طلبات؟ أضف وقت تحضير لمدة ساعة:', rsBusyOn: (a, m) => `وضع الضغط: +${a} د للتحضير (باقٍ ${m} د)`, rsBusyOff: 'إيقاف' });
 Object.assign(T.en, { promoMin: v => `from ${v}`, promoL: p => `Restaurant promotion (−${p} %)`, busyB: 'Busy', minOrdE: v => `Minimum order at this restaurant: ${v}. Add dishes.`, rsT: 'Restaurant settings', rsHours: 'Opening hours', rsHoursS: 'Outside these hours the restaurant is not shown as open to customers, even if “Open” is on.', rsHoursOn: 'Use opening hours', rsMin: 'Minimum order', rsMinL: 'Minimum dishes amount', rsPromo: 'Promotion', rsPct: 'Discount (%) — 0 for none', rsPMin: 'From (amount)', rsSaved: 'Settings saved', rsBusyQ: 'Busy? Add preparation time for 1 h:', rsBusyOn: (a, m) => `Busy mode: +${a} min preparation (${m} min left)`, rsBusyOff: 'Stop' });
@@ -1731,6 +1734,11 @@ route_();
     store.batch = async ops => { const r = await raw.batch(ops); (ops || []).forEach(x => log('batch', x[0], x[1], x[2])); return r; };
   }
   store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
+  // compte supprimé par l'équipe Speed : on le dit clairement et on déconnecte
+  if (!store.isAdmin) store.watchDoc('deleted', UID, d => { if (!d) return;
+    let el = $('#delacc'); if (!el) { el = document.createElement('div'); el.id = 'delacc'; el.className = 'sosm'; document.body.appendChild(el); }
+    el.hidden = false; el.innerHTML = `<div class="sosp"><h2>${esc(t('accDelT'))}</h2><p>${esc(t('accDelS'))}</p></div>`;
+    try { (store.userLogout || store.signOut || (() => {})).call(store); } catch (e) {} });
   WAL.start(UID);
   if (APP === 'driver' || view() === 'pro') { store.watch('demand', [], d => { DEM = {}; (d || []).forEach(x => { DEM[x.id] = +x.n || 0; }); if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
   FLEET.start(UID);

@@ -34,7 +34,8 @@ service cloud.firestore {
                     && (!('rid' in request.resource.data) || request.resource.data.get('rstatus', '') == 'new' || request.resource.data.rid.matches('sample.*'))
                     && request.resource.data.total is number && request.resource.data.total >= 0
                     && priceOk(request.resource.data)
-                    && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client';
+                    && exists(/databases/$(db)/documents/private/$(me())) && get(/databases/$(db)/documents/private/$(me())).data.get('role', 'client') == 'client'
+                    && !exists(/databases/$(db)/documents/deleted/$(me()));
       // le restaurant validé demande un livreur pour une commande reçue par téléphone / WhatsApp (il est « client » de la livraison)
       allow create: if authed() && request.resource.data.cid == me() && request.resource.data.get('src', '') == 'store'
                     && request.resource.data.get('rid', '') == me() && request.resource.data.status == 0 && request.resource.data.get('service', '') == 'food'
@@ -105,6 +106,12 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if can('orders') && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
       allow delete: if can('orders') || (authed() && pid == me());
+    }
+    // Compte supprimé par l'équipe : marque définitive (la personne la lit pour savoir que son compte n'existe plus)
+    match /deleted/{uid} {
+      allow read: if authed() && (uid == me() || isOwner());
+      allow create, update: if isOwner();
+      allow delete: if isOwner();
     }
     // Alerte SOS (client ou chauffeur) : créée par la personne, lue et traitée par l'équipe
     match /sos/{id} {
@@ -219,7 +226,7 @@ service cloud.firestore {
       // Un e-mail = une seule plateforme : seul le profil du rôle choisi peut exister ; le compte admin ne s'inscrit nulle part
       function oneRole(d, old) { let r = d.get('role', 'client');
         return (!('fleet' in d) || r == 'fleet' || 'fleet' in old) && (!('client' in d) || r == 'client' || 'client' in old) && (!('pro' in d) || r == 'pro' || 'pro' in old) && (!('resto' in d) || r == 'resto' || 'resto' in old); }
-      allow create: if authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me()))
+      allow create: if authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me())) && !exists(/databases/$(db)/documents/deleted/$(me()))
                     && request.resource.data.get('role', 'client') in ['client', 'pro', 'resto', 'fleet'] && oneRole(request.resource.data, {});
       // Infos chauffeur / restaurant verrouillées après l'inscription : seuls les admins « drivers » / « restos » les changent
       allow update: if (authed() && uid == me() && !exists(/databases/$(db)/documents/admins/$(me())) && oneRole(request.resource.data, resource.data)
