@@ -111,7 +111,11 @@ function demoStore() {
   const save = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} emit(); };
   const ok = (d, filters) => (filters || []).every(([f, op, v]) =>
     op === '==' ? d[f] === v : op === 'array-contains' ? Array.isArray(d[f]) && d[f].includes(v) : op === 'in' ? v.includes(d[f]) : op === '!=' ? d[f] !== v : true);
-  const emit = () => subs.forEach(s => s.cb(Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f))));
+  // compteur « comme Firestore » (démo seulement) : une lecture par document nouveau ou modifié livré à chaque écoute, 1 au minimum par requête
+  const M = (window.__fsm = window.__fsm || { r: 0, w: 0, d: 0, by: {} }), mr = (c, n) => { M.r += n; M.by[c] = (M.by[c] || 0) + n; };
+  const emit = () => subs.forEach(s => { const L = Object.entries(data[s.c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, s.f)), prev = s.seen, now = new Map();
+    let n = 0; L.forEach(d => { const j = JSON.stringify(d); now.set(d.id, j); if (!prev || prev.get(d.id) !== j) n++; }); if (!prev && !n) n = 1; s.seen = now; if (n) mr(s.c, n);
+    s.cb(L); });
   // L'événement « storage » arrive dans les autres onglets en même temps que les données (le message BroadcastChannel pouvait arriver avant)
   window.addEventListener('storage', e => { if (e.key === K) { try { data = JSON.parse(e.newValue || '{}'); } catch (x) {} emit(); } });
   let adm = false; try { adm = sessionStorage.getItem('osgo-demo-admin') === '1'; } catch (e) {}
@@ -140,11 +144,11 @@ function demoStore() {
     async signOut() { try { sessionStorage.removeItem('osgo-demo-admin'); } catch (e) {} },
     watch(c, f, cb) { const s = { c, f, cb }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
     watchDoc(c, id, cb) { const s = { c, f: [], cb: d => cb(d.find(x => x.id === id) || null) }; subs.add(s); setTimeout(emit); return () => subs.delete(s); },
-    async put(c, id, d, merge) { fresh(); if (c === 'orders' && d && 'hc' in d && !(data.hcodes && data.hcodes[id] && data.hcodes[id].c === d.hc)) throw new Error('permission-denied'); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
-    async del(c, id) { fresh(); if (data[c]) delete data[c][id]; save(); },
-    async bump(c, id, k) { fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },
-    async batch(ops) { fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },
-    async get(c, id) { fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
+    async put(c, id, d, merge) { M.w++; fresh(); if (c === 'orders' && d && 'hc' in d && !(data.hcodes && data.hcodes[id] && data.hcodes[id].c === d.hc)) throw new Error('permission-denied'); data[c] = data[c] || {}; data[c][id] = merge ? { ...(data[c][id] || {}), ...d } : d; save(); },
+    async del(c, id) { M.d++; fresh(); if (data[c]) delete data[c][id]; save(); },
+    async bump(c, id, k) { M.w++; fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },
+    async batch(ops) { M.w += ops.length; fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },
+    async get(c, id) { mr(c, 1); fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
     async nextNo() { fresh(); const c = (data.counters = data.counters || {}); const cur = c.orders; const n = cur ? ((+cur.n || 0) + 1) % 1000 : 0; c.orders = { n }; save(); return n; },
     async take(id, patch) { fresh(); const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
   };

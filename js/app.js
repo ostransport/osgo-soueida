@@ -910,6 +910,7 @@ function onPos(lat, lon) {
   if (navOn) navTick();
   if (view() === 'pro') renderPro();
 }
+window.__speedPos = (lat, lon) => onPos(lat, lon); // tests de charge (position simulée)
 // GPS du chauffeur : actif seulement quand il est en ligne
 function gps(on) {
   if (on && !gpsWatch) {
