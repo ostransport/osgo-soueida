@@ -498,6 +498,7 @@ function quote() {
   return { from: f, to, a, b, rt, sub, total: sub + fee - cdisc + tip, det, cut, cdisc, tip };
 }
 const fresh = p => Date.now() - (p.seen || p.gpsAt || p.updatedAt || 0) < 6 * 60e3; // signe de vie toutes les 2 min
+const nearFrom = (L, at, skills) => L.filter(p => p.online && p.status === 'approved' && fresh(p) && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
 const nearPros = (at, skills) => pros.filter(p => p.online && p.status === 'approved' && fresh(p) && p.skills && p.skills.some(s => skills.includes(s)) && prosPos(p) && haversine(prosPos(p), at) <= (+p.rad || 5));
 // « vers la maison » : le chauffeur ne reçoit que les courses qui le rapprochent de chez lui
 const homeOk = (p, o) => !p.homeOn || !p.home || !P[p.home] || !o ? true : (() => { const H = P[p.home], A = pt(o, 'from'), B = dropPt(o) || A; return A && B && haversine(B, H) < haversine(A, H) + 0.5; })();
@@ -542,7 +543,7 @@ function renderClientForm() {
 }
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
 const chatBtn = (oid, pid, r, label) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}"${r ? ' data-r="1"' : ''}>${esc(label || t('chat'))}${CHAT.unread(oid, pid, r) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
-const freeFor = o => { const A = pt(o, 'from'); return A ? nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid).length : 0; };
+const freeFor = o => { const A = pt(o, 'from'); return A ? nearFrom(nearFor(A), A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid).length : 0; };
 function stHtml(o) { const k = SV[o.service]?.k || 'now'; return o.status === -1 ? `<span class="st s9">${esc(t('cancelled'))}</span>` : `<span class="st s${o.status}">${esc((k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '')}</span>`; }
 // barre d'avancement ; pour un repas elle suit aussi le restaurant : reçue → préparation → prête → en route → livrée
 const steps = o => { if (o.status < 0) return '';
@@ -2145,7 +2146,26 @@ function stackTick(now) {
 }
 // forte demande (heure de pointe ou 3 commandes en attente) : un chauffeur qui a refusé reçoit les commandes normalement
 const busyNow = () => { try { return (RUSH && Date.now() - (+RUSH.at || 0) < 20 * 60e3) || orders.filter(o => o.status === 0 && SV[o.service]?.k === 'now').length >= 3; } catch (e) { return false; } };
-// chauffeurs proches : écoute seulement des cases géographiques autour du point utile, et seulement quand c'est utile
+// ---- chauffeurs proches : lecture unique par cases géographiques (aucune écoute permanente des chauffeurs) ----
+// cases de 6 caractères (≈ 1,2 × 0,6 km) autour du point ; si personne, cases de 5 (≈ 5 km)
+const ghCells = (pt, n, ring) => { const dl = n === 6 ? 0.0055 : 0.044, dn = n === 6 ? 0.011 : 0.044, S = new Set();
+  for (let a = -ring; a <= ring; a++) for (let b = -ring; b <= ring; b++) S.add(geohash(pt.lat + a * dl, pt.lon + b * dn, n)); return [...S]; };
+const NQ = new Map(); // cache : clé → { at, list, busy }
+function nearFor(pt, maxAge = 20e3) {
+  if (!pt || pt.lat == null || !store) return [];
+  const k = geohash(pt.lat, pt.lon, 6), c = NQ.get(k), now = Date.now();
+  if (!c || (now - c.at > maxAge && !c.busy)) {
+    const e = c || { at: 0, list: [] }; e.busy = true; NQ.set(k, e);
+    (async () => { let L = [];
+      try { const q = cs => Promise.all(cs.map(x => store.query('pros', [['ogh', '>=', x], ['ogh', '<', x + '~']], 15))).then(r => r.flat());
+        // une seule requête pour la case de ≈ 5 km du point (30 chauffeurs au plus) ; les 8 cases voisines seulement s'il y a moins de 3 chauffeurs
+        const c5 = geohash(pt.lat, pt.lon, 5); L = await store.query('pros', [['ogh', '>=', c5], ['ogh', '<', c5 + '~']], 30);
+        if (L.filter(p => p.online).length < 3) L = L.concat(await q(ghCells(pt, 5, 1).filter(x => x !== c5))); } catch (e) { console.warn(e); }
+      const m = new Map(); L.forEach(p => { if (p.online && P[p.at]) m.set(p.id, p); }); e.list = [...m.values()]; e.at = Date.now(); e.busy = false;
+      if (NQ.size > 40) NQ.delete(NQ.keys().next().value); render(); })();
+  }
+  return (NQ.get(k) || {}).list || [];
+}
 const NW = { key: '', stop: [], data: {} };
 function nearWatch(pt) {
   const key = pt ? nearCells(pt, 15).join(',') : ''; if (key === NW.key) return;
@@ -2154,12 +2174,9 @@ function nearWatch(pt) {
   key.split(',').forEach(c => NW.stop.push(store.watch('pros', [['ogh', '>=', c], ['ogh', '<', c + '~']], d => { NW.data[c] = d; const nx = Object.values(NW.data).flat().filter(p => P[p.at] && p.online), sig = JSON.stringify(nx); if (sig === NW.sig) return; NW.sig = sig; pros = nx; render(); })));
 }
 function nearTick() {
-  if (!store || !UID) return; let pt = null; const v = view(), vis = !document.hidden;
-  const mineOpen = orders.find(o => o.cid === UID && o.status === 0 && SV[o.service]?.k === 'now');
-  if (v === 'pro' && me.online && proSt === 'approved') pt = proPos();
-  else if (mineOpen) pt = pt_(mineOpen);
-  else if (v === 'client' && vis) { try { const q = quote(); pt = q.a; } catch (e) { pt = P[$('#from') && $('#from').value]; } }
-  nearWatch(pt && pt.lat != null ? pt : null);
+  if (!store || !UID) return; const v = view(), vis = !document.hidden;
+  // client : chauffeurs autour du point de départ (rafraîchi toutes les 60 s, seulement écran ouvert)
+  if (v === 'client' && vis) { let pt = null; try { pt = quote().a; } catch (e) { pt = P[$('#from') && $('#from').value]; } const L = nearFor(pt, 60e3); if (L !== pros) { pros = L; } }
   // commandes libres : seulement en ligne ; partages de course : seulement pendant une course
   const onl = me.online && proSt === 'approved', seeOpen = v === 'pro' && proSt === 'approved' && (me.online || vis);
   if (seeOpen && !openStop) openStop = store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); });
@@ -2185,14 +2202,17 @@ function dispatchTick() {
   if (me.online && proSt === 'approved' && now - lastBeat > 2 * 60e3) { lastBeat = now; store.put('pros', UID, { seen: now }, true).catch(() => {}); }
   for (const o of orders) {
     if (o.status !== 0 || SV[o.service]?.k !== 'now') continue;
+    // qui envoie l'offre : l'appli du client (taxi…), l'appli du restaurant (repas) ; un chauffeur seulement en secours (commande sans offre depuis 45 s)
     if (o.sched && o.sched - now > 15 * 60e3) continue; // programmée : pas encore
     if (o.service === 'food' && o.rstatus && !['accepted', 'ready'].includes(o.rstatus)) continue;
-    const amC = o.cid === UID; if (!amC && !amPro) continue;
-    const d = o.disp; if (d && d.until + (amC ? 0 : 6000) > now) continue;
+    const amC = o.cid === UID || (view() === 'resto' && o.service === 'food' && !!o.rid && o.rid === rid0());
+    const d = o.disp, idle = now - Math.max(+o.createdAt || 0, d ? +d.until || 0 : 0);
+    if (!amC && !(amPro && idle > 45e3)) continue;
+    if (d && d.until + (amC ? 0 : 6000) > now) continue;
     if (lastW[o.id] && now - lastW[o.id] < 4000) continue;
     const tried = [...(o.tried || [])]; if (d && d.pid && !tried.includes(d.pid)) tried.push(d.pid);
     const A = pt(o, 'from'); if (!A) continue;
-    const near = nearPros(A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && homeOk(p, o) && vehOk(p, o));
+    const near = nearFrom(nearFor(A), A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid && homeOk(p, o) && vehOk(p, o));
     // tous les chauffeurs proches ont laissé passer l'offre : on recommence le tour (sinon la commande resterait bloquée)
     if (near.length && near.every(p => tried.includes(p.id))) tried.length = 0;
     const c = near.filter(p => !tried.includes(p.id) && !(p.id === UID && myRefused(o.id))).map(p => ({ p, k: haversine(prosPos(p), A) + (p.refAt && now - p.refAt < REF_MS && !busyNow() ? 1e4 : 0) })).sort((x, y) => x.k - y.k)[0];

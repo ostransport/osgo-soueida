@@ -75,6 +75,8 @@ async function firebaseStore() {
     // Écritures liées (portefeuille) : tout passe ou rien ne passe ; chaque document est fusionné
     async batch(ops) { const b = F.writeBatch(db); ops.forEach(([c, id, d]) => b.set(F.doc(db, c, id), d, { merge: true })); await b.commit(); },
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
+    // lecture unique (pas d'écoute) : on paie seulement les documents renvoyés, une fois
+    async query(c, filters, lim) { const s = await F.getDocs(F.query(F.collection(db, c), ...(filters || []).map(([f, op, v]) => F.where(f, op, v)), F.limit(lim || 50))); return s.docs.map(d => ({ id: d.id, ...d.data() })); },
     watchDoc(c, id, cb, onErr) { return F.onSnapshot(F.doc(db, c, id), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => { console.warn(c, e.code); if (onErr) onErr(e); }); },
     async take(id, patch) {
       return F.runTransaction(db, async tx => {
@@ -150,6 +152,7 @@ function demoStore() {
     async del(c, id) { M.d++; fresh(); if (data[c]) delete data[c][id]; save(); },
     async bump(c, id, k) { M.w++; fresh(); data[c] = data[c] || {}; const d = (data[c][id] = data[c][id] || {}); d[k] = (+d[k] || 0) + 1; save(); },
     async batch(ops) { M.w += ops.length; fresh(); ops.forEach(([c, id, d]) => { data[c] = data[c] || {}; data[c][id] = { ...(data[c][id] || {}), ...d }; }); save(); },
+    async query(c, filters, lim) { fresh(); const L = Object.entries(data[c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, filters)).slice(0, lim || 50); mr(c, Math.max(1, L.length)); L.forEach(d => { M.b += JSON.stringify(d).length; }); return L; },
     async get(c, id) { mr(c, 1); { const x = data[c] && data[c][id]; if (x) M.b += JSON.stringify(x).length; } fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
     async nextNo() { fresh(); const c = (data.counters = data.counters || {}); const cur = c.orders; const n = cur ? ((+cur.n || 0) + 1) % 1000 : 0; c.orders = { n }; save(); return n; },
     async take(id, patch) { fresh(); const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
