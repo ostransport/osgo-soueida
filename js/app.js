@@ -14,6 +14,7 @@ import { initStatements } from './statements.js?v=__V__';
 import { partnerHtml } from './partner.js?v=__V__';
 import { initFleet, driverFleetHtml, driverFleetAction } from './fleet.js?v=__V__';
 import { initChat } from './chat.js?v=__V__';
+try { window.__bm && __bm('modules'); } catch (e) {}
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1609,7 +1610,14 @@ applyLang(); $('#from').value = 'soueida-centre'; $('#to').value = 'shahba';
 fillCfg(); $('#comm').value = comm; $('#rcomm').value = rcomm();
 route_();
 (async () => {
+  try { __bm('store-start'); } catch (e) {}
   store = await createStore(); UID = store.uid;
+  try { __bm('store-' + store.mode); } catch (e) {}
+  // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
+  { let sent = false; const rep = why => { if (sent) return; sent = true; try { __bm(why); const B = window.__boot.s, tot = B.length ? B[B.length - 1][1] : 0; const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+      const r = { app: String(APP || view() || ''), ua: navigator.userAgent.slice(0, 200), s: B.slice(0, 12).map(x => x[0] + ':' + x[1]).join(' '), tot, html: n ? Math.round(n.responseEnd) : 0, net: (navigator.connection && navigator.connection.effectiveType) || '', at: Date.now() };
+      ls.set('osgo-boot', JSON.stringify(r)); if (tot > 8000 && store.mode === 'firebase') store.put('perf', newId('b'), r).catch(() => {}); } catch (e) {} };
+    const st0 = store.watchDoc('private', UID, () => { try { st0 && st0(); } catch (e) {} rep('data'); }); setTimeout(() => rep('timeout60'), 60000); }
   // Sujet d'audit : chaque écriture faite depuis l'administration est journalisée (adminlog, en ajout seulement)
   if (store.isAdmin) {
     const raw = { put: store.put.bind(store), del: store.del.bind(store), batch: store.batch.bind(store) };

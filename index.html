@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* chronométrage du démarrage (diagnostic lenteur) */window.__boot={s:[]};window.__bm=function(k){try{__boot.s.push([k,Math.round(performance.now())])}catch(e){}};</script>
 <script>/* Applis Android : comportement d'appli (pas de zoom, pas de page qui glisse) */try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){document.documentElement.classList.add('native');document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no');}}catch(e){}</script>
 <meta name="theme-color" content="#0b0b0b">
 <title>Speed – Soueïda</title>
@@ -290,6 +291,7 @@
 </div>
 
 <script src="js/vendor/leaflet/leaflet.js"></script>
+<script>__bm("leaflet")</script>
 <script type="module" src="js/app.js?v=__V__"></script>
 <div class="mpick" id="mpick" hidden role="dialog" aria-modal="true">
   <div id="mpmap" class="lmap"></div>

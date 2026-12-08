@@ -211,7 +211,8 @@ export function initAdmin(ctx) {
     }).join('');
     if (S.listOnly) return list;
     const alog = isOwner() ? `<div class="card"><b>${esc(t('al_t'))}</b><p class="note">${esc(t('al_s'))}</p><div class="alog">${(S.alog || []).length ? S.alog.slice(0, 150).map(l => `<div class="alr"><span class="note">${esc(new Date(l.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}</span> <b>${esc(l.em || l.by)}</b> · ${esc(l.act)} <code>${esc(l.c)}/${esc(l.id)}</code><small>${esc(l.v || '')}</small></div>`).join('') : `<p class="note">${esc(t('al_none'))}</p>`}</div></div>` : '';
-    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>${alog}
+    const perf = isOwner() ? `<div class="card"><b>${esc(t('pf_t'))}</b><p class="note">${esc(t('pf_s'))}</p><div class="alog">${(S.perf || []).length ? S.perf.map(r => `<div class="alr"><span class="note">${esc(new Date(r.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}</span> <b>${esc((r.tot / 1000).toFixed(1))} s</b> · ${esc(r.app)} · ${esc(r.net)} · html ${esc((r.html / 1000).toFixed(1))} s<small>${esc(r.s)}</small><small>${esc(r.ua)}</small></div>`).join('') : `<p class="note">${esc(t('pf_none'))}</p>`}</div></div>` : '';
+    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>${perf}${alog}
       <div class="card" id="tnew"><b>${esc(t('team_add'))}</b>
       <div class="row"><label><span>${esc(t('team_name'))}</span><input id="tnm" maxlength="60"></label><label><span>${esc(t('team_job'))}</span><select id="tjob">${T[lang()].jobs.map(j => `<option>${esc(j)}</option>`).join('')}</select></label></div>
       <div class="row"><label><span>${esc(t('em'))}</span><input id="tem" type="email" autocomplete="off"></label><label><span>${esc(t('team_pw'))}</span><input id="tpw" autocomplete="off"></label></div>
@@ -386,6 +387,7 @@ export function initAdmin(ctx) {
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
+    if (isOwner()) st.watch('perf', [], d => { S.perf = (d || []).sort((a, b) => b.at - a.at).slice(0, 50); if (S.sec === 'team') ctx.rerender(); });
     if (isOwner()) st.watch('adminlog', [], d => { S.alog = (d || []).sort((a, b) => b.at - a.at).slice(0, 300); if (S.sec === 'team') ctx.rerender(); });
   }
   // chauffeurs et restaurants (pour les relevés hebdomadaires)

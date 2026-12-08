@@ -106,6 +106,13 @@ service cloud.firestore {
       allow create, update: if can('orders') && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
       allow delete: if can('orders') || (authed() && pid == me());
     }
+    // Rapports de démarrage lent (anonymes : étapes et type d'appareil) — lus par l'équipe
+    match /perf/{id} {
+      allow create: if authed() && request.resource.data.keys().hasOnly(['app', 'ua', 's', 'tot', 'html', 'net', 'at'])
+                    && request.resource.data.ua is string && request.resource.data.ua.size() <= 200 && request.resource.data.s is string && request.resource.data.s.size() <= 400;
+      allow read, delete: if can('orders');
+      allow update: if false;
+    }
     // Journal d'audit de l'administration : ajout seulement, par l'admin lui-même ; lu par le propriétaire ; jamais modifié
     match /adminlog/{id} {
       allow read: if isOwner();

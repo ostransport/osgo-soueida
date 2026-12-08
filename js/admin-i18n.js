@@ -115,3 +115,6 @@ Object.assign(ADM.en, { asg_off: 'offline: will get a notification', asg_gOn: 'O
 Object.assign(ADM.fr, { al_t: "Journal d'audit", al_s: "Chaque modification faite depuis l'administration (qui, quoi, quand). Personne ne peut le modifier ni l'effacer.", al_none: 'Aucune action enregistrée pour le moment.' });
 Object.assign(ADM.ar, { al_t: 'سجل التدقيق', al_s: 'كل تعديل يتم من لوحة الإدارة (من، ماذا، متى). لا يمكن لأحد تعديله أو حذفه.', al_none: 'لا توجد عمليات مسجلة حتى الآن.' });
 Object.assign(ADM.en, { al_t: 'Audit log', al_s: 'Every change made from the admin panel (who, what, when). Nobody can edit or delete it.', al_none: 'No actions recorded yet.' });
+Object.assign(ADM.fr, { pf_t: 'Démarrages lents (diagnostic)', pf_s: "Quand une appli met plus de 8 s à s'ouvrir, elle envoie ses étapes (temps en ms) et le type d'appareil, sans donnée personnelle.", pf_none: 'Aucun démarrage lent signalé.' });
+Object.assign(ADM.ar, { pf_t: 'حالات الفتح البطيء (تشخيص)', pf_s: 'عندما يحتاج التطبيق أكثر من 8 ثوانٍ ليفتح، يرسل مراحل التشغيل (بالميلي ثانية) ونوع الجهاز، بدون أي معلومات شخصية.', pf_none: 'لا توجد حالات فتح بطيء حتى الآن.' });
+Object.assign(ADM.en, { pf_t: 'Slow starts (diagnostics)', pf_s: 'When an app takes more than 8 s to open, it sends its steps (ms) and device type, no personal data.', pf_none: 'No slow start reported yet.' });
