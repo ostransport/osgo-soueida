@@ -154,6 +154,8 @@ export function initAdmin(ctx) {
         return `<div class="card"><div class="oh"><span>${esc(p.name || '')}</span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
         <div class="note">${esc(p.phone || (priv(p.id).pro && priv(p.id).pro.ph) || '')} · <span class="dot ${p.online ? 'on' : ''}" style="display:inline-block"></span> ${esc(p.online ? t('online') : t('offline'))} · ${esc(nm(p.at))}</div>
         <div class="note">${esc((p.skills || []).map(k => T[lang()].sk[k]).join(', '))} · ${esc(T[lang()].vehs[p.veh] ?? '')} · ${esc(t('missions', done.length))} ${esc(avg)}</div>
+        ${(() => { const E = p.exp || {}, w = Object.entries(E).filter(([k, v]) => v && (new Date(v) - Date.now()) / 864e5 <= 30).map(([k, v]) => `${t('ex_' + k)} : ${v}`); return w.length ? `<div class="note warnl">⚠️ ${esc(t('ex_warn'))} ${esc(w.join(' · '))}</div>` : ''; })()}
+        ${(() => { const c = ctx.cfg ? ctx.cfg() : {}, n = +c.bonN || 0; if (!n) return ''; const d = new Date(), w0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - ((d.getDay() + 6) % 7) * 864e5, k = done.filter(x => (x.doneAt || 0) >= w0).length; return k >= n ? `<div class="note okl">🎯 ${esc(t('bon_won', k))}</div>` : ''; })()}
         ${revList(p.id)}
         ${dossier('d', p)}
         <div class="acts"><button data-aa="d-file" data-id="${esc(p.id)}">${esc(S.open && S.open.id === p.id ? t('a_hide') : t('a_dossier'))}</button>${stButtons('d', p)}${(isOwner() ? del2('d', p.id) : '')}</div></div>`;

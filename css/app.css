@@ -1184,3 +1184,8 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .rsetc{display:flex;flex-direction:column;gap:8px}.rsetc h4{margin:8px 0 0}
 .rshrs{display:flex;flex-direction:column;gap:4px}.rshr{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}.rshr input[type=time]{width:104px}
 .rbusy{margin:6px 0}.busyoff,.busyon{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.busyoff button,.busyon button{border-radius:10px;padding:6px 10px}.busyon{color:#f5b400;font-weight:700}
+
+.bonc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}.bonc.won{border-color:#3ecf6e}
+.bonbar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.bonbar i{display:block;height:100%;background:linear-gradient(90deg,#00c2ff,#00f5d4)}
+small.warn{color:#f5b400}small.err{color:#ff6b6b}
+.warnl{color:#f5b400}.okl{color:#3ecf6e;font-weight:700}
