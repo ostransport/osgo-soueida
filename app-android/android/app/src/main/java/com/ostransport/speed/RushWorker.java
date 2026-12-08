@@ -27,6 +27,7 @@ public class RushWorker extends Worker {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         checkUpdate(ctx, sp);
         if (!sp.getBoolean("active", false) || sp.getBoolean("online", false)) return Result.success();
+        checkCall(ctx, sp);
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(URL_RUSH).openConnection();
@@ -49,6 +50,30 @@ public class RushWorker extends Worker {
             return Result.success();
         } finally { if (c != null) c.disconnect(); }
         return Result.success();
+    }
+
+    /** L'admin a proposé une commande à ce chauffeur hors ligne (document calls/{uid}, seulement une date) : notification */
+    static void checkCall(Context ctx, SharedPreferences sp) {
+        String uid = sp.getString("uid", "");
+        if (uid.isEmpty() || !uid.matches("[A-Za-z0-9_-]{6,64}")) return;
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("https://firestore.googleapis.com/v1/projects/osgo-soueida/databases/(default)/documents/calls/" + uid).openConnection();
+            c.setConnectTimeout(15000); c.setReadTimeout(15000);
+            if (c.getResponseCode() != 200) return;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) { String l; while ((l = r.readLine()) != null) sb.append(l); }
+            JSONObject f = new JSONObject(sb.toString()).optJSONObject("fields");
+            if (f == null || f.optJSONObject("at") == null) return;
+            JSONObject at = f.getJSONObject("at");
+            long t = at.has("integerValue") ? Long.parseLong(at.getString("integerValue")) : (long) at.optDouble("doubleValue", 0);
+            if (System.currentTimeMillis() - t > 30 * 60_000L || t <= sp.getLong("lastCall", 0)) return;
+            sp.edit().putLong("lastCall", t).apply();
+            String lang = sp.getString("lang", "ar");
+            String title = "fr".equals(lang) ? "Une commande vous attend" : "en".equals(lang) ? "An order is waiting for you" : "طلب بانتظارك";
+            String body = "fr".equals(lang) ? "Il y a beaucoup de demandes : ouvrez Speed et passez en ligne pour l'accepter." : "en".equals(lang) ? "Demand is high: open Speed and go online to accept it." : "الطلبات كثيرة: افتح Speed وابدأ العمل لقبول الطلب.";
+            Alerts.show(ctx, 7003, title, body);
+        } catch (Exception e) { /* réseau indisponible */ } finally { if (c != null) c.disconnect(); }
     }
 
     /** Nouvelle version publiée sur speedsweida.com/apk/version.json : notification une fois par version */

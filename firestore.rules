@@ -92,6 +92,13 @@ service cloud.firestore {
                   || (ord().get('pid', '') == me() && ord().status in [1, 2] && changes(['pphone'])));
       allow delete: if can('orders');
     }
+    // Appel de l'admin à un chauffeur hors ligne : seulement une date (aucune donnée personnelle) ; lu sans connexion par l'appli fermée
+    match /calls/{pid} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if can('orders') && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+      allow delete: if can('orders') || (authed() && pid == me());
+    }
     // QR de retrait : seulement le restaurant (et l'équipe) le lit ; jamais modifiable
     match /hcodes/{oid} {
       allow read: if authed() && (resource.data.rid == me() || can('orders'));

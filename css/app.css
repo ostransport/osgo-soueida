@@ -1152,3 +1152,5 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .ralg b{color:#ff8a8a;font-size:14px}.ralg span{font-size:16px;font-weight:700;color:#fff}
 
 .sdot.stale{background:#f5b400}
+
+.admcall{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}.admcall b{font-size:17px}.admcall span{font-size:14px}

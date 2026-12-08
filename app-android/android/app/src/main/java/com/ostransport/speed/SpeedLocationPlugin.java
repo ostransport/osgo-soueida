@@ -250,7 +250,7 @@ public class SpeedLocationPlugin extends Plugin {
     public void setDriver(PluginCall call) {
         boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
         SharedPreferences sp = getContext().getSharedPreferences(RushWorker.PREFS, Context.MODE_PRIVATE);
-        sp.edit().putBoolean("active", active).putBoolean("online", Boolean.TRUE.equals(call.getBoolean("online", false))).putString("lang", call.getString("lang", "ar")).apply();
+        sp.edit().putBoolean("active", active).putBoolean("online", Boolean.TRUE.equals(call.getBoolean("online", false))).putString("lang", call.getString("lang", "ar")).putString("uid", call.getString("uid", sp.getString("uid", ""))).apply();
         schedule();
         if (active && Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) { requestPermissionForAlias("notifications", call, "drvPerm"); return; }
         call.resolve();

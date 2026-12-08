@@ -189,6 +189,11 @@ await t('restaurant cannot change the QR later', res.doc('hcodes/q4').set({ rid:
 await t('driver cannot use a wrong QR', drv.doc('orders/q4').update({ rstatus: 'picked', hc: '111111' }), false);
 await t('driver scans the QR: picked', drv.doc('orders/q4').update({ rstatus: 'picked', hc: '482915' }), true);
 await t('then pickup is allowed', drv.doc('orders/q4').update({ status: 2 }), true);
+// --- appel de l'admin à un chauffeur hors ligne ---
+await t('driver cannot write a call', drv.doc('calls/drv').set({ at: 1 }), false);
+await t('boss sends a call to an offline driver', boss.doc('calls/drv').set({ at: 5 }), true);
+await t('anyone can read one call (no personal data)', env.unauthenticatedContext().firestore().doc('calls/drv').get(), true);
+await t('nobody can list calls', thief.collection('calls').get(), false);
 // --- demande habituelle par heure ---
 await t('order adds 1 to its hour (first)', cli.doc('demand/h13').set({ n: 1 }), true);
 await t('order adds 1 to its hour', cli.doc('demand/h13').set({ n: 2 }), true);

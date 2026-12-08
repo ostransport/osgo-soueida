@@ -68,15 +68,19 @@ export function initAdmin(ctx) {
   // commande sans chauffeur : l'équipe peut l'attribuer à un chauffeur validé (en ligne d'abord, puis ceux qui font ce service)
   function assignBox(o) {
     const sk = (SV[o.service] && SV[o.service].s) || [];
-    if (o.disp && o.disp.adm && o.disp.until > Date.now()) return `<div class="oc5 asg"><span class="note">${esc(t('asg_wait', o.disp.pname || ''))}</span></div>`;
+    if (o.disp && o.disp.adm && o.disp.until > Date.now()) return `<div class="oc5 asg"><span class="note">${esc(o.disp.off ? t('asg_waitOff', o.disp.pname || '') : t('asg_wait', o.disp.pname || ''))}</span><button data-aa="o-unasg" data-id="${esc(o.id)}">${esc(t('asg_undo'))}</button></div>`;
     // tous les chauffeurs validés et en ligne : libres d'abord ; ceux sans signal récent (appli en arrière-plan) restent proposables
     const now = Date.now(), ago = p => Math.round((now - (p.seen || p.gpsAt || p.updatedAt || 0)) / 60e3);
     const ps = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && p.online && p.id !== o.cid && !(o.tried || []).includes(p.id) || (p.status === 'approved' && p.online && o.disp && o.disp.pid === p.id))
       .map(p => ({ p, sk: (p.skills || []).some(x => sk.includes(x)), m: ago(p) }))
       .map(x => ({ ...x, k: (x.p.busy ? 4 : 0) + (x.m >= 4 ? 2 : 0) + (x.sk ? 0 : 1) })).sort((a, b) => a.k - b.k || a.m - b.m);
-    if (!ps.length) return `<div class="oc5 asg"><span class="note">${esc(t('asg_none'))}</span></div>`;
-    const lbl = x => (x.p.busy ? '🔴 ' : x.m >= 4 ? '🟡 ' : '🟢 ') + (x.p.name || '') + (x.p.busy ? ' · ' + t('asg_busy') : x.m >= 4 ? ' · ' + t('asg_seen', x.m) : '') + (x.sk ? '' : ' · ' + t('asg_other'));
-    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.map(x => `<option value="${esc(x.p.id)}"${x.p.busy ? ' disabled' : ''}>${esc(lbl(x))}</option>`).join('')}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
+    // chauffeurs validés hors ligne : ils reçoivent une notification « une commande vous attend »
+    const offl = (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.status === 'approved' && !p.online && p.id !== o.cid)
+      .map(p => ({ p, sk: (p.skills || []).some(x => sk.includes(x)), off: 1 })).sort((a, b) => b.sk - a.sk || String(a.p.name || '').localeCompare(String(b.p.name || '')));
+    if (!ps.length && !offl.length) return `<div class="oc5 asg"><span class="note">${esc(t('asg_none'))}</span></div>`;
+    const lbl = x => x.off ? '⚪ ' + (x.p.name || '') + ' · ' + t('asg_off') + (x.sk ? '' : ' · ' + t('asg_other')) : (x.p.busy ? '🔴 ' : x.m >= 4 ? '🟡 ' : '🟢 ') + (x.p.name || '') + (x.p.busy ? ' · ' + t('asg_busy') : x.m >= 4 ? ' · ' + t('asg_seen', x.m) : '') + (x.sk ? '' : ' · ' + t('asg_other'));
+    const opt = x => `<option value="${esc(x.p.id)}"${x.p.busy ? ' disabled' : ''}>${esc(lbl(x))}</option>`;
+    return `<div class="oc5 asg"><select data-asg="${esc(o.id)}">${ps.length ? `<optgroup label="${esc(t('asg_gOn'))}">${ps.map(opt).join('')}</optgroup>` : ''}${offl.length ? `<optgroup label="${esc(t('asg_gOff'))}">${offl.map(opt).join('')}</optgroup>` : ''}</select><button class="pri" data-aa="o-assign" data-id="${esc(o.id)}">${esc(t('asg_btn'))}</button></div>`;
   }
   function orderTable(list, actions) {
     if (!list.length) return `<div class="empty">${esc(t('none'))}</div>`;
@@ -277,9 +281,12 @@ export function initAdmin(ctx) {
       const sel = document.querySelector(`[data-asg="${CSS.escape(id)}"]`), pid = sel && sel.value, p = (S.allPros.length ? S.allPros : ctx.pros()).find(x => x.id === pid), o = ctx.orders().find(x => x.id === id);
       if (!p || !o || o.status !== 0) return;
       b.disabled = true;
-      // proposée au chauffeur : il accepte ou refuse lui-même (2 minutes pour répondre)
-      await ctx.put('orders', id, { disp: { pid: p.id, pname: p.name || '', until: Date.now() + 120e3, adm: 1 }, tried: (o.tried || []).filter(x => x !== p.id) }, true);
+      // proposée au chauffeur : il accepte ou refuse lui-même (2 min s'il est en ligne ; 20 min s'il est hors ligne, le temps que la notification arrive)
+      const off = !p.online, now = Date.now();
+      await ctx.put('orders', id, { disp: { pid: p.id, pname: p.name || '', until: now + (off ? 20 * 60e3 : 120e3), adm: 1, ...(off ? { off: 1 } : {}) }, tried: (o.tried || []).filter(x => x !== p.id) }, true);
+      if (off) await ctx.put('calls', p.id, { at: now });
     }
+    if (a === 'o-unasg') ctx.put('orders', id, { disp: null }, true);
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
     if (a === 'r-close') ctx.put('restos', id, { open: false }, true);
