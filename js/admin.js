@@ -228,11 +228,11 @@ export function initAdmin(ctx) {
     return `<details class="revs"><summary>💬 ${esc(t('rv_title', l.length, avg))}</summary>${l.slice(0, 20).map(r => `<div class="rv"><b>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</b> <span class="note">${esc(fdt(r.at))}</span><p>${esc(r.txt || '')}</p></div>`).join('')}</details>`; };
   function drivers() {
     const f = S.f.drivers, o = ctx.orders();
-    const list = S.allPros.filter(p => (f === 'all' || (p.status || 'pending') === f) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em, priv(p.id).pro && priv(p.id).pro.ph));
-    return reqList('pro', 'd-file') + `<div class="fbar">${chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]])}${searchBox('drivers')}</div>`
+    const list = S.allPros.filter(p => (f === 'all' || (f === 'spro' ? p.kind === 'spro' : (p.status || 'pending') === f)) && qmatch('drivers', p.name, p.phone, priv(p.id).pro && priv(p.id).pro.em, priv(p.id).pro && priv(p.id).pro.ph));
+    return reqList('pro', 'd-file') + `<div class="fbar">${chips('drivers', [['pending', t('f_pending')], ['approved', t('f_approved')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['spro', 'Speed Pro'], ['all', t('all')]])}${searchBox('drivers')}</div>`
       + (list.length ? `<div class="alist">${list.map(p => {
         const done = o.filter(x => x.pid === p.id && x.status === 3), rated = done.filter(x => x.rating), avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) + ' ★' : '';
-        return `<div class="card"><div class="oh"><span>${esc(p.name || '')} <code class="spid">${esc(spid(p.id))}</code></span><span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
+        return `<div class="card"><div class="oh"><span>${esc(p.name || '')} <code class="spid">${esc(spid(p.id))}</code>${p.kind === 'spro' ? ' <span class="spbadge">Speed Pro</span>' : ''}</span>${p.kind === 'spro' && (p.bio || p.yexp) ? `<div class="note">🧰 ${p.yexp ? esc(String(p.yexp)) + ' ans · ' : ''}${esc(p.bio || '')}</div>` : ''}<span class="st ${stCls(p.status)}">${esc(stLabel(p.status))}</span></div>
         <div class="note">${esc(p.phone || (priv(p.id).pro && priv(p.id).pro.ph) || '')} · <span class="dot ${p.online ? 'on' : ''}" style="display:inline-block"></span> ${esc(p.online ? t('online') : t('offline'))} · ${esc(nm(p.at))}</div>
         <div class="note">${esc((p.skills || []).map(k => T[lang()].sk[k]).join(', '))} · ${esc(T[lang()].vehs[p.veh] ?? '')} · ${esc(t('missions', done.length))} ${esc(avg)}</div>
         ${(() => { const E = p.exp || {}, w = Object.entries(E).filter(([k, v]) => v && (new Date(v) - Date.now()) / 864e5 <= 30).map(([k, v]) => `${t('ex_' + k)} : ${v}`); return w.length ? `<div class="note warnl">⚠️ ${esc(t('ex_warn'))} ${esc(w.join(' · '))}</div>` : ''; })()}

@@ -71,11 +71,15 @@ service cloud.firestore {
       allow update: if can('orders')
         // le client : annuler, choisir une offre, noter, relancer la recherche
         // (le prix ne change plus une fois la commande acceptée ; « payé par solde » seulement avec le paiement enregistré)
+        // Speed Pro : le prestataire choisi déplace le rendez-vous (avant de commencer)
+        || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['appt', 'apptBy']) && request.resource.data.appt is int && request.resource.data.apptBy == 'p')
         // le client note le restaurant (1 à 5) et laisse un mot, une fois la commande terminée
         || (authed() && resource.data.cid == me() && resource.data.status == 3 && resource.data.get('rid', '') != '' && changes(['rrate', 'rrev'])
             && (!('rrate' in request.resource.data) || (request.resource.data.rrate is int && request.resource.data.rrate >= 1 && request.resource.data.rrate <= 5))
             && (!('rrev' in request.resource.data) || (request.resource.data.rrev is string && request.resource.data.rrev.size() <= 200)))
-        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer','rev'])
+        || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer','rev','appt'])
+            // rendez-vous Speed Pro : seulement la date proposée dans le devis choisi
+            && (request.resource.data.get('appt', 0) == resource.data.get('appt', 0) || (resource.data.status == 0 && request.resource.data.status == 1 && request.resource.data.appt == get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.get('when', -1)))
             && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
             // le client annule, ou choisit une vraie offre (même prestataire, même prix) ; il ne peut ni terminer ni attribuer lui-même
             && (request.resource.data.status == resource.data.status || (request.resource.data.status == -1 && resource.data.status == 0)
@@ -441,7 +445,7 @@ service cloud.firestore {
     // Photos d'inscription (identité, selfie, véhicule, carte grise, permis) : la personne (envoi) et l'admin « drivers »
     match /ids/{uid}/photos/{kind} {
       allow read: if authed() && (uid == me() || canR('drivers'));
-      allow create, update: if authed() && uid == me() && (kind == 'check' || !proOk()) && kind in ['id', 'selfie', 'car_out', 'car_in', 'reg', 'lic', 'check']
+      allow create, update: if authed() && uid == me() && (kind == 'check' || !proOk()) && kind in ['id', 'selfie', 'car_out', 'car_in', 'reg', 'lic', 'check', 'cert', 'tools']
                             && request.resource.data.img is string && request.resource.data.img.size() < 900000;
       allow delete: if can('drivers');
     }
