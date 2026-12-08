@@ -4,7 +4,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = sys.argv[1] if len(sys.argv) > 1 else f'{R}/_site'; V = sys.argv[2] if len(sys.argv) > 2 else 'dev'
 shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
 for f in ['index.html', 'legal.html', 'manifest.webmanifest', 'sw.js']: shutil.copy(f'{R}/{f}', out)
-for d in ['css', 'js', 'icons', 'img', 'sounds']: shutil.copytree(f'{R}/{d}', f'{out}/{d}')
+for d in ['css', 'js', 'icons', 'img', 'sounds', 'fonts']: shutil.copytree(f'{R}/{d}', f'{out}/{d}')
 APPS = {'go': ('Speed Go', 'client', '#00c2ff', 'Taxi, repas, colis et services à Soueïda.'),
         'driver': ('Speed Driver', 'pro', '#0b0b0b', 'L’application des chauffeurs et prestataires Speed.'),
         'store': ('Speed Store', 'resto', '#0f5a3a', 'L’application des restaurants et commerces Speed.'),

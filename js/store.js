@@ -8,7 +8,8 @@
 //   store.nextNo()              -> numéro de commande suivant, 0 à 999 puis recommence
 import { FIREBASE, DEMO_ADMIN } from './config.js?v=__V__';
 
-const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+// SDK Firebase hébergé sur notre site (plus de dépendance à gstatic.com, lent ou bloqué selon les réseaux)
+const FB = new URL('./vendor/firebase/', import.meta.url).href;
 
 export async function createStore() {
   if (FIREBASE.apiKey) {
@@ -23,7 +24,10 @@ async function firebaseStore() {
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(FIREBASE);
   const auth = A.getAuth(app);
-  const db = F.getFirestore(app);
+  // cache local (IndexedDB) : l'appli s'ouvre tout de suite avec les dernières données, puis se met à jour ;
+  // long-polling automatique pour les réseaux lents / proxys
+  let db; try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); }
+  catch (e) { db = F.getFirestore(app); }
   // Garde la session existante (compte admin par e-mail) ; sinon connexion anonyme
   const user = await new Promise((res, rej) => {
     const stop = A.onAuthStateChanged(auth, u => { stop(); if (u) res(u); else A.signInAnonymously(auth).then(c => res(c.user)).catch(rej); });
