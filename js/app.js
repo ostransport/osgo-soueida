@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { adHome: 'Maison', adWork: 'Travail', adSaveH: 'Enregistrer comme maison', adSaveW: 'Enregistrer comme travail', adSaved: 'Enregistré', favL: 'Ajouter aux favoris', favN: 'Favoris', againB: 'Commander à nouveau', sosB: 'Urgence', sosT: 'Urgence', sosS: 'En danger ? Appelez les secours. Vous pouvez aussi envoyer votre position à un proche et prévenir l’équipe Speed.', sosPol: 'Police', sosAmb: 'Ambulance', sosFire: 'Pompiers', sosShare: 'Envoyer ma position à un proche (WhatsApp)', sosSpeed: 'Prévenir l’équipe Speed', sosSent: 'L’équipe Speed est prévenue avec votre position.', sosMsg: (u, n, no) => `🆘 Urgence pendant une course Speed${no ? ' (n° ' + no + ')' : ''}${n ? ' avec ' + n : ''}. Ma position : ${u}`, delT: 'Supprimer mon compte', delS: 'Demandez la suppression de votre compte et de vos données personnelles. L’équipe Speed s’en occupe sous 30 jours (les justificatifs de commandes exigés par la loi sont gardés).', delBtn: 'Demander la suppression', delSure: 'Confirmer la demande de suppression', delSent: d => `Demande envoyée le ${d}. Vous pouvez l’annuler tant qu’elle n’est pas traitée.`, delUndo: 'Annuler la demande' });
+Object.assign(T.ar, { adHome: 'المنزل', adWork: 'العمل', adSaveH: 'احفظ كمنزل', adSaveW: 'احفظ كعمل', adSaved: 'تم الحفظ', favL: 'أضف إلى المفضلة', favN: 'المفضلة', againB: 'اطلب مرة أخرى', sosB: 'طوارئ', sosT: 'طوارئ', sosS: 'في خطر؟ اتصل بالإسعاف أو الشرطة. يمكنك أيضاً إرسال موقعك لشخص قريب منك وإبلاغ فريق Speed.', sosPol: 'الشرطة', sosAmb: 'الإسعاف', sosFire: 'الإطفاء', sosShare: 'أرسل موقعي لشخص قريب (واتساب)', sosSpeed: 'أبلغ فريق Speed', sosSent: 'تم إبلاغ فريق Speed مع موقعك.', sosMsg: (u, n, no) => `🆘 حالة طوارئ أثناء رحلة Speed${no ? ' (رقم ' + no + ')' : ''}${n ? ' مع ' + n : ''}. موقعي: ${u}`, delT: 'حذف حسابي', delS: 'اطلب حذف حسابك وبياناتك الشخصية. يتولى فريق Speed ذلك خلال 30 يوماً (تُحفظ فقط سجلات الطلبات التي يفرضها القانون).', delBtn: 'اطلب حذف الحساب', delSure: 'تأكيد طلب الحذف', delSent: d => `أُرسل الطلب بتاريخ ${d}. يمكنك إلغاؤه ما دام لم يُنفَّذ.`, delUndo: 'إلغاء الطلب' });
+Object.assign(T.en, { adHome: 'Home', adWork: 'Work', adSaveH: 'Save as home', adSaveW: 'Save as work', adSaved: 'Saved', favL: 'Add to favourites', favN: 'Favourites', againB: 'Order again', sosB: 'Emergency', sosT: 'Emergency', sosS: 'In danger? Call emergency services. You can also send your location to someone close and alert the Speed team.', sosPol: 'Police', sosAmb: 'Ambulance', sosFire: 'Fire brigade', sosShare: 'Send my location to someone (WhatsApp)', sosSpeed: 'Alert the Speed team', sosSent: 'The Speed team has been alerted with your location.', sosMsg: (u, n, no) => `🆘 Emergency during a Speed trip${no ? ' (no. ' + no + ')' : ''}${n ? ' with ' + n : ''}. My location: ${u}`, delT: 'Delete my account', delS: 'Ask for your account and personal data to be deleted. The Speed team handles it within 30 days (order records required by law are kept).', delBtn: 'Request deletion', delSure: 'Confirm deletion request', delSent: d => `Request sent on ${d}. You can cancel it until it is handled.`, delUndo: 'Cancel the request' });
 Object.assign(T.fr, { ofDet: 'Détails', ofPerKm: v => `${v}/km`, ofGross: 'Montant de la course', ofComm: c => `Commission Speed (${c} %)`, ofNet: 'Vous recevez', ofKmP: 'Jusqu’au retrait', ofKmD: 'Livraison', ofKmT: 'Distance totale' });
 Object.assign(T.ar, { ofDet: 'التفاصيل', ofPerKm: v => `${v} لكل كم`, ofGross: 'قيمة المهمة', ofComm: c => `عمولة Speed (${c} %)`, ofNet: 'صافي ربحك', ofKmP: 'إلى نقطة الاستلام', ofKmD: 'مسافة التوصيل', ofKmT: 'المسافة الإجمالية' });
 Object.assign(T.en, { ofDet: 'Details', ofPerKm: v => `${v}/km`, ofGross: 'Job amount', ofComm: c => `Speed commission (${c} %)`, ofNet: 'You receive', ofKmP: 'To pick-up', ofKmD: 'Delivery', ofKmT: 'Total distance' });
@@ -437,10 +440,10 @@ function renderFood(q) {
   const cuiN = k => (T[lang].cui || T.fr.cui)[k] || '';
   let h = '';
   if (fstep === 'list') {
-    const nq = norm(fq), list = restoCards().filter(r => (fcat === 'all' || r.cui === fcat) && (!nq || norm(r.name).includes(nq) || r.menu.some(m => norm(m.n).includes(nq))));
+    const nq = norm(fq), list = restoCards().filter(r => (fcat === 'all' || (fcat === 'fav' ? favR().includes(r.id) : r.cui === fcat)) && (!nq || norm(r.name).includes(nq) || r.menu.some(m => norm(m.n).includes(nq))));
     h = `<div class="fhero"><b>${esc(t('fHello'))}</b><button type="button" class="faddr" data-fa>📍 ${esc(t('fDeliver'))} <u>${esc(toPin ? t('nearP', nm(tov)) : nm(tov))}</u> ▾</button></div>
     <input class="fsearch" id="fq" type="search" autocomplete="off" value="${esc(fq)}" placeholder="${esc(t('fSearch'))}" aria-label="${esc(t('fSearch'))}">
-    <div class="fcats">${['all', ...Object.keys(CUIS)].map(k => `<button type="button" data-fcat="${k}" aria-pressed="${k === fcat}"><span>${k === 'all' ? '🍽️' : CUIS[k]}</span>${esc(k === 'all' ? t('fAll') : cuiN(k))}</button>`).join('')}</div>
+    <div class="fcats">${['all', ...(favR().length ? ['fav'] : []), ...Object.keys(CUIS)].map(k => `<button type="button" data-fcat="${k}" aria-pressed="${k === fcat}"><span>${k === 'all' ? '🍽️' : k === 'fav' ? '♥' : CUIS[k]}</span>${esc(k === 'all' ? t('fAll') : k === 'fav' ? t('favN') : cuiN(k))}</button>`).join('')}</div>
     <h3 class="fh3">${esc(t('fNear'))}</h3>
     <div class="rlist">${list.length ? list.map(r => `<button type="button" class="rcard${r.open ? '' : ' closed'}" data-fr="${esc(r.id)}"${r.open ? '' : ' disabled'}><div class="rban" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span>${!r.open ? `<em>${esc(t('fClosed'))}</em>` : r.sample ? `<em class="ex">${esc(t('fEx'))}</em>` : ''}</div><div class="rinfo"><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span><div class="rmeta"><span>🕒 ${esc(eta(r))}</span><span>🛵 ${esc(eur(fee(r)))}</span></div></div></button>`).join('') : `<div class="empty">${esc(t('fEmpty'))}</div>`}</div>`;
   } else {
@@ -449,7 +452,7 @@ function renderFood(q) {
     const row = m => { const k = r.id + ':' + m.id, c = cart[k] || 0; return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b><span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
     if (fstep === 'menu') {
       if (!n && fstep === 'cart') fstep = 'menu';
-      h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span></div><div class="rhead"><h2>${esc(r.name)}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
+      h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span></div><div class="rhead"><h2>${esc(r.name)}${r.sample ? '' : ` <button type="button" class="favb${favR().includes(r.id) ? ' on' : ''}" data-a="fav" data-id="${esc(r.id)}" aria-pressed="${favR().includes(r.id)}" aria-label="${esc(t('favL'))}">${favR().includes(r.id) ? '♥' : '♡'}</button>`}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
       <div class="mlist">${r.menu.map(row).join('')}</div>${n ? `<button type="button" class="cartbar" data-fc>${esc(t('fCart', t('fItems', n), eur2(q.sub)))}</button>` : ''}`;
     } else {
       if (!n) { fstep = 'menu'; return renderFood(q); }
@@ -498,6 +501,7 @@ function dcodeLine(o) {
   return DC[o.id] ? `<div class="dcode"><span>🔑 ${esc(t('dcT'))}</span><div class="dcd">${String(DC[o.id]).split('').map(d => `<b>${esc(d)}</b>`).join('')}</div><small>${esc(t('dcS'))}</small></div>` : '';
 }
 function renderClient() {
+  renderDelCard();
   fillRestoSel(); renderMenu(); renderClientForm();
   walBox('#cwal', WAL.card(), WAL.key('c' + lang));
   const mine = orders.filter(o => o.cid === UID);
@@ -509,8 +513,10 @@ function renderClient() {
     const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}${pph ? ` · <a href="tel:${esc(pph)}">${esc(pph)}</a>` : ''}</div></div>${live ? chatBtn(o.id, o.pid) : ''}</div>` : '';
     const rate = o.status === 3 && o.pid ? `<div class="rateb"><b>${esc(t('rateQ'))}</b><div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>
       ${o.rating ? (o.rev ? `<p class="note">✓ ${esc(t('revSent'))}</p>` : `<textarea id="rev-${esc(o.id)}" data-rev="${esc(o.id)}" maxlength="300" rows="2" placeholder="${esc(t('revPh'))}"></textarea><button data-a="rev" data-id="${esc(o.id)}">${esc(t('revSend'))}</button><p class="note">${esc(t('revPriv'))}</p>`) : ''}</div>` : '';
+    const again = o.status === 3 || o.status === -1 ? `<div class="acts"><button data-a="again" data-id="${esc(o.id)}">↻ ${esc(t('againB'))}</button></div>` : '';
+    const sos = [1, 2].includes(o.status) && o.pid ? `<button class="sosbtn" data-a="sos" data-id="${esc(o.id)}">🆘 ${esc(t('sosB'))}</button>` : '';
     const can = o.status === 0 ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>`
-      : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div></div>` : '';
+      : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div>${sos}</div>` : again;
     return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${dcodeLine(o)}${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
@@ -674,6 +680,7 @@ function renderPro() {
     <div class="tacts">
       <button class="rbtn" data-a="nav" data-id="${esc(o.id)}">${ico('<path d="M3 11l18-8-8 18-2-8z"/>')}<span>${esc(t('navIn'))}</span></button>
       ${ph ? `<a class="rbtn" href="tel:${esc(ph)}">${ico('<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}<span>${esc(t('callC'))}</span></a>` : ''}
+      <button class="rbtn sosr" data-a="sos" data-id="${esc(o.id)}">${ico('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h0"/>')}<span>SOS</span></button>
       <button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}">${ico('<path d="M4 5h16v11H8l-4 4z"/>')}<span>${esc(t('chat'))}${CHAT.unread(o.id, UID) ? ' ●' : ''}</span></button>
       ${o.rid && !isSample(o.rid) ? `<button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}" data-r="1">${ico('<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6"/>')}<span>${esc(t('msgResto'))}${CHAT.unread(o.id, UID, 1) ? ' ●' : ''}</span></button>` : ''}
     </div>
@@ -835,6 +842,41 @@ function renderRStats(mine) {
   setKeep($('#rstats'), `<div class="rkpi">${[[t('rkSales'), eur(sales)], [t('rkOrders'), String(L.length)], [t('rkAvg'), L.length ? eur(sales / L.length) : '—'], [t('rkCom'), eur(L.reduce((a, o) => a + (+o.sub || 0) * rcomm() / 100, 0))]].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
     <section class="rbox"><h3>${esc(t('rTop'))}</h3>${top.length ? top.map(([n, d]) => `<div class="rbar"><span>${esc(n)}</span><i style="width:${Math.round(d.q / mx * 100)}%"></i><b>${d.q}×</b></div>`).join('') : `<p class="note">${esc(t('rNoData'))}</p>`}</section>
     <section class="rbox"><h3>${esc(t('rHours'))}</h3><div class="rhrs">${hrs.map((v, h) => `<span title="${h}h" style="height:${Math.max(3, Math.round(v / hm * 100))}%"></span>`).join('')}</div><div class="dax"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div></section>`);
+}
+// ---- Speed Go : favoris, adresses enregistrées, recommander, SOS, suppression du compte ----
+const SOSN = { police: '112', amb: '110', fire: '113' }; // Syrie : police 112, ambulance 110, pompiers 113
+const favR = () => (acct && Array.isArray(acct.favR) ? acct.favR : []);
+const addrs = () => (acct && acct.addrs) || {};
+const savePriv = d => { acct = { ...(acct || {}), ...d }; return put('private', UID, d, true); };
+function renderMpSaved() {
+  const A = addrs(), el = $('#mpsv'); if (!el) return;
+  el.innerHTML = ['home', 'work'].filter(k => A[k]).map(k => `<button type="button" data-go="${k}">${k === 'home' ? '🏠' : '💼'} ${esc(t(k === 'home' ? 'adHome' : 'adWork'))}</button>`).join('');
+  $$('.mpsave [data-sv]').forEach(b => { b.textContent = (b.dataset.sv === 'home' ? '🏠 ' : '💼 ') + t(b.dataset.sv === 'home' ? 'adSaveH' : 'adSaveW'); });
+}
+function renderDelCard() {
+  const el = $('#cdel'); if (!el) return; const r = acct && acct.delReq;
+  el.innerHTML = r ? `<b>${esc(t('delT'))}</b><p class="note">${esc(t('delSent', new Date(r).toLocaleDateString(lang === 'ar' ? 'ar-SY' : lang)))}</p><button data-a="delUndo">${esc(t('delUndo'))}</button>`
+    : `<b>${esc(t('delT'))}</b><p class="note">${esc(t('delS'))}</p><button class="danger" data-a="delAsk">${esc(t('delBtn'))}</button>`;
+}
+function sosOpen(o) {
+  let el = $('#sosm'); if (!el) { el = document.createElement('div'); el.id = 'sosm'; el.className = 'sosm'; document.body.appendChild(el); }
+  const here = myPos || (gpsLast && { lat: gpsLast.lat, lon: gpsLast.lon }) || null;
+  el.hidden = false;
+  el.innerHTML = `<div class="sosp" role="dialog" aria-modal="true"><h2>🆘 ${esc(t('sosT'))}</h2><p class="note">${esc(t('sosS'))}</p>
+    <a class="sosb red" href="tel:${SOSN.police}">👮 ${esc(t('sosPol'))} · ${SOSN.police}</a><a class="sosb red" href="tel:${SOSN.amb}">🚑 ${esc(t('sosAmb'))} · ${SOSN.amb}</a><a class="sosb red" href="tel:${SOSN.fire}">🚒 ${esc(t('sosFire'))} · ${SOSN.fire}</a>
+    <button class="sosb" data-a="sosShare" data-id="${esc(o ? o.id : '')}">📍 ${esc(t('sosShare'))}</button><button class="sosb" data-a="sosSpeed" data-id="${esc(o ? o.id : '')}">📣 ${esc(t('sosSpeed'))}</button>
+    <p class="note" id="sosmsg" aria-live="polite"></p><button class="txtb" data-a="sosX">${esc(t('qrClose'))}</button></div>`;
+}
+let gpsLast = null;
+const sosPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(gpsLast || myPos || null), { enableHighAccuracy: true, timeout: 8000 }); } catch (e) { ok(gpsLast || myPos || null); } });
+function againOrder(o) {
+  $$('#v-client .tabs button')[0].click();
+  svc = o.service; pinFrozen = false; toPin = o.toPos || null; myPos = o.service !== 'food' && o.fromPos ? o.fromPos : null; fq = ''; cart = {};
+  if (o.from && P[o.from]) $('#from').value = o.from; if (o.to && P[o.to]) $('#to').value = o.to;
+  if (o.service === 'food' && o.rid) { $('#resto').value = o.rid; const r = curResto();
+    if (r && r.id === o.rid) { (o.items || []).forEach(it => { const m = r.menu.find(x => x.n === it.n && x.av !== false); if (m) cart[r.id + ':' + m.id] = it.q || 1; }); fstep = Object.keys(cart).length ? 'cart' : 'menu'; } else fstep = 'list'; }
+  else cstep = 'form';
+  renderMenu(); renderClientForm(); window.scrollTo(0, 0);
 }
 // ---- Le restaurant demande un livreur Speed pour une commande reçue par téléphone ou WhatsApp ----
 let rdOpen = false, rdMsg = '';
@@ -1066,7 +1108,7 @@ function renderPartner() {
   document.title = (ptnKind === 'store' ? 'Speed Store' : 'Speed Driver') + ' – ' + (lang === 'ar' ? 'السويداء' : 'Soueïda');
 }
 // ---------- portail d'administration ----------
-const ADMIN = initAdmin({ $, $$, esc, t, eur, nm, T, P, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
+const ADMIN = initAdmin({ uid: () => UID, $, $$, esc, t, eur, nm, T, P, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
 const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, rcomm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
   clientName: () => { const c = (acct && acct.client) || {}; return ((c.fn || '') + ' ' + (c.ln || '')).trim() || (lockedId('pro') || lockedId('resto') || {}).name || ''; },
   clientPhone: () => ((acct && acct.client) || {}).ph || (lockedId('pro') || lockedId('resto') || {}).phone || (store && store.email && store.email.endsWith(TELDOM) ? '0' + store.email.slice(0, -TELDOM.length) : (store && store.email) || ''),
@@ -1238,6 +1280,17 @@ document.addEventListener('click', async e => {
     put('orders', id, { rstatus: 'picked' }, true);
   }
   if (a === 'scanqr') { scanQR(id); return; }
+  if (a === 'fav') { const f = favR(), on = f.includes(id); savePriv({ favR: on ? f.filter(x => x !== id) : [...f, id].slice(-50) }); renderClientForm(); return; }
+  if (a === 'again') { const o = orders.find(x => x.id === id); if (o) againOrder(o); return; }
+  if (a === 'sos') { sosOpen(orders.find(x => x.id === id)); return; }
+  if (a === 'sosX') { const m = $('#sosm'); if (m) m.hidden = true; return; }
+  if (a === 'sosShare' || a === 'sosSpeed') { const o = orders.find(x => x.id === id), p = await sosPos(), m = $('#sosmsg');
+    const url = p ? `https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}` : '';
+    if (a === 'sosShare') { const txt = t('sosMsg', url || '—', o ? (o.pname || o.cname || '') : '', o && o.no ? o.no : ''); location.href = 'https://wa.me/?text=' + encodeURIComponent(txt); }
+    else { const ok = await put('sos', newId('s'), { uid: UID, role: view() === 'pro' ? 'pro' : 'client', oid: o ? o.id : '', no: o && o.no ? o.no : '', lat: p ? +p.lat.toFixed(6) : null, lon: p ? +p.lon.toFixed(6) : null, at: Date.now(), done: false }); if (m) m.textContent = ok ? t('sosSent') : t('rdFail'); }
+    return; }
+  if (a === 'delAsk') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = t('delSure'); return; } await savePriv({ delReq: Date.now() }); renderDelCard(); return; }
+  if (a === 'delUndo') { await savePriv({ delReq: null }); renderDelCard(); return; }
   if (a === 'rd-open') { rdOpen = true; rdMsg = ''; renderRdlv(); return; }
   if (a === 'rd-close') { rdOpen = false; renderRdlv(); return; }
   if (a === 'rd-send') { rdSend(b); return; }
@@ -1349,7 +1402,7 @@ $('#cfback').addEventListener('click', () => { if (svc === 'food' && fstep !== '
 let mp = null, mpW = 'to';
 function mpLabel() { const c = mp.m.getCenter(); $('#mplab').textContent = t('nearP', nm(nearest(c.lat, c.lng).id)); }
 function openPicker(w) {
-  mpW = w; $('#mpick').hidden = false; $('#mpq').value = ''; $('#mpr').innerHTML = '';
+  mpW = w; $('#mpick').hidden = false; renderMpSaved(); $('#mpq').value = ''; $('#mpr').innerHTML = '';
   const onlyFrom = SV[svc].k === 'job' && !ROUTED(svc);
   $('#mpt').textContent = w === 'from' ? (onlyFrom ? t('pickTP') : t('pickTF')) : t('pickTT');
   if (!mp) { mp = makeMap($('#mpmap')); mp.m.on('move', mpLabel); }
@@ -1360,6 +1413,8 @@ function closePicker() { $('#mpick').hidden = true; }
 $$('.pickb').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.pick)));
 $$('[data-trip]').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.trip)));
 $('#mpx').addEventListener('click', closePicker);
+$('#mpsv').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const A = addrs()[b.dataset.go]; if (A) mp.m.setView([A.lat, A.lon], 17); });
+$$('.mpsave [data-sv]').forEach(b => b.addEventListener('click', async () => { const c = mp.m.getCenter(), A = { ...addrs(), [b.dataset.sv]: { lat: +c.lat.toFixed(6), lon: +c.lng.toFixed(6) } }; await savePriv({ addrs: A }); b.textContent = '✓ ' + t('adSaved'); renderMpSaved(); }));
 $('#mpok').addEventListener('click', () => { const c = mp.m.getCenter(); pinT = mpW; setPin(c.lat, c.lng); pinFrozen = false; closePicker(); renderClientForm(); });
 $('#mpme').addEventListener('click', () => {
   const go = (lat, lon) => mp.m.setView([lat, lon], 17);

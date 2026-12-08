@@ -1164,3 +1164,14 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 
 .ofdet{margin:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.ofdet summary{cursor:pointer;font-weight:700;color:var(--mut);font-size:14px}
 .ofgrid{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:8px;font-size:14px}.ofgrid span{color:var(--mut)}.ofgrid b.hi{color:#7df9ff}
+
+.favb{background:none;border:0;font-size:26px;color:#ff6b8a;cursor:pointer;vertical-align:middle;padding:0 6px}
+.mpsv{position:absolute;top:70px;inset-inline:12px;display:flex;gap:8px;z-index:500}.mpsv button{background:var(--card);color:var(--ink,#fff);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font:inherit;font-size:14px}
+.mpsave{display:flex;gap:8px;margin:6px 0}.mpsave button{flex:1;background:none;border:1px dashed var(--line);border-radius:12px;color:inherit;padding:6px;font:inherit;font-size:13px}
+.sosbtn{margin-top:8px;width:100%;min-height:46px;border-radius:12px;border:2px solid #ff5a5a;background:#3a1420;color:#ff8a8a;font-weight:800}
+.rbtn.sosr{color:#ff6b6b}
+.sosm{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}.sosm[hidden]{display:none}
+.sosp{background:var(--bg,#0a1128);color:var(--ink,#fff);width:100%;border-radius:20px 20px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}
+.sosb{display:block;min-height:52px;line-height:52px;border-radius:14px;text-align:center;background:#233056;color:#fff;text-decoration:none;font-weight:800;border:0;font-size:16px}.sosb.red{background:#c62828}
+.delcard{border-color:#5a2030}
+.sosal{border:2px solid #ff5a5a}.sosal h3{color:#ff6b6b}

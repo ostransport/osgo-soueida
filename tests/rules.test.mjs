@@ -201,6 +201,12 @@ await t('restaurant cannot underprice the delivery', res.doc('orders/st2').set({
 await t('restaurant cannot request for another restaurant', res.doc('orders/st3').set({ ...so, rid: 'other' }), false);
 await t('driver cannot create a store delivery', drv.doc('orders/st4').set({ ...so, cid: 'drv', rid: 'drv' }), false);
 await t('restaurant stores the customer phone', res.doc('contacts/st1').set({ cid: 'res', cphone: '0999', rid: 'res' }), true);
+// --- SOS ---
+await t('client sends an SOS', cli.doc('sos/s1').set({ uid: 'cli', role: 'client', oid: '', no: '', lat: 1, lon: 2, at: 1, done: false }), true);
+await t('nobody sends an SOS for someone else', cli.doc('sos/s2').set({ uid: 'drv', role: 'client', oid: '', no: '', lat: 1, lon: 2, at: 1, done: false }), false);
+await t('driver cannot read another SOS', drv.doc('sos/s1').get(), false);
+await t('boss marks the SOS handled', boss.doc('sos/s1').update({ done: true, by: 'boss' }), true);
+await t('client cannot close his SOS himself', cli.doc('sos/s1').update({ done: false }), false);
 // --- journal d'audit ---
 await t('admin writes an audit entry', boss.doc('adminlog/l1').set({ by: 'boss', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), true);
 await t('admin cannot forge another author', boss.doc('adminlog/l2').set({ by: 'drv', em: '', act: 'put', c: 'orders', id: 'q1', v: '{}', at: 1 }), false);

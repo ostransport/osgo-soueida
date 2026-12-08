@@ -58,6 +58,11 @@ export function initAdmin(ctx) {
     const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at), td = todoItems();
     let h = `<section class="apanel"><h3>${esc(t('todo'))}</h3>${td.length || al.length ? `<div class="todo">${td.map(x => `<button class="tdrow" data-ago="${x.go}"><span>${esc(t(x.key))}</span><b class="cnt">${x.n}</b><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : `<p class="allok">✓ ${esc(t('todoNone'))}</p>`}
       ${al.length ? `<div class="alerts"><div class="alh">${esc(t('td_al'))} <b class="cnt warn">${al.length}</b></div>${al.map(x => `<div class="alrow"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[lang()].svc || {})[x.service] || x.service) : ''} · ${esc(fdt(x.at))}</div></div><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div>`).join('')}</div>` : ''}</section>`;
+    // Alertes SOS non traitées (en haut, en rouge) et demandes de suppression de compte
+    const sos = (S.sos || []).filter(x => !x.done).sort((a, b) => b.at - a.at);
+    if (sos.length) h = `<section class="apanel sosal"><h3>🆘 ${esc(t('sos_t', sos.length))}</h3>${sos.map(x => `<div class="alrow"><div><b>${esc(x.role === 'pro' ? t('al_r_pro') : t('al_r_client'))}${x.no ? ' · n° ' + esc(x.no) : ''}</b><div class="note">${esc(new Date(x.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}${(S.allPros.find(p => p.id === x.uid) || {}).name ? ' · ' + esc(S.allPros.find(p => p.id === x.uid).name) : ''}</div></div>${x.lat != null ? `<a class="lnk" target="_blank" rel="noopener" href="https://maps.google.com/?q=${x.lat},${x.lon}">📍 ${esc(t('sos_map'))}</a>` : ''}<button data-aa="sos-done" data-id="${esc(x.id)}">${esc(t('sos_done'))}</button></div>`).join('')}</section>` + h;
+    const dels = (S.privs || []).filter(x => x.delReq);
+    if (dels.length) h += `<section class="apanel"><h3>${esc(t('del_t', dels.length))}</h3><p class="note">${esc(t('del_s'))}</p>${dels.map(x => { const p = x.client || x.pro || x.resto || x.fleet || {}; return `<div class="alrow"><div><b>${esc(((p.fn || '') + ' ' + (p.ln || '')).trim() || p.rn || x.id)}</b><div class="note">${esc(x.role || 'client')} · ${esc(p.ph || '')} · ${esc(new Date(x.delReq).toLocaleDateString(lang() === 'ar' ? 'ar-SY' : lang()))}</div></div>${isOwner() ? (S.confirm === 'del' + x.id ? `<button class="danger" data-aa="del-go" data-id="${esc(x.id)}">${esc(t('a_confirm'))}</button>` : `<button class="danger" data-aa="del-ask" data-id="${esc(x.id)}">${esc(t('del_do'))}</button>`) : ''}</div>`; }).join('')}</section>`;
     if (can('orders') || can('drivers')) h += `<section class="apanel"><button class="lnk rushb" data-aa="rush">${esc(t('rushBtn'))}</button><p class="note" id="rushmsg"></p></section>`;
     if (can('orders') || can('finance')) h += `<section class="apanel"><h3>${esc(t('kToday'))}</h3><div class="tiles">${tile('k_ordT', o.filter(isT).length, can('orders') ? 'orders' : '')}${tile('k_revT', eur(doneT.reduce((s, x) => s + (+x.total || 0), 0)), can('finance') ? 'finance' : '')}${tile('k_comT', eur(doneT.reduce((s, x) => s + commOf(x), 0)), can('finance') ? 'finance' : '', 'gold')}</div></section>`;
     h += `<section class="apanel"><h3>${esc(t('kNow'))}</h3><div class="tiles">${can('orders') ? tile('k_waitN', o.filter(x => x.status === 0).length, 'orders') + tile('k_liveN', o.filter(x => x.status === 1 || x.status === 2).length, 'orders') : ''}${tile('k_online', ctx.pros().filter(p => p.online && p.status === 'approved').length, can('drivers') ? 'drivers' : '')}${tile('k_open', rs.filter(r => r.open && r.status === 'approved').length, can('restos') ? 'restos' : '')}</div></section>`;
@@ -289,6 +294,9 @@ export function initAdmin(ctx) {
       if (off) await ctx.put('calls', p.id, { at: now });
     }
     if (a === 'o-unasg') ctx.put('orders', id, { disp: null }, true);
+    if (a === 'sos-done') ctx.put('sos', id, { done: true, by: ctx.uid ? ctx.uid() : '' }, true);
+    if (a === 'del-ask') { S.confirm = 'del' + id; ctx.rerender(); }
+    if (a === 'del-go') { S.confirm = null; const st = store(); try { await st.del('private', id); } catch (e) {} try { await st.del('ids', id); } catch (e) {} ctx.rerender(); }
     if (a === 'o-del') { S.confirm = null; await st.del('orders', id).catch(() => {}); }
     if (a === 'd-st' || a === 'r-st') ctx.put(a === 'd-st' ? 'pros' : 'restos', id, { status: b.dataset.s, ...(b.dataset.s !== 'approved' ? (a === 'd-st' ? { online: false } : { open: false }) : {}) }, true);
     if (a === 'r-close') ctx.put('restos', id, { open: false }, true);
@@ -387,6 +395,7 @@ export function initAdmin(ctx) {
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
+    if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });
     if (isOwner()) st.watch('perf', [], d => { S.perf = (d || []).sort((a, b) => b.at - a.at).slice(0, 50); if (S.sec === 'team') ctx.rerender(); });
     if (isOwner()) st.watch('adminlog', [], d => { S.alog = (d || []).sort((a, b) => b.at - a.at).slice(0, 300); if (S.sec === 'team') ctx.rerender(); });
   }
