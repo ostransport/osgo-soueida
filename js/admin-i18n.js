@@ -106,3 +106,6 @@ Object.assign(ADM.en, { s_map: 'Live map', sd_map: 'Drivers online right now, up
 Object.assign(ADM.fr, { rv_title: (n, a) => `${n} avis clients · ${a} ★` });
 Object.assign(ADM.ar, { rv_title: (n, a) => `${n} تقييمات الزبائن · ${a} ★` });
 Object.assign(ADM.en, { rv_title: (n, a) => `${n} client reviews · ${a} ★` });
+Object.assign(ADM.fr, { map_stale: 'pas de signal GPS récent (appli en arrière-plan ?)', map_live: 'mise à jour en direct', map_none: 'Aucun chauffeur en ligne pour le moment.' });
+Object.assign(ADM.ar, { map_stale: 'لا توجد إشارة GPS حديثة (التطبيق في الخلفية؟)', map_live: 'تحديث مباشر', map_none: 'لا يوجد سائق متصل حالياً.' });
+Object.assign(ADM.en, { map_stale: 'no recent GPS signal (app in background?)', map_live: 'live updates', map_none: 'No driver online right now.' });

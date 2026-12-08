@@ -1150,3 +1150,5 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .rnotel{display:flex;flex-direction:column;gap:6px;margin-top:12px}.rnotel>span{font-weight:800}.rnotel textarea{resize:vertical}
 .ralg{margin:8px 0;padding:10px 12px;border-radius:12px;background:#3a1420;border:2px solid #ff5a5a;color:#ffd6d6;display:flex;flex-direction:column;gap:4px}
 .ralg b{color:#ff8a8a;font-size:14px}.ralg span{font-size:16px;font-weight:700;color:#fff}
+
+.sdot.stale{background:#f5b400}

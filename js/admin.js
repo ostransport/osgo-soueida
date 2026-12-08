@@ -68,7 +68,6 @@ export function initAdmin(ctx) {
   // commande sans chauffeur : l'équipe peut l'attribuer à un chauffeur validé (en ligne d'abord, puis ceux qui font ce service)
   function assignBox(o) {
     const sk = (SV[o.service] && SV[o.service].s) || [];
-    if (o.service === 'food' && o.rid && !['accepted', 'ready'].includes(o.rstatus)) return `<div class="oc5 asg"><span class="note">${esc(t('asg_resto'))}</span></div>`;
     if (o.disp && o.disp.adm && o.disp.until > Date.now()) return `<div class="oc5 asg"><span class="note">${esc(t('asg_wait', o.disp.pname || ''))}</span></div>`;
     // tous les chauffeurs validés et en ligne : libres d'abord ; ceux sans signal récent (appli en arrière-plan) restent proposables
     const now = Date.now(), ago = p => Math.round((now - (p.seen || p.gpsAt || p.updatedAt || 0)) / 60e3);
@@ -219,20 +218,28 @@ export function initAdmin(ctx) {
 
   // ---------- carte en direct des chauffeurs en ligne ----------
   let amap = null, amk = {}, afit = false;
-  const onlinePros = () => { const now = Date.now(); return (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.online && p.status === 'approved' && p.lat != null && now - (p.seen || p.gpsAt || p.updatedAt || 0) < 4 * 60e3); };
+  // tous les chauffeurs « en ligne » : position GPS si récente, sinon leur village (marqué en jaune « pas de signal récent »)
+  const onlinePros = () => { const now = Date.now(), PL = ctx.P || {};
+    return (S.allPros.length ? S.allPros : ctx.pros()).filter(p => p.online && p.status === 'approved' && now - (p.seen || p.gpsAt || p.updatedAt || 0) < 3 * 3600e3)
+      .map(p => { const m = Math.max(0, Math.round((now - (p.seen || p.gpsAt || p.updatedAt || 0)) / 60e3)), g = p.lat != null && now - (p.gpsAt || p.seen || 0) < 30 * 60e3;
+        const pos = g ? [p.lat, p.lon] : PL[p.at] ? [PL[p.at].lat, PL[p.at].lon] : p.lat != null ? [p.lat, p.lon] : null; return { p, m, pos, stale: m >= 4 || !g }; })
+      .filter(x => x.pos).sort((a, b) => a.stale - b.stale || a.m - b.m); };
   function drawMap() {
     const el = document.getElementById('amap'); if (!el || !window.L) return;
     if (!amap || amap.getContainer() !== el) { amap = L.map(el).setView([32.709, 36.566], 10); baseLayers(amap); amk = {}; afit = false; }
     setTimeout(() => amap.invalidateSize(), 60);
-    const ps = onlinePros(), now = Date.now(), seen = new Set();
-    ps.forEach(p => { seen.add(p.id); const c = p.busy ? '#00c2ff' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(p.busy ? t('map_busy') : t('map_free'));
-      if (amk[p.id]) { amk[p.id].setLatLng([p.lat, p.lon]).setStyle({ color: c, fillColor: c }); amk[p.id].setTooltipContent(tip); }
-      else amk[p.id] = L.circleMarker([p.lat, p.lon], { radius: 9, color: c, fillColor: c, fillOpacity: .9, weight: 2 }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -8] }); });
+    const ps = onlinePros(), seen = new Set();
+    const st = x => x.p.busy ? t('map_busy') : x.stale ? t('map_stale') : t('map_free');
+    ps.forEach(x => { const p = x.p; seen.add(p.id); const c = p.busy ? '#00c2ff' : x.stale ? '#f5b400' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(st(x));
+      if (amk[p.id]) { amk[p.id].setLatLng(x.pos).setStyle({ color: c, fillColor: c }); amk[p.id].setTooltipContent(tip); }
+      else amk[p.id] = L.circleMarker(x.pos, { radius: 9, color: c, fillColor: c, fillOpacity: .9, weight: 2 }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -8] }); });
     Object.keys(amk).forEach(id => { if (!seen.has(id)) { amk[id].remove(); delete amk[id]; } });
-    if (!afit && ps.length) { amap.fitBounds(ps.map(p => [p.lat, p.lon]), { maxZoom: 14, padding: [40, 40] }); afit = true; }
+    if (!afit && ps.length) { amap.fitBounds(ps.map(x => x.pos), { maxZoom: 14, padding: [40, 40] }); afit = true; }
     const l = document.getElementById('amapl');
-    if (l) l.innerHTML = `<p class="note"><b>${esc(t('map_n', ps.length))}</b></p>` + (ps.length ? `<div class="frows">${ps.map(p => `<div class="frow2"><span class="sdot ${p.busy ? 'busy' : 'on'}"></span><span class="fnm">${esc(p.name || '')}</span><span class="note">${esc(p.busy ? t('map_busy') : t('map_free'))} · ${esc(t('map_seen', Math.max(0, Math.round((now - (p.seen || p.gpsAt || 0)) / 60e3))))}</span></div>`).join('')}</div>` : `<div class="empty">${esc(t('map_none'))}</div>`);
+    if (l) l.innerHTML = `<p class="note"><b>${esc(t('map_n', ps.length))}</b> · ${esc(t('map_live'))}</p>` + (ps.length ? `<div class="frows">${ps.map(x => `<div class="frow2"><span class="sdot ${x.p.busy ? 'busy' : x.stale ? 'stale' : 'on'}"></span><span class="fnm">${esc(x.p.name || '')}</span><span class="note">${esc(st(x))} · ${esc(t('map_seen', x.m))}</span></div>`).join('')}</div>` : `<div class="empty">${esc(t('map_none'))}</div>`);
   }
+  // mise à jour en direct même si aucune donnée ne change (« vu il y a X min »)
+  setInterval(() => { if (S.sec === 'map' && document.getElementById('amap')) drawMap(); }, 20000);
 
   // ---------- rendu ----------
   function render() {
