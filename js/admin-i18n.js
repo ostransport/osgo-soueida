@@ -204,3 +204,6 @@ Object.assign(ADM.en, { rv_old: 'The published Firebase rules are outdated', rv_
 Object.assign(ADM.fr, { o_fil: n => `filtre actif (${n} commandes chargées au total)`, o_clr: 'Tout afficher' });
 Object.assign(ADM.ar, { o_fil: n => `يوجد فلتر (${n} طلباً محمّلاً في المجموع)`, o_clr: 'عرض الكل' });
 Object.assign(ADM.en, { o_fil: n => `filter on (${n} orders loaded in total)`, o_clr: 'Show all' });
+Object.assign(ADM.fr, { o_tot: n => `${n} chargées`, o_werr: c => `Lecture des commandes refusée par le serveur (${c}) : republiez les règles Firebase (rules.html).` });
+Object.assign(ADM.ar, { o_tot: n => `${n} محمّلة`, o_werr: c => `رفض الخادم قراءة الطلبات (${c}): أعد نشر قواعد Firebase (rules.html).` });
+Object.assign(ADM.en, { o_tot: n => `${n} loaded`, o_werr: c => `The server refused to read orders (${c}): republish the Firebase rules (rules.html).` });

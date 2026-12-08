@@ -441,7 +441,7 @@ let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '',
 let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null, liveAt = 0;
 let openStop = null, offStop = null;
-const W = { mine: [], open: [], pro: [], all: [], resto: [], fleet: [], offd: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
+const W = { mine: [], open: [], pro: [], all: [], act: [], resto: [], fleet: [], offd: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
 // commission sur les restaurants (sur le prix des plats) : réglage à part, par défaut la même que la commission générale
 const rcomm = rid => { if (rid) { const r = (typeof restos !== 'undefined' ? restos : []).find(x => x.id === rid); if (r && r.comm != null && r.comm !== '' && !isNaN(+r.comm)) return Math.min(50, Math.max(0, +r.comm)); } return cfg && cfg.rcomm != null ? +cfg.rcomm : comm; };
@@ -465,7 +465,7 @@ const coarse = v => Math.round(v * 250) / 250; // ≈ 400 m
 const prosPos = p => p.cl && p.cl.lat != null ? { lat: p.cl.lat, lon: p.cl.lon } : p.lat != null && inZone(p) ? { lat: p.lat, lon: p.lon } : P[p.at] ? { lat: P[p.at].lat, lon: P[p.at].lon } : null;
 
 function mergeOrders() {
-  const m = new Map();[...W.all, ...W.open, ...W.offd, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
+  const m = new Map();[...W.all, ...W.act, ...W.open, ...W.offd, ...W.mine, ...W.pro, ...W.resto, ...W.fleet].forEach(o => { if (P[o.from]) m.set(o.id, o); });
   orders = [...m.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   orders.forEach(o => { if (o.cid === UID && o.status === 0 && SV[o.service]?.k === 'now' && Date.now() - (o.createdAt || 0) > 90e3 && Date.now() - (o.createdAt || 0) < 30 * 60e3 && !rushSent.has(o.id) && (o.service !== 'food' || ['accepted', 'ready'].includes(o.rstatus))) { rushSent.add(o.id); sendRush(o.from); } });
   orders.forEach(o => { if (o.cid === UID && o.pay === 'wallet' && o.paid !== 'wallet' && o.pid && [1, 2, 3].includes(o.status) && o.total && !autoPaid.has(o.id)) { autoPaid.add(o.id); WAL.payNow(o); } });
@@ -2210,7 +2210,9 @@ route_();
   window.__speedOpenWatch = () => { if (!offStop && proSt === 'approved') { offStop = store.watch('orders', [['disp.pid', '==', UID]], d => { W.offd = d; mergeOrders(); }); store.watch('cashset', [['who', '==', UID]], d => { CASHS = d || []; renderPro(); }); } nearTick(); }; window.__speedOpenWatch();
   store.watch('orders', [['pid', '==', UID]], d => { W.pro = d; mergeOrders(); });
   // équipe : commandes des 90 derniers jours (plus ancien : exports et relevés), au lieu de « tout » limité à 300
-  if (store.isAdmin && (ADMIN.canR('orders') || ADMIN.canR('finance'))) store.watch('orders', [['createdAt', '>=', Date.now() - 90 * 864e5]], d => { W.all = d; mergeOrders(); }, 20000);
+  if (store.isAdmin && (ADMIN.canR('orders') || ADMIN.canR('finance'))) { store.watch('orders', [['createdAt', '>=', Date.now() - 90 * 864e5]], d => { W.all = d; window.__admOrdAt = Date.now(); mergeOrders(); }, 20000);
+    // commandes en cours, quelle que soit la date de leur téléphone (horloge fausse, créées hors de la période) : toujours visibles
+    store.watch('orders', [['status', 'in', [0, 1, 2]]], d => { W.act = d; mergeOrders(); }, 2000); }
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
