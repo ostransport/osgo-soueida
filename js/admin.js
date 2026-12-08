@@ -412,7 +412,8 @@ export function initAdmin(ctx) {
     if (a === 'c-open') { S.cp = S.cp && S.cp.who === id ? null : { who: id }; render(); return; }
     if (a === 'c-glim') { const v = Math.max(0, Math.round(+$('#cglim').value || 0)); await ctx.put('config', 'cash', { cashMax: v, at: Date.now() }, 'set'); S.cmsg = '✓'; render(); return; }
     if (a === 'c-save') { const amt = Math.round(+String($('#camt').value).replace(',', '.') * 100) / 100, ref = ($('#cref').value || '').trim().slice(0, 80), exp = +b.dataset.e || 0; if (!(amt > 0)) return;
-      const { L, RL } = cashData(), x = [...L, ...RL].find(y => y.id === id) || {}, cid = 'cs_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      // identifiant séquentiel par compte : deux saisies simultanées du même versement donnent le même identifiant, la 2e est refusée
+      const { L, RL } = cashData(), x = [...L, ...RL].find(y => y.id === id) || {}, cid = 'cs_' + id + '_' + ((S.cash || []).filter(y => y.who === id && String(y.id).startsWith('cs_')).length + 1);
       b.disabled = true; const okk = await ctx.put('cashset', cid, { who: id, kind: b.dataset.k, name: x.name || '', amt, exp: Math.max(0, +exp.toFixed(2)), gap: Math.abs(amt - Math.max(0, exp)) > 0.01, ref, st: 'recorded', by: ctx.uid(), byName: (adm() || {}).name || '', at: Date.now() }, 'set');
       b.disabled = false; if (okk !== false) { S.cp = null; S.cmsg = t('c_ok'); } render(); return; }
     if (a === 'rush') { b.disabled = true; const ok = await ctx.put('rush', 'now', { at: Date.now(), vil: 'admin' }); const m = document.getElementById('rushmsg'); if (m) m.textContent = ok ? t('rushDone') : t('refused'); b.disabled = false; return; }

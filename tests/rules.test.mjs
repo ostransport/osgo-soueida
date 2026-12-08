@@ -359,6 +359,24 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('staff cannot create a new admin', fin.doc('admins/newbie').set({ role: 'owner', active: true }), false);
 }
 
+// --- opérations simultanées ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('pros/drv2').set({ name: 'D2', status: 'approved', online: true }); await f.doc('private/drv2').set({ role: 'pro', pro: { fn: 'D2' } });
+    await f.doc('orders/cc1').set({ cid: 'cli', status: 0, total: 5, service: 'taxi', disp: { pid: 'drv', until: Date.now() + 60000 } });
+    await f.doc('orders/pw2').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', paid: 'wallet' }); await f.doc('orders/pw3').set({ cid: 'cli', pid: 'drv', status: 3, total: 5, service: 'taxi', paid: 'wallet' });
+    await f.doc('wallets/cli').set({ bal: 5000, op: 'x', ref: 'x', at: 1 }); });
+  const drv2 = as('drv2'), take = db => db.doc('orders/cc1').update({ status: 1, pid: db === drv ? 'drv' : 'drv2', pname: 'x' });
+  const r = await Promise.allSettled([take(drv), take(drv2)]);
+  await t('two drivers accept the same order: only the offered driver wins', Promise.resolve(r.filter(x => x.status === 'fulfilled').length === 1 && r[0].status === 'fulfilled' ? 1 : Promise.reject(new Error('both or none'))), true);
+  await t('a second driver cannot take an already taken order', drv2.doc('orders/cc1').update({ status: 1, pid: 'drv2', pname: 'y' }), false);
+  // deux remboursements calculés sur le même solde de départ : le second est refusé (solde périmé)
+  const rf = (oid, amtc) => { const b = fin.batch(); b.set(fin.doc('ledger/rf_' + oid), { kind: 'refund', oid, uid: 'cli', amt: amtc / 100, amtc, by: 'fin', at: 1 }); b.set(fin.doc('wallets/cli'), { bal: 5000 + amtc, op: 'refund', ref: 'rf_' + oid, at: 1 }); return b.commit(); };
+  const rr = await Promise.allSettled([rf('pw2', 100), rf('pw3', 200)]);
+  await t('simultaneous balance changes: only one is applied', Promise.resolve(rr.filter(x => x.status === 'fulfilled').length === 1 ? 1 : Promise.reject(new Error(rr.map(x => x.status).join(',')))), true);
+  // double saisie d'un versement : même identifiant séquentiel → refusée
+  await t('cash settlement recorded once', fin.doc('cashset/cs_drv_7').set({ who: 'drv', kind: 'd', amt: 10, by: 'fin', at: 1 }), true);
+  await t('double entry of the same settlement refused', fin.doc('cashset/cs_drv_7').set({ who: 'drv', kind: 'd', amt: 10, by: 'fin', at: 2 }), false);
+}
+
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
