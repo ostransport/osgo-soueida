@@ -242,8 +242,9 @@ export function initAdmin(ctx) {
     const ps = onlinePros(), seen = new Set();
     const st = x => x.p.busy ? t('map_busy') : x.stale ? t('map_stale') : t('map_free');
     ps.forEach(x => { const p = x.p; seen.add(p.id); const c = p.busy ? '#00c2ff' : x.stale ? '#f5b400' : '#1f9d55', tip = esc(p.name || '') + ' · ' + esc(st(x));
-      if (amk[p.id]) { amk[p.id].setLatLng(x.pos).setStyle({ color: c, fillColor: c }); amk[p.id].setTooltipContent(tip); }
-      else amk[p.id] = L.circleMarker(x.pos, { radius: 9, color: c, fillColor: c, fillOpacity: .9, weight: 2 }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -8] }); });
+      const ic = L.divIcon({ className: 'mk veh', html: `<i style="border-color:${c}">${['🚗', '🏍️', '🚲', '🚐', '🚚', '🚗'][+p.veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+      if (amk[p.id]) { amk[p.id].setLatLng(x.pos).setIcon(ic); amk[p.id].setTooltipContent(tip); }
+      else amk[p.id] = L.marker(x.pos, { icon: ic }).addTo(amap).bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -22] }); });
     Object.keys(amk).forEach(id => { if (!seen.has(id)) { amk[id].remove(); delete amk[id]; } });
     if (!afit && ps.length) { amap.fitBounds(ps.map(x => x.pos), { maxZoom: 14, padding: [40, 40] }); afit = true; }
     const l = document.getElementById('amapl');

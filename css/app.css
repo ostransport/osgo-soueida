@@ -1175,3 +1175,7 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .sosb{display:block;min-height:52px;line-height:52px;border-radius:14px;text-align:center;background:#233056;color:#fff;text-decoration:none;font-weight:800;border:0;font-size:16px}.sosb.red{background:#c62828}
 .delcard{border-color:#5a2030}
 .sosal{border:2px solid #ff5a5a}.sosal h3{color:#ff6b6b}
+
+.mk.veh i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid #00c2ff;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:22px;font-style:normal;line-height:1}
+#ctrackinfo{display:block;font-weight:800;color:var(--ac,#00c2ff);font-size:15px}
+.task .tacts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.task .tacts .rbtn{min-width:0}.task .tacts .rbtn span{font-size:11.5px;line-height:1.2;text-align:center}

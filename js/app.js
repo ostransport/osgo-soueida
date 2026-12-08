@@ -81,6 +81,9 @@ Object.assign(T.ar, { selfieH: 'تحقق مفاجئ: التقط صورة سيل�
 Object.assign(T.en, { selfieH: 'Surprise check: take a selfie to confirm it is really you working.', chkBanner: 'A check selfie is required. You will not get new requests until you take it (you can finish the current job).', chkBtn: 'Take the selfie' });
 const legalUrl = () => 'https://speedsweida.com/legal.html#' + lang;
 document.addEventListener('click', e => { const a = e.target.closest('[data-legal]'); if (a) a.href = legalUrl(); }, true);
+Object.assign(T.fr, { trkPick: (r, m) => `Au restaurant ${r} dans ~${m} min`, trkYou: m => `Chez vous dans ~${m} min`, trkNoPos: 'Position du chauffeur pas encore reçue…' });
+Object.assign(T.ar, { trkPick: (r, m) => `يصل إلى ${r} خلال ~${m} د`, trkYou: m => `يصل إليك خلال ~${m} د`, trkNoPos: 'لم يصل موقع السائق بعد…' });
+Object.assign(T.en, { trkPick: (r, m) => `At ${r} in ~${m} min`, trkYou: m => `At your place in ~${m} min`, trkNoPos: 'Waiting for the driver position…' });
 Object.assign(T.fr, { adHome: 'Maison', adWork: 'Travail', adSaveH: 'Enregistrer comme maison', adSaveW: 'Enregistrer comme travail', adSaved: 'Enregistré', favL: 'Ajouter aux favoris', favN: 'Favoris', againB: 'Commander à nouveau', sosB: 'Urgence', sosT: 'Urgence', sosS: 'En danger ? Appelez les secours. Vous pouvez aussi envoyer votre position à un proche et prévenir l’équipe Speed.', sosPol: 'Police', sosAmb: 'Ambulance', sosFire: 'Pompiers', sosShare: 'Envoyer ma position à un proche (WhatsApp)', sosSpeed: 'Prévenir l’équipe Speed', sosSent: 'L’équipe Speed est prévenue avec votre position.', sosMsg: (u, n, no) => `🆘 Urgence pendant une course Speed${no ? ' (n° ' + no + ')' : ''}${n ? ' avec ' + n : ''}. Ma position : ${u}`, delT: 'Supprimer mon compte', delS: 'Demandez la suppression de votre compte et de vos données personnelles. L’équipe Speed s’en occupe sous 30 jours (les justificatifs de commandes exigés par la loi sont gardés).', delBtn: 'Demander la suppression', delSure: 'Confirmer la demande de suppression', delSent: d => `Demande envoyée le ${d}. Vous pouvez l’annuler tant qu’elle n’est pas traitée.`, delUndo: 'Annuler la demande' });
 Object.assign(T.ar, { adHome: 'المنزل', adWork: 'العمل', adSaveH: 'احفظ كمنزل', adSaveW: 'احفظ كعمل', adSaved: 'تم الحفظ', favL: 'أضف إلى المفضلة', favN: 'المفضلة', againB: 'اطلب مرة أخرى', sosB: 'طوارئ', sosT: 'طوارئ', sosS: 'في خطر؟ اتصل بالإسعاف أو الشرطة. يمكنك أيضاً إرسال موقعك لشخص قريب منك وإبلاغ فريق Speed.', sosPol: 'الشرطة', sosAmb: 'الإسعاف', sosFire: 'الإطفاء', sosShare: 'أرسل موقعي لشخص قريب (واتساب)', sosSpeed: 'أبلغ فريق Speed', sosSent: 'تم إبلاغ فريق Speed مع موقعك.', sosMsg: (u, n, no) => `🆘 حالة طوارئ أثناء رحلة Speed${no ? ' (رقم ' + no + ')' : ''}${n ? ' مع ' + n : ''}. موقعي: ${u}`, delT: 'حذف حسابي', delS: 'اطلب حذف حسابك وبياناتك الشخصية. يتولى فريق Speed ذلك خلال 30 يوماً (تُحفظ فقط سجلات الطلبات التي يفرضها القانون).', delBtn: 'اطلب حذف الحساب', delSure: 'تأكيد طلب الحذف', delSent: d => `أُرسل الطلب بتاريخ ${d}. يمكنك إلغاؤه ما دام لم يُنفَّذ.`, delUndo: 'إلغاء الطلب' });
 Object.assign(T.en, { adHome: 'Home', adWork: 'Work', adSaveH: 'Save as home', adSaveW: 'Save as work', adSaved: 'Saved', favL: 'Add to favourites', favN: 'Favourites', againB: 'Order again', sosB: 'Emergency', sosT: 'Emergency', sosS: 'In danger? Call emergency services. You can also send your location to someone close and alert the Speed team.', sosPol: 'Police', sosAmb: 'Ambulance', sosFire: 'Fire brigade', sosShare: 'Send my location to someone (WhatsApp)', sosSpeed: 'Alert the Speed team', sosSent: 'The Speed team has been alerted with your location.', sosMsg: (u, n, no) => `🆘 Emergency during a Speed trip${no ? ' (no. ' + no + ')' : ''}${n ? ' with ' + n : ''}. My location: ${u}`, delT: 'Delete my account', delS: 'Ask for your account and personal data to be deleted. The Speed team handles it within 30 days (order records required by law are kept).', delBtn: 'Request deletion', delSure: 'Confirm deletion request', delSent: d => `Request sent on ${d}. You can cancel it until it is handled.`, delUndo: 'Cancel the request' });
@@ -523,11 +526,17 @@ function renderClient() {
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
   $('#ctrackw').hidden = !act;
   if (act && $('#c-list').classList.contains('on')) {
-    const dp = pros.find(p => p.id === act.pid), car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon } : null;
-    const target = act.status === 1 ? pt(act, 'from') : pt(act, 'to') || pt(act, 'from');
+    const dp = pros.find(p => p.id === act.pid) || DRV[act.pid], car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon, veh: +(act.pveh ?? dp.veh ?? 0) || 0 } : null;
+    if (!pros.find(p => p.id === act.pid) && !DRVW[act.pid]) DRVW[act.pid] = store.watchDoc('pros', act.pid, d => { DRV[act.pid] = d; renderClient(); });
+    const food = act.service === 'food' && act.rid, A = pt(act, 'from'), B = pt(act, 'to') || A, target = act.status === 1 ? A : B;
     const rt = car ? route(car, target, renderClient) : null;
-    $('#ctrackinfo').textContent = rt ? t('eta', kmf(rt.km), rt.min) : '';
-    draw(getMap('ctrack'), { from: pt(act, 'from'), to: act.to !== act.from || act.toPos ? pt(act, 'to') : null, car, route: rt && rt.line, fitPad: [40, 30, 30, 30] }, act.id + act.status + (car ? 'c' : ''));
+    // arrivée estimée : jusqu'au retrait (et attente du repas), puis jusqu'au client
+    let info = '';
+    if (rt) { const m1 = Math.max(rt.min, food && act.status === 1 ? readyLeft(act) || 0 : 0), m2 = act.status === 1 && B !== A ? route(A, B, renderClient).min || 0 : 0;
+      info = act.status === 1 ? (food ? t('trkPick', act.rname || '', m1) + ' · ' + t('trkYou', Math.round(m1 + m2 + 2)) : t('trkYou', Math.round(m1))) : t('trkYou', Math.round(rt.min)); }
+    else info = t('trkNoPos');
+    $('#ctrackinfo').textContent = info;
+    draw(getMap('ctrack'), { from: food ? { ...A, label: '🍴 ' + (act.rname || A.label || '') } : A, to: act.to !== act.from || act.toPos ? B : null, car, route: rt && rt.line, fitPad: [40, 30, 30, 30] }, act.id + act.status + (car ? 'c' + car.lat.toFixed(4) + car.lon.toFixed(4) : ''));
   }
 }
 
@@ -693,10 +702,10 @@ function renderPro() {
       : o.service === 'food' && o.status === 1 && o.rid && !isSample(o.rid) && o.rstatus !== 'picked' ? `<button type="button" class="pri tmain qrgo" data-a="scanqr" data-id="${esc(o.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M4 12h16"/></svg>${esc(t('qrScanBtn'))}</button>` : (o.status === 2 && needCode(o) ? `<div class="dcin"><label>${esc(t('dcAsk'))}<input id="dc-${esc(o.id)}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label><button class="pri tmain" data-a="deliver" data-id="${esc(o.id)}">${esc(t('dcBtn'))}</button><p class="err" id="dce-${esc(o.id)}" role="alert"></p></div>` : slideBtn(t('slideGo', nx), 'next', o.id, 'tmain'))}</div>`;
     setKeep($('#psheet'), h);
     if (navOn && (navOn.oid !== o.id || navOn.st !== o.status)) { navOn = null; renderNav(); }
-    if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
+    if (navOn && navOn.r) { const mp = getMap('pmap'); draw(mp, { me: here, meVeh: +me.veh || 0, to: navOn.tgt, route: navOn.r.line }, 'nav' + navOn.at); mp.m.setView([here.lat, here.lon], 17, { animate: true }); }
     else if (cur.length > 1 || inc) { const all = buildTasks([...cur.map(x => ({ o: x, picked: x.status === 2 })), ...(inc ? incGrp.map(x => ({ o: x, picked: false })) : [])], here), st = stopsOf(all), lg = legsLine(here, st, renderPro);
-      draw(getMap('pmap'), { me: here, stops: st, route: lg.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'multi' + all.map(x => x.o.id + x.k).join('') + lg.real); }
-    else draw(getMap('pmap'), { me: here, from: A, to: B, route: rt.line, dots: cur.filter(x => x.id !== o.id).flatMap(x => [x.status === 1 ? pt(x, 'from') : null, pt(x, 'to')]).filter(Boolean), fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real + cur.length);
+      draw(getMap('pmap'), { me: here, meVeh: +me.veh || 0, stops: st, route: lg.line, fitPad: [90, 30, sheetH() + 20, 30] }, 'multi' + all.map(x => x.o.id + x.k).join('') + lg.real); }
+    else draw(getMap('pmap'), { me: here, meVeh: +me.veh || 0, from: A && o.service === 'food' && o.rname && o.status === 1 ? { ...A, label: '🍴 ' + o.rname + ' · ' + (o.rstatus === 'ready' ? t('ofReady') : t('ofColl', readyLeft(o) || 0)) } : A, to: B, route: rt.line, dots: cur.filter(x => x.id !== o.id).flatMap(x => [x.status === 1 ? pt(x, 'from') : null, pt(x, 'to')]).filter(Boolean), fitPad: [90, 30, sheetH() + 20, 30] }, 'cur' + o.id + o.status + rt.real + cur.length);
   } else {
     if (WEBPRO) h += !okP ? stBanner(proSt) + (proSt === 'pending' ? `<div class="webapp"><p>${esc(t('webPend'))}</p>${webDlBtn()}</div>` : '') : `<div class="webapp ok"><b>${esc(t('webOk'))}</b><p>${esc(t('webOkS'))}</p>${webDlBtn()}</div>`;
     else if (!okP) h += stBanner(proSt);
@@ -713,7 +722,7 @@ function renderPro() {
     const ost = inc ? stopsOf(buildTasks(incGrp.map(x => ({ o: x, picked: false })), here)) : [];
     const rt = inc ? legsLine(here, ost, renderPro) : null;
     draw(getMap('pmap'), {
-      me: here, stops: ost, route: rt && rt.line,
+      me: here, meVeh: me.online ? +me.veh || 0 : null, stops: ost, route: rt && rt.line,
       pins: me.online ? av.filter(x => x.o.id !== sel).map(({ o }) => ({ id: o.id, ...pt(o, 'from'), label: o.total ? eur(o.total) : t('quote') })) : [],
       heat: inc ? [] : restoHeat(), fitHeat: !inc, onPin: () => $('#v-pro .tabs [data-t="p-jobs"]').click(), fitPad: [90, 90, sheetH() + 110, 40], zoom: 12
     }, 'sel' + (inc ? 'i' + inc.id : sel || '') + (me.online ? 1 : 0) + (rt && rt.real) + ost.length + 'h' + restos.length + ($('#psheet').classList.contains('mini') ? 'm' : ''));
@@ -867,7 +876,7 @@ function sosOpen(o) {
     <button class="sosb" data-a="sosShare" data-id="${esc(o ? o.id : '')}">📍 ${esc(t('sosShare'))}</button><button class="sosb" data-a="sosSpeed" data-id="${esc(o ? o.id : '')}">📣 ${esc(t('sosSpeed'))}</button>
     <p class="note" id="sosmsg" aria-live="polite"></p><button class="txtb" data-a="sosX">${esc(t('qrClose'))}</button></div>`;
 }
-let gpsLast = null;
+let gpsLast = null; const DRV = {}, DRVW = {};
 const sosPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(gpsLast || myPos || null), { enableHighAccuracy: true, timeout: 8000 }); } catch (e) { ok(gpsLast || myPos || null); } });
 function againOrder(o) {
   $$('#v-client .tabs button')[0].click();

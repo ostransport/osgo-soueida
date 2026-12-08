@@ -34,7 +34,9 @@ export function makeMap(el) {
 
 const icon = (cls, html, w = 0, h = 0) => L.divIcon({ className: 'mk ' + cls, html, iconSize: [w, h], iconAnchor: [w / 2, h] });
 export const meIcon = () => L.divIcon({ className: 'mk me', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
-export const carIcon = () => L.divIcon({ className: 'mk car', html: '<svg viewBox="0 0 24 24"><path d="M5 16h14l-2-6H7z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg>', iconSize: [34, 34], iconAnchor: [17, 17] });
+// véhicule du chauffeur (0 voiture, 1 moto, 2 vélo, 3 camionnette, 4 camion)
+export const VEHE = ['🚗', '🏍️', '🚲', '🚐', '🚚', '🚗'];
+export const carIcon = veh => L.divIcon({ className: 'mk veh', html: `<i>${VEHE[+veh] || '🚗'}</i>`, iconSize: [40, 40], iconAnchor: [20, 20] });
 export const placeIcon = (label, kind) => icon('pl ' + kind, `<b>${esc(label)}</b><em></em>`, 0, 0);
 export const pinIcon = (label, sel) => icon('pin' + (sel ? ' sel' : ''), `<b>${esc(label)}</b><em></em>`, 0, 0);
 
@@ -71,8 +73,8 @@ export function draw(map, s, key) {
     if (s.onPin) mk.on('click', () => s.onPin(p.id));
     if (s.fitPins) pts.push([p.lat, p.lon]);
   });
-  if (s.car) { L.marker([s.car.lat, s.car.lon], { icon: carIcon(), zIndexOffset: 800 }).addTo(layer); pts.push([s.car.lat, s.car.lon]); }
-  if (s.me) { L.marker([s.me.lat, s.me.lon], { icon: meIcon(), zIndexOffset: 900 }).addTo(layer); pts.push([s.me.lat, s.me.lon]); }
+  if (s.car) { L.marker([s.car.lat, s.car.lon], { icon: carIcon(s.car.veh), zIndexOffset: 800 }).addTo(layer); pts.push([s.car.lat, s.car.lon]); }
+  if (s.me) { L.marker([s.me.lat, s.me.lon], { icon: s.meVeh != null ? carIcon(s.meVeh) : meIcon(), zIndexOffset: 900 }).addTo(layer); pts.push([s.me.lat, s.me.lon]); }
   m.invalidateSize();
   if (key !== map.key) {
     map.key = key;
