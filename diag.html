@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed – فحص الاتصال</title>
+<style>
+body{margin:0;background:#0a1128;color:#eef3ff;font:16px/1.6 system-ui,Tahoma,Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:6px 0}p{color:#c9d4f2}
+table{width:100%;border-collapse:collapse;margin:14px 0;background:#141e3d;border-radius:12px;overflow:hidden}
+td{padding:10px;border-bottom:1px solid #233056;font-size:15px}td:last-child{text-align:left;direction:ltr;white-space:nowrap}
+.ok{color:#3ecf6e}.slow{color:#f5b400}.bad{color:#ff6b6b}
+button{width:100%;min-height:52px;border:0;border-radius:14px;font:700 17px system-ui,Tahoma;margin-top:8px;cursor:pointer}
+.pri{background:linear-gradient(135deg,#00c2ff,#00f5d4);color:#04222b}.sec{background:#233056;color:#fff}
+pre{white-space:pre-wrap;direction:ltr;text-align:left;background:#141e3d;padding:10px;border-radius:10px;font-size:12px}
+</style>
+</head>
+<body><main>
+<h1>فحص الاتصال – Speed</h1>
+<p>اضغط «ابدأ الفحص» وانتظر حتى ينتهي (قد يأخذ حتى دقيقة)، ثم اضغط «إرسال النتيجة عبر واتساب».</p>
+<button class="pri" id="go">ابدأ الفحص</button>
+<table id="t"></table>
+<button class="sec" id="wa" hidden>إرسال النتيجة عبر واتساب</button>
+<button class="sec" id="cp" hidden>نسخ النتيجة</button>
+<pre id="raw" hidden></pre>
+</main>
+<script>
+// Chaque test : temps de réponse d'un serveur utilisé par l'appli (sans envoyer aucune donnée personnelle)
+const T = [
+  ['موقع Speed (التطبيق)', 'https://speedsweida.com/manifest.webmanifest?d=' + Date.now(), 'cors'],
+  ['تحميل التطبيق (السرعة)', 'https://speedsweida.com/js/app.js?d=' + Date.now(), 'speed'],
+  ['قاعدة البيانات Google Firestore', 'https://firestore.googleapis.com/', 'nocors'],
+  ['تسجيل الدخول Google Auth', 'https://identitytoolkit.googleapis.com/', 'nocors'],
+  ['Google Token', 'https://securetoken.googleapis.com/', 'nocors'],
+  ['Google gstatic', 'https://www.gstatic.com/generate_204', 'nocors'],
+  ['خريطة القمر الصناعي Esri', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/10/411/616', 'nocors'],
+  ['خريطة OpenStreetMap', 'https://tile.openstreetmap.org/10/615/411.png', 'nocors'],
+  ['حساب الطرق OSRM', 'https://router.project-osrm.org/route/v1/driving/36.56,32.70;36.57,32.71?overview=false', 'cors'],
+  ['GitHub (التحديثات)', 'https://github.com/favicon.ico', 'nocors'],
+];
+const $ = s => document.querySelector(s), out = [];
+async function probe([name, url, mode]) {
+  const t0 = performance.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+  try {
+    const r = await fetch(url, { mode: mode === 'nocors' ? 'no-cors' : 'cors', cache: 'no-store', signal: ac.signal });
+    let kb = 0; if (mode === 'speed') { const b = await r.arrayBuffer(); kb = b.byteLength / 1024; }
+    const ms = Math.round(performance.now() - t0); clearTimeout(to);
+    return { name, ms, ok: true, kbps: kb ? Math.round(kb / (ms / 1000)) : 0 };
+  } catch (e) { clearTimeout(to); return { name, ms: Math.round(performance.now() - t0), ok: false, err: e.name === 'AbortError' ? 'timeout 20s' : (e.message || 'error') }; }
+}
+$('#go').onclick = async () => {
+  $('#go').disabled = true; $('#go').textContent = '… جارٍ الفحص'; $('#t').innerHTML = ''; out.length = 0;
+  for (const x of T) {
+    const tr = document.createElement('tr'); tr.innerHTML = `<td>${x[0]}</td><td>…</td>`; $('#t').appendChild(tr);
+    const r = await probe(x); out.push(r);
+    const cls = !r.ok ? 'bad' : r.ms > 3000 ? 'slow' : 'ok';
+    tr.lastChild.className = cls;
+    tr.lastChild.textContent = r.ok ? (r.ms / 1000).toFixed(1) + ' s' + (r.kbps ? ' · ' + r.kbps + ' KB/s' : '') : '✗ ' + r.err;
+  }
+  const net = (navigator.connection && navigator.connection.effectiveType) || '?';
+  const txt = 'Speed diag ' + new Date().toISOString().slice(0, 16) + ' net=' + net + '\n' + out.map(r => (r.ok ? 'OK ' : 'FAIL ') + r.name + ' ' + (r.ok ? r.ms + 'ms' + (r.kbps ? ' ' + r.kbps + 'KB/s' : '') : r.err + ' ' + r.ms + 'ms')).join('\n') + '\nUA ' + navigator.userAgent;
+  $('#raw').textContent = txt; $('#raw').hidden = false; $('#wa').hidden = false; $('#cp').hidden = false;
+  $('#wa').onclick = () => location.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  $('#cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('#cp').textContent = 'تم النسخ ✓'; });
+  $('#go').disabled = false; $('#go').textContent = 'إعادة الفحص';
+};
+</script>
+</body>
+</html>
