@@ -167,18 +167,20 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v1.0.${{ github.run_number }}
-          name: Speed Go · Speed Driver · Speed Store · Speed Fleet 1.0.${{ github.run_number }}
+          name: Speed Go · Speed Driver · Speed Store · Speed Fleet · Speed Pro 1.0.${{ github.run_number }}
           make_latest: true
           files: |
             out/SpeedGo.apk
             out/SpeedDriver.apk
             out/SpeedStore.apk
             out/SpeedFleet.apk
+            out/SpeedPro.apk
             out/Speed.apk
           body: |
-            3 applications Android (compatibles Huawei, sans Google Play) :
+            5 applications Android (compatibles Huawei, sans Google Play) :
             - Speed Go (clients) : https://speedsweida.com/apk/SpeedGo.apk
             - Speed Driver (chauffeurs) : https://speedsweida.com/apk/SpeedDriver.apk
             - Speed Store (restaurants, commerces) : https://speedsweida.com/apk/SpeedStore.apk
             - Speed Fleet (propriétaires de flotte) : https://speedsweida.com/apk/SpeedFleet.apk
+            - Speed Pro (professionnels : plombiers, électriciens, nettoyage…) : https://speedsweida.com/apk/SpeedPro.apk
             Installation : ouvrez le fichier téléchargé et autorisez « Installer des applis inconnues » pour votre navigateur.
