@@ -131,7 +131,7 @@ export async function handle(req, env, deps = {}) {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!tok || tok.split('.').length !== 3) return out(401, 'connexion requise');
   let body = {}; try { body = await req.json(); } catch (e) {}
-  const id = String(body.id || ''); if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return out(400, 'demande invalide');
+  const id = String(body.id || ''); if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return out(400, 'demande invalide');
   try {
     const fn = { '/topup/approve': approve, '/topup/resend': resend, '/topup/notify': notify, '/topup/test': test }[url.pathname];
     if (!fn) return out(404, 'introuvable');
