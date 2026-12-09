@@ -1052,9 +1052,9 @@ function qrSvg(txt) {
 }
 async function scanQR(oid) {
   const ov = document.createElement('div'); ov.className = 'qrscan';
-  ov.innerHTML = `<video playsinline autoplay muted></video><div class="qrfr"></div><div class="qrbot"><b>${esc(t('qrScanT'))}</b><p class="note qrerr" role="alert"></p><div class="qrman"><input inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${esc(t('qrManPh'))}"><button class="pri" type="button" data-k="ok">${esc(t('qrManOk'))}</button></div><button type="button" class="txtb" data-k="x">${esc(t('qrClose'))}</button></div>`;
+  ov.innerHTML = `<div class="qrvw"><video playsinline autoplay muted></video><div class="qrfr"></div></div><div class="qrtools"><div class="qrzw" hidden><span>1×</span><input type="range" class="qrz" min="1" max="4" step="0.1" value="1" aria-label="zoom"><b class="qrzv">1×</b></div><div class="qrzb"></div><button type="button" class="qrtorch" hidden>🔦</button></div><div class="qrbot"><b>${esc(t('qrScanT'))}</b><p class="note">${esc(t('qrTip'))}</p><p class="note qrerr" role="alert"></p><div class="qrman"><input inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${esc(t('qrManPh'))}"><button class="pri" type="button" data-k="ok">${esc(t('qrManOk'))}</button></div><button type="button" class="txtb" data-k="x">${esc(t('qrClose'))}</button></div>`;
   document.body.appendChild(ov);
-  const v = ov.querySelector('video'), err = ov.querySelector('.qrerr'); let st = null, live = true;
+  const v = ov.querySelector('video'), err = ov.querySelector('.qrerr'); let st = null, live = true, tr = null, dz = 1, n = 0;
   const close = () => { live = false; if (st) st.getTracks().forEach(x => x.stop()); ov.remove(); };
   const submit = async c => { c = String(c || '').trim(); if (!/^[0-9]{6}$/.test(c)) { err.textContent = t('qrBad'); return; }
     live = false; const o0 = orders.find(x => x.id === oid) || {}; const ok = await put('orders', oid, { rstatus: 'picked', hc: c, ts: { ...(o0.ts || {}), pk: Date.now() } }, true);
@@ -1062,19 +1062,35 @@ async function scanQR(oid) {
   ov.querySelector('[data-k="x"]').onclick = close;
   ov.querySelector('[data-k="ok"]').onclick = () => submit(ov.querySelector('.qrman input').value);
   const read = txt => { const m = /^SPD:([^:]+):([0-9]{6})$/.exec(String(txt || '').trim()); if (!m) return false; if (m[1] !== oid) { err.textContent = t('qrOther'); return false; } submit(m[2]); return true; };
-  let det = null, cv = null;
+  let det = null; const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  // une image sur deux : l'image entière, l'autre : le centre agrandi (QR petit ou lointain) ; zoom numérique pris en compte
+  const frame = center => { const W = v.videoWidth, H = v.videoHeight, f = Math.max(dz, center ? 2 : 1), sw = W / f, sh = H / f, sx = (W - sw) / 2, sy = (H - sh) / 2, out = Math.min(1024, Math.round(sw * (center ? 2 : 1)));
+    cv.width = out; cv.height = Math.round(sh * out / sw); cx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv; };
   const loop = async () => { if (!live) return;
-    try { if (v.readyState >= 2) {
-      if (det) { const r = await det.detect(v); if (r[0] && read(r[0].rawValue)) return; }
-      else if (window.jsQR) { cv = cv || document.createElement('canvas'); const w = cv.width = Math.min(960, v.videoWidth), h = cv.height = Math.round(v.videoHeight * w / v.videoWidth); const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h); const r = window.jsQR(x.getImageData(0, 0, w, h).data, w, h); if (r && read(r.data)) return; } } } catch (e) {}
-    setTimeout(loop, 250); };
+    try { if (v.readyState >= 2 && v.videoWidth) { const c = n++ % 2 === 1;
+      if (det) { const r = await det.detect(c || dz > 1 ? frame(c) : v); if (r[0] && read(r[0].rawValue)) return; }
+      else if (window.jsQR) { const f = frame(c), r = window.jsQR(cx.getImageData(0, 0, f.width, f.height).data, f.width, f.height, { inversionAttempts: 'dontInvert' }); if (r && read(r.data)) return; } } } catch (e) {}
+    setTimeout(loop, 140); };
   try {
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {} }
     if (!det) await loadLib('js/vendor/jsQR.js', 'jsQR');
-    st = await rearStream('environment'); if (!live) { st.getTracks().forEach(x => x.stop()); return; } v.srcObject = st; v.play && v.play().catch(() => {});
+    st = await rearStream('environment', true); if (!live) { st.getTracks().forEach(x => x.stop()); return; } v.srcObject = st; v.play && v.play().catch(() => {});
+    tr = st.getVideoTracks()[0]; const cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+    // zoom réglable : zoom de l'appareil s'il existe (min 0,5× sur certains), sinon zoom numérique 1× / 1,5× / 2×
+    if (cp.zoom && cp.zoom.max > cp.zoom.min) { const w = ov.querySelector('.qrzw'), z = ov.querySelector('.qrz'), zv = ov.querySelector('.qrzv'); w.hidden = false;
+      z.min = cp.zoom.min; z.max = Math.min(cp.zoom.max, 8); z.step = cp.zoom.step || 0.1; z.value = Math.min(cp.zoom.max, Math.max(cp.zoom.min, 1)); w.querySelector('span').textContent = (+cp.zoom.min).toFixed(1).replace('.0', '') + '×'; zv.textContent = (+z.value).toFixed(1).replace('.0', '') + '×';
+      z.oninput = () => { zv.textContent = (+z.value).toFixed(1).replace('.0', '') + '×'; tr.applyConstraints({ advanced: [{ zoom: +z.value }] }).catch(() => {}); }; }
+    else { const zb = ov.querySelector('.qrzb'); zb.innerHTML = [1, 1.5, 2].map(k => `<button type="button" data-dz="${k}" class="${k === 1 ? 'on' : ''}">${k}×</button>`).join('');
+      zb.onclick = e => { const b = e.target.closest('[data-dz]'); if (!b) return; dz = +b.dataset.dz; v.style.transform = dz > 1 ? `scale(${dz})` : ''; zb.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; }
+    if (cp.torch) { const tb = ov.querySelector('.qrtorch'); let on = false; tb.hidden = false; tb.onclick = () => { on = !on; tb.classList.toggle('on', on); tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
+    // toucher l'image : mise au point sur le code (si le téléphone le permet), puis retour à la mise au point continue
+    v.onclick = () => { if (cp.focusMode && cp.focusMode.includes('single-shot')) tr.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).then(() => setTimeout(() => tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}), 1500)).catch(() => {}); };
     loop();
   } catch (e) { err.textContent = t('qrNoCam'); }
 }
+Object.assign(T.fr, { qrTip: 'Tenez le téléphone à 15–30 cm du code. Touchez l’image pour faire la mise au point ; réglez le zoom si besoin.' });
+Object.assign(T.ar, { qrTip: 'أمسك الهاتف على بعد 15–30 سم من الرمز. المس الصورة لضبط التركيز، واضبط التكبير إن لزم.' });
+Object.assign(T.en, { qrTip: 'Hold the phone 15–30 cm from the code. Tap the image to focus; adjust the zoom if needed.' });
 function renderRStats(mine) {
   const since = Date.now() - rPer * 864e5, L = (mine || orders.filter(o => o.rid === rid0())).filter(o => (o.createdAt || 0) >= since && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus));
   const sales = L.reduce((a, o) => a + (+o.sub || 0), 0), dishes = {};

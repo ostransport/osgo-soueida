@@ -26,9 +26,10 @@ function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); strea
 // Caméra arrière PRINCIPALE, zoom 1×, mise au point continue (QR et photos).
 // Sur les téléphones à plusieurs objectifs (Huawei, Samsung, iPhone), « environment » peut ouvrir le téléobjectif
 // ou un mode recadré : on choisit l'objectif principal par son nom, sinon le premier objectif arrière.
-export async function rearStream(facing) {
+export async function rearStream(facing, qr) {
   const gum = c => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
-  const base = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  // scanner QR : format 4:3 (le champ complet du capteur ; le 16:9 recadre l'image sur beaucoup d'Android et Huawei)
+  const base = qr ? { width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
   let s = await gum({ facingMode: { ideal: facing || 'environment' }, ...base });
   if ((facing || 'environment') === 'environment') try {
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label);
