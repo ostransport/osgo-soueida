@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-09c').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-10').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-09').get(), false);
 }
 
@@ -530,6 +530,45 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('a receipt cannot be deleted', boss.doc('tresoproof/e1').delete(), false);
   await t('receipt size is limited', boss.doc('tresoproof/e13').set({ d: 'x'.repeat(900001), n: 'gros.pdf', ty: 'pdf', by: 'boss', at: n }), false);
   await t('treasury entries never touch driver balances', boss.doc('wallets/drv').set({ bal: 99999 }), false);
+}
+
+// --- recharge par code envoyé par e-mail (service de recharge) ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore();
+    await f.doc('admins/tfin').set({ role: 'staff', active: true, perms: { finance: true } });
+    await f.doc('wallets/tcli').set({ bal: 0, op: 'adm', ref: 'x', at: 1 }); });
+  const tc = env.authenticatedContext('tcli', { email: 'tcli@exemple.com' }).firestore(), tfin = as('tfin'), tthief = as('tthief');
+  const T0 = Date.now() - 120000, br = x => ({ uid: 'tcli', amt: 1500, ref: 'SC-77', name: 'Lina', phone: '0999', status: 'pending', at: T0, ...x });
+  await t('client asks for a top-up with his own e-mail', tc.doc('buyreq/tb1').set(br({ em: 'tcli@exemple.com' })), true);
+  await t('client cannot send the code to another e-mail', tc.doc('buyreq/tb2').set(br({ em: 'pirate@exemple.com' })), false);
+  await t('top-up request cannot carry extra fields', tc.doc('buyreq/tb3').set(br({ em: 'tcli@exemple.com', vh: 'x' })), false);
+  await t('client warns the team once', tc.doc('topuplog/n_tb1').set({ op: 'notify', req: 'tb1', uid: 'tcli', amt: 1500, at: T0 }), true);
+  await t('client cannot warn twice for the same request', tc.doc('topuplog/n_tb1').set({ op: 'notify', req: 'tb1', uid: 'tcli', amt: 1500, at: T0 + 1 }), false);
+  await t('nobody can warn for someone else\'s request', tthief.doc('topuplog/n_tb1x').set({ op: 'notify', req: 'tb1', uid: 'tthief', amt: 1500, at: T0 }), false);
+  const code = (vh, x = {}) => { const b = tfin.batch(); b.set(tfin.doc('buyreq/tb1'), { status: 'coded', vh, ce: 'chiffre', codedAt: T0, by: 'tfin', mail: 'sending', mailN: 1, mailAt: T0 }, { merge: true });
+    b.set(tfin.doc('vouchers/' + vh), { amt: 1500, used: false, at: T0, by: 'tfin', uid: 'tcli', req: 'tb1', ...x }); b.set(tfin.doc('topuplog/L1'), { op: 'code', req: 'tb1', uid: 'tcli', amt: 1500, by: 'tfin', at: T0 }); return b.commit(); };
+  await t('a code cannot be worth more than the payment', code('vhbad', { amt: 99999 }), false);
+  await t('a code cannot be given to another client', code('vhbad2', { uid: 'tthief' }), false);
+  await t('finance validates: one code, tied to the client, logged', code('vh1'), true);
+  await t('the same request cannot get a second code', code('vh2'), false);
+  { const b = tfin.batch(); b.set(tfin.doc('buyreq/tb1'), { status: 'done', doneAt: T0, by: 'tfin' }, { merge: true }); b.set(tfin.doc('wallets/tcli'), { bal: 1500, op: 'adm', ref: 'tb1', at: T0 }, { merge: true });
+    await t('a coded request cannot also be credited directly (no double top-up)', b.commit(), false); }
+  await t('a coded request cannot go back to pending', tfin.doc('buyreq/tb1').update({ status: 'pending' }), false);
+  await t('finance records the e-mail result', tfin.doc('buyreq/tb1').update({ mail: 'failed', mailErr: 'SMTP 550' }), true);
+  await t('resend refused before one minute', tfin.doc('buyreq/tb1').update({ mail: 'sending', mailN: 2, mailAt: T0 + 30000 }), false);
+  await t('resend cannot skip the counter', tfin.doc('buyreq/tb1').update({ mail: 'sending', mailN: 5, mailAt: T0 + 61000 }), false);
+  await t('resend of the same code after one minute', tfin.doc('buyreq/tb1').update({ mail: 'sending', mailN: 2, mailAt: T0 + 61000 }), true);
+  await t('the client cannot change his request', tc.doc('buyreq/tb1').update({ mail: 'sent' }), false);
+  await t('a top-up request cannot be deleted', boss.doc('buyreq/tb1').delete(), false);
+  await t('history cannot be edited', tfin.doc('topuplog/L1').update({ amt: 1 }), false);
+  await t('history cannot be deleted', boss.doc('topuplog/L1').delete(), false);
+  await t('a client cannot read the history', tc.doc('topuplog/L1').get(), false);
+  { const b = tthief.batch(); b.set(tthief.doc('vouchers/vh1'), { used: true, usedBy: 'tthief', usedAt: T0 }, { merge: true }); b.set(tthief.doc('wallets/tthief'), { bal: 1500, op: 'redeem', ref: 'vh1', at: T0 }, { merge: true });
+    await t('someone else cannot use the client\'s code', b.commit(), false); }
+  { const b = tc.batch(); b.set(tc.doc('vouchers/vh1'), { used: true, usedBy: 'tcli', usedAt: T0 }, { merge: true }); b.set(tc.doc('wallets/tcli'), { bal: 1500, op: 'redeem', ref: 'vh1', at: T0 }, { merge: true });
+    await t('the client uses his code once (+$15)', b.commit(), true); }
+  { const b = tc.batch(); b.set(tc.doc('vouchers/vh1'), { used: true, usedBy: 'tcli', usedAt: T0 + 1 }, { merge: true }); b.set(tc.doc('wallets/tcli'), { bal: 3000, op: 'redeem', ref: 'vh1', at: T0 + 1 }, { merge: true });
+    await t('a code cannot be used twice', b.commit(), false); }
+  await t('finance cannot re-open a used code', tfin.doc('vouchers/vh1').update({ used: false }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

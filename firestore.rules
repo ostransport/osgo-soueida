@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-09c (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-10 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -498,13 +498,20 @@ service cloud.firestore {
     match /vouchers/{h} {
       allow get: if authed();
       allow list: if canR('finance');
+      // carte créée à la main par l'équipe finance, ou par le service de recharge pour UNE demande validée (liée au client, même montant)
+      function vq() { return /databases/$(db)/documents/buyreq/$(request.resource.data.req); }
       allow create: if can('finance') && request.resource.data.used == false && request.resource.data.amt is int
-                    && request.resource.data.amt >= 50 && request.resource.data.amt <= 1000000;
+                    && request.resource.data.amt >= 50 && request.resource.data.amt <= 1000000
+                    && request.resource.data.keys().hasOnly(['code', 'amt', 'at', 'by', 'used', 'uid', 'req'])
+                    && (!('req' in request.resource.data) || (request.resource.data.req is string && !('code' in request.resource.data)
+                        && exists(vq()) && get(vq()).data.status == 'pending' && getAfter(vq()).data.status == 'coded' && getAfter(vq()).data.vh == h
+                        && request.resource.data.amt == get(vq()).data.amt && request.resource.data.uid == get(vq()).data.uid));
+      // utilisation : une seule fois, par le client à qui la carte est destinée (si elle est nominative)
       allow update: if (authed() && resource.data.used == false && request.resource.data.used == true && request.resource.data.usedBy == me()
+                        && (!('uid' in resource.data) || resource.data.uid == me())
                         && changes(['used', 'usedBy', 'usedAt'])
                         && getAfter(/databases/$(db)/documents/wallets/$(me())).data.ref == h
-                        && getAfter(/databases/$(db)/documents/wallets/$(me())).data.op == 'redeem')
-                    || can('finance');
+                        && getAfter(/databases/$(db)/documents/wallets/$(me())).data.op == 'redeem');
       allow delete: if can('finance') && resource.data.used == false;
     }
     // Solde : chaque changement doit correspondre à une opération réelle (carte, paiement, part reçue, retrait)
@@ -567,8 +574,38 @@ service cloud.firestore {
       allow read: if authed() && (resource.data.uid == me() || canR('finance'));
       allow create: if authed() && request.resource.data.uid == me() && request.resource.data.status == 'pending'
                     && request.resource.data.amt is int && request.resource.data.amt >= 50 && request.resource.data.amt <= 1000000
-                    && request.resource.data.ref is string && request.resource.data.ref.size() > 0 && request.resource.data.ref.size() <= 60;
-      allow update, delete: if can('finance');
+                    && request.resource.data.ref is string && request.resource.data.ref.size() > 0 && request.resource.data.ref.size() <= 60
+                    && request.resource.data.keys().hasOnly(['uid', 'amt', 'ref', 'name', 'phone', 'status', 'at', 'em'])
+                    // l'adresse e-mail est forcément celle du compte connecté (le code ne peut pas partir chez quelqu'un d'autre)
+                    && (!('em' in request.resource.data) || request.resource.data.em == request.auth.token.email);
+      // une demande ne se traite qu'une fois : en attente → créditée directement, refusée, ou « codée » (code envoyé par e-mail).
+      // Une demande codée ne peut plus être créditée directement (pas de double recharge) ; seuls les envois d'e-mail sont suivis.
+      function nb() { return request.resource.data; }
+      function ob() { return resource.data; }
+      function cv() { return /databases/$(db)/documents/vouchers/$(nb().vh); }
+      allow update: if can('finance') && (
+          (ob().status == 'pending' && nb().status in ['done', 'rejected'] && changes(['status', 'doneAt', 'by']))
+       || (ob().status == 'pending' && nb().status == 'coded' && changes(['status', 'vh', 'ce', 'codedAt', 'by', 'mail', 'mailN', 'mailAt'])
+           && ob().get('em', '') != '' && nb().by == me() && nb().mail == 'sending' && nb().mailN == 1 && nb().ce is string && nb().ce.size() <= 200
+           && !exists(cv()) && existsAfter(cv()) && getAfter(cv()).data.amt == ob().amt && getAfter(cv()).data.uid == ob().uid
+           && getAfter(cv()).data.req == id && getAfter(cv()).data.used == false)
+       || (ob().status == 'coded' && nb().status == 'coded' && changes(['mail', 'mailN', 'mailAt']) && nb().mail == 'sending'
+           && nb().mailN == ob().get('mailN', 0) + 1 && nb().mailN <= 5 && nb().mailAt is int
+           && nb().mailAt >= ob().get('mailAt', 0) + 60000 && nb().mailAt <= request.time.toMillis() + 60000)
+       || (ob().status == 'coded' && nb().status == 'coded' && changes(['mail', 'mailErr']) && nb().mail in ['sent', 'failed']
+           && nb().get('mailErr', '') is string && nb().get('mailErr', '').size() <= 300));
+      allow delete: if false;
+    }
+    // historique des recharges (code créé, e-mail envoyé ou échoué, renvoi, alerte de nouvelle demande) : ajout seulement
+    match /topuplog/{id} {
+      allow read: if canR('finance');
+      allow create: if (can('finance') && request.resource.data.by == me() && request.resource.data.op in ['code', 'mail', 'resend']
+                        && request.resource.data.keys().hasOnly(['op', 'req', 'uid', 'amt', 'by', 'at', 'ok', 'err', 'to']))
+                    || (authed() && id == 'n_' + request.resource.data.req && request.resource.data.op == 'notify' && request.resource.data.uid == me()
+                        && request.resource.data.keys().hasOnly(['op', 'req', 'uid', 'amt', 'at'])
+                        && get(/databases/$(db)/documents/buyreq/$(request.resource.data.req)).data.uid == me()
+                        && get(/databases/$(db)/documents/buyreq/$(request.resource.data.req)).data.status == 'pending');
+      allow update, delete: if false;
     }
     // Retraits vers Sham Cash : demandés par le titulaire (le solde baisse aussitôt), versés ou refusés par l'équipe « finance »
     match /wd/{id} {
@@ -662,7 +699,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-09c';
+      allow get: if v == '2026-12-10';
     }
     match /config/{id} {
       allow read: if true;

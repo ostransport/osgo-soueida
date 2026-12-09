@@ -1,0 +1,12 @@
+# Service de recharge Speed : codes de recharge envoyés par e-mail depuis topup@speedsweida.com (offre gratuite Workers).
+# Secrets (jamais dans GitHub) : SMTP_PASS (saisi par le propriétaire dans Cloudflare), TOPUP_KEY (créé automatiquement),
+# NTFY_TOPIC (facultatif). Variables publiques ci-dessous.
+name = "speed-topup"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+SMTP_HOST = "ssl0.ovh.net"
+SMTP_PORT = "465"
+SMTP_USER = "topup@speedsweida.com"
+ADMIN_TO = "topup@speedsweida.com"
