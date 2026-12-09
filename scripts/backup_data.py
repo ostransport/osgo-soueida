@@ -32,7 +32,7 @@ def since(c, field, days):
 
 out = {'_at': now, '_days': DAYS}
 # comptes
-for c in ['private', 'pros', 'restos', 'fleets', 'admins', 'staff', 'fstaff']: out[c] = all_docs(c)
+for c in ['private', 'pros', 'restos', 'fleets', 'staff', 'fstaff']: out[c] = all_docs(c)
 # soldes et argent
 for c in ['wallets', 'wd', 'cashset', 'buyreq', 'vouchers', 'coupons', 'config']: out[c] = all_docs(c)
 # commandes et opérations récentes
