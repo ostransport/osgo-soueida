@@ -26,7 +26,7 @@ export function initAdmin(ctx) {
   const commOf = o => dcomm(o) + rcomOf(o);
   // Trésorerie et dépenses : apports du propriétaire, dépenses, remboursements (collection séparée « treso »)
   const TR = initTreso({ $, esc, lang: () => lang(), store: () => store(), uid: () => ctx.uid(), isOwner: () => isOwner(), can: p => can(p), isTech: () => hasA('tech'),
-    name: () => (adm() || {}).name || (adm() || {}).em || '', sypRate: () => +(ctx.cfg() || {}).rate || 0,
+    name: () => (adm() || {}).name || (adm() || {}).em || '', sypRate: () => (+(ctx.cfg() || {}).rate || 0) * 100, // ancienne livre
     revenue: (from, to) => { const a = from ? new Date(from + 'T00:00').getTime() : 0, b = to ? new Date(to + 'T23:59:59.999').getTime() : Infinity; return ctx.orders().filter(x => x.status === 3 && (x.doneAt || x.createdAt || 0) >= a && (x.doneAt || x.createdAt || 0) <= b).reduce((s, x) => s + commOf(x) - (+x.cdisc || 0), 0); },
     rerender: () => { if (S.sec === 'treso') render(); } });
   const day = o => new Date(o.doneAt || o.createdAt || 0);

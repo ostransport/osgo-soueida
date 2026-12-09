@@ -289,10 +289,13 @@ const LANGS_ALL = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-
 const langs = () => ['ar', 'en', 'fr']; // arabe à l'ouverture, puis anglais, puis français
 if (!langs().includes(lang)) lang = 'ar';
 const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
-// Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (nouvelle livre) au taux choisi par l'admin
-const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) : 1;
+// Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (ANCIENNE livre) au taux choisi par l'admin
+// Affichage en ANCIENNE livre syrienne (choix du propriétaire) : 1 nouvelle livre = 100 anciennes.
+// cfg.rate reste enregistré en nouvelles livres pour 1 $ ; tous les montants affichés ou saisis en livres sont en anciennes.
+const OLD = 100;
+const R = () => cfg.cur === 'SYP' ? (+cfg.rate || 1) * OLD : 1;
 const sym = () => cfg.cur === 'SYP' ? (lang === 'ar' ? 'ل.س' : 'SYP') : '$';
-const eur2 = n => Math.round((+n || 0) * (+cfg.rate || 1)).toLocaleString('fr-FR') + ' ' + (lang === 'ar' ? 'ل.س' : 'SYP') + ' · $' + (Math.round((+n || 0) * 100) / 100).toFixed(2);
+const eur2 = n => Math.round((+n || 0) * (+cfg.rate || 1) * OLD).toLocaleString('fr-FR') + ' ' + (lang === 'ar' ? 'ل.س' : 'SYP') + ' · $' + (Math.round((+n || 0) * 100) / 100).toFixed(2);
 const eur = n => cfg.cur === 'SYP' ? Math.round((+n || 0) * R()).toLocaleString('fr-FR') + ' ' + sym() : (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
 const dispV = n => +((+n || 0) * R()).toFixed(cfg.cur === 'SYP' ? 0 : 2);
 const fd = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(LOC[lang], { weekday: 'short', day: 'numeric', month: 'short' }); };
@@ -2078,7 +2081,7 @@ async function runCheck() {
   chkRunning = false; if (view() === 'pro') renderPro();
 }
 $('#ptog').addEventListener('click', async () => { if (proSt !== 'approved' || WEBPRO) return; if (!me.name || !me.skills.length) { $('#v-pro .tabs [data-t="p-me"]').click(); return; } if (me.chkDue) { runCheck(); return; } me.online = true; gps(true); saveMe(); renderPro(); });
-function fillCfg() { if ($('#wfree') && document.activeElement !== $('#wfree')) $('#wfree').value = WFREE(); { const n = cfg.night || {}; if (document.activeElement !== $('#snp')) $('#snp').value = n.pct || ''; if (document.activeElement !== $('#snf')) $('#snf').value = n.from ?? 22; if (document.activeElement !== $('#snt')) $('#snt').value = n.to ?? 6; if (document.activeElement !== $('#szn')) $('#szn').value = Object.entries(cfg.zones || {}).map(([k, v]) => nm(k) + ': ' + v).join('\n'); } if (document.activeElement !== $('#bonTi')) $('#bonTi').value = bonTiers().map(x => x.n + ': ' + +(x.a * R()).toFixed(2)).join('\n'); $('#bonP').value = cfg.bonP === 'day' ? 'day' : 'week'; if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = cfg.rate; $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
+function fillCfg() { if ($('#wfree') && document.activeElement !== $('#wfree')) $('#wfree').value = WFREE(); { const n = cfg.night || {}; if (document.activeElement !== $('#snp')) $('#snp').value = n.pct || ''; if (document.activeElement !== $('#snf')) $('#snf').value = n.from ?? 22; if (document.activeElement !== $('#snt')) $('#snt').value = n.to ?? 6; if (document.activeElement !== $('#szn')) $('#szn').value = Object.entries(cfg.zones || {}).map(([k, v]) => nm(k) + ': ' + v).join('\n'); } if (document.activeElement !== $('#bonTi')) $('#bonTi').value = bonTiers().map(x => x.n + ': ' + +(x.a * R()).toFixed(2)).join('\n'); $('#bonP').value = cfg.bonP === 'day' ? 'day' : 'week'; if (document.activeElement !== $('#stackp')) $('#stackp').value = stackPct(); if (document.activeElement !== $('#blk')) $('#blk').value = blkList().join('\n'); $$('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = dispV(cfg[i.dataset.c]); }); $('#cur').value = cfg.cur; if (document.activeElement !== $('#rate')) $('#rate').value = Math.round((+cfg.rate || 0) * OLD); $('#rate').closest('label').hidden = cfg.cur !== 'SYP'; }
 $('#wfree').addEventListener('input', () => { const v = Math.round(+$('#wfree').value); if (v >= 0 && v <= 30) { cfg.wf = v; put('config', 'tarifs', { ...cfg, comm }); } });
 $$('[data-c]').forEach(i => i.addEventListener('input', () => { const v = +i.value; if (v >= 0) { cfg[i.dataset.c] = v / R(); put('config', 'tarifs', { ...cfg, comm }); render(); } }));
 let CPNS = [];
@@ -2108,7 +2111,7 @@ $('#ssave').addEventListener('click', () => {
 $('#bonSave').addEventListener('click', () => { const T2 = $('#bonTi').value.split(/[\n,،]/).map(l => /^\s*(\d+)\s*[:=]\s*([\d.,]+)\s*$/.exec(l)).filter(Boolean).map(m => ({ n: +m[1], a: +((+m[2].replace(',', '.')) / R()).toFixed(4) })).filter(x => x.n > 0 && x.a > 0).sort((a, b) => a.n - b.n).slice(0, 10);
   cfg.bonTiers = T2; cfg.bonP = $('#bonP').value; cfg.bonN = 0; cfg.bonA = 0; put('config', 'tarifs', { ...cfg, comm }); $('#bonMsg').textContent = '✓ ' + T2.length; });
 $('#cur').addEventListener('change', () => { cfg.cur = $('#cur').value; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); applyLang(); });
-$('#rate').addEventListener('input', () => { const v = +$('#rate').value; if (v > 0) { cfg.rate = v; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); render(); } });
+$('#rate').addEventListener('input', () => { const v = +$('#rate').value / OLD; if (v > 0) { cfg.rate = v; put('config', 'tarifs', { ...cfg, comm }); fillCfg(); render(); } });
 $('#scqr').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   const img = await createImageBitmap(f), k = Math.min(1, 480 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
