@@ -4,7 +4,7 @@
 name: Sauvegarde Speed
 on:
   schedule:
-    - cron: '37 1 * * *'
+    - cron: '47 1 * * *'
   workflow_dispatch:
 permissions:
   contents: read
