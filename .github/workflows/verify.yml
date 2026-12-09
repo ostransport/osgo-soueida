@@ -45,7 +45,7 @@ jobs:
       - if: github.event.inputs.etape == 'avant'
         name: Règles, Robot, droits, notification, erreurs de test
         run: python3 scripts/verify_setup.py avant
-      - if: github.event.inputs.etape == 'avant'
+      - if: always() && github.event.inputs.etape == 'avant'
         name: Surveillance — panne simulée (aucune action réelle)
         run: |
           pip install -q playwright==1.63.0 && python -m playwright install --with-deps chromium > /dev/null
@@ -63,6 +63,6 @@ jobs:
           cd tests && npm install --no-audit --no-fund > /dev/null
           npx firebase emulators:exec --only firestore --project speed-restore "python3 ../scripts/restore_backup.py ../$F"
           for G in /tmp/art/*/*.enc; do [ -f "$G" ] && npx firebase emulators:exec --only firestore --project speed-restore2 "python3 ../scripts/restore_backup.py $G"; done; true
-      - if: github.event.inputs.etape == 'apres'
+      - if: always() && github.event.inputs.etape == 'apres'
         name: Robot, retour arrière, nettoyage
         run: python3 scripts/verify_setup.py apres
