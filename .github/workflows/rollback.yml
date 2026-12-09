@@ -2,6 +2,7 @@
 # Actions → « Revenir à une version précédente » → Run workflow : laissez vide pour la version d'avant, ou collez un numéro (ex. 7ff0ae4e).
 # Les applis Android chargent le site : elles reviennent aussi à cette version. La branche main n'est pas modifiée.
 name: Revenir à une version précédente
+run-name: "${{ inputs.essai && 'Essai de retour' || 'Retour' }} vers ${{ inputs.version || 'la version précédente' }}"
 on:
   workflow_dispatch:
     inputs:

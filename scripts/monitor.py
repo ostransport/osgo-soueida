@@ -110,7 +110,7 @@ if (boot_fail or spike) and GH and V:
     rb = (gh('GET', 'actions/workflows/rollback.yml/runs?per_page=5') or {}).get('workflow_runs', [])
     if len(shas) >= 2 and shas[0][0] == V:
         dep_at = calendar.timegm(time.strptime(shas[0][1], '%Y-%m-%dT%H:%M:%SZ')) * 1000
-        recent_rb = any(r['created_at'] > shas[0][1] for r in rb)
+        recent_rb = any(r['created_at'] > shas[0][1] and not str(r.get('display_title', '')).startswith('Essai') for r in rb)  # un essai ne compte pas
         if now - dep_at < ROLLBACK_H * 3600e3 and not recent_rb:
             prev = shas[1][0]
             if DRY: rolled = f'[ESSAI, rien n’est lancé] retour de la version {V} à la version {prev} serait déclenché'
