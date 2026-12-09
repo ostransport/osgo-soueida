@@ -36,6 +36,8 @@ export const COMMISSION = 15; // %
 
 // Fréquence d'envoi de la position GPS du chauffeur (en secondes, et en mètres)
 export const GPS_EVERY_S = 20;
+// en course : position envoyée toutes les 4 s quand la voiture bouge (suivi en direct par le client)
+export const GPS_JOB_MS = 4000;
 export const GPS_MIN_M = 100;
 
 // ---------------------------------------------------------------------

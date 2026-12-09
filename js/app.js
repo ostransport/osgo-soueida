@@ -1,9 +1,10 @@
 // Speed — application principale (client, chauffeur/prestataire, administration)
 import { PLD } from './places.js?v=__V__';
 import { T } from './i18n.js?v=__V__';
-import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
+import { TARIFS, COMMISSION, GPS_JOB_MS, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
 import { createStore } from './store.js?v=__V__';
 import { makeMap, draw, route, multiRoute, haversine, navRoute } from './maps.js?v=__V__';
+import { tracker } from './track.js?v=__V__';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
 import { takePhoto, rearStream, cameras } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
@@ -166,6 +167,9 @@ Object.assign(T.en, { accDelT: 'Account deleted', accDelS: 'This account was del
 Object.assign(T.fr, { promoMin: v => `dès ${v}`, promoL: p => `Promotion du restaurant (−${p} %)`, busyB: 'Très demandé', minOrdE: v => `Commande minimum chez ce restaurant : ${v}. Ajoutez des plats.`, rsT: 'Réglages du restaurant', rsHours: 'Horaires d’ouverture', rsHoursS: 'Hors de ces horaires, le restaurant n’apparaît pas comme ouvert aux clients, même si le bouton « Ouvert » est activé.', rsHoursOn: 'Utiliser des horaires', rsMin: 'Commande minimum', rsMinL: 'Montant minimum des plats', rsPromo: 'Promotion', rsPct: 'Réduction (%) — 0 pour aucune', rsPMin: 'À partir de (montant)', rsSaved: 'Réglages enregistrés', rsBusyQ: 'Débordé ? Ajoutez du temps de préparation pendant 1 h :', rsBusyOn: (a, m) => `Mode débordé : +${a} min de préparation (encore ${m} min)`, rsBusyOff: 'Arrêter' });
 Object.assign(T.ar, { promoMin: v => `من ${v}`, promoL: p => `عرض المطعم (−${p} %)`, busyB: 'ضغط طلبات', minOrdE: v => `الحد الأدنى للطلب من هذا المطعم: ${v}. أضف أطباقاً.`, rsT: 'إعدادات المطعم', rsHours: 'ساعات العمل', rsHoursS: 'خارج هذه الساعات لا يظهر المطعم مفتوحاً للزبائن، حتى لو كان زر «مفتوح» مفعّلاً.', rsHoursOn: 'استخدام ساعات عمل', rsMin: 'الحد الأدنى للطلب', rsMinL: 'أقل قيمة للأطباق', rsPromo: 'عرض وخصم', rsPct: 'الخصم (%) — 0 بدون خصم', rsPMin: 'ابتداءً من (قيمة)', rsSaved: 'تم حفظ الإعدادات', rsBusyQ: 'ضغط طلبات؟ أضف وقت تحضير لمدة ساعة:', rsBusyOn: (a, m) => `وضع الضغط: +${a} د للتحضير (باقٍ ${m} د)`, rsBusyOff: 'إيقاف' });
 Object.assign(T.en, { promoMin: v => `from ${v}`, promoL: p => `Restaurant promotion (−${p} %)`, busyB: 'Busy', minOrdE: v => `Minimum order at this restaurant: ${v}. Add dishes.`, rsT: 'Restaurant settings', rsHours: 'Opening hours', rsHoursS: 'Outside these hours the restaurant is not shown as open to customers, even if “Open” is on.', rsHoursOn: 'Use opening hours', rsMin: 'Minimum order', rsMinL: 'Minimum dishes amount', rsPromo: 'Promotion', rsPct: 'Discount (%) — 0 for none', rsPMin: 'From (amount)', rsSaved: 'Settings saved', rsBusyQ: 'Busy? Add preparation time for 1 h:', rsBusyOn: (a, m) => `Busy mode: +${a} min preparation (${m} min left)`, rsBusyOff: 'Stop' });
+Object.assign(T.fr, { trkS1: 'Le chauffeur arrive', trkS1f: r => `Le livreur va au restaurant${r ? ' ' + r : ''}`, trkS2: 'En route vers vous', trkKm: k => `${k} km restants`, trkLost: m => `signal perdu : dernière position il y a ${m} min`, trkOff: 'pas de connexion Internet' });
+Object.assign(T.ar, { trkS1: 'السائق في الطريق إليك', trkS1f: r => `المندوب في الطريق إلى المطعم${r ? ' ' + r : ''}`, trkS2: 'في الطريق إليك', trkKm: k => `متبقٍّ ${k} كم`, trkLost: m => `انقطعت الإشارة: آخر موقع قبل ${m} د`, trkOff: 'لا يوجد اتصال بالإنترنت' });
+Object.assign(T.en, { trkS1: 'Your driver is on the way', trkS1f: r => `Courier heading to ${r || 'the restaurant'}`, trkS2: 'On the way to you', trkKm: k => `${k} km left`, trkLost: m => `signal lost: last position ${m} min ago`, trkOff: 'no Internet connection' });
 Object.assign(T.fr, { trkPick: (r, m) => `Au restaurant ${r} dans ~${m} min`, trkYou: m => `Chez vous dans ~${m} min`, trkNoPos: 'Position du chauffeur pas encore reçue…' });
 Object.assign(T.ar, { trkPick: (r, m) => `يصل إلى ${r} خلال ~${m} د`, trkYou: m => `يصل إليك خلال ~${m} د`, trkNoPos: 'لم يصل موقع السائق بعد…' });
 Object.assign(T.en, { trkPick: (r, m) => `At ${r} in ~${m} min`, trkYou: m => `At your place in ~${m} min`, trkNoPos: 'Waiting for the driver position…' });
@@ -721,23 +725,30 @@ function renderClient() {
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
-  // écoutes de position terminées (course finie) : on les ferme
+  // écoutes de position terminées (course finie) : on les ferme ; le partage de position s'arrête avec la course
   Object.keys(DRVW).forEach(k => { if (!act || act.pid !== k) { try { DRVW[k](); } catch (e) {} try { DRVL['w' + k] && DRVL['w' + k](); } catch (e) {} delete DRVW[k]; delete DRV[k]; delete DRVL[k]; delete DRVL['w' + k]; } });
+  if (!act && TRK) { TRK.stop(); TRK = null; }
   $('#ctrackw').hidden = !act;
   if (act && $('#c-list').classList.contains('on')) {
-    const dp = DRV[act.pid] && DRV[act.pid].on !== false && DRV[act.pid].lat != null ? DRV[act.pid] : DRVL[act.pid] && DRVL[act.pid].lat != null ? DRVL[act.pid] : null, car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon, veh: +(act.pveh ?? dp.veh ?? 0) || 0, hd: +dp.hd || 0 } : null;
-    if (!DRVW[act.pid]) { const k = act.pid; DRVW[k] = store.watchDoc('pos', k, d => { DRV[k] = d; renderClient(); }, () => { if (!DRVL['w' + k]) DRVL['w' + k] = store.watchDoc('pros', k, d => { DRVL[k] = d; renderClient(); }); }); }
+    const dp = DRV[act.pid] && DRV[act.pid].lat != null ? DRV[act.pid] : DRVL[act.pid] && DRVL[act.pid].lat != null ? DRVL[act.pid] : null, car = dp && dp.lat != null ? { lat: dp.lat, lon: dp.lon, veh: +(act.pveh ?? dp.veh ?? 0) || 0, hd: +dp.hd || 0, at: +dp.at || +dp.gpsAt || 0 } : null;
+    // position en direct (lisible seulement pendant la course) ; si elle n'est pas encore partagée, on réessaie toutes les 8 s
+    if (!DRVW[act.pid]) { const k = act.pid; const w = store.watchDoc('pos', k, d => { DRV[k] = d; renderClient(); }, () => { if (!DRVL['w' + k]) DRVL['w' + k] = store.watchDoc('pros', k, d => { DRVL[k] = d; renderClient(); }); setTimeout(() => { if (DRVW[k] === w) { delete DRVW[k]; renderClient(); } }, 8000); }); DRVW[k] = w; }
     const food = act.service === 'food' && act.rid, A = pt(act, 'from'), B = pt(act, 'to') || A, ns = act.status === 2 ? nextStop(act) : -1, target = act.status === 1 ? A : ns >= 0 ? stopPt(act.stops[ns], ns) : B;
-    const rt = car ? route(car, target, renderClient) : null;
-    // arrivée estimée : jusqu'au retrait (et attente du repas), puis jusqu'au client
-    let info = '';
-    if (rt) { const m1 = Math.max(rt.min, food && act.status === 1 ? readyLeft(act) || 0 : 0), m2 = act.status === 1 && B !== A ? route(A, B, renderClient).min || 0 : 0;
-      info = act.status === 1 ? (food ? t('trkPick', act.rname || '', m1) + ' · ' + t('trkYou', Math.round(m1 + m2 + 2)) : t('trkYou', Math.round(m1))) : t('trkYou', Math.round(rt.min)); }
-    else info = t('trkNoPos');
+    if (!TRK) { TRK = tracker(getMap('ctrack')); window.__speedTrk = TRK; }
+    const r = target ? TRK.update({ id: act.id, phase: act.status === 1 ? 'pick' : 'drop', car, target, rest: food ? { ...A, label: '🍴 ' + (act.rname || A.label || '') } : act.status === 1 ? { ...A, label: A.label } : null, dest: act.to !== act.from || act.toPos ? { ...B, label: '🏠 ' + (B.label || '') } : null }, renderClient) : {};
+    // état, distance restante et arrivée estimée (sur l'itinéraire réel)
+    const age = car && car.at ? Date.now() - car.at : 0, st = act.status === 1 ? (food ? t('trkS1f', act.rname || '') : t('trkS1')) : t('trkS2');
+    let info = st;
+    if (car && r.km != null) {
+      const m1 = act.status === 1 && food ? Math.max(r.min, readyLeft(act) || 0) : r.min, m2 = act.status === 1 && B !== A && act.to !== act.from ? (route(A, B, renderClient).min || 0) + 2 : 0;
+      info += ' · ' + t('trkKm', kmf(r.km)) + ' · ' + (act.status === 1 && m2 ? t('trkPick', act.rname || '', Math.round(m1)) + ' · ' + t('trkYou', Math.round(m1 + m2)) : t('trkYou', Math.round(m1)));
+    } else if (!car) info += ' · ' + t('trkNoPos');
+    if (car && age > 45000) info += ' · ' + t('trkLost', Math.max(1, Math.round(age / 60000)));
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) info += ' · ' + t('trkOff');
     if (act.wa) info = t('cWait', waitMin(act.wa), WFREE()) + (WRATE() ? ' · ' + t('wRate', eur(WRATE())) : '');
     else if (ns >= 0) info += ' · ' + t('stopN', ns + 1) + ' : ' + nm(act.stops[ns].v);
     $('#ctrackinfo').textContent = info;
-    draw(getMap('ctrack'), { from: food ? { ...A, label: '🍴 ' + (act.rname || A.label || '') } : A, to: act.to !== act.from || act.toPos ? B : null, car, route: rt && rt.line, dots: (act.stops || []).slice(act.si || 0).map(x => ({ lat: x.lat, lon: x.lon })), fitPad: [40, 30, 30, 30] }, act.id + act.status + (car ? 'c' + car.lat.toFixed(4) + car.lon.toFixed(4) + car.hd : ''));
+    $('#ctrackw').classList.toggle('stale', !!(car && age > 45000));
   }
 }
 
@@ -829,7 +840,12 @@ function stopsOf(tasks) {
   return st.filter(x => x.lat != null);
 }
 function legsLine(here, stops, cb) { return multiRoute([here && { lat: +(+here.lat).toFixed(3), lon: +(+here.lon).toFixed(3) }, ...stops].filter(p => p && p.lat != null), cb); } // un seul itinéraire qui passe par 1, 2, 3… dans l'ordre
+// courses en cours du chauffeur : dès qu'elles changent (course acceptée, client récupéré, livraison terminée),
+// la position est renvoyée tout de suite avec la nouvelle liste de personnes autorisées (le client livré ne la voit plus)
+let jobSig = '';
+function jobSync() { if (!store || !UID) return; const s = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2)).map(o => o.id + ':' + o.status).sort().join(','); if (s === jobSig) return; const was = jobSig; jobSig = s; if (live && me.online && (was || s)) { lastSent = { ...live, t: Date.now(), job: !!s }; sendPos(Date.now()); } }
 function renderPro() {
+  jobSync();
   if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
   // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
   if (isReg('pro') && me.fleet) orders.filter(o => o.pid === UID && [1, 2, 3].includes(o.status) && o.fleet !== me.fleet && !fleetTag.has(o.id)).forEach(o => { fleetTag.add(o.id); put('orders', o.id, { fleet: me.fleet }, true); });
@@ -971,13 +987,19 @@ window.SpeedNative = SL; // utilisé aussi par le test automatique de l'appli An
 let slHandle = null;
 let myHd = +ls.get('osgo-hd') || 0;
 const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360; };
-function onPos(lat, lon) {
-  if (live && haversine(live, { lat, lon }) * 1000 > 8) { myHd = Math.round(bearing(live, { lat, lon })); ls.set('osgo-hd', String(myHd)); }
-  live = { lat, lon }; liveAt = Date.now();
-  const now = Date.now(), onJob = orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
-  // en course : toutes les 20 s (25 m mini) ; en attente : toutes les 45 s (100 m mini) ; immobile : une fois toutes les 3 min ; hors ligne : rien
-  const every = onJob ? GPS_EVERY_S * 1000 : 45e3, minM = onJob ? 25 : GPS_MIN_M;
-  if (me.online && store && (!lastSent || (now - lastSent.t >= every && haversine(lastSent, live) * 1000 > minM) || now - lastSent.t > 3 * 60e3 || (onJob && !lastSent.job))) {
+function onPos(lat, lon, x) {
+  const now = Date.now();
+  // position imprécise (> 80 m, réseau) alors qu'une bonne position GPS est récente : ignorée (évite les sauts de la voiture)
+  if (x && +x.acc > 80 && live && live.acc != null && live.acc <= 80 && now - liveAt < 20000) return;
+  // sens de la voiture : cap donné par le GPS quand le véhicule roule, sinon direction entre deux positions
+  if (x && x.heading != null && +x.speed > 1.2) { myHd = Math.round(+x.heading); ls.set('osgo-hd', String(myHd)); }
+  else if (live && haversine(live, { lat, lon }) * 1000 > 8) { myHd = Math.round(bearing(live, { lat, lon })); ls.set('osgo-hd', String(myHd)); }
+  live = { lat, lon, acc: x && x.acc != null ? +x.acc : null }; liveAt = now;
+  const onJob = orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
+  // en course : toutes les 4 s dès que la voiture bouge (4 m mini), sinon signe de vie toutes les 15 s — le client suit en direct ;
+  // en attente : toutes les 45 s (100 m mini) ; immobile : une fois toutes les 3 min ; hors ligne : rien
+  const every = onJob ? GPS_JOB_MS : 45e3, minM = onJob ? 4 : GPS_MIN_M, beat = onJob ? 15e3 : 3 * 60e3;
+  if (me.online && store && (!lastSent || (now - lastSent.t >= every && haversine(lastSent, live) * 1000 > minM) || now - lastSent.t > beat || (onJob && !lastSent.job))) {
     lastSent = { ...live, t: now, job: onJob }; sendPos(now);
   }
   if (navOn) navTick();
@@ -1010,14 +1032,15 @@ function gps(on) {
   if (on && !gpsWatch) {
     if (SL) {
       gpsWatch = 'native';
-      Promise.resolve(SL.addListener('location', p => onPos(p.lat, p.lon))).then(h => { slHandle = h; });
-      SL.start({ title: 'Speed', text: t('gpsNotif'), interval: 5000, distance: 10 }).catch(() => { live = null; renderPro(); });
+      Promise.resolve(SL.addListener('location', p => onPos(p.lat, p.lon, p))).then(h => { slHandle = h; });
+      // service Android au premier plan : la position continue écran verrouillé et appli en arrière-plan (Huawei compris, sans Google)
+      SL.start({ title: 'Speed', text: t('gpsNotif'), interval: 3000, distance: 4 }).catch(() => { live = null; renderPro(); });
       if (!ls.get('osgo-batt')) { ls.set('osgo-batt', '1'); SL.battery({ ask: true }).catch(() => {}); } // Huawei : ne pas couper l'appli
       // première position tout de suite (dernière connue du téléphone), puis secours si le GPS ne répond pas (intérieur, Huawei sans Google)
       Promise.resolve(SL.getCurrent({})).then(p => { if (p && p.lat != null && !live) onPos(p.lat, p.lon); }).catch(() => {});
       setTimeout(() => { if (me.online && !live && navigator.geolocation) try { navigator.geolocation.getCurrentPosition(p => { if (!live) onPos(p.coords.latitude, p.coords.longitude); }, () => {}, { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); } catch (e) {} }, 4000);
     } else if (navigator.geolocation) {
-      gpsWatch = navigator.geolocation.watchPosition(p => onPos(p.coords.latitude, p.coords.longitude), () => { live = null; renderPro(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+      gpsWatch = navigator.geolocation.watchPosition(p => onPos(p.coords.latitude, p.coords.longitude, { acc: p.coords.accuracy, heading: p.coords.heading, speed: p.coords.speed }), () => { live = null; renderPro(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
     }
     // toujours pas de position après 25 s : position approximative = centre du village choisi dans le profil,
     // pour que le chauffeur reçoive quand même les commandes (corrigée dès que le GPS répond)
@@ -1027,6 +1050,8 @@ function gps(on) {
     if (gpsWatch === 'native') { SL.stop().catch(() => {}); if (slHandle) slHandle.remove(); slHandle = null; }
     else navigator.geolocation.clearWatch(gpsWatch);
     gpsWatch = null; live = null;
+    // hors ligne : plus personne ne voit la position (liste des clients autorisés vidée)
+    if (store && POSOK !== false) store.put('pos', UID, { on: false, vis: [], at: Date.now() }, 'set').catch(() => {});
   }
 }
 
@@ -1174,7 +1199,9 @@ function sosOpen(o) {
     <button class="sosb" data-a="sosShare" data-id="${esc(o ? o.id : '')}">📍 ${esc(t('sosShare'))}</button><button class="sosb" data-a="sosSpeed" data-id="${esc(o ? o.id : '')}">📣 ${esc(t('sosSpeed'))}</button>
     <p class="note" id="sosmsg" aria-live="polite"></p><button class="txtb" data-a="sosX">${esc(t('qrClose'))}</button></div>`;
 }
-const DRVL = {}; let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
+// suivi : état « signal perdu » / « hors connexion » mis à jour même sans nouvelle position
+setInterval(() => { if (TRK) renderClient(); }, 15000); window.addEventListener('online', () => { if (TRK) renderClient(); }); window.addEventListener('offline', () => { if (TRK) renderClient(); });
+const DRVL = {}; let TRK = null; let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
 const sosPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(gpsLast || myPos || null), { enableHighAccuracy: true, timeout: 8000 }); } catch (e) { ok(gpsLast || myPos || null); } });
 function againOrder(o) {
   $$('#v-client .tabs button')[0].click();
