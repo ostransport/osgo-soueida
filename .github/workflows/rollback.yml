@@ -8,6 +8,10 @@ on:
       version:
         description: "Numéro de version (8 caractères). Vide = la version précédente."
         required: false
+      essai:
+        description: "Essai : publier seulement sur une adresse de test (essai-retour.speedsweida.pages.dev), sans toucher au site en ligne."
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
@@ -43,9 +47,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Cloudflare non configuré"; exit 0; fi
-          npx --yes wrangler@3 pages deploy _site --project-name=speedsweida --branch=main --commit-dirty=true
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          B=main; [ "${{ github.event.inputs.essai }}" = "true" ] && B=essai-retour
+          npx --yes wrangler@3 pages deploy _site --project-name=speedsweida --branch=$B --commit-dirty=true
+      - if: github.event.inputs.essai != 'true'
+        uses: actions/configure-pages@v5
+      - if: github.event.inputs.essai != 'true'
+        uses: actions/upload-pages-artifact@v3
         with: { path: _site }
       - id: dep
+        if: github.event.inputs.essai != 'true'
         uses: actions/deploy-pages@v4

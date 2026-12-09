@@ -1,0 +1,56 @@
+# Vérifier l'installation de Speed (manuel) : règles, compte Robot et ses droits limités, notification, sauvegarde
+# chiffrée + restauration dans une base isolée, surveillance simulée, robot, retour arrière en essai.
+# Aucune commande créée, aucune donnée métier modifiée, site en ligne jamais touché.
+name: Vérifier l'installation Speed
+on:
+  workflow_dispatch:
+    inputs:
+      etape:
+        description: "avant | sauvegarde | apres"
+        required: true
+        default: avant
+      rollback_to:
+        description: "(apres) version attendue sur l'adresse de test du retour arrière"
+        required: false
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: read
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SPEED_BOT_EMAIL: ${{ secrets.SPEED_BOT_EMAIL }}
+      SPEED_BOT_PASSWORD: ${{ secrets.SPEED_BOT_PASSWORD }}
+      SPEED_BACKUP_KEY: ${{ secrets.SPEED_BACKUP_KEY }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      GH_TOKEN: ${{ github.token }}
+      ROLLBACK_TO: ${{ github.event.inputs.rollback_to }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.event.inputs.etape == 'avant'
+        name: Règles, Robot, droits, notification, erreurs de test
+        run: python3 scripts/verify_setup.py avant
+      - if: github.event.inputs.etape == 'avant'
+        name: Surveillance — panne simulée (aucune action réelle)
+        run: |
+          pip install -q playwright==1.63.0 && python -m playwright install --with-deps chromium > /dev/null
+          MON_SIMULATE=boot MON_DRYRUN=1 python scripts/monitor.py
+      - if: github.event.inputs.etape == 'sauvegarde'
+        name: Sauvegarde chiffrée puis restauration dans une base isolée (émulateur)
+        run: |
+          python3 scripts/backup_data.py
+          ls -la backup/
+          F=$(ls backup/*.enc | head -1)
+          echo "--- le fichier est illisible sans la clé :"; (openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass pass:mauvaise-cle -in "$F" > /dev/null 2>&1 && echo "LISIBLE (problème)") || echo "illisible sans la clé ✔"
+          echo "--- sauvegarde de la nuit (workflow Sauvegarde Speed) :"
+          RID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/runs?status=success&per_page=1" -q '.workflow_runs[0].id' || true)
+          [ -n "$RID" ] && gh run download "$RID" -R "$GITHUB_REPOSITORY" -D /tmp/art && ls -la /tmp/art/* || echo "aucune sauvegarde planifiée encore"
+          cd tests && npm install --no-audit --no-fund > /dev/null
+          npx firebase emulators:exec --only firestore --project speed-restore "python3 ../scripts/restore_backup.py ../$F"
+          for G in /tmp/art/*/*.enc; do [ -f "$G" ] && npx firebase emulators:exec --only firestore --project speed-restore2 "python3 ../scripts/restore_backup.py $G"; done; true
+      - if: github.event.inputs.etape == 'apres'
+        name: Robot, retour arrière, nettoyage
+        run: python3 scripts/verify_setup.py apres

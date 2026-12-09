@@ -19,6 +19,8 @@ NTFY = os.environ.get('NTFY_TOPIC', '').strip()
 ROLLBACK_H = 6          # une mise à jour peut être annulée automatiquement pendant 6 h après sa publication
 SPIKE_DEVICES = 5       # pic : au moins 5 téléphones différents qui plantent sur la nouvelle version en 30 min
 now = int(time.time() * 1000)
+SIM = os.environ.get('MON_SIMULATE', '')   # essai : 'boot' ou 'spike' simulé
+DRY = os.environ.get('MON_DRYRUN') == '1'  # essai : aucune action (ni retour arrière, ni ticket, ni notification, ni statut)
 
 def get(url, tries=3):
     for i in range(tries):
@@ -72,6 +74,7 @@ try:
         b.close()
 except ImportError:
     warn.append('contrôle de démarrage indisponible (Playwright absent)')
+if SIM == 'boot': boot_fail.append('Speed Go : panne SIMULÉE (essai)')
 if boot_fail: crit.append('Application qui ne démarre pas — ' + ' ; '.join(boot_fail))
 
 # 3. règles Firebase publiées
@@ -93,6 +96,8 @@ if tok and V:
     if len(devs) >= SPIKE_DEVICES: spike = f'pic d’erreurs : {len(devs)} téléphones plantent sur la version {V} en 30 min'; crit.append(spike)
 elif not (EMAIL and PW): warn.append('compte Robot non configuré : pas de suivi des erreurs des téléphones')
 
+if SIM == 'spike': spike = 'pic d’erreurs SIMULÉ (essai)'; crit.append(spike)
+
 # 5. retour automatique à la version précédente si la DERNIÈRE mise à jour est en cause
 rolled = ''
 def gh(method, path, body=None): return http(method, f'https://api.github.com/repos/{REPO}/{path}', body, gh=True)
@@ -108,7 +113,8 @@ if (boot_fail or spike) and GH and V:
         recent_rb = any(r['created_at'] > shas[0][1] for r in rb)
         if now - dep_at < ROLLBACK_H * 3600e3 and not recent_rb:
             prev = shas[1][0]
-            if gh('POST', 'actions/workflows/rollback.yml/dispatches', {'ref': 'main', 'inputs': {'version': prev}}) is not None:
+            if DRY: rolled = f'[ESSAI, rien n’est lancé] retour de la version {V} à la version {prev} serait déclenché'
+            elif gh('POST', 'actions/workflows/rollback.yml/dispatches', {'ref': 'main', 'inputs': {'version': prev}}) is not None:
                 rolled = f'retour automatique de la version {V} à la version {prev}'
         elif recent_rb: info.append('un retour en arrière a déjà été lancé pour cette mise à jour')
     elif shas and shas[0][0] != V: info.append('la version en ligne n’est pas la dernière publiée (retour en arrière déjà actif ?)')
@@ -117,6 +123,7 @@ if (boot_fail or spike) and GH and V:
 ok = not crit
 summary = ('✅ Tout fonctionne' if ok else '🚨 ' + ' | '.join(crit)) + (' — ' + rolled if rolled else '') + ('. Avertissements : ' + ' ; '.join(warn) if warn else '') + '. ' + ', '.join(info)
 print(summary)
+if DRY: sys.exit(0)
 
 def notify(title, msg, prio='high'):
     if not NTFY: return
