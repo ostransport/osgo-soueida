@@ -472,6 +472,16 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the robot cannot create an approved bug', bot.doc('bugs/z9').set({ m: 'x', approve: true }), false);
   await t('the owner approves a sensitive fix', boss.doc('bugs/a1b2c3').update({ approve: true }), true);
   await t('the robot updates status but keeps the approval', bot.doc('bugs/a1b2c3').update({ st: 'fixed', approve: true }), true);
+  // interdiction de modifier automatiquement les données financières : le robot (surveillance, sauvegarde) lit mais n'écrit jamais l'argent
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('wallets/cli').set({ bal: 10 }); await f.doc('orders/fin1').set({ cid: 'cli', status: 3, total: 9, service: 'taxi' }); });
+  await t('the robot writes the monitoring status', bot.doc('bugs/_monitor').set({ at: now, ok: true, msg: 'ok' }), true);
+  await t('the robot reads balances for the backup', bot.doc('wallets/cli').get(), true);
+  await t('the robot cannot change a balance', bot.doc('wallets/cli').set({ bal: 999 }), false);
+  await t('the robot cannot write the ledger', bot.doc('ledger/x1').set({ kind: 'refund', uid: 'cli', amt: 5, at: now }), false);
+  await t('the robot cannot record cash', bot.doc('cashset/x1').set({ by: 'bot', who: 'drv', kind: 'd', amt: 5 }), false);
+  await t('the robot cannot validate a withdrawal', bot.doc('wd/w2').update({ status: 'done' }), false);
+  await t('the robot cannot change an order price', bot.doc('orders/fin1').update({ total: 1 }), false);
+  await t('the robot cannot create vouchers', bot.doc('vouchers/v9').set({ amt: 50, used: false }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

@@ -58,6 +58,6 @@ with sync_playwright() as p:
         if el:
             k=D.query_selector('.slide.tmain .slk'); print('knob box', k.bounding_box(), 'slide box', el.bounding_box(), 'vh', D.viewport_size)
             slide(D, '.slide.tmain')
-    db=json.loads(D.evaluate("localStorage.getItem('osgo-demo-db')")); print('final', [(v['status'],v.get('pid')) for v in db['orders'].values()])
+    db=json.loads(D.evaluate("localStorage.getItem('osgo-demo-db')")); print('final', [(v['status'],v.get('pid')) for v in db['orders'].values()]); assert [v['status'] for v in db['orders'].values()]==[3], 'course taxi non terminée'
     D.screenshot(path='/tmp/e4.png'); C.wait_for_timeout(1500); C.screenshot(path='/tmp/e5.png')
     print('errors', errs[:5]); b.close()

@@ -1,0 +1,33 @@
+# Sauvegarde quotidienne chiffrée (2 h 37, Luxembourg) : commandes, comptes et soldes. Gratuit.
+# Lecture seule (compte « Robot » sans droit « finance »). Fichier chiffré AES-256 avec SPEED_BACKUP_KEY, gardé 30 jours :
+# Actions → « Sauvegarde Speed » → une exécution → Artifacts. Sans la clé, le fichier est illisible.
+name: Sauvegarde Speed
+on:
+  schedule:
+    - cron: '37 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sauvegarder (lecture seule, chiffré)
+        env:
+          SPEED_BOT_EMAIL: ${{ secrets.SPEED_BOT_EMAIL }}
+          SPEED_BOT_PASSWORD: ${{ secrets.SPEED_BOT_PASSWORD }}
+          SPEED_BACKUP_KEY: ${{ secrets.SPEED_BACKUP_KEY }}
+        run: python3 scripts/backup_data.py
+      - name: Vérifier qu'aucun fichier en clair n'est conservé
+        run: find backup -type f ! -name '*.enc' -delete 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-chiffree
+          path: backup/*.enc
+          retention-days: 30
+          if-no-files-found: ignore

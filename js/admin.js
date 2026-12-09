@@ -85,7 +85,7 @@ export function initAdmin(ctx) {
     const G = new Map();
     (S.errlog || []).forEach(e => { const g = G.get(e.sig) || { sig: e.sig, m: e.m, src: e.src, apps: new Set(), devs: new Map(), vs: new Set(), n: 0, first: e.at, last: e.at };
       g.n++; g.apps.add(e.app); g.devs.set((e.dev || '?') + ' · ' + (e.os || ''), (g.devs.get((e.dev || '?') + ' · ' + (e.os || '')) || 0) + 1); g.vs.add(e.v); g.first = Math.min(g.first, e.at); g.last = Math.max(g.last, e.at); G.set(e.sig, g); });
-    (S.bugs || []).filter(b => b.id !== '_robot').forEach(b => { if (!G.has(b.id)) G.set(b.id, { sig: b.id, m: b.m || '', src: b.src || '', apps: new Set(b.apps || []), devs: new Map((b.devs || []).map(d => [d, 1])), vs: new Set(b.vs || []), n: b.n || 0, first: b.first || 0, last: b.last || 0 }); });
+    (S.bugs || []).filter(b => b.id[0] !== '_').forEach(b => { if (!G.has(b.id)) G.set(b.id, { sig: b.id, m: b.m || '', src: b.src || '', apps: new Set(b.apps || []), devs: new Map((b.devs || []).map(d => [d, 1])), vs: new Set(b.vs || []), n: b.n || 0, first: b.first || 0, last: b.last || 0 }); });
     return [...G.values()].map(g => { const b = (S.bugs || []).find(x => x.id === g.sig) || {};
       const sev = b.sev || (g.n >= 10 || /write-refused|permission|Cannot read|is not a function|undefined|TypeError/i.test(g.m) ? 'h' : g.n >= 3 ? 'm' : 'l');
       return { ...g, b, sev, st: b.status || 'new' }; }).sort((a, b) => ({ h: 0, m: 1, l: 2 }[a.sev] - { h: 0, m: 1, l: 2 }[b.sev]) || b.last - a.last);
@@ -96,6 +96,8 @@ export function initAdmin(ctx) {
     const stl = x => t('bs_' + x.st) || x.st;
     return `<section class="apanel"><div class="aph"><h3>🤖 ${esc(t('bg_t'))}</h3><div class="fchips">${[['todo', t('bg_todo', L.filter(x => !done(x)).length)], ['done', t('bg_done', L.filter(done).length)], ['all', t('all')]].map(([v, l]) => `<button data-aa="bug-f" data-id="${v}" class="${f === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>
       <p class="note">${esc(t('bg_s'))} ${R ? esc(t('bg_robot', d(R.at), R.msg || '')) : esc(t('bg_norobot'))}</p>
+      ${(() => { const M = (S.bugs || []).find(x => x.id === '_monitor'), late = !M || Date.now() - (M.at || 0) > 45 * 60000;
+        return `<p class="note" style="font-weight:600;color:${late ? '#b45309' : M.ok ? '#047857' : '#b91c1c'}">🛰️ ${esc(late ? t('mn_none') : t('mn_last', d(M.at)))} ${M ? esc(M.msg || '') : ''}</p>`; })()}
       ${sel.length ? `<div class="scroll"><table><thead><tr><th>${esc(t('bg_sev'))}</th><th>${esc(t('bg_err'))}</th><th>${esc(t('bg_dev'))}</th><th>${esc(t('bg_n'))}</th><th>${esc(t('bg_st'))}</th><th>${esc(t('bg_fix'))}</th><th></th></tr></thead><tbody>${sel.map(x => `<tr>
         <td><span class="st ${SEV[x.sev][1]}">${esc(t(SEV[x.sev][0]))}</span></td>
         <td><b>${esc(x.m)}</b><br><span class="note">${esc([...x.apps].join(', '))} · ${esc(x.src || '')} · v ${esc([...x.vs].slice(-2).join(', '))}</span>${x.b.cause ? `<br><span class="note">🔎 ${esc(x.b.cause)}</span>` : ''}</td>

@@ -12,7 +12,10 @@ KEY = re.search(r'apiKey:\s*"([^"]+)"', open(f'{ROOT}/js/config.js').read()).gro
 PROJECT = re.search(r'projectId:\s*"([^"]+)"', open(f'{ROOT}/js/config.js').read()).group(1)
 EMAIL, PW, GH, REPO = os.environ.get('SPEED_BOT_EMAIL'), os.environ.get('SPEED_BOT_PASSWORD'), os.environ.get('GH_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-SENSITIVE = re.compile(r'firestore\.rules|js/wallet\.js|js/statements\.js|functions/|cashset|ledger|refund|wallet', re.I)
+SENSITIVE = re.compile(r'firestore\.rules|js/wallet\.js|js/statements\.js|functions/|cashset|ledger|refund|wallet|\.github/|scripts/', re.I)
+# argent : toute ligne modifiée qui parle de solde, prix, commission, paiement… → correction sensible (jamais publiée sans le propriétaire)
+FIN = re.compile(r'\b(bal|wallets?|ledger|cashset|refunds?|commissions?|comm|fees?|prices?|prix|tarifs?|total|sub|amt|amtc|amount|pay|paid|payout|withdraw|wd|tx|vouchers?|coupons?|cpn|tips?|bonus|cash)\b', re.I)
+def finTouch(f): return any(FIN.search(l) for l in (f.get('patch') or '').splitlines() if l[:1] in '+-' and l[:3] not in ('+++', '---'))
 
 def http(method, url, body=None, token=None, gh=False):
     h = {'Content-Type': 'application/json'}
@@ -79,7 +82,7 @@ def main():
             if not m or m.group(1) not in bugs: continue
             sig, b = m.group(1), bugs[m.group(1)]
             files = http('GET', f"https://api.github.com/repos/{REPO}/pulls/{pr['number']}/files?per_page=100", gh=True) or []
-            sens = any(SENSITIVE.search(f['filename']) for f in files) or any(l['name'] == 'sensible' for l in pr.get('labels', []))
+            sens = any(SENSITIVE.search(f['filename']) or finTouch(f) or not f.get('patch') for f in files) or any(l['name'] == 'sensible' for l in pr.get('labels', []))
             st = 'merged' if pr.get('merged_at') else 'proposed' if pr['state'] == 'open' else b.get('status', 'new')
             upd = {'pr': pr['html_url'], 'prn': pr['number'], 'fix': pr['title'][:200], 'sensitive': sens, 'status': st}
             # publication : tous les tests verts, puis non sensible → automatique ; sensible → seulement si le propriétaire a approuvé

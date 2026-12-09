@@ -3,7 +3,7 @@
 import subprocess, sys, re, os, time, shutil, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.dirname(os.path.abspath(__file__))
-ALL = ['te2e','ttrk','tfood4','tfood5','tms','tstack','tbatch','tbon','tasg4','trd2','tsch','tcpn','ttip','tstf','tgo','tset2','tstore','tstore2','tsur','tadmx','tarch','thrs','tdel','tticket','tfst','tadm4','tspro','tmkt','tswitch','tdg','tapx','tqr']
+ALL = ['tcycle','te2e','ttrk','tfood4','tfood5','tms','tstack','tbatch','tbon','tasg4','trd2','tsch','tcpn','ttip','tstf','tgo','tset2','tstore','tstore2','tsur','tadmx','tarch','thrs','tdel','tticket','tfst','tadm4','tspro','tmkt','tswitch','tdg','tapx','tqr']
 names = sys.argv[1:] or ALL
 for f in os.listdir(HERE):
     if f.endswith('.py'): shutil.copy(os.path.join(HERE, f), '/tmp/' + f)   # les scénarios s'appellent entre eux par /tmp
