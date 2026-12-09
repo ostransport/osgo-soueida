@@ -79,11 +79,38 @@ export function initAdmin(ctx) {
     return `<section class="apanel"><div class="aph"><h3>🗺️ ${esc(t('cty_t'))}</h3>${searchBox('cities')}</div><p class="note">${esc(t('cty_s'))}</p>
       <div class="scroll"><table><thead><tr><th>${esc(t('cty_c'))}</th><th>${esc(t('cty_st'))}</th><th>${esc(t('tb'))}</th><th>${esc(t('tk'))}</th><th>${esc(t('fb'))}</th><th>${esc(t('fk'))}</th><th>${esc(t('cty_mgr'))}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note" id="ctymsg"></p></section>`;
   }
+  // ---------- bugs : erreurs réelles des téléphones (errlog), analyse du robot (bugs), approbation des corrections ----------
+  const SEV = { h: ['bg_h', 's9'], m: ['bg_m', 's2'], l: ['bg_l', 's1'] };
+  function bugList() {
+    const G = new Map();
+    (S.errlog || []).forEach(e => { const g = G.get(e.sig) || { sig: e.sig, m: e.m, src: e.src, apps: new Set(), devs: new Map(), vs: new Set(), n: 0, first: e.at, last: e.at };
+      g.n++; g.apps.add(e.app); g.devs.set((e.dev || '?') + ' · ' + (e.os || ''), (g.devs.get((e.dev || '?') + ' · ' + (e.os || '')) || 0) + 1); g.vs.add(e.v); g.first = Math.min(g.first, e.at); g.last = Math.max(g.last, e.at); G.set(e.sig, g); });
+    (S.bugs || []).filter(b => b.id !== '_robot').forEach(b => { if (!G.has(b.id)) G.set(b.id, { sig: b.id, m: b.m || '', src: b.src || '', apps: new Set(b.apps || []), devs: new Map((b.devs || []).map(d => [d, 1])), vs: new Set(b.vs || []), n: b.n || 0, first: b.first || 0, last: b.last || 0 }); });
+    return [...G.values()].map(g => { const b = (S.bugs || []).find(x => x.id === g.sig) || {};
+      const sev = b.sev || (g.n >= 10 || /write-refused|permission|Cannot read|is not a function|undefined|TypeError/i.test(g.m) ? 'h' : g.n >= 3 ? 'm' : 'l');
+      return { ...g, b, sev, st: b.status || 'new' }; }).sort((a, b) => ({ h: 0, m: 1, l: 2 }[a.sev] - { h: 0, m: 1, l: 2 }[b.sev]) || b.last - a.last);
+  }
+  function bugsHtml() {
+    const f = S.bugf || 'todo', L = bugList(), done = x => ['fixed', 'merged', 'ignored'].includes(x.st), sel = L.filter(x => f === 'all' || (f === 'done' ? done(x) : !done(x)));
+    const R = (S.bugs || []).find(x => x.id === '_robot'), d = ms => ms ? new Date(ms).toLocaleString() : '—';
+    const stl = x => t('bs_' + x.st) || x.st;
+    return `<section class="apanel"><div class="aph"><h3>🤖 ${esc(t('bg_t'))}</h3><div class="fchips">${[['todo', t('bg_todo', L.filter(x => !done(x)).length)], ['done', t('bg_done', L.filter(done).length)], ['all', t('all')]].map(([v, l]) => `<button data-aa="bug-f" data-id="${v}" class="${f === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>
+      <p class="note">${esc(t('bg_s'))} ${R ? esc(t('bg_robot', d(R.at), R.msg || '')) : esc(t('bg_norobot'))}</p>
+      ${sel.length ? `<div class="scroll"><table><thead><tr><th>${esc(t('bg_sev'))}</th><th>${esc(t('bg_err'))}</th><th>${esc(t('bg_dev'))}</th><th>${esc(t('bg_n'))}</th><th>${esc(t('bg_st'))}</th><th>${esc(t('bg_fix'))}</th><th></th></tr></thead><tbody>${sel.map(x => `<tr>
+        <td><span class="st ${SEV[x.sev][1]}">${esc(t(SEV[x.sev][0]))}</span></td>
+        <td><b>${esc(x.m)}</b><br><span class="note">${esc([...x.apps].join(', '))} · ${esc(x.src || '')} · v ${esc([...x.vs].slice(-2).join(', '))}</span>${x.b.cause ? `<br><span class="note">🔎 ${esc(x.b.cause)}</span>` : ''}</td>
+        <td><span class="note">${[...x.devs.entries()].slice(0, 4).map(([k, n]) => esc(k) + ' ×' + n).join('<br>')}</span></td>
+        <td>${x.n}<br><span class="note">${esc(d(x.last))}</span></td>
+        <td>${esc(stl(x))}${x.b.approve ? ' ✓' : ''}</td>
+        <td>${x.b.fix ? esc(x.b.fix) : '—'}${x.b.pr ? `<br><a class="lnk" href="${esc(x.b.pr)}" target="_blank" rel="noopener">${esc(t('bg_pr'))}</a>` : ''}${x.b.sensitive ? `<br><b class="err">${esc(t('bg_sens'))}</b>` : ''}${x.b.issue ? `<br><a class="lnk" href="${esc(x.b.issue)}" target="_blank" rel="noopener">${esc(t('bg_issue'))}</a>` : ''}</td>
+        <td>${isOwner() ? (x.b.pr && !x.b.approve && !done(x) ? `<button class="pri" data-aa="bug-ok" data-id="${esc(x.sig)}">${esc(t('bg_ok'))}</button>` : '') + (!done(x) ? `<button data-aa="bug-ign" data-id="${esc(x.sig)}">${esc(t('bg_ign'))}</button>` : `<button data-aa="bug-re" data-id="${esc(x.sig)}">${esc(t('bg_re'))}</button>`) : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="note">✓ ${esc(t('bg_none'))}</p>`}
+      <p class="note">⏪ ${esc(t('bg_rb'))} <a class="lnk" href="https://github.com/speedsweida/speed/actions/workflows/rollback.yml" target="_blank" rel="noopener">${esc(t('bg_rbL'))}</a></p></section>`;
+  }
   // ---------- centre technique (propriétaire seulement) ----------
   function tech() {
     const M = (S.conf && S.conf.maint) || {}, m = window.__fsm || null, apps = [['all', t('tc_all')], ['go', 'Speed Go'], ['driver', 'Speed Driver'], ['store', 'Speed Store'], ['fleet', 'Speed Fleet']];
     const E = (window.__errs || []).slice(-30).reverse(), n = k => (ctx[k] ? ctx[k]() : []).length;
-    return `<section class="apanel"><h3>🛠️ ${esc(t('tc_mt'))}</h3><p class="note">${esc(t('tc_ms'))}</p>
+    return bugsHtml() + `<section class="apanel"><h3>🛠️ ${esc(t('tc_mt'))}</h3><p class="note">${esc(t('tc_ms'))}</p>
         <div class="fperms">${apps.map(([k, l]) => `<label class="chk"><input type="checkbox" data-mnt="${k}" ${M[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
         <label><span>${esc(t('tc_msg'))}</span><input id="mntmsg" maxlength="160" value="${esc(M.msg || '')}"></label><button class="pri" data-aa="mnt-save">${esc(t('save'))}</button><p class="note" id="mntok"></p></section>
       <section class="apanel"><h3>📊 ${esc(t('tc_use'))}</h3><p class="note">${esc(t('tc_useS'))}</p>
@@ -442,6 +469,7 @@ export function initAdmin(ctx) {
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null;
     if (S.sec === 'map') { if (!el.querySelector('#amap')) el.innerHTML = `<div class="amapw"><div id="amap"></div></div><div id="amapl" class="fpanel"></div>`; drawMap(); }
+    if (S.sec === 'tech' && !S.bugW && ctx.store) { S.bugW = true; const st = ctx.store(); st.watch('errlog', [['at', '>=', Date.now() - 14 * 864e5]], d => { S.errlog = d || []; if (S.sec === 'tech') render(); }, 1000); st.watch('bugs', [], d => { S.bugs = d || []; if (S.sec === 'tech') render(); }, 500); }
     const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance: () => books() + finance(), team, cash: cashSec, cities, tech, growth }[S.sec];
     { const v = document.getElementById('v-admin'); if (v) v.classList.toggle('ro', roOnly()); }
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
@@ -489,6 +517,9 @@ export function initAdmin(ctx) {
     if (a === 'ask') { S.confirm = b.dataset.k + id; render(); return; }
     if (a === 'd-gran') { S.df.gran = +id; render(); return; }
     if (a === 'tk-f') { S.tkf = id; render(); return; }
+    if (a === 'bug-f') { S.bugf = id; render(); return; }
+    if ((a === 'bug-ok' || a === 'bug-ign' || a === 'bug-re') && isOwner()) { if (a === 'bug-ok' && !confirm(t('bg_okQ'))) return;
+      await ctx.put('bugs', id, a === 'bug-ok' ? { approve: true, appAt: Date.now(), appBy: ctx.uid() } : { status: a === 'bug-ign' ? 'ignored' : 'new', upd: Date.now() }, 'set'); return; }
     if (a === 'o-clr') { S.f.orders = 'all'; S.f.svc = 'all'; S.q.orders = ''; render(); return; }
     if (a === 'bn-add' && can('marketing')) { const ti = $('#bnti').value.trim().slice(0, 50); if (!ti) { $('#bnti').focus(); return; } const d = v => v ? new Date(v + 'T00:00').getTime() : 0;
       const ok = await ctx.put('banners', 'b' + Date.now().toString(36), { title: ti, txt: $('#bntx').value.trim().slice(0, 120), svc: $('#bnsv').value, city: $('#bnct').value, from: d($('#bnf').value), to: d($('#bnto').value) ? d($('#bnto').value) + 864e5 - 1 : 0, col: $('#bncol').value, on: true, by: ctx.uid(), at: Date.now() }); if (!ok) alert(t('refused')); return; }
@@ -643,7 +674,7 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-09').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-09b').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });

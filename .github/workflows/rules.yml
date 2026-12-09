@@ -3,6 +3,9 @@ on:
   # à chaque modification : la publication Cloudflare n'a lieu que si ces tests réussissent
   push:
     branches: [main]
+  # corrections proposées par le robot : testées avant toute fusion (jamais publiées depuis une branche)
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 jobs:
   rules:
@@ -17,3 +20,26 @@ jobs:
         run: npm install --no-audit --no-fund
       - working-directory: tests
         run: npx firebase emulators:exec --only firestore --project speed-test "node rules.test.mjs"
+
+  # tous les parcours de commande dans un vrai navigateur (Speed Go, Driver, Store, Fleet, Pro, Admin), en 4 groupes en parallèle
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - "te2e ttrk tfood4 tfood5 tms tstack tbatch tbon"
+          - "tasg4 trd2 tsch tcpn ttip tstf tgo tset2"
+          - "tstore tstore2 tsur tadmx tarch thrs tdel tticket"
+          - "tfst tadm4 tspro tmkt tswitch tdg tapx tqr"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q playwright qrcode pillow
+          python -m playwright install --with-deps chromium > /dev/null
+          npm i --prefix /tmp/lf leaflet@1.9.4 --no-audit --no-fund > /dev/null
+          python tests/e2e/make_qr.py
+      - run: python tests/e2e/run.py ${{ matrix.group }}

@@ -1,0 +1,30 @@
+# Robot Speed : toutes les heures, analyse des erreurs réelles des téléphones (errlog → bugs),
+# suivi des corrections proposées (branches robot/*) et publication des corrections NON sensibles
+# dont tous les tests sont verts. Les corrections sensibles attendent l'approbation dans Speed Admin.
+# Gratuit (GitHub Actions, dépôt public). Fonctionne même quand personne n'est connecté.
+name: Robot Speed
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+concurrency:
+  group: robot
+  cancel-in-progress: false
+jobs:
+  robot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Erreurs → bugs → corrections
+        env:
+          SPEED_BOT_EMAIL: ${{ secrets.SPEED_BOT_EMAIL }}
+          SPEED_BOT_PASSWORD: ${{ secrets.SPEED_BOT_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/robot_sync.py

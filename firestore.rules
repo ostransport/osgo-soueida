@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-09 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-09b (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -608,9 +608,26 @@ service cloud.firestore {
       allow create: if authed() && id.matches('h([0-9]|1[0-9]|2[0-3])') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
       allow update: if authed() && id.matches('h([0-9]|1[0-9]|2[0-3])') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
     }
+    // erreurs réelles des téléphones (ajout seulement, petites, sans données personnelles) ; lues par le propriétaire et le robot (« tech »)
+    match /errlog/{id} {
+      allow create: if authed() && request.resource.data.keys().hasOnly(['app', 'v', 'm', 'src', 'dev', 'os', 'role', 'sig', 'at'])
+                    && request.resource.data.m is string && request.resource.data.m.size() <= 300 && request.resource.data.get('src', '') is string && request.resource.data.get('src', '').size() <= 200
+                    && request.resource.data.sig is string && request.resource.data.sig.size() <= 16 && request.resource.data.get('dev', '') is string && request.resource.data.get('dev', '').size() <= 90
+                    && request.resource.data.at is int && request.resource.data.at > request.time.toMillis() - 600000 && request.resource.data.at < request.time.toMillis() + 600000;
+      allow read: if canR('tech');
+      allow update, delete: if false;
+    }
+    // bugs analysés (robot : compte d'équipe avec le droit « tech ») ; le propriétaire approuve la publication d'une correction
+    match /bugs/{sig} {
+      allow read: if canR('tech');
+      // seul le propriétaire approuve une correction (le robot ne peut jamais s'approuver lui-même)
+      allow create: if can('tech') && (isOwner() || request.resource.data.get('approve', false) == false);
+      allow update: if can('tech') && (isOwner() || request.resource.data.get('approve', false) == resource.data.get('approve', false));
+      allow delete: if isOwner();
+    }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-09';
+      allow get: if v == '2026-12-09b';
     }
     match /config/{id} {
       allow read: if true;

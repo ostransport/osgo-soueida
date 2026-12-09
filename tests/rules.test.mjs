@@ -446,7 +446,32 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-09').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-09b').get(), true);
+  await t('old rules version marker refused', cli.doc('rulesv/2026-12-09').get(), false);
+}
+
+// --- erreurs réelles des téléphones → Centre technique ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore();
+    await f.doc('admins/bot').set({ role: 'staff', active: true, perms: { tech: true, audit: true } });
+    await f.doc('admins/aud').set({ role: 'staff', active: true, perms: { audit: true } }); });
+  const bot = as('bot'), aud = as('aud'), now = Date.now();
+  const e = { app: 'driver', v: 'abc12345', m: 'TypeError: x is null', src: 'app.js:10', dev: 'Android 12 Huawei', os: 'android', role: 'pro', sig: 'a1b2c3', at: now };
+  await t('a phone reports an error', drv.doc('errlog/e1').set(e), true);
+  await t('error reports cannot carry extra personal fields', drv.doc('errlog/e2').set({ ...e, phone: '0999' }), false);
+  await t('error message length is limited', drv.doc('errlog/e3').set({ ...e, m: 'x'.repeat(400) }), false);
+  await t('error time must be now', drv.doc('errlog/e4').set({ ...e, at: now - 3600000 }), false);
+  await t('signed-out visitors cannot report', env.unauthenticatedContext().firestore().doc('errlog/e5').set(e), false);
+  await t('a user cannot read error reports', drv.doc('errlog/e1').get(), false);
+  await t('a user cannot change an error report', drv.doc('errlog/e1').update({ m: 'y' }), false);
+  await t('the robot (tech) reads error reports', bot.doc('errlog/e1').get(), true);
+  await t('the robot writes the analysed bug', bot.doc('bugs/a1b2c3').set({ m: 'TypeError', n: 3, sev: 'high', st: 'open' }), true);
+  await t('audit reads bugs', aud.doc('bugs/a1b2c3').get(), true);
+  await t('audit cannot approve a fix', aud.doc('bugs/a1b2c3').update({ approve: true }), false);
+  await t('a client cannot read or approve bugs', cli.doc('bugs/a1b2c3').update({ approve: true }), false);
+  await t('the robot cannot approve a fix itself', bot.doc('bugs/a1b2c3').update({ approve: true }), false);
+  await t('the robot cannot create an approved bug', bot.doc('bugs/z9').set({ m: 'x', approve: true }), false);
+  await t('the owner approves a sensitive fix', boss.doc('bugs/a1b2c3').update({ approve: true }), true);
+  await t('the robot updates status but keeps the approval', bot.doc('bugs/a1b2c3').update({ st: 'fixed', approve: true }), true);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

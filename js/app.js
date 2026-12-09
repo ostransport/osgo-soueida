@@ -20,7 +20,7 @@ try { window.__bm && __bm('modules'); } catch (e) {}
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-window.__errs = []; { const pushE = m => { try { window.__errs.push({ at: Date.now(), m: String(m).slice(0, 200) }); if (window.__errs.length > 50) window.__errs.shift(); } catch (e) {} }; window.addEventListener('error', e => pushE(e.message || e)); window.addEventListener('unhandledrejection', e => pushE((e.reason && (e.reason.message || e.reason)) || 'promise')); }
+window.__errs = []; { const pushE = (m, src) => { try { window.__errs.push({ at: Date.now(), m: String(m).slice(0, 200) }); if (window.__errs.length > 50) window.__errs.shift(); if (window.__repErr) window.__repErr(m, src); } catch (e) {} }; window.addEventListener('error', e => pushE(e.message || e, (e.filename || '').split('/').pop().split('?')[0] + ':' + (e.lineno || 0))); window.addEventListener('unhandledrejection', e => pushE((e.reason && (e.reason.message || e.reason)) || 'promise')); }
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let lang = ls.get('osgo-lang') || 'ar'; // langue officielle des plateformes : l'arabe ; 2e langue : l'anglais
 
@@ -1610,7 +1610,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
-async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); window.__wrej = { c, at: Date.now(), code: (e && e.code) || String(e), keys: Object.keys(data || {}).join(',') }; sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
+async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); window.__wrej = { c, at: Date.now(), code: (e && e.code) || String(e), keys: Object.keys(data || {}).join(',') }; if (window.__repErr && !/unavailable|network/i.test(window.__wrej.code)) window.__repErr('write-refused ' + c + ' ' + window.__wrej.code + ' [' + window.__wrej.keys + ']', 'put:' + c); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
 function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [], av: me.av || '' } : {}), name: me.name, phone: '', busy: !!me.busy, seen: Date.now(), skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: (me.updatedAt = Date.now()), ...(me.online && live ? { ogh: geohash(live.lat, live.lon, 6), cl: { lat: coarse(live.lat), lon: coarse(live.lon) } } : { ogh: null }) }, !create); if (!create && store && isReg('pro') && !me.online) put('pos', UID, { on: false, vis: [], at: Date.now() }, 'set'); }
 
 // ---------- événements ----------
@@ -2511,3 +2511,19 @@ window.speedForceUpdate = forceUpdate;
 if (APPV_NOW && APPV_NOW !== '__V__' && !/localhost|127\.0\.0\.1/.test(location.hostname)) setTimeout(() => fetch('v.json?d=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === APPV_NOW) return; if (sessionStorage.getItem('osgo-upd') === j.v) return; sessionStorage.setItem('osgo-upd', j.v); forceUpdate(); // une seule fois par version
 }).catch(() => {}), 3000);
+
+// ---------- remontée des erreurs réelles des téléphones vers le Centre technique (errlog) ----------
+// 10 rapports au plus par téléphone et par jour, une seule fois par erreur : coût Firebase minimal ; aucune donnée personnelle.
+window.__repErr = (m, src) => {
+  try {
+    if (!store || store.mode !== 'firebase' || !UID) return;
+    const day = new Date().toISOString().slice(0, 10), msg = String(m || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>').replace(/\d{6,}/g, '<n>').slice(0, 300), where = String(src || '').slice(0, 200);
+    let st = {}; try { st = JSON.parse(ls.get('osgo-errs') || '{}'); } catch (e) {} if (st.d !== day) st = { d: day, n: 0, s: {} };
+    let h = 5381; for (const c of msg.replace(/\d+/g, '#') + '|' + where.replace(/:\d+$/, '')) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; const sig = h.toString(36);
+    if (st.n >= 10 || st.s[sig]) return; st.n++; st.s[sig] = 1; ls.set('osgo-errs', JSON.stringify(st));
+    const ua = navigator.userAgent, and = /Android ([\d.]+);\s*([^;)]+)/.exec(ua), ios = /(iPhone|iPad).*OS (\d+)/.exec(ua);
+    const dev = (and ? and[2].replace(/Build\/.*/, '').trim() : ios ? ios[1] : /Windows|Macintosh|Linux/.exec(ua)?.[0] || 'autre').slice(0, 80) + (/HuaweiBrowser|HUAWEI|HONOR|HMSCore/i.test(ua) || /HUAWEI|ELS-|ANA-|NOH-|VOG-|ELE-|LYA-|JNY-/i.test(and ? and[2] : '') ? ' (Huawei)' : '');
+    const os = and ? 'Android ' + and[1] : ios ? 'iOS ' + ios[2] : 'web';
+    store.put('errlog', day + '_' + sig + '_' + Math.random().toString(36).slice(2, 7), { app: String(APP || view() || 'web').slice(0, 12), v: APPV_NOW.slice(0, 12), m: msg, src: where, dev, os: os.slice(0, 20), role: String(acctRole() || (store.isAdmin ? 'admin' : '-')).slice(0, 10), sig, at: Date.now() }).catch(() => {});
+  } catch (e) {}
+};
