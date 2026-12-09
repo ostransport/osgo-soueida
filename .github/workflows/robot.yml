@@ -1,6 +1,7 @@
 # Robot Speed : toutes les heures, analyse des erreurs réelles des téléphones (errlog → bugs),
-# suivi des corrections proposées (branches robot/*) et publication des corrections NON sensibles
-# dont tous les tests sont verts. Les corrections sensibles attendent l'approbation dans Speed Admin.
+# suivi des corrections proposées (branches robot/*). AUCUNE correction n'est publiée sans « Approuver et publier »
+# du propriétaire dans Speed Admin › Centre technique (puis tous les tests doivent être verts).
+# Lancé par le minuteur Cloudflare (toutes les heures), la planification GitHub (en secours) ou à la main.
 # Gratuit (GitHub Actions, dépôt public). Fonctionne même quand personne n'est connecté.
 name: Robot Speed
 on:

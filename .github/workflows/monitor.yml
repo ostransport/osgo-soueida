@@ -1,23 +1,34 @@
 # Surveillance de Speed 24 h/24 (gratuit : GitHub Actions, dépôt public). Fonctionne même quand personne n'est connecté.
-#  - toutes les 10 minutes : site en ligne, démarrage de chaque appli, règles Firebase, pic d'erreurs sur les téléphones ;
+#  - toutes les 30 minutes : site en ligne, démarrage de chaque appli, règles Firebase, pic d'erreurs sur les téléphones ;
 #    problème critique → ticket « critique » + notification ; mise à jour fautive → retour automatique à la version précédente.
 #  - chaque nuit (3 h 41, Luxembourg) : tous les parcours de commande rejoués (réception, acceptation, livraison).
+# Déclenchement : le minuteur Cloudflare « speed-minuteur » (fiable, gratuit) + la planification GitHub (en secours) + manuel.
 name: Surveillance Speed
+run-name: "Surveillance ${{ (github.event.schedule == '41 2 * * *' || inputs.mode == 'nuit') && '— tests de la nuit' || inputs.mode == 'tout' && '— complète' || '— contrôle du site' }} (${{ github.event_name == 'schedule' && 'planification GitHub' || inputs.source || 'manuel' }})"
 on:
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '7,37 * * * *'
     - cron: '41 2 * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "live = contrôle du site ; nuit = tous les parcours de commande ; tout = les deux"
+        required: false
+        default: live
+      source:
+        description: "manuel ou minuteur"
+        required: false
+        default: manuel
 permissions:
   contents: read
   issues: write
   actions: write
 concurrency:
-  group: monitor-${{ github.event.schedule == '41 2 * * *' && 'nuit' || 'live' }}
+  group: monitor-${{ (github.event.schedule == '41 2 * * *' || inputs.mode == 'nuit') && 'nuit' || 'live' }}
   cancel-in-progress: false
 jobs:
   live:
-    if: github.event.schedule != '41 2 * * *'
+    if: github.event_name == 'schedule' && github.event.schedule != '41 2 * * *' || github.event_name == 'workflow_dispatch' && inputs.mode != 'nuit'
     runs-on: ubuntu-latest
     timeout-minutes: 9
     steps:
@@ -33,9 +44,10 @@ jobs:
           SPEED_BOT_PASSWORD: ${{ secrets.SPEED_BOT_PASSWORD }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           GH_TOKEN: ${{ github.token }}
+          MON_AUTO: ${{ github.event_name == 'schedule' || inputs.source == 'minuteur' }}
         run: python scripts/monitor.py
   nuit:
-    if: github.event.schedule == '41 2 * * *' || github.event_name == 'workflow_dispatch'
+    if: github.event.schedule == '41 2 * * *' || github.event_name == 'workflow_dispatch' && (inputs.mode == 'nuit' || inputs.mode == 'tout')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

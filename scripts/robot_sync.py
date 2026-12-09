@@ -2,8 +2,8 @@
 #  1. lit les erreurs des dernières 26 h (collection errlog) avec le compte d'équipe « Robot » (droit « tech » + « audit »)
 #  2. nouveau bug → fiche bugs/{sig} (gravité, appareils, versions) + ticket GitHub « bug-auto » pour l'analyse par Claude
 #  3. suit les corrections proposées (pull requests « robot/<sig> ») : état, résumé, sensible ou non
-#  4. publie : correction NON sensible avec tous les tests verts → fusion automatique ;
-#     correction sensible → seulement après « Approuver et publier » dans le Centre technique
+#  4. publie une correction SEULEMENT après « Approuver et publier » du propriétaire dans le Centre technique,
+#     et seulement si tous les tests sont verts (rien n'est publié automatiquement)
 #  Aucune clé secrète dans le code : SPEED_BOT_EMAIL / SPEED_BOT_PASSWORD dans les secrets GitHub.
 import json, os, re, sys, time, urllib.request, urllib.error
 
@@ -15,6 +15,9 @@ FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default
 SENSITIVE = re.compile(r'firestore\.rules|js/wallet\.js|js/statements\.js|functions/|cashset|ledger|refund|wallet|treso|\.github/|scripts/', re.I)
 # argent : toute ligne modifiée qui parle de solde, prix, commission, paiement… → correction sensible (jamais publiée sans le propriétaire)
 FIN = re.compile(r'\b(bal|wallets?|ledger|cashset|refunds?|commissions?|comm|fees?|prices?|prix|tarifs?|total|sub|amt|amtc|amount|pay|paid|payout|withdraw|wd|tx|vouchers?|coupons?|cpn|tips?|bonus|cash|treso\w*|apports?|d[ée]penses?|usd|eur|syp|rate)\b', re.I)
+def may_merge(green, sensitive, approve):
+    # règle du propriétaire : aucune correction publiée sans son autorisation (sensible ou non)
+    return bool(green) and approve is True
 def finTouch(f): return any(FIN.search(l) for l in (f.get('patch') or '').splitlines() if l[:1] in '+-' and l[:3] not in ('+++', '---'))
 
 def http(method, url, body=None, token=None, gh=False):
@@ -85,11 +88,12 @@ def main():
             sens = any(SENSITIVE.search(f['filename']) or finTouch(f) or not f.get('patch') for f in files) or any(l['name'] == 'sensible' for l in pr.get('labels', []))
             st = 'merged' if pr.get('merged_at') else 'proposed' if pr['state'] == 'open' else b.get('status', 'new')
             upd = {'pr': pr['html_url'], 'prn': pr['number'], 'fix': pr['title'][:200], 'sensitive': sens, 'status': st}
-            # publication : tous les tests verts, puis non sensible → automatique ; sensible → seulement si le propriétaire a approuvé
+            # publication : JAMAIS automatique. Toute correction attend « Approuver et publier » du propriétaire dans le Centre technique,
+            # puis tous les tests doivent être verts.
             if pr['state'] == 'open' and not pr.get('draft'):
                 runs = (http('GET', f"https://api.github.com/repos/{REPO}/commits/{pr['head']['sha']}/check-runs?per_page=100", gh=True) or {}).get('check_runs', [])
                 green = runs and all(r['status'] == 'completed' and r['conclusion'] in ('success', 'skipped', 'neutral') for r in runs)
-                if green and (not sens or b.get('approve') is True):
+                if may_merge(green, sens, b.get('approve')):
                     if http('PUT', f"https://api.github.com/repos/{REPO}/pulls/{pr['number']}/merge", {'merge_method': 'squash'}, gh=True) is not None:
                         upd['status'] = 'merged'; merged += 1
                         http('POST', f'https://api.github.com/repos/{REPO}/actions/workflows/rules.yml/dispatches', {'ref': 'main'}, gh=True)  # tests + publication

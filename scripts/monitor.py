@@ -32,6 +32,13 @@ def get(url, tries=3):
         if i < tries - 1: time.sleep(20)
     return last
 
+# lancement automatique (minuteur ou planification GitHub) : pas de double contrôle si un autre a eu lieu il y a moins de 20 min
+if os.environ.get('MON_AUTO') == 'true' and GH:
+    rr = (http('GET', f'https://api.github.com/repos/{REPO}/actions/workflows/monitor.yml/runs?per_page=10', gh=True) or {}).get('workflow_runs', [])
+    me_id = os.environ.get('GITHUB_RUN_ID', '')
+    recent = [r for r in rr if str(r['id']) != me_id and 'nuit' not in str(r.get('display_title', '')) and r.get('conclusion') in (None, 'success') and calendar.timegm(time.strptime(r['created_at'], '%Y-%m-%dT%H:%M:%SZ')) * 1000 > now - 20 * 60000]
+    if recent: print('Contrôle déjà fait il y a moins de 20 minutes : rien à faire.'); sys.exit(0)
+
 crit, warn, info = [], [], []
 # 1. disponibilité + version
 live = {}

@@ -20,6 +20,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - working-directory: tests
         run: npx firebase emulators:exec --only firestore --project speed-test "node rules.test.mjs"
+      - name: Aucune correction publiée sans l'autorisation du propriétaire (robot)
+        run: python3 tests/robot_test.py
 
   # tous les parcours de commande dans un vrai navigateur (Speed Go, Driver, Store, Fleet, Pro, Admin), en 4 groupes en parallèle
   e2e:
