@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       etape:
-        description: "avant | sauvegarde | apres"
+        description: "avant | sauvegarde | apres | hebergement"
         required: true
         default: avant
       rollback_to:
@@ -66,3 +66,9 @@ jobs:
       - if: always() && github.event.inputs.etape == 'apres'
         name: Robot, retour arrière, nettoyage
         run: python3 scripts/verify_setup.py apres
+      - if: always() && github.event.inputs.etape == 'hebergement'
+        name: Hébergement (DNS, HTTPS, certificats, version, e-mail OVH) — lecture seule
+        env:
+          CF_T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash scripts/check_hosting.sh
