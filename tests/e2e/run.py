@@ -7,7 +7,17 @@ ALL = ['te2e','ttrk','tfood4','tfood5','tms','tstack','tbatch','tbon','tasg4','t
 names = sys.argv[1:] or ALL
 for f in os.listdir(HERE):
     if f.endswith('.py'): shutil.copy(os.path.join(HERE, f), '/tmp/' + f)   # les scénarios s'appellent entre eux par /tmp
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+# serveur de test : pas de service worker (il contournerait le blocage réseau des tests et joindrait le vrai Firebase)
+SRV = r'''
+import http.server, functools
+class H(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.split('?')[0].endswith('/sw.js'): self.send_error(404); return
+        super().do_GET()
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(('', 8766), functools.partial(H, directory=%r)).serve_forever()
+''' % ROOT
+srv = subprocess.Popen([sys.executable, '-c', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(50):
     try: urllib.request.urlopen('http://localhost:8766/', timeout=1); break
     except Exception: time.sleep(0.2)
@@ -19,7 +29,7 @@ for n in names:
     except subprocess.TimeoutExpired as e: out, rc = 'TIMEOUT', -9
     ok = rc == 0 and not bad.search(out)
     print(f"{'✓' if ok else '✗'} {n} ({time.time()-t0:.0f}s)", flush=True)
-    if not ok: fails.append(n); print('\n'.join(out.strip().splitlines()[-25:]), flush=True)
+    if not ok: fails.append(n); print('\n'.join([l for l in out.strip().splitlines() if 'site-packages' not in l][-40:]), flush=True)
 srv.terminate()
 print(f"\n{len(names)-len(fails)}/{len(names)} scénarios OK" + (f" — échecs : {', '.join(fails)}" if fails else ''))
 sys.exit(1 if fails else 0)
