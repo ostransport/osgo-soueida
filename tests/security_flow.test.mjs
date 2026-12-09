@@ -88,7 +88,7 @@ let lim = 0; for (let i = 0; i < 12; i++) { const [x] = await call('/r/start', {
 t('automated attempts from one address are blocked', lim >= 2, lim);
 [s, j] = await call('/r/start', { email: 'amal@exemple.com' }, { origin: 'https://pirate.example', ip: '10.1.0.5' });
 t('calls from another website refused', s === 403);
-const b3 = S.mails.length; [s, j] = await call('/v/send', {}, { tok: (await signUp('cyrine@exemple.com', 'mdp-c')).idToken, env: { ...ENV, SMTP_PASS: 'faux' }, ip: '10.2.0.1' });
+const b3 = S.mails.length; [s, j] = await call('/v/send', {}, { tok: (await signUp('cyrine@exemple.com', 'mdp-cyrine')).idToken, env: { ...ENV, SMTP_PASS: 'faux' }, ip: '10.2.0.1' });
 t('delivery failure reported and logged', s === 502 && S.mails.length === b3, [s, j]);
 
 // ---------- historique pour Speed Admin ----------
