@@ -50,7 +50,7 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'cash', 'growth', 'cities', 'settings', 'team', 'tech'];
+export const SECTIONS = ['dash', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'team', 'tech'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
 // rôles prêts à l'emploi (les droits restent modifiables un par un) ; « audit » = lecture seule partout
 export const ROLES = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
@@ -215,3 +215,6 @@ Object.assign(ADM.fr, { s_tech: 'Centre technique' });
 Object.assign(ADM.fr, { mn_last: d => `Surveillance (toutes les 10 min) — dernier contrôle ${d} :`, mn_none: 'Surveillance : aucun contrôle récent (compte Robot pas encore configuré ?).' });
 Object.assign(ADM.ar, { mn_last: d => `المراقبة (كل 10 دقائق) — آخر فحص ${d}:`, mn_none: 'المراقبة: لا يوجد فحص حديث (حساب الروبوت غير مُعدّ بعد؟).' });
 Object.assign(ADM.en, { mn_last: d => `Monitoring (every 10 min) — last check ${d}:`, mn_none: 'Monitoring: no recent check (Robot account not set up yet?).' });
+Object.assign(ADM.fr, { s_treso: 'Trésorerie et dépenses', sd_treso: 'Vos apports personnels, les dépenses, le solde disponible et le résultat de Speed.' });
+Object.assign(ADM.ar, { s_treso: 'الخزينة والمصاريف', sd_treso: 'مساهماتك الشخصية والمصاريف والرصيد المتاح ونتيجة Speed.' });
+Object.assign(ADM.en, { s_treso: 'Treasury and expenses', sd_treso: 'Your personal contributions, expenses, available balance and Speed’s result.' });

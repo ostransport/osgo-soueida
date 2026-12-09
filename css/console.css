@@ -306,3 +306,20 @@
 #v-spro.cx .fsect{padding:0!important;margin-top:14px}
 #v-spro.cx .ffeat{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important;width:100%}
 #v-spro.cx .ffc{width:auto!important;max-width:none!important}
+/* Trésorerie et dépenses */
+#as-treso h4{margin:14px 0 6px;font-size:13px;color:var(--mut,#64748b);text-transform:uppercase;letter-spacing:.04em}
+#as-treso .tile small{display:block;margin-top:4px;font-size:11px;line-height:1.35}
+#as-treso .tile.hi small{color:inherit;opacity:.9}
+#as-treso .tile.bad strong{color:#b91c1c}
+#as-treso .trgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:10px 0}
+#as-treso .trgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+#as-treso .trgrid label.wide{grid-column:1/-1}
+#as-treso .trgrid input,#as-treso .trgrid select,#as-treso .trrow select,#as-treso .trrow input{min-height:42px;padding:8px 10px;border:1px solid var(--line,#d6dbe3);border-radius:10px;font:inherit;background:var(--card,#fff);color:var(--ink,inherit)}
+#as-treso .trrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#as-treso .trrow select{width:auto;min-width:180px}
+#as-treso .trrow label{display:flex;align-items:center;gap:6px}
+#as-treso tr.trvoid td{text-decoration:line-through;color:#94a3b8}
+#as-treso tr.trvoid td:last-child,#as-treso tr.trvoid td:nth-child(8){text-decoration:none}
+#as-treso tr.trrev td{font-style:italic;background:var(--soft,#fffbeb)}
+#as-treso td.n{white-space:nowrap;text-align:end}
+#as-treso .note.ok{color:#047857;font-weight:600}

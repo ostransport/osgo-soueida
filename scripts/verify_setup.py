@@ -26,7 +26,7 @@ now = int(time.time() * 1000)
 
 if STEP == 'avant':
     # 1. règles publiées
-    c1, _ = raw('GET', f'{FS}/rulesv/{RULESV}?key={KEY}'); c0, _ = raw('GET', f'{FS}/rulesv/2026-12-09?key={KEY}')
+    c1, _ = raw('GET', f'{FS}/rulesv/{RULESV}?key={KEY}'); c0, _ = raw('GET', f'{FS}/rulesv/2026-12-09b?key={KEY}')
     R(c1 in (200, 404) and c0 == 403, f'Règles Firebase {RULESV} actives', f'marqueur actuel HTTP {c1} (attendu 404), ancien marqueur HTTP {c0} (attendu 403)')
     # 2. compte Robot et ses droits
     R(bool(tok), 'Connexion du compte Robot', 'OK' if tok else 'échec : secrets SPEED_BOT_EMAIL / SPEED_BOT_PASSWORD ?')

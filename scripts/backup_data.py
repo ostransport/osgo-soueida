@@ -1,4 +1,4 @@
-# Sauvegarde quotidienne CHIFFRÉE des données Speed : commandes, comptes et soldes.
+# Sauvegarde quotidienne CHIFFRÉE des données Speed : commandes, comptes, soldes et trésorerie (apports, dépenses, justificatifs).
 # Lecture seule avec le compte « Robot » (droits « tech » + « audit », aucun droit « finance » : il ne peut rien modifier).
 # Le fichier est chiffré (AES-256) avec la clé SPEED_BACKUP_KEY que seul le propriétaire connaît : sans elle, le fichier
 # conservé dans GitHub est illisible. Sans clé configurée, rien n'est sauvegardé (jamais de fichier en clair).
@@ -35,6 +35,8 @@ out = {'_at': now, '_days': DAYS}
 for c in ['private', 'pros', 'restos', 'fleets', 'staff', 'fstaff']: out[c] = all_docs(c)
 # soldes et argent
 for c in ['wallets', 'wd', 'cashset', 'buyreq', 'vouchers', 'coupons', 'config']: out[c] = all_docs(c)
+# trésorerie du propriétaire (apports, dépenses, remboursements) et justificatifs : sauvegardés en entier, chaque jour
+for c in ['treso', 'tresoproof']: out[c] = all_docs(c)
 # commandes et opérations récentes
 out['orders'] = since('orders', 'createdAt', DAYS)
 for c in ['ledger', 'tx']: out[c] = since(c, 'at', DAYS)

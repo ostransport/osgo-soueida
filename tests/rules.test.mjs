@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-09b').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-09c').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-09').get(), false);
 }
 
@@ -482,6 +482,54 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the robot cannot validate a withdrawal', bot.doc('wd/w2').update({ status: 'done' }), false);
   await t('the robot cannot change an order price', bot.doc('orders/fin1').update({ total: 1 }), false);
   await t('the robot cannot create vouchers', bot.doc('vouchers/v9').set({ amt: 50, used: false }), false);
+}
+
+// --- Trésorerie et dépenses (apports du propriétaire, dépenses, remboursements) ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore();
+    await f.doc('admins/trfin').set({ role: 'staff', active: true, perms: { finance: true } });
+    await f.doc('admins/traud').set({ role: 'staff', active: true, perms: { audit: true } });
+    await f.doc('admins/trbot').set({ role: 'staff', active: true, perms: { tech: true, audit: true } });
+    await f.doc('admins/trbot2').set({ role: 'staff', active: true, perms: { tech: true, finance: true } });
+    await f.doc('wallets/drv').set({ bal: 1234 }); });
+  const fin2 = as('trfin'), aud2 = as('traud'), bot2 = as('trbot'), botF = as('trbot2'), n = Date.now();
+  const op = (by, x) => ({ kind: 'exp', date: '2026-12-09', amt: 100, cur: 'EUR', rate: 1.1, usd: 110, cat: 'mkt', desc: 'Affiches', pay: 'cash', proof: false, by, byName: 'X', at: n, ...x });
+  await t('owner records a capital contribution', boss.doc('treso/c1').set(op('boss', { kind: 'cap', cat: 'capital', amt: 1000, usd: 1100 })), true);
+  await t('owner records a repayable advance', boss.doc('treso/a1').set(op('boss', { kind: 'adv', cat: 'advance', amt: 500, cur: 'USD', rate: 1, usd: 500 })), true);
+  await t('owner records an advance repayment', boss.doc('treso/r1').set(op('boss', { kind: 'rep', cat: 'repay', amt: 200, cur: 'USD', rate: 1, usd: 200 })), true);
+  await t('owner records an expense', boss.doc('treso/e1').set(op('boss')), true);
+  await t('finance staff records an expense', fin2.doc('treso/e2').set(op('trfin', { cur: 'SYP', amt: 1500000, rate: 13000, usd: 115.38 })), true);
+  await t('finance staff cannot record a contribution', fin2.doc('treso/c2').set(op('trfin', { kind: 'cap', cat: 'capital' })), false);
+  await t('finance staff cannot record a repayment', fin2.doc('treso/r2').set(op('trfin', { kind: 'rep', cat: 'repay' })), false);
+  await t('an operation cannot be signed by someone else', fin2.doc('treso/e3').set(op('boss')), false);
+  await t('unknown currency refused', boss.doc('treso/e4').set(op('boss', { cur: 'GBP' })), false);
+  await t('negative or zero amount refused', boss.doc('treso/e5').set(op('boss', { amt: 0 })), false);
+  await t('backdated entry time refused', boss.doc('treso/e6').set(op('boss', { at: n - 3600000 })), false);
+  await t('unknown type refused (no revenue entry)', boss.doc('treso/e7').set(op('boss', { kind: 'rev' })), false);
+  await t('extra field refused', boss.doc('treso/e8').set(op('boss', { wallet: 'drv' })), false);
+  await t('nobody can modify an operation', boss.doc('treso/e1').update({ amt: 1 }), false);
+  await t('nobody can delete an operation', boss.doc('treso/e1').delete(), false);
+  await t('an operation cannot be overwritten', boss.doc('treso/e1').set(op('boss', { amt: 5 })), false);
+  await t('finance staff reverses an expense with a reason', fin2.doc('treso/void_e2').set(op('trfin', { kind: 'void', ref: 'e2', why: 'Doublon', cur: 'SYP', amt: 1500000, rate: 13000, usd: 115.38 })), true);
+  await t('a reversal happens only once', fin2.doc('treso/void_e2').set(op('trfin', { kind: 'void', ref: 'e2', why: 'Encore', cur: 'SYP', amt: 1500000, rate: 13000, usd: 115.38 })), false);
+  await t('a reversal needs a reason', boss.doc('treso/void_e1').set(op('boss', { kind: 'void', ref: 'e1', why: '' })), false);
+  await t('a reversal must copy the amounts', boss.doc('treso/void_e1').set(op('boss', { kind: 'void', ref: 'e1', why: 'Erreur', amt: 50, usd: 55 })), false);
+  await t('finance staff cannot reverse a contribution', fin2.doc('treso/void_c1').set(op('trfin', { kind: 'void', ref: 'c1', why: 'Erreur', amt: 1000, usd: 1100 })), false);
+  await t('owner reverses a contribution', boss.doc('treso/void_c1').set(op('boss', { kind: 'void', ref: 'c1', why: 'Erreur de saisie', amt: 1000, usd: 1100 })), true);
+  await t('a reversal cannot target a reversal', boss.doc('treso/void_void_c1').set(op('boss', { kind: 'void', ref: 'void_c1', why: 'Erreur', amt: 1000, usd: 1100 })), false);
+  await t('audit reads the treasury', aud2.doc('treso/c1').get(), true);
+  await t('audit cannot write the treasury', aud2.doc('treso/e9').set(op('traud')), false);
+  await t('the Robot reads the treasury for the backup', bot2.doc('treso/c1').get(), true);
+  await t('the Robot cannot write the treasury', bot2.doc('treso/e10').set(op('trbot')), false);
+  await t('the Robot cannot write even with the finance right', botF.doc('treso/e11').set(op('trbot2')), false);
+  await t('the Robot cannot add a receipt', botF.doc('tresoproof/e11').set({ d: 'data:x', n: 'a.jpg', ty: 'img', by: 'trbot2', at: n }), false);
+  await t('a driver cannot read the treasury', drv.doc('treso/c1').get(), false);
+  await t('a restaurant cannot write the treasury', res.doc('treso/e12').set(op('res')), false);
+  await t('a client cannot read receipts', cli.doc('tresoproof/e1').get(), false);
+  await t('owner adds a receipt', boss.doc('tresoproof/e1').set({ d: 'data:image/jpeg;base64,AAAA', n: 'ticket.jpg', ty: 'img', by: 'boss', at: n }), true);
+  await t('a receipt cannot be replaced', boss.doc('tresoproof/e1').set({ d: 'data:image/jpeg;base64,BBBB', n: 'autre.jpg', ty: 'img', by: 'boss', at: n }), false);
+  await t('a receipt cannot be deleted', boss.doc('tresoproof/e1').delete(), false);
+  await t('receipt size is limited', boss.doc('tresoproof/e13').set({ d: 'x'.repeat(900001), n: 'gros.pdf', ty: 'pdf', by: 'boss', at: n }), false);
+  await t('treasury entries never touch driver balances', boss.doc('wallets/drv').set({ bal: 99999 }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

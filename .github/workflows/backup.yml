@@ -1,4 +1,4 @@
-# Sauvegarde quotidienne chiffrée (2 h 37, Luxembourg) : commandes, comptes et soldes. Gratuit.
+# Sauvegarde quotidienne chiffrée (2 h 37, Luxembourg) : commandes, comptes, soldes et trésorerie. Gratuit.
 # Lecture seule (compte « Robot » sans droit « finance »). Fichier chiffré AES-256 avec SPEED_BACKUP_KEY, gardé 30 jours :
 # Actions → « Sauvegarde Speed » → une exécution → Artifacts. Sans la clé, le fichier est illisible.
 name: Sauvegarde Speed

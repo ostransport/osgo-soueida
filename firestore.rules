@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-09b (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-09c (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -625,9 +625,44 @@ service cloud.firestore {
       allow update: if can('tech') && (isOwner() || request.resource.data.get('approve', false) == resource.data.get('approve', false));
       allow delete: if isOwner();
     }
+    // Trésorerie du propriétaire (Speed Admin › Trésorerie et dépenses) : apports en capital, avances remboursables,
+    // dépenses, remboursements. Collection séparée des soldes des chauffeurs, restaurants et clients (wallets).
+    // Création seulement : aucune modification, aucune suppression. Une erreur se corrige par une annulation motivée
+    // (document « void_<id> », une seule fois, mêmes montants). Le Robot (droit « tech ») ne peut jamais écrire.
+    function notRobot() { return isOwner() || adminDoc().get('perms', {}).get('tech', false) != true; }
+    function trBase(d) { return d.keys().hasOnly(['kind', 'date', 'amt', 'cur', 'rate', 'usd', 'cat', 'desc', 'pay', 'proof', 'by', 'byName', 'at', 'ref', 'why'])
+      && d.by == me() && d.at is int && d.at > request.time.toMillis() - 600000 && d.at < request.time.toMillis() + 600000
+      && d.date is string && d.date.matches('20[0-9][0-9]-[01][0-9]-[0-3][0-9]')
+      && d.amt is number && d.amt > 0 && d.amt < 1000000000000 && d.cur in ['EUR', 'USD', 'SYP']
+      && d.rate is number && d.rate > 0 && d.usd is number && d.usd >= 0 && d.usd < 1000000000
+      && d.cat is string && d.cat.size() <= 40 && d.get('desc', '') is string && d.get('desc', '').size() <= 300
+      && d.pay in ['cash', 'bank', 'card', 'sham', 'mobile', 'other'] && d.proof is bool && d.get('byName', '') is string && d.get('byName', '').size() <= 60; }
+    match /treso/{id} {
+      allow read: if canR('finance');
+      allow create: if can('finance') && notRobot() && trBase(request.resource.data) && (
+          (request.resource.data.kind in ['cap', 'adv', 'rep'] && isOwner() && !('ref' in request.resource.data) && !('why' in request.resource.data))
+       || (request.resource.data.kind == 'exp' && !('ref' in request.resource.data) && !('why' in request.resource.data))
+       || (request.resource.data.kind == 'void' && request.resource.data.ref is string && id == 'void_' + request.resource.data.ref
+           && exists(/databases/$(db)/documents/treso/$(request.resource.data.ref))
+           && get(/databases/$(db)/documents/treso/$(request.resource.data.ref)).data.kind in ['cap', 'adv', 'exp', 'rep']
+           && (isOwner() || get(/databases/$(db)/documents/treso/$(request.resource.data.ref)).data.kind == 'exp')
+           && request.resource.data.amt == get(/databases/$(db)/documents/treso/$(request.resource.data.ref)).data.amt
+           && request.resource.data.cur == get(/databases/$(db)/documents/treso/$(request.resource.data.ref)).data.cur
+           && request.resource.data.usd == get(/databases/$(db)/documents/treso/$(request.resource.data.ref)).data.usd
+           && request.resource.data.why is string && request.resource.data.why.size() >= 3 && request.resource.data.why.size() <= 200));
+      allow update, delete: if false;
+    }
+    // justificatifs (photo compressée ou PDF) : créés avec l'opération, jamais modifiés ni supprimés
+    match /tresoproof/{id} {
+      allow read: if canR('finance');
+      allow create: if can('finance') && notRobot() && request.resource.data.keys().hasOnly(['d', 'n', 'ty', 'by', 'at'])
+                    && request.resource.data.d is string && request.resource.data.d.size() <= 900000 && request.resource.data.ty in ['img', 'pdf']
+                    && request.resource.data.n is string && request.resource.data.n.size() <= 80 && request.resource.data.by == me();
+      allow update, delete: if false;
+    }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-09b';
+      allow get: if v == '2026-12-09c';
     }
     match /config/{id} {
       allow read: if true;
