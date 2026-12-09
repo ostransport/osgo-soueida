@@ -126,6 +126,28 @@ export function route(a, b, onReady) {
   return guess;
 }
 
+// Tournée à plusieurs arrêts : UN seul itinéraire qui passe par tous les repères dans l'ordre (1, 2, 3…).
+// Un arrêt loin de toute route (point posé dans la campagne) ou un détour absurde : ligne droite pour ce tronçon seulement.
+export function multiRoute(pts, onReady) {
+  if (!pts || pts.length < 2) return { line: [], real: false, km: 0 };
+  const k = 'm' + pts.map(p => (+p.lat).toFixed(4) + ',' + (+p.lon).toFixed(4)).join(';'), c = cache.get(k);
+  if (c && c.line) return c;
+  const straight = { line: pts.map(p => [p.lat, p.lon]), real: false, km: pts.slice(1).reduce((a, p, i) => a + haversine(pts[i], p), 0) };
+  if (!c) {
+    cache.set(k, { pending: true });
+    fetch(`${ROUTER}${pts.map(p => p.lon + ',' + p.lat).join(';')}?overview=false&geometries=geojson&steps=true`)
+      .then(r => r.json()).then(j => {
+        const rt = j.routes && j.routes[0], W = j.waypoints || []; if (!rt || !rt.legs || rt.legs.length !== pts.length - 1) throw 0;
+        const line = []; let km = 0;
+        rt.legs.forEach((lg, i) => { const a = pts[i], b = pts[i + 1], sa = (+(W[i] || {}).distance || 0) / 1000, sb = (+(W[i + 1] || {}).distance || 0) / 1000, d = lg.distance / 1000, st = haversine(a, b);
+          line.push([a.lat, a.lon]);
+          if (sa <= 1.5 && sb <= 1.5 && d <= st * 2.6 + 4) { (lg.steps || []).forEach(s => (s.geometry && s.geometry.coordinates || []).forEach(([x, y]) => line.push([y, x]))); km += d; } else km += st * 1.3;
+          line.push([b.lat, b.lon]); });
+        cache.set(k, { line, real: true, km }); onReady && onReady();
+      }).catch(() => { cache.set(k, straight); onReady && onReady(); });
+  }
+  return straight;
+}
 // Navigation dans l'appli : itinéraire détaillé (OSRM) avec les manœuvres
 export async function navRoute(a, b) {
   const r = await fetch(`${ROUTER}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true`);

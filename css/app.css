@@ -1307,3 +1307,5 @@ h3.mcat{margin:12px 2px 4px;font-size:15px}
 .qrscan .qrbot{color:var(--ink)}.qrscan .qrbot>b{font-size:17px}
 .qrdiag{position:absolute;inset-inline:8px;top:8px;margin:0;padding:10px;border-radius:10px;background:rgba(0,0,0,.75);color:#9ff;font:11.5px/1.45 ui-monospace,monospace;white-space:pre-wrap;direction:ltr;text-align:left;z-index:3}
 .qrlens,.qrinfo{min-height:38px;padding:0 12px;border-radius:99px;background:#1f2937;color:#fff;border:1px solid #374151;white-space:nowrap}
+
+.rseg em.neutral{background:var(--line)!important;color:var(--mut)!important}

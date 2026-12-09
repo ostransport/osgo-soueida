@@ -3,7 +3,7 @@ import { PLD } from './places.js?v=__V__';
 import { T } from './i18n.js?v=__V__';
 import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
 import { createStore } from './store.js?v=__V__';
-import { makeMap, draw, route, haversine, navRoute } from './maps.js?v=__V__';
+import { makeMap, draw, route, multiRoute, haversine, navRoute } from './maps.js?v=__V__';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
 import { takePhoto, rearStream, cameras } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
@@ -345,7 +345,7 @@ const SAMPLES = [
   { id: 'r4', cui: 'sweets', n: ['Mansaf maison', 'منسف بيتي'], at: 'soueida-hay-al-mashfa', m: [[['Mansaf (1 pers.)', 'منسف (شخص واحد)'], 6], [['Kebbé', 'كبة'], 3], [['Knafeh', 'كنافة'], 2]] }];
 const L_ = a => a[lang === 'ar' ? 1 : 0];
 let restos = [];
-let acct = null, proSt = (() => { try { return localStorage.getItem('osgo-prost') || null; } catch (e) { return null; } })(), restoSt = null; const fleetTag = new Set();
+let acct = null, proSt = (() => { try { return localStorage.getItem('osgo-prost') || null; } catch (e) { return null; } })(), restoSt = null; const restoStC = (() => { try { return localStorage.getItem('osgo-restost') || null; } catch (e) { return null; } })(); const fleetTag = new Set();
 // un restaurant déjà enregistré (fiche restos existante) n'a pas à refaire l'inscription, même si sa fiche privée est incomplète
 // ---- employés de restaurant : un compte « staff » travaille pour le restaurant rid, avec des droits séparés
 let FST = (() => { try { return JSON.parse(localStorage.getItem('osgo-fstaff') || 'null'); } catch (e) { return null; } })();
@@ -379,6 +379,7 @@ document.addEventListener('click', async e => {
   catch (x) { console.warn(x); b.disabled = false; b.textContent = t('refused'); }
 });
 let pSync = false, STAFF = [], SINV = []; const RW = { rid: null, stop: [] };
+let RSW = null, RSET = []; // règlements du restaurant (déclarés tôt : le rendu peut arriver avant la fin du chargement)
 let rme = JSON.parse(ls.get('osgo-resto') || 'null') || { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] };
 // ---- Options des plats : tailles (une seule) et suppléments (plusieurs) ; panier « rid:mid|s1|x0.2 » ----
 const hasOpt = m => !!((m.sz && m.sz.length) || (m.x && m.x.length));
@@ -821,7 +822,7 @@ function stopsOf(tasks) {
   const nr = rids.length; st.forEach(x => { if (x.kind === 'r' && nr < 2) x.n = ''; });
   return st.filter(x => x.lat != null);
 }
-function legsLine(here, stops, cb) { let line = [], prev = here, real = true; stops.forEach(s2 => { if (prev) { const r = route(prev, s2, cb); line = line.concat(r.line || []); real = real && r.real; } prev = s2; }); return { line, real }; }
+function legsLine(here, stops, cb) { return multiRoute([here && { lat: +(+here.lat).toFixed(3), lon: +(+here.lon).toFixed(3) }, ...stops].filter(p => p && p.lat != null), cb); } // un seul itinéraire qui passe par 1, 2, 3… dans l'ordre
 function renderPro() {
   if (isReg('pro')) walBox('#pfleet', driverFleetHtml(lang, esc, me), 'f' + lang + (me.fleet || '') + (me.fleetName || ''));
   // courses d'un chauffeur de flotte : marquées pour que le propriétaire de la flotte les voie
@@ -1085,7 +1086,7 @@ async function scanQR(oid) {
     stop(); err.textContent = '';
     st = await rearStream('environment', true, devId); if (!live) { stop(); return; } v.srcObject = st; v.play && v.play().catch(() => {});
     tr = st.getVideoTracks()[0]; const cp = tr.getCapabilities ? tr.getCapabilities() : {}, S = tr.getSettings ? tr.getSettings() : {};
-    cams = await cameras(); ci = cams.findIndex(d => d.deviceId === S.deviceId); if (S.deviceId) ls.set('osgo-qrcam', S.deviceId);
+    cams = await cameras(); ci = cams.findIndex(d => d.deviceId === S.deviceId);
     ov.querySelector('.qrlens span').textContent = `${ci + 1}/${cams.length}`;
     const w = ov.querySelector('.qrzw'), z = ov.querySelector('.qrz'), zv = ov.querySelector('.qrzv');
     if (cp.zoom && cp.zoom.max > cp.zoom.min) { w.hidden = false; z.min = cp.zoom.min; z.max = Math.min(cp.zoom.max, 8); z.step = cp.zoom.step || 0.1; z.value = S.zoom != null ? S.zoom : cp.zoom.min;
@@ -1096,12 +1097,19 @@ async function scanQR(oid) {
     v.onloadedmetadata = diag; setTimeout(diag, 800); diag();
   }
   // changer d'objectif : toutes les caméras du téléphone, l'une après l'autre (le choix est gardé pour la prochaine fois)
-  ov.querySelector('.qrlens').onclick = async () => { if (!cams.length) return; const k = (ci + 1) % cams.length; try { await open(cams[k].deviceId); } catch (e) { err.textContent = t('qrNoCam') + ' (' + (e.name || e) + ')'; } };
+  // choix du chauffeur gardé (identifiant + nom de la caméra : retrouvé même si l'identifiant change après une mise à jour)
+  const keep = () => { const c = cams[ci]; if (c) ls.set('osgo-qrcam', JSON.stringify({ id: c.deviceId, label: c.label || '' })); };
+  ov.querySelector('.qrlens').onclick = async () => { if (!cams.length) return; const k = (ci + 1) % cams.length; try { await open(cams[k].deviceId); keep(); } catch (e) { err.textContent = t('qrNoCam') + ' (' + (e.name || e) + ')'; } };
   ov.querySelector('.qrinfo').onclick = () => { dg.hidden = !dg.hidden; diag(); };
   try {
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {} }
     if (!det) await loadLib('js/vendor/jsQR.js', 'jsQR');
-    const saved = ls.get('osgo-qrcam'); try { await open(saved || null); } catch (e) { if (saved) { ls.set('osgo-qrcam', ''); await open(null); } else throw e; }
+    // 1) le choix gardé du chauffeur ; 2) sinon la caméra arrière principale : « camera2 0, facing back » (Android, Huawei), « Back Camera » (iPhone)
+    let sv = null; try { sv = JSON.parse(ls.get('osgo-qrcam') || 'null'); } catch (e) { sv = null; } if (typeof sv === 'string') sv = { id: sv };
+    let ok = false; if (sv && sv.id) { try { await open(sv.id); ok = true; } catch (e) {} }
+    if (!ok) { await open(null); }
+    const want = sv && sv.label ? cams.find(d => d.label === sv.label) : cams.find(d => /^camera2? 0\b.*back/i.test(d.label || '')) || cams.find(d => /^back camera$/i.test((d.label || '').trim()));
+    if (want && cams[ci] && want.deviceId !== cams[ci].deviceId) { try { await open(want.deviceId); } catch (e) {} }
     loop();
   } catch (e) { err.textContent = t('qrNoCam') + ' (' + (e.name || e) + ')'; }
 }
@@ -1261,9 +1269,10 @@ function renderResto() {
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
-  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : t(restoSt === 'suspended' ? 'restoSuspended' : restoSt === 'rejected' ? 'rejected' : 'restoNotOk');
+  const stShow = restoSt !== null ? restoSt : restoStC; // pendant le chargement : le dernier statut connu (pas « en attente » pendant une minute)
+  $('#rstate').textContent = okRs ? (rme.open ? t('rOpen') : t('rClosed')) : stShow === 'approved' ? (rme.open ? t('rOpen') : t('rClosed')) : stShow === null ? '…' : t(stShow === 'suspended' ? 'restoSuspended' : stShow === 'rejected' ? 'rejected' : 'restoNotOk');
   // visible dans Speed Go ? (mêmes conditions que la liste des restaurants de Speed Go) : la raison exacte sinon
-  { const why = !okRs ? 'gvPend' : !P[rme.at] ? 'gvPlace' : !rme.open ? 'gvClosed' : !inHours(rme) ? 'gvHours' : !(rme.menu || []).some(m => m.av !== false) ? 'gvMenu' : '';
+  if (restoSt !== null) { const why = !okRs ? 'gvPend' : !P[rme.at] ? 'gvPlace' : !rme.open ? 'gvClosed' : !inHours(rme) ? 'gvHours' : !(rme.menu || []).some(m => m.av !== false) ? 'gvMenu' : '';
     let el = $('#rgovis'); if (!el) { el = document.createElement('div'); el.id = 'rgovis'; const v = $('#rvenue'); if (v) v.after(el); }
     el.className = 'rgovis ' + (why ? 'no' : 'ok'); el.textContent = why ? '👁️ ' + t('gvNo') + ' — ' + t(why) : '👁️ ' + t('gvYes'); } $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
   $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#rneed').hidden = !!ready;
@@ -1285,7 +1294,7 @@ function renderResto() {
   setKeep($('#rwait'), wt.length ? wt.map(o => card(o, '', 'is-wait')).join('') : empty);
   const dn = mine.filter(o => (o.status >= 2 || o.rstatus === 'picked') && isToday(o));
   setKeep($('#rdone'), dn.length ? dn.map(o => card(o, '', 'is-done')).join('') : empty);
-  $('#rcn').textContent = nw.length || ''; $('#rcc').textContent = cu.length || ''; $('#rcw').textContent = wt.length || ''; $('#rcd').textContent = dn.length || '';
+  $('#rcn').textContent = nw.length || ''; $('#rcc').textContent = cu.length || ''; $('#rcw').textContent = wt.length || ''; $('#rcd').textContent = dn.length || ''; $('#rcd').classList.add('neutral');
   if (!rfTouched) { const f0 = nw.length ? 'new' : cu.length ? 'cur' : wt.length ? 'wait' : 'new'; $('#rboard').dataset.f = f0; $$('#rseg [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === f0)); }
   if (nw.length && rfTouched && nw.length > lastNew) { rfTouched = false; $('#rboard').dataset.f = 'new'; $$('#rseg [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === 'new')); }
   { const td = mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)), sales = td.reduce((a, o) => a + (+o.sub || 0), 0), pr = td.filter(o => o.prep).map(o => +o.prep);
@@ -2171,8 +2180,8 @@ route_();
   store = await createStore(); UID = store.uid;
   // autre compte sur ce téléphone (compte supprimé, nouveau compte, autre personne) : on efface les données locales de l'ancien compte
   // (menu du restaurant, profil chauffeur, accès employé…) pour qu'elles ne passent jamais dans le nouveau compte
-  { const last = ls.get('osgo-owner'); if (last && last !== UID && !store.anon) { ['osgo-resto', 'osgo-pro', 'osgo-prost', 'osgo-staff', 'osgo-fstaff', 'osgo-cn', 'osgo-cp', 'osgo-biz'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-      rme = { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] }; me = { name: '', phone: '', skills: [], at: 'soueida-centre', rad: 10, veh: 0, online: false }; STF = null; FST = null; proSt = null; $('#cname').value = ''; $('#cphone').value = ''; }
+  { const last = ls.get('osgo-owner'); if (last && last !== UID && !store.anon) { ['osgo-resto', 'osgo-restost', 'osgo-pro', 'osgo-prost', 'osgo-staff', 'osgo-fstaff', 'osgo-cn', 'osgo-cp', 'osgo-biz'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      rme = { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] }; me = { name: '', phone: '', skills: [], at: 'soueida-centre', rad: 10, veh: 0, online: false }; STF = null; FST = null; proSt = null; restoSt = null; $('#cname').value = ''; $('#cphone').value = ''; }
     if (!store.anon) ls.set('osgo-owner', UID); }
   try { __bm('store-' + store.mode); } catch (e) {}
   // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
@@ -2229,7 +2238,7 @@ route_();
   RW.stop.push(store.watch('contacts', [['rid', '==', rid]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); }));
   RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; mergeOrders(); }));
   if (!STF) { RW.stop.push(store.watch('staff', [['rid', '==', rid]], d => { STAFF = d || []; renderStaff(); })); RW.stop.push(store.watch('sinv', [['rid', '==', rid]], d => { SINV = (d || []).filter(x => !x.used); renderStaff(); })); }
-  RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null;
+  RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null; ls.set('osgo-restost', restoSt || '');
     if (d && !STF && rme.name && (+rme.updatedAt || 0) > (+d.updatedAt || 0) + 1000) setTimeout(() => saveResto(), 0); // modifié hors ligne : on envoie
     // nouveau téléphone / appli réinstallée : on reprend la fiche du serveur (menu, réglages), sinon un enregistrement effacerait le menu
     if (d && ((!rme.menu || !rme.menu.length) && (d.menu || []).length || (+d.updatedAt || 0) > (+rme.updatedAt || 0))) {
@@ -2246,7 +2255,7 @@ route_();
   // équipe : commandes des 90 derniers jours (plus ancien : exports et relevés), au lieu de « tout » limité à 300
   if (store.isAdmin && (ADMIN.canR('orders') || ADMIN.canR('finance'))) { store.watch('orders', [['createdAt', '>=', Date.now() - 90 * 864e5]], d => { W.all = d; window.__admOrdAt = Date.now(); mergeOrders(); }, 20000);
     // commandes en cours, quelle que soit la date de leur téléphone (horloge fausse, créées hors de la période) : toujours visibles
-    store.watch('orders', [['status', 'in', [0, 1, 2]]], d => { W.act = d; mergeOrders(); }, 2000); }
+    store.watch('orders', [['status', '>=', 0], ['status', '<', 3]], d => { W.act = d; mergeOrders(); }, 2000); }
   store.watch('offers', [['cid', '==', UID]], d => { offA = d; mergeOrders(); });
   store.watch('offers', [['pid', '==', UID]], d => { offB = d; mergeOrders(); });
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
@@ -2465,7 +2474,6 @@ function renderRevs() {
 }
 
 // restaurant : commissions dues à Speed sur les commandes payées en espèces, et historique des règlements (versements reçus par Speed)
-let RSW = null, RSET = [];
 function renderRSett() {
   const el = $('#rsett'); if (!el || view() !== 'resto' || !isReg('resto') || (STF && !sp('stats'))) { if (el) el.innerHTML = ''; return; }
   if (!RSW && store && !STF) RSW = store.watch('cashset', [['who', '==', rid0()]], d => { RSET = d || []; renderRSett(); });
