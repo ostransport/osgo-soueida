@@ -35,7 +35,9 @@ crit, warn, info = [], [], []
 live = {}
 for h in HOSTS:
     c, body = get(h + '/?app=go&mon=' + str(now))
-    if c != 200 or 'app.js' not in body: crit.append(f'{h} ne répond pas correctement (HTTP {c})'); continue
+    if c != 200 or 'app.js' not in body:
+        # pro.speedsweida.com : adresse secondaire (Speed Pro reste joignable sur speedsweida.com/?app=pro) → avertissement
+        (warn if h.startswith('https://pro.') else crit).append(f'{h} ne répond pas correctement (HTTP {c})'); continue
     c2, vj = get(h + '/v.json?d=' + str(now))
     try: live[h] = json.loads(vj).get('v', '')
     except Exception: warn.append(f'{h}/v.json illisible (HTTP {c2})')
