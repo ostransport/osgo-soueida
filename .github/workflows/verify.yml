@@ -30,6 +30,18 @@ jobs:
       ROLLBACK_TO: ${{ github.event.inputs.rollback_to }}
     steps:
       - uses: actions/checkout@v4
+      - name: Secrets visibles par les workflows (présence seulement, jamais la valeur)
+        env:
+          V1: ${{ vars.SPEED_BOT_EMAIL }}
+          V2: ${{ vars.SPEED_BACKUP_KEY }}
+          V3: ${{ vars.NTFY_TOPIC }}
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          p() { if [ -n "$2" ]; then echo "  $1 : présent (${#2} caractères)"; else echo "  $1 : ABSENT"; fi; }
+          echo "Secrets du dépôt (Settings › Secrets and variables › Actions › Secrets) :"
+          p SPEED_BOT_EMAIL "$SPEED_BOT_EMAIL"; p SPEED_BOT_PASSWORD "$SPEED_BOT_PASSWORD"; p SPEED_BACKUP_KEY "$SPEED_BACKUP_KEY"; p NTFY_TOPIC "$NTFY_TOPIC"; p CLOUDFLARE_API_TOKEN "$CF"
+          echo "Mis par erreur dans « Variables » au lieu de « Secrets » ?"
+          p "variable SPEED_BOT_EMAIL" "$V1"; p "variable SPEED_BACKUP_KEY" "$V2"; p "variable NTFY_TOPIC" "$V3"
       - if: github.event.inputs.etape == 'avant'
         name: Règles, Robot, droits, notification, erreurs de test
         run: python3 scripts/verify_setup.py avant
