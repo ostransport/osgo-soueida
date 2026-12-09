@@ -7,12 +7,15 @@ ALL = ['te2e','ttrk','tfood4','tfood5','tms','tstack','tbatch','tbon','tasg4','t
 names = sys.argv[1:] or ALL
 for f in os.listdir(HERE):
     if f.endswith('.py'): shutil.copy(os.path.join(HERE, f), '/tmp/' + f)   # les scénarios s'appellent entre eux par /tmp
-# serveur de test : pas de service worker (il contournerait le blocage réseau des tests et joindrait le vrai Firebase)
+# serveur de test isolé : ni service worker actif ni SDK Firebase (les tests ne touchent jamais la vraie base)
 SRV = r'''
 import http.server, functools
 class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path.split('?')[0].endswith('/sw.js'): self.send_error(404); return
+        path = self.path.split('?')[0]
+        if path.endswith('/sw.js'):   # service worker vide : n'intercepte rien
+            b = b'// test'; self.send_response(200); self.send_header('Content-Type', 'application/javascript'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
+        if '/vendor/firebase/' in path: self.send_error(404); return   # toujours le mode démo : jamais la vraie base
         super().do_GET()
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer(('', 8766), functools.partial(H, directory=%r)).serve_forever()
