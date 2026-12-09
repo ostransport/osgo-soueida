@@ -1,0 +1,14 @@
+# Service de sécurité des comptes Speed : confirmation d'e-mail et mot de passe oublié, depuis noreply@speedsweida.com
+# (« Speed Security »), offre gratuite Workers. Adresse séparée de topup@ (recharges).
+# Secrets (jamais dans GitHub) : SMTP_PASS (mot de passe de noreply@, saisi par le propriétaire dans Cloudflare),
+# GCP_SA (clé du compte de service Firebase, saisie par le propriétaire), CODE_KEY (créée automatiquement).
+name = "speed-security"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+SMTP_HOST = "ssl0.ovh.net"
+SMTP_PORT = "465"
+SMTP_USER = "noreply@speedsweida.com"
+SENDER_NAME = "Speed Security"
+API_KEY = "AIzaSyBj2JmKFIIzfe_ZdPNMHOGEJTPRWRQ5WJI"

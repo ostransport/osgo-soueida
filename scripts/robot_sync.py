@@ -12,7 +12,7 @@ KEY = re.search(r'apiKey:\s*"([^"]+)"', open(f'{ROOT}/js/config.js').read()).gro
 PROJECT = re.search(r'projectId:\s*"([^"]+)"', open(f'{ROOT}/js/config.js').read()).group(1)
 EMAIL, PW, GH, REPO = os.environ.get('SPEED_BOT_EMAIL'), os.environ.get('SPEED_BOT_PASSWORD'), os.environ.get('GH_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-SENSITIVE = re.compile(r'firestore\.rules|js/wallet\.js|js/statements\.js|functions/|cashset|ledger|refund|wallet|treso|\.github/|scripts/', re.I)
+SENSITIVE = re.compile(r'firestore\.rules|js/security\.js|workers/|js/wallet\.js|js/statements\.js|functions/|cashset|ledger|refund|wallet|treso|\.github/|scripts/', re.I)
 # argent : toute ligne modifiée qui parle de solde, prix, commission, paiement… → correction sensible (jamais publiée sans le propriétaire)
 FIN = re.compile(r'\b(bal|wallets?|ledger|cashset|refunds?|commissions?|comm|fees?|prices?|prix|tarifs?|total|sub|amt|amtc|amount|pay|paid|payout|withdraw|wd|tx|vouchers?|coupons?|cpn|tips?|bonus|cash|treso\w*|apports?|d[ée]penses?|usd|eur|syp|rate)\b', re.I)
 def may_merge(green, sensitive, approve):

@@ -1309,3 +1309,11 @@ h3.mcat{margin:12px 2px 4px;font-size:15px}
 .qrlens,.qrinfo{min-height:38px;padding:0 12px;border-radius:99px;background:#1f2937;color:#fff;border:1px solid #374151;white-space:nowrap}
 
 .rseg em.neutral{background:var(--line)!important;color:var(--mut)!important}
+/* Sécurité des comptes : confirmation d'e-mail et mot de passe oublié (écran par-dessus l'appli) */
+.linkb{background:none;border:0;color:var(--gold);padding:4px 0;min-height:0;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.authbox .forgot{align-self:flex-start;margin-top:-6px;font-size:14px}
+.secov{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);overflow:auto;padding:16px 18px 40px}
+.secov .secbox{margin-top:24px}.secov .linkb{align-self:center}
+.seccode{font-size:28px;letter-spacing:.5em;text-align:center;font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.secov .err.ok{color:#1a7f37}.secdemo{background:var(--card);border-radius:10px;padding:8px 12px;text-align:center}
+.secok{font-size:56px;text-align:center}

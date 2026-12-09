@@ -9,6 +9,7 @@ import { takePhoto, rearStream, cameras } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
 import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
+import { secGate, secForgot } from './security.js?v=__V__';
 import { initWallet } from './wallet.js?v=__V__';
 import { initStatements } from './statements.js?v=__V__';
 import { partnerHtml } from './partner.js?v=__V__';
@@ -225,6 +226,7 @@ Object.assign(T.ar, { auTitle: 'أهلاً بك في Speed 👋', auSub: 'حسا
 Object.assign(T.en, { auTitle: 'Welcome to Speed 👋', auSub: 'One account to order, drive or run your restaurant.', auUp: 'Create account', auIn: 'Sign in', auId: 'E-mail or phone number', auPw: 'Password (at least 6 characters)', auPw2: 'Confirm password', auGo: 'Continue', auErrId: 'Invalid e-mail or phone number.', auErrPw: 'Password too short (at least 6 characters).', auErrPw2: 'The two passwords differ.', auErrExists: 'This account already exists: choose "Sign in".', auErrBad: 'Wrong login or password.', auErrProv: 'E-mail sign-in is disabled in Firebase.', auErrNet: 'Connection failed, try again.', accT: 'My account', accAs: e => `Signed in: ${e}`, accOut: 'Sign out',
   wzPrev: 'Back', wzNext: 'Continue', wzStep: (a, b) => `Step ${a} of ${b}`, wz1: 'Your details', wz2: 'Activities and vehicle', wz3: 'Required photos', wz4: 'Review and send',
   pdTitle: 'Your file is being checked', pd1: 'Account created', pd2: 'Details, activities and vehicle', pd3: 'Photos sent', pd4: 'Check by the Speed team', pdAuto: 'As soon as your file is approved, the app opens by itself: go online and start earning.' });
+Object.assign(T.fr, { auForgot: 'Mot de passe oublié ?' }); Object.assign(T.ar, { auForgot: 'نسيت كلمة المرور؟' }); Object.assign(T.en, { auForgot: 'Forgot password?' });
 const TELDOM = '@tel.speed-sy.app';
 const telCanon = x => String(x).replace(/\D/g, '').replace(/^00/, '').replace(/^963/, '').replace(/^0/, '');
 function idToEmail(id) {
@@ -237,7 +239,7 @@ function authHtml(m, role) {
   return `<div class="authbox"><div class="authlogo"><img src="icons/icon.svg" alt="" width="64" height="64"></div><h2>${esc(t('auTitle'))}</h2><p class="note">${esc(t('auSub'))}</p>
   <div class="seg wide"><button type="button" data-am="up" aria-pressed="${m === 'up'}">${esc(t('auUp'))}</button><button type="button" data-am="in" aria-pressed="${m === 'in'}">${esc(t('auIn'))}</button></div>
   <label><span>${esc(t('auId'))}</span><input data-au="id" autocomplete="username" inputmode="email" placeholder="exemple@mail.com / 09xx xxx xxx"></label>
-  <label><span>${esc(t('auPw'))}</span><input data-au="pw" type="password" minlength="6" autocomplete="${m === 'up' ? 'new-password' : 'current-password'}"></label>
+  <label><span>${esc(t('auPw'))}</span><input data-au="pw" type="password" minlength="6" autocomplete="${m === 'up' ? 'new-password' : 'current-password'}"></label>${m === 'in' ? `<button type="button" class="linkb forgot" data-au="forgot">${esc(t('auForgot'))}</button>` : ''}
   ${m === 'up' ? `<label><span>${esc(t('auPw2'))}</span><input data-au="pw2" type="password" minlength="6" autocomplete="new-password"></label>` : ''}
   <p class="err" data-au="err" role="alert"></p>${role === 'pro' && m === 'up' ? `<div class="flbox"><label class="chk"><input type="checkbox" data-r="infl" data-au="infl"><span>🚖 ${esc(t('infl'))}</span></label><div data-r="fcw" hidden><label><span>${esc(t('fcode'))}</span><input data-au="fcode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="K7P2QX" style="text-transform:uppercase;letter-spacing:.12em"></label><p class="note" style="margin:4px 0 0">${esc(t('fcodeH'))}</p></div></div>` : ''}<button class="pri" data-au="go" style="min-height:54px">${esc(t('auGo'))}</button></div>`;
 }
@@ -254,7 +256,8 @@ async function authGo(box, btn) {
   btn.disabled = true; err.textContent = '';
   try {
     try { localStorage.setItem('osgo-known', '1'); } catch (e) {}
-    if (m === 'up') { const nu = await store.userRegister(em, pw); if (nu && nu !== UID) { location.reload(); return; } const role = { spro: 'pro' }[box.id.slice(4)] || box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, 'set').catch(e => console.warn(e)); } box.dataset.k = ''; render(); }
+    // nouveau compte par e-mail : l'adresse devra être confirmée par un code à 6 chiffres (service « Speed Security »)
+    if (m === 'up') { const nu = await store.userRegister(em, pw); if (!em.endsWith(TELDOM)) { ls.set('osgo-ev', nu); secGate(store, () => lang).catch(e => console.warn(e)); } if (nu && nu !== UID) { location.reload(); return; } const role = { spro: 'pro' }[box.id.slice(4)] || box.id.slice(4); if (!acctRole()) { acct = { ...(acct || {}), role }; delete acct.id; await store.put('private', UID, { role }, 'set').catch(e => console.warn(e)); } box.dataset.k = ''; render(); }
     else { await store.userLogin(em, pw); location.reload(); }
   } catch (e) { console.warn(e); err.textContent = t(AUERR[e && e.code] || 'auErrNet'); }
   btn.disabled = false;
@@ -288,7 +291,7 @@ const isAdmPg = () => location.hash.replace('#', '') === ADMIN_ROUTE;
 const LANGS_ALL = ['fr', 'ar', 'en'], LOC = { fr: 'fr-FR', ar: 'ar-SY', en: 'en-GB' };
 const langs = () => ['ar', 'en', 'fr']; // arabe à l'ouverture, puis anglais, puis français
 if (!langs().includes(lang)) lang = 'ar';
-const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : Array.isArray(v) ? v : String(v).replace('{c}', sym()); };
+const t = (k, ...a) => { const v = T[lang][k] ?? T.fr[k] ?? ''; return typeof v === 'function' ? v(...a) : v && typeof v === 'object' ? v : String(v).replace('{c}', sym()); };
 // Monnaie : tous les montants sont enregistrés en dollars, et affichés en livres syriennes (ANCIENNE livre) au taux choisi par l'admin
 // Affichage en ANCIENNE livre syrienne (choix du propriétaire) : 1 nouvelle livre = 100 anciennes.
 // cfg.rate reste enregistré en nouvelles livres pour 1 $ ; tous les montants affichés ou saisis en livres sont en anciennes.
@@ -1594,6 +1597,7 @@ document.addEventListener('change', e => { const c = e.target.closest('[data-r="
 document.addEventListener('click', e => {
   const am = e.target.closest('button[data-am]'); if (am) { const box = am.closest('.reg'); box.dataset.amode = am.dataset.am; box.dataset.k = ''; render(); return; }
   const ag = e.target.closest('[data-au="go"]'); if (ag) { authGo(ag.closest('.reg'), ag); return; }
+  const fg = e.target.closest('[data-au="forgot"]'); if (fg) { const v = ((fg.closest('.reg') || document).querySelector('[data-au="id"]') || {}).value || ''; secForgot(store, () => lang, idToEmail(v) || v); return; }
   const wz = e.target.closest('button[data-wz]'); if (wz) { const box = wz.closest('.reg'), n = +box.dataset.wz || 1, dir = +wz.dataset.wz;
     if (dir < 0) { wzShow(box, n - 1); return; }
     const r = readForm(box, 'pro', t, regPhotos), err = box.querySelector('[data-r="err"]');
@@ -2190,6 +2194,8 @@ route_();
       rme = { name: '', phone: '', at: 'soueida-centre', open: false, menu: [] }; me = { name: '', phone: '', skills: [], at: 'soueida-centre', rad: 10, veh: 0, online: false }; STF = null; FST = null; proSt = null; restoSt = null; $('#cname').value = ''; $('#cphone').value = ''; }
     if (!store.anon) ls.set('osgo-owner', UID); }
   try { __bm('store-' + store.mode); } catch (e) {}
+  // compte créé avec un e-mail et pas encore confirmé : écran de confirmation avant tout (les comptes existants ne sont pas concernés)
+  if (!store.anon && !store.isAdmin) secGate(store, () => lang).catch(e => console.warn(e));
   // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
   { let sent = false; const rep = why => { if (sent) return; sent = true; try { __bm(why); const B = window.__boot.s, tot = B.length ? B[B.length - 1][1] : 0; const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
       const r = { app: String(APP || view() || ''), ua: navigator.userAgent.slice(0, 200), s: B.slice(0, 12).map(x => x[0] + ':' + x[1]).join(' '), tot, html: n ? Math.round(n.responseEnd) : 0, net: (navigator.connection && navigator.connection.effectiveType) || '', at: Date.now() };

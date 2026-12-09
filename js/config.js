@@ -53,3 +53,5 @@ export const DEMO_ADMIN = { email: 'admin@osgo.demo', passSha256: '020e769ef9405
 
 // Service de recharge (Cloudflare Worker « speed-topup ») : codes de recharge envoyés par e-mail depuis topup@speedsweida.com
 export const TOPUP_URL = 'https://speed-topup.maherkareeshe.workers.dev';
+// service de sécurité des comptes (confirmation d'e-mail, mot de passe oublié) : noreply@speedsweida.com
+export const SEC_URL = 'https://speed-security.maherkareeshe.workers.dev';

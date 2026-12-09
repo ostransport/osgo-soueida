@@ -323,3 +323,4 @@
 #as-treso tr.trrev td{font-style:italic;background:var(--soft,#fffbeb)}
 #as-treso td.n{white-space:nowrap;text-align:end}
 #as-treso .note.ok{color:#047857;font-weight:600}
+#v-admin tr.warnrow td{background:rgba(217,119,6,.08)}

@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-10 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-11 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -210,6 +210,20 @@ service cloud.firestore {
       allow read: if authed() && (resource.data.uid == me() || canR('finance'));
       allow create: if authed() && request.resource.data.uid == me() && id == request.resource.data.c + '_' + me();
       allow update, delete: if false;
+    }
+    // ---------- Sécurité des comptes (service « speed-security » uniquement) ----------
+    // codes (empreintes seulement) et compteurs anti-abus : jamais lisibles ni modifiables par les applis
+    match /seccode/{id} { allow read, write: if false; }
+    match /secip/{id} { allow read, write: if false; }
+    // état de vérification : la personne voit le sien ; l'équipe clients / assistance voit tout (lecture seule)
+    match /secacct/{uid} {
+      allow read: if authed() && (uid == me() || canR('clients') || can('support'));
+      allow write: if false;
+    }
+    // historique (envois, échecs, réinitialisations, tentatives suspectes) : lecture seule pour l'équipe, jamais de code ni de mot de passe
+    match /seclog/{id} {
+      allow read: if canR('clients') || can('support');
+      allow write: if false;
     }
     // Bannières publicitaires de Speed Go : lues par tous, écrites par l'équipe marketing
     match /banners/{id} {
@@ -699,7 +713,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-10';
+      allow get: if v == '2026-12-11';
     }
     match /config/{id} {
       allow read: if true;

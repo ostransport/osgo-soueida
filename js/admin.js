@@ -7,7 +7,7 @@ import { TOPUP_URL } from './config.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { tplog: [], tpErr: {}, tpBusy: {}, tpOk: '', tpSeen: null, demoCode: null, edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], revs: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { tplog: [], tpErr: {}, tpBusy: {}, tpOk: '', tpSeen: null, demoCode: null, edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], revs: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7', secu: 'all', secl: 'all' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -17,7 +17,7 @@ export function initAdmin(ctx) {
   const hasA = p => { const a = adm(); return !!a && !!(a.perms && a.perms[p]); };
   const canR = p => can(p) || hasA('audit');
   const roOnly = () => hasA('audit') && !isOwner() && !['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support'].some(p => hasA(p));
-  const secs = () => SECTIONS.filter(s => s === 'team' || s === 'tech' ? isOwner() : s === 'cities' ? canR('settings') : s === 'growth' ? can('marketing') || canR('settings') : s === 'dash' ? true : s === 'fleets' ? canR('drivers') : s === 'map' ? canR('drivers') || canR('orders') : s === 'cash' || s === 'treso' ? canR('finance') : s === 'settings' ? canR('settings') || can('marketing') : s === 'clients' ? canR('clients') || can('support') : canR(s));
+  const secs = () => SECTIONS.filter(s => s === 'team' || s === 'tech' ? isOwner() : s === 'cities' ? canR('settings') : s === 'growth' ? can('marketing') || canR('settings') : s === 'dash' ? true : s === 'fleets' ? canR('drivers') : s === 'map' ? canR('drivers') || canR('orders') : s === 'cash' || s === 'treso' ? canR('finance') : s === 'settings' ? canR('settings') || can('marketing') : s === 'clients' || s === 'secu' ? canR('clients') || can('support') : canR(s));
   // motif obligatoire + historique de la commande (qui, quand, quoi, pourquoi)
   const why = () => { const r = (prompt(t('why_q')) || '').trim(); if (!r) { alert(t('why_req')); return null; } return r.slice(0, 200); };
   const hist = (o, act, w, x) => [...(o.hist || []), { at: Date.now(), by: (adm() || {}).name || ctx.uid(), act, why: w || '', ...(x || {}) }].slice(-40);
@@ -41,7 +41,7 @@ export function initAdmin(ctx) {
   const cph = o => o.cphone || (priv(o.cid).client && priv(o.cid).client.ph) || '';
   const qmatch = (k, ...vals) => { const q = (S.q[k] || '').trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); };
   // icônes de navigation (traits simples)
-  const IC = { treso: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4M16 6V4H8v2"/>', growth: '<path d="M3 11l14-6v14L3 13zM17 8h2a2 2 0 0 1 0 4h-2M6 13l1 6h3l-1-5"/>', cities: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/>', tech: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  const IC = { secu: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.5"/>', treso: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4M16 6V4H8v2"/>', growth: '<path d="M3 11l14-6v14L3 13zM17 8h2a2 2 0 0 1 0 4h-2M6 13l1 6h3l-1-5"/>', cities: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/>', tech: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     orders: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', drivers: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18.5" r="1.5"/><circle cx="16" cy="18.5" r="1.5"/><path d="M9 11l1-3h4l1 3"/>',
     fleets: '<rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>', restos: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/>',
     clients: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/>', finance: '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2"/>',
@@ -116,6 +116,23 @@ export function initAdmin(ctx) {
       <p class="note">⏪ ${esc(t('bg_rb'))} <a class="lnk" href="https://github.com/speedsweida/speed/actions/workflows/rollback.yml" target="_blank" rel="noopener">${esc(t('bg_rbL'))}</a></p></section>`;
   }
   // ---------- centre technique (propriétaire seulement) ----------
+  // Sécurité des comptes : comptes vérifiés ou non, envois, échecs, réinitialisations, tentatives suspectes
+  function secuSec() {
+    const A = S.secA || [], Lg = S.secL || [], day = Date.now() - 864e5, f = S.f.secu || 'all', q = (S.q.secu || '').trim().toLowerCase();
+    const cnt = o => Lg.filter(x => x.at >= day && (Array.isArray(o) ? o.includes(x.op) : x.op === o)).length;
+    const ok = A.filter(a => a.ev).length, acc = A.filter(a => (f === 'all' || (f === 'ok' ? a.ev : !a.ev)) && (!q || String(a.em || '').toLowerCase().includes(q))).sort((a, b) => (b.vAt || b.at || 0) - (a.vAt || a.at || 0)).slice(0, 200);
+    const opL = t('sc_op'), bad = o => ['send_fail', 'suspect', 'limit', 'v_fail', 'r_fail'].includes(o);
+    const lg = Lg.filter(x => (S.f.secl || 'all') === 'all' || ((S.f.secl === 'bad') ? bad(x.op) : (S.f.secl === 'reset') ? x.op.startsWith('r_') : x.op.startsWith('v_'))).filter(x => !q || String(x.em || '').toLowerCase().includes(q)).slice(0, 200);
+    return `<p class="note">${esc(t('sc_how'))}</p>
+      <div class="kpis4"><div class="card kpi"><span class="note">${esc(t('sc_ok'))}</span><strong>${ok}</strong></div><div class="card kpi gold"><span class="note">${esc(t('sc_wait'))}</span><strong>${A.length - ok}</strong></div>
+      <div class="card kpi"><span class="note">${esc(t('sc_sent'))}</span><strong>${cnt(['v_send', 'r_req'])}</strong></div><div class="card kpi"><span class="note">${esc(t('sc_fail'))}</span><strong>${cnt('send_fail')}</strong></div>
+      <div class="card kpi"><span class="note">${esc(t('sc_reset'))}</span><strong>${cnt(['r_req', 'r_unknown'])} / ${cnt('r_ok')}</strong></div><div class="card kpi ${cnt(['suspect', 'limit']) ? 'gold' : ''}"><span class="note">${esc(t('sc_susp'))}</span><strong>${cnt(['suspect', 'limit'])}</strong></div></div>
+      ${searchBox('secu')}
+      <section class="apanel"><h3>👤 ${esc(t('sc_acc'))} (${A.length})</h3>${chips('secu', [['all', t('all')], ['wait', t('sc_wait')], ['ok', t('sc_ok')]])}
+      ${acc.length ? `<div class="scroll"><table class="stack"><tbody>${acc.map(a => `<tr><td dir="ltr">${esc(a.em || '')}</td><td>${a.ev ? '✅ ' + esc(t('sc_okOne')) : '⏳ ' + esc(t('sc_waitOne'))}</td><td class="note">${esc(fdt(a.vAt || a.at))}</td></tr>`).join('')}</tbody></table></div>` : `<p class="note">${esc(t('none'))}</p>`}</section>
+      <section class="apanel"><h3>🕘 ${esc(t('sc_log'))} (${Lg.length})</h3>${chips('secl', [['all', t('all')], ['verify', t('sc_fv')], ['reset', t('sc_fr')], ['bad', t('sc_fb')]])}
+      ${lg.length ? `<div class="scroll"><table class="stack"><tbody>${lg.map(x => `<tr class="${bad(x.op) ? 'warnrow' : ''}"><td class="note">${esc(fdt(x.at))}</td><td>${bad(x.op) ? '⚠️ ' : ''}${esc(opL[x.op] || x.op)}</td><td dir="ltr">${esc(x.em || '')}</td><td class="note">${esc((t('sc_why')[x.why] || x.why || '') + (x.err ? ' · ' + x.err : ''))}</td></tr>`).join('')}</tbody></table></div>` : `<p class="note">${esc(t('none'))}</p>`}</section>`;
+  }
   function tech() {
     const M = (S.conf && S.conf.maint) || {}, m = window.__fsm || null, apps = [['all', t('tc_all')], ['go', 'Speed Go'], ['driver', 'Speed Driver'], ['store', 'Speed Store'], ['fleet', 'Speed Fleet']];
     const E = (window.__errs || []).slice(-30).reverse(), n = k => (ctx[k] ? ctx[k]() : []).length;
@@ -513,7 +530,7 @@ export function initAdmin(ctx) {
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null, tvF = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.tv : null;
     if (S.sec === 'map') { if (!el.querySelector('#amap')) el.innerHTML = `<div class="amapw"><div id="amap"></div></div><div id="amapl" class="fpanel"></div>`; drawMap(); }
     if (S.sec === 'tech' && !S.bugW && ctx.store) { S.bugW = true; const st = ctx.store(); st.watch('errlog', [['at', '>=', Date.now() - 14 * 864e5]], d => { S.errlog = d || []; if (S.sec === 'tech') render(); }, 1000); st.watch('bugs', [], d => { S.bugs = d || []; if (S.sec === 'tech') render(); }, 500); }
-    const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance: () => books() + finance(), treso: () => TR.html(), team, cash: cashSec, cities, tech, growth }[S.sec];
+    const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance: () => books() + finance(), treso: () => TR.html(), secu: secuSec, team, cash: cashSec, cities, tech, growth }[S.sec];
     { const v = document.getElementById('v-admin'); if (v) v.classList.toggle('ro', roOnly()); }
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
     else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
@@ -721,7 +738,7 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-10').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-11').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
@@ -731,6 +748,8 @@ export function initAdmin(ctx) {
     if (can('marketing') || canR('finance')) st.watch('coupons', [], d => { S.cpns = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });
     if (canR('finance')) { st.watch('cashset', [], d => { S.cash = d || []; if (S.sec === 'cash') ctx.rerender(); }, 5000); st.watch('ledger', [], d => { S.ledger = d || []; if (S.sec === 'finance') ctx.rerender(); }, 5000); }
+    // sécurité des comptes : état de vérification et historique (lecture seule ; jamais de code ni de mot de passe)
+    if (canR('clients') || can('support')) { st.watch('secacct', [], d => { S.secA = d || []; if (S.sec === 'secu') ctx.rerender(); }, 2000); st.watch('seclog', [['at', '>=', Date.now() - 30 * 864e5]], d => { S.secL = (d || []).sort((a, b) => b.at - a.at); if (S.sec === 'secu') ctx.rerender(); }, 1000); }
     if (isOwner()) st.watch('perf', [], d => { S.perf = (d || []).sort((a, b) => b.at - a.at).slice(0, 50); if (S.sec === 'team') ctx.rerender(); });
     if (isOwner()) st.watch('adminlog', [], d => { S.alog = (d || []).sort((a, b) => b.at - a.at).slice(0, 300); if (S.sec === 'team') ctx.rerender(); });
   }

@@ -40,6 +40,9 @@ async function firebaseStore() {
     // jeton de la personne connectée (pour le service de recharge : il agit avec SES droits, vérifiés par les règles)
     async token() { return auth.currentUser ? auth.currentUser.getIdToken() : ''; },
     curEmail() { return (auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email) || ''; },
+    // état de vérification de l'adresse e-mail (sécurité des comptes)
+    async secInfo() { const u = auth.currentUser; return u && !u.isAnonymous ? { uid: u.uid, email: u.email || '', verified: !!u.emailVerified } : null; },
+    async reloadUser() { const u = auth.currentUser; if (!u) return false; await u.reload(); await u.getIdToken(true); return !!auth.currentUser.emailVerified; },
     // Comptes utilisateurs (client, chauffeur, restaurant) : e-mail ou téléphone + mot de passe.
     // Depuis une session anonyme, on « relie » le mot de passe au même identifiant : rien n'est perdu.
     async userRegister(email, pw) {
@@ -133,6 +136,8 @@ function demoStore() {
   return {
     mode: 'demo', uid, isAdmin: adm, admin: adm ? { role: 'owner', name: 'Démo' } : null, email: adm ? DEMO_ADMIN.email : (sget('osgo-demo-user') || ''), anon: !adm && !sget('osgo-demo-user'),
     async token() { return ''; }, curEmail() { return this.anon ? '' : this.email || ''; },
+    async secInfo() { if (this.anon || !this.email) return null; let ev = {}; try { ev = JSON.parse(localStorage.getItem('osgo-demo-ev') || '{}'); } catch (e) {} return { uid: this.uid, email: this.email, verified: !!ev[this.email.toLowerCase()] }; },
+    async reloadUser() { return true; },
     async userRegister(email, pw) {
       const acc = JSON.parse(localStorage.getItem('osgo-demo-acc') || '{}');
       if (acc[email]) throw Object.assign(new Error('exists'), { code: 'auth/email-already-in-use' });

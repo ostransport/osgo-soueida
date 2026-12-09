@@ -50,7 +50,7 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'team', 'tech'];
+export const SECTIONS = ['dash', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'secu', 'team', 'tech'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
 // rôles prêts à l'emploi (les droits restent modifiables un par un) ; « audit » = lecture seule partout
 export const ROLES = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
@@ -233,3 +233,20 @@ Object.assign(ADM.en, { tp_code: a => `Approve and e-mail the code (${a})`, tp_d
 Object.assign(ADM.fr, { tp_test: 'Envoyer un e-mail de test à topup@speedsweida.com', tp_testok: 'E-mail de test envoyé : vérifiez la boîte topup@speedsweida.com (et les indésirables).' });
 Object.assign(ADM.ar, { tp_test: 'إرسال بريد تجريبي إلى topup@speedsweida.com', tp_testok: 'أُرسل البريد التجريبي: تحقّق من صندوق topup@speedsweida.com (والبريد غير المرغوب).' });
 Object.assign(ADM.en, { tp_test: 'Send a test e-mail to topup@speedsweida.com', tp_testok: 'Test e-mail sent: check the topup@speedsweida.com inbox (and spam).' });
+
+// ---- Sécurité des comptes (confirmation d'e-mail, mot de passe oublié) ----
+Object.assign(ADM.fr, { s_secu: 'Sécurité des comptes', sd_secu: 'Adresses confirmées, codes envoyés, mots de passe réinitialisés et tentatives suspectes.',
+  sc_how: 'Les codes et les mots de passe ne sont jamais visibles, ni ici ni dans la base. Tout est automatique : aucune action n’est nécessaire.', sc_ok: 'Adresses confirmées', sc_wait: 'Non confirmées', sc_okOne: 'confirmée', sc_waitOne: 'en attente', sc_sent: 'Codes envoyés (24 h)', sc_fail: 'Échecs d’envoi (24 h)', sc_reset: 'Réinitialisations demandées / faites (24 h)', sc_susp: 'Tentatives suspectes (24 h)',
+  sc_acc: 'Comptes', sc_log: 'Historique (30 jours)', sc_fv: 'Confirmations', sc_fr: 'Mots de passe', sc_fb: 'Échecs et alertes',
+  sc_op: { v_send: 'Code de confirmation envoyé', v_ok: 'Adresse confirmée', v_fail: 'Code de confirmation erroné', send_fail: 'Échec d’envoi de l’e-mail', r_req: 'Mot de passe oublié : code envoyé', r_unknown: 'Mot de passe oublié : adresse sans compte', r_ok: 'Mot de passe changé', r_fail: 'Code de réinitialisation erroné', suspect: 'Tentative suspecte bloquée', limit: 'Limite d’envois atteinte' },
+  sc_why: { bad: 'code incorrect', expired: 'code expiré', locked: '5 essais : code annulé', none: 'aucun code valide', ip_r: 'trop de demandes depuis le même réseau', ip_v: 'trop de demandes depuis le même réseau', ip_c: 'trop d’essais depuis le même réseau' } });
+Object.assign(ADM.ar, { s_secu: 'أمان الحسابات', sd_secu: 'البريد المؤكَّد، الرموز المرسلة، إعادة تعيين كلمات المرور والمحاولات المشبوهة.',
+  sc_how: 'لا تظهر الرموز ولا كلمات المرور أبداً، لا هنا ولا في قاعدة البيانات. كل شيء تلقائي ولا يحتاج إلى أي إجراء.', sc_ok: 'بريد مؤكَّد', sc_wait: 'غير مؤكَّد', sc_okOne: 'مؤكَّد', sc_waitOne: 'بانتظار التأكيد', sc_sent: 'رموز مرسلة (24 س)', sc_fail: 'فشل الإرسال (24 س)', sc_reset: 'طلبات إعادة التعيين / المنجزة (24 س)', sc_susp: 'محاولات مشبوهة (24 س)',
+  sc_acc: 'الحسابات', sc_log: 'السجل (30 يوماً)', sc_fv: 'التأكيد', sc_fr: 'كلمات المرور', sc_fb: 'الأخطاء والتنبيهات',
+  sc_op: { v_send: 'أُرسل رمز التأكيد', v_ok: 'تم تأكيد البريد', v_fail: 'رمز تأكيد خاطئ', send_fail: 'فشل إرسال البريد', r_req: 'نسيت كلمة المرور: أُرسل الرمز', r_unknown: 'نسيت كلمة المرور: بريد بلا حساب', r_ok: 'تم تغيير كلمة المرور', r_fail: 'رمز إعادة تعيين خاطئ', suspect: 'حُظرت محاولة مشبوهة', limit: 'بلغ حدّ الإرسال' },
+  sc_why: { bad: 'رمز خاطئ', expired: 'رمز منتهي الصلاحية', locked: '5 محاولات: أُلغي الرمز', none: 'لا يوجد رمز صالح', ip_r: 'طلبات كثيرة من الشبكة نفسها', ip_v: 'طلبات كثيرة من الشبكة نفسها', ip_c: 'محاولات كثيرة من الشبكة نفسها' } });
+Object.assign(ADM.en, { s_secu: 'Account security', sd_secu: 'Confirmed addresses, codes sent, password resets and suspicious attempts.',
+  sc_how: 'Codes and passwords are never visible, neither here nor in the database. Everything is automatic: no action needed.', sc_ok: 'Confirmed addresses', sc_wait: 'Not confirmed', sc_okOne: 'confirmed', sc_waitOne: 'pending', sc_sent: 'Codes sent (24 h)', sc_fail: 'Send failures (24 h)', sc_reset: 'Resets requested / done (24 h)', sc_susp: 'Suspicious attempts (24 h)',
+  sc_acc: 'Accounts', sc_log: 'History (30 days)', sc_fv: 'Confirmations', sc_fr: 'Passwords', sc_fb: 'Failures and alerts',
+  sc_op: { v_send: 'Confirmation code sent', v_ok: 'Address confirmed', v_fail: 'Wrong confirmation code', send_fail: 'E-mail delivery failed', r_req: 'Forgot password: code sent', r_unknown: 'Forgot password: address without account', r_ok: 'Password changed', r_fail: 'Wrong reset code', suspect: 'Suspicious attempt blocked', limit: 'Send limit reached' },
+  sc_why: { bad: 'wrong code', expired: 'code expired', locked: '5 attempts: code cancelled', none: 'no valid code', ip_r: 'too many requests from the same network', ip_v: 'too many requests from the same network', ip_c: 'too many attempts from the same network' } });

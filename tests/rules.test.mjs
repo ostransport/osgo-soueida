@@ -446,8 +446,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-10').get(), true);
-  await t('old rules version marker refused', cli.doc('rulesv/2026-12-09').get(), false);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-11').get(), true);
+  await t('old rules version marker refused', cli.doc('rulesv/2026-12-10').get(), false);
 }
 
 // --- erreurs réelles des téléphones → Centre technique ---
@@ -569,6 +569,26 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   { const b = tc.batch(); b.set(tc.doc('vouchers/vh1'), { used: true, usedBy: 'tcli', usedAt: T0 + 1 }, { merge: true }); b.set(tc.doc('wallets/tcli'), { bal: 3000, op: 'redeem', ref: 'vh1', at: T0 + 1 }, { merge: true });
     await t('a code cannot be used twice', b.commit(), false); }
   await t('finance cannot re-open a used code', tfin.doc('vouchers/vh1').update({ used: false }), false);
+}
+
+// --- sécurité des comptes : codes et compteurs inaccessibles aux applis, état et historique en lecture seule pour l'équipe ---
+{ await env.withSecurityRulesDisabled(async c => { const f = c.firestore();
+    await f.doc('seccode/v_cli').set({ h: 'x', exp: 1, tries: 0 }); await f.doc('secip/v_1').set({ n: 1 });
+    await f.doc('secacct/cli').set({ em: 'c@x.com', ev: false }); await f.doc('seclog/s1').set({ op: 'v_send', em: 'c@x.com', at: 1 });
+    await f.doc('admins/sup').set({ role: 'staff', active: true, perms: { support: true } }); await f.doc('admins/fin2').set({ role: 'staff', active: true, perms: { finance: true } }); });
+  const sup = as('sup'), fin2 = as('fin2');
+  await t('a user cannot read a verification code (even its hash)', cli.doc('seccode/v_cli').get(), false);
+  await t('a user cannot write a verification code', cli.doc('seccode/v_cli').set({ h: 'y', exp: 9e15, tries: 0 }), false);
+  await t('a user cannot reset the anti-abuse counters', cli.doc('secip/v_1').set({ n: 0 }), false);
+  await t('the owner cannot read codes either', boss.doc('seccode/v_cli').get(), false);
+  await t('a user sees his own verification state', cli.doc('secacct/cli').get(), true);
+  await t('a user cannot mark himself verified', cli.doc('secacct/cli').set({ em: 'c@x.com', ev: true }), false);
+  await t('another user cannot see the verification state', drv.doc('secacct/cli').get(), false);
+  await t('support team sees verification states', sup.collection('secacct').get(), true);
+  await t('support team sees the security history', sup.collection('seclog').get(), true);
+  await t('support team cannot change the history', sup.doc('seclog/s1').update({ op: 'x' }), false);
+  await t('finance-only team cannot see the security history', fin2.collection('seclog').get(), false);
+  await t('a user cannot read the security history', cli.collection('seclog').get(), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

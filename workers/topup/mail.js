@@ -1,14 +1,14 @@
 // Messages électroniques de Speed (arabe, de droite à gauche), avec le logo intégré (pièce jointe « cid »).
 import { LOGO_PNG_B64 } from './logo.js';
 import { b64 } from './smtp.js';
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const subj = s => '=?UTF-8?B?' + b64(s) + '?=';
 const wrap = s => s.replace(/.{1,76}/g, '$&\r\n').trim();
 export const usd = c => '$' + (Math.round(+c || 0) / 100).toFixed(2);
 // montant en ancienne livre syrienne (affichage choisi par le propriétaire) : rate = nouvelles livres pour 1 $
 export const sypOld = (c, rate) => rate > 0 ? Math.round((+c || 0) / 100 * rate * 100).toLocaleString('en-US') + ' ل.س' : '';
 
-function frame(title, inner) {
+export function frame(title, inner) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title></head>
 <body style="margin:0;background:#f4f1ea;font-family:Tahoma,Arial,sans-serif;color:#141414;direction:rtl">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;padding:24px 0"><tr><td align="center">
