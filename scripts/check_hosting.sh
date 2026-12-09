@@ -18,8 +18,8 @@ done
 echo; echo "=== E-mail OVH (ne doit pas changer)"
 echo "MX  : $(dig +short @1.1.1.1 speedsweida.com MX | tr '\n' ' ')"
 echo "SPF : $(dig +short @1.1.1.1 speedsweida.com TXT | grep spf1)"
-echo "DMARC : $(dig +short @1.1.1.1 _dmarc.speedsweida.com TXT)"
-for S in ovhmo-selector-1 ovhex-selector-1 mail; do R=$(dig +short @1.1.1.1 $S._domainkey.speedsweida.com TXT CNAME | head -1); [ -n "$R" ] && echo "DKIM ($S) : présent"; done
+D=$(dig +short @1.1.1.1 _dmarc.speedsweida.com TXT); echo "DMARC : ${D:-ABSENT}"
+K=""; for S in ovhmo-selector-1 ovhmo-selector-2 ovhmo1 ovhmo2 ovhex-selector-1 mail default; do R=$(dig +short @1.1.1.1 $S._domainkey.speedsweida.com CNAME; dig +short @1.1.1.1 $S._domainkey.speedsweida.com TXT); [ -n "$R" ] && { echo "DKIM ($S) : présent → $(echo $R | cut -c1-60)"; K=1; }; done; [ -z "$K" ] && echo "DKIM : ABSENT (à activer chez OVH)"
 echo "SMTP OVH ssl0.ovh.net:465 : $(timeout 10 bash -c 'echo | openssl s_client -connect ssl0.ovh.net:465 -quiet 2>/dev/null | head -1' || echo 'injoignable')"
 echo; echo "=== Domaines du projet Cloudflare Pages"
 curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_A/pages/projects/speedsweida/domains" -H "Authorization: Bearer $CF_T" | python3 -c 'import sys,json; r=json.load(sys.stdin); [print(d["name"], "→", d.get("status"), "| certificat:", (d.get("validation_data") or {}).get("status","-"), (d.get("verification_data") or {}).get("error_message","")) for d in r.get("result",[])]'

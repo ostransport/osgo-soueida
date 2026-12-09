@@ -3,10 +3,11 @@ import { baseLayers, carIcon } from './maps.js?v=__V__';
 import { SECTIONS, PERMS, ROLES } from './admin-i18n.js?v=__V__';
 import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 import { initTreso } from './treso.js?v=__V__';
+import { TOPUP_URL } from './config.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
-  const S = { edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], revs: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
+  const S = { tplog: [], tpErr: {}, tpBusy: {}, tpOk: '', tpSeen: null, demoCode: null, edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], revs: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
@@ -333,11 +334,45 @@ export function initAdmin(ctx) {
   // ---------- portefeuille Speed : cartes en dollars, retraits ----------
   const usd = c => '$' + ((+c || 0) / 100).toFixed(2);
   const who = id => { const p = priv(id); const x = p.pro || p.resto || p.client || {}; return x.rn || ((x.fn || '') + ' ' + (x.ln || '')).trim() || id.slice(0, 8); };
+  // codes de recharge envoyés par e-mail : suivi de livraison, utilisation, renvoi du MÊME code, historique
+  function topupSent() {
+    const L = S.buys.filter(x => x.status === 'coded').slice(0, 40);
+    const vOf = x => S.vch.find(v => v.id === x.vh), ml = x => x.mail === 'sent' ? '✓ ' + t('tp_sent') : x.mail === 'failed' ? '✗ ' + t('tp_failed') : '… ' + t('tp_sending');
+    return `<h3>✉️ ${esc(t('tp_title'))}</h3><div class="acts"><button data-aa="tp-test" ${S.tpBusy.test ? 'disabled' : ''}>🧪 ${esc(t('tp_test'))}</button>${S.tpErr.test ? `<span class="err">${esc(S.tpErr.test)}</span>` : S.tpOk ? `<span class="note">✓ ${esc(S.tpOk)}</span>` : ''}</div>${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('tp_client'))}</th><th>${esc(t('tp_amt'))}</th><th>${esc(t('b_ref'))}</th><th>${esc(t('tp_mail'))}</th><th>${esc(t('tp_use'))}</th><th></th></tr></thead><tbody>${L.map(x => { const v = vOf(x);
+      return `<tr><td>${esc(x.name || who(x.uid))}<br><span class="note" dir="ltr">${esc(x.em || '')}</span></td><td class="n">${usd(x.amt)}</td><td>${esc(x.ref)}</td><td class="${x.mail === 'failed' ? 'err' : ''}">${esc(ml(x))} (${x.mailN || 0}/5)${x.mail === 'failed' && x.mailErr ? `<br><span class="note">${esc(x.mailErr)}</span>` : ''}${S.tpErr[x.id] ? `<br><span class="err">${esc(S.tpErr[x.id])}</span>` : ''}</td>
+        <td>${v && v.used ? esc(t('w_used', who(v.usedBy), fdt(v.usedAt))) : v ? esc(t('w_free')) : esc(t('tp_cancel'))}</td><td>${v && !v.used && (x.mailN || 0) < 5 ? `<button data-aa="b-re" data-id="${esc(x.id)}" ${S.tpBusy[x.id] ? 'disabled' : ''}>↻ ${esc(t('tp_resend'))}</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      <details><summary>${esc(t('tp_log'))} (${S.tplog.length})</summary><div class="scroll"><table class="stack"><tbody>${S.tplog.slice(0, 150).map(l => `<tr><td>${esc(fdt(l.at))}</td><td>${esc(t('tp_op')[l.op] || l.op)}${l.op !== 'notify' && 'ok' in l ? (l.ok ? ' ✓' : ' ✗') : ''}</td><td>${esc(who(l.uid))}</td><td class="n">${l.amt ? usd(l.amt) : ''}</td><td>${l.by ? esc(t('tp_by', who(l.by))) : ''}${l.err ? `<br><span class="note">${esc(l.err)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div></details>`;
+  }
+  async function topupCall(path, id) {
+    const st = store();
+    S.tpBusy[id] = true; delete S.tpErr[id]; ctx.rerender();
+    try {
+      if (st.mode !== 'firebase') {
+        // mode démonstration : aucun e-mail réel ; le code est créé de la même façon et affiché
+        const x = S.buys.find(y => y.id === id), code = newCode(), vh = await hashCode(code), now = Date.now();
+        if (path.endsWith('test')) throw new Error(t('tp_demo').split(':')[0]);
+        if (path.endsWith('approve')) { await st.batch([['buyreq', id, { status: 'coded', vh, ce: 'demo', codedAt: now, by: st.uid, mail: 'sent', mailN: 1, mailAt: now }], ['vouchers', vh, { amt: x.amt, used: false, at: now, by: st.uid, uid: x.uid, req: id }], ['topuplog', 'L' + now.toString(36), { op: 'code', req: id, uid: x.uid, amt: x.amt, by: st.uid, at: now }]]); S.demoCode = { id, code }; }
+        else await st.batch([['buyreq', id, { mail: 'sent', mailN: (x.mailN || 0) + 1, mailAt: now }], ['topuplog', 'L' + now.toString(36), { op: 'resend', req: id, uid: x.uid, amt: x.amt, by: st.uid, at: now, ok: true }]]);
+      } else {
+        const r = await fetch(TOPUP_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await st.token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        const j = await r.json().catch(() => ({})); if (!j.ok) S.tpErr[id] = j.err || ('HTTP ' + r.status);
+      }
+    } catch (e) { console.warn(e); S.tpErr[id] = t('tp_net') + (e && e.message ? ' (' + e.message + ')' : ''); }
+    delete S.tpBusy[id]; ctx.rerender();
+  }
+  // alerte à l'arrivée d'une nouvelle demande de recharge (son + notification du navigateur)
+  function topupAlert(L) {
+    const ids = L.filter(x => x.status === 'pending').map(x => x.id), seen = S.tpSeen;
+    S.tpSeen = new Set(ids); if (!seen) return;
+    const fresh = L.filter(x => x.status === 'pending' && !seen.has(x.id)); if (!fresh.length) return;
+    try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.35); } catch (e) {}
+    try { if (window.Notification && Notification.permission === 'granted') fresh.forEach(x => new Notification(t('tp_new'), { body: `${x.name || ''} · ${x.em || ''} · ${usd(x.amt)} · ${t('b_ref')} ${x.ref}` })); } catch (e) {}
+  }
   function walletAdmin() {
     const sold = S.vch.filter(v => v.used).reduce((a, v) => a + v.amt, 0), out = S.wals.reduce((a, x) => a + (+x.bal || 0), 0), pend = S.wds.filter(x => x.status === 'pending');
     const c = S.card, bp = S.buys.filter(x => x.status === 'pending');
     const dup = x => S.buys.some(y => y.id !== x.id && y.status !== 'rejected' && String(y.ref).trim().toLowerCase() === String(x.ref).trim().toLowerCase());
-    return `<div class="card wadm">${bp.length ? `<h3>🛒 ${esc(t('b_title', bp.length))}</h3><p class="note">${esc(t('b_how'))}</p>${bp.map(x => `<div class="card rq"><div><b>${esc(x.name || who(x.uid))}</b> · <b>${usd(x.amt)}</b>${x.phone ? ' · ' + esc(x.phone) : ''}<div>${esc(t('b_ref'))} : <b>${esc(x.ref)}</b> · <span class="note">${esc(fdt(x.at))}</span></div>${dup(x) ? `<div class="err">⚠️ ${esc(t('b_dup'))}</div>` : ''}</div><div class="acts"><button class="pri" data-aa="b-ok" data-id="${esc(x.id)}">${esc(t('b_ok', usd(x.amt)))}</button><button data-aa="b-no" data-id="${esc(x.id)}">${esc(t('a_refuse'))}</button></div></div>`).join('')}` : ''}
+    return `<div class="card wadm">${bp.length ? `<h3>🛒 ${esc(t('b_title', bp.length))}</h3><p class="note">${esc(t('b_how'))}</p>${bp.map(x => `<div class="card rq"><div><b>${esc(x.name || who(x.uid))}</b> · <b>${usd(x.amt)}</b>${x.phone ? ' · ' + esc(x.phone) : ''}${x.em ? ` · <span dir="ltr">✉️ ${esc(x.em)}</span>` : ''}<div>${esc(t('b_ref'))} : <b>${esc(x.ref)}</b> · <span class="note">${esc(fdt(x.at))}</span></div>${dup(x) ? `<div class="err">⚠️ ${esc(t('b_dup'))}</div>` : ''}${S.tpErr[x.id] ? `<div class="err">${esc(S.tpErr[x.id])}</div>` : ''}</div><div class="acts">${x.em ? `<button class="pri" data-aa="b-code" data-id="${esc(x.id)}" ${S.tpBusy[x.id] ? 'disabled' : ''}>✉️ ${esc(t('tp_code', usd(x.amt)))}</button><button data-aa="b-ok" data-id="${esc(x.id)}">${esc(t('tp_direct'))}</button>` : `<button class="pri" data-aa="b-ok" data-id="${esc(x.id)}">${esc(t('b_ok', usd(x.amt)))}</button>`}<button data-aa="b-no" data-id="${esc(x.id)}">${esc(t('a_refuse'))}</button></div></div>`).join('')}` : ''}${S.demoCode ? `<div class="vcode"><span class="note">${esc(t('tp_demo'))}</span><b>${esc(S.demoCode.code)}</b></div>` : ''}${topupSent()}
       <h3>💳 ${esc(t('w_title'))}</h3><p class="note">${esc(t('w_how'))}</p>
       <div class="fchips">${[1, 5, 10, 20, 50, 100].map(v => `<button data-aa="v-pre" data-v="${v}">$${v}</button>`).join('')}</div>
       <div class="row"><input id="vamt" type="number" min="0.5" step="0.5" inputmode="decimal" placeholder="${esc(t('w_amt'))}"><button class="pri" data-aa="v-new">${esc(t('w_new'))}</button></div><p class="err" id="verr"></p>
@@ -602,6 +637,9 @@ export function initAdmin(ctx) {
       catch (e) { console.warn(e); b.disabled = false; b.textContent = t('refused'); return; }
     }
     if (a === 'b-no') await ctx.put('buyreq', id, { status: 'rejected', doneAt: Date.now() }, true);
+    if (a === 'b-code') { const x = S.buys.find(y => y.id === id); if (x && x.status === 'pending' && confirm(t('tp_confirm', usd(x.amt), x.em))) await topupCall('/topup/approve', id); return; }
+    if (a === 'b-re') { await topupCall('/topup/resend', id); return; }
+    if (a === 'tp-test') { S.tpOk = ''; await topupCall('/topup/test', 'test'); if (!S.tpErr.test) S.tpOk = t('tp_testok'); ctx.rerender(); return; }
     if (a === 'v-del') await st.del('vouchers', id).catch(() => {});
     if (a === 'wd-done') await ctx.put('wd', id, { status: 'done', doneAt: Date.now() }, true);
     if (a === 'wd-rej') {
@@ -679,7 +717,7 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('pros', [], d => { S.prosRaw = d; mix(); });
     if (can('drivers') || can('orders')) st.watch('pos', [['on', '==', true]], d => { S.pos = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
-    if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); }
+    if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); topupAlert(S.buys); ctx.rerender(); }); st.watch('topuplog', [], d => { S.tplog = d.sort((a, b) => b.at - a.at); ctx.rerender(); }, 300); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)

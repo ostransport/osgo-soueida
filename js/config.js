@@ -50,3 +50,6 @@ export const ADMIN_ROUTE = 'gestion-be34863c';
 // Mode démo seulement (sans Firebase) : identifiants de test, à ne pas utiliser en vrai.
 // La vraie protection est celle de Firebase : en mode démo, tout reste dans le navigateur.
 export const DEMO_ADMIN = { email: 'admin@osgo.demo', passSha256: '020e769ef9405ee76a4993d79582837ddcad8e05d749e4203f848248494de9f3' };
+
+// Service de recharge (Cloudflare Worker « speed-topup ») : codes de recharge envoyés par e-mail depuis topup@speedsweida.com
+export const TOPUP_URL = 'https://speed-topup.maherkareeshe.workers.dev';

@@ -30,6 +30,7 @@ t('alert shows identity, e-mail, amount and payment reference', ah.includes('ل�
 [s, j] = await call('/topup/approve', TF, 'r1');
 t('finance validates → code e-mailed to the client from topup@', s === 200 && j.mail === 'sent' && S.mails.length === 2 && S.mails[1].to === 'lina@exemple.com' && S.mails[1].from === 'topup@speedsweida.com', [s, j]);
 const h = htmlOf(S.mails[1]?.data || ''), code = (h.match(/SPD-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/) || [])[0];
+t('sender shown as « Speed Top-Up »', (S.mails[1]?.data || '').includes('From: =?UTF-8?B?' + Buffer.from('Speed Top-Up').toString('base64')));
 t('Arabic e-mail with logo, amount and code', !!code && h.includes('dir="rtl"') && h.includes('cid:speedlogo') && h.includes('201,750 ل.س'));
 [s, j] = await call('/topup/approve', TF, 'r1'); t('second validation refused (one code per request)', s === 409 && S.mails.length === 2, [s, j]);
 let st = {}; await env0.withSecurityRulesDisabled(async c => { st = (await c.firestore().doc('buyreq/r1').get()).data(); });
@@ -56,6 +57,9 @@ await env0.withSecurityRulesDisabled(async c => { await c.firestore().doc('buyre
 // sans e-mail : pas de code (le crédit direct reste possible)
 await cli.doc('buyreq/r3').set({ uid: 'lina', amt: 500, ref: 'SC-3', name: 'لينا', status: 'pending', at: Date.now() });
 [s, j] = await call('/topup/approve', TF, 'r3'); t('no e-mail address → no code, explicit message', s === 422, [s, j]);
+[s, j] = await call('/topup/test', TF, 'test');
+t('test e-mail to the team mailbox (fake code marked TEST)', s === 200 && S.mails.at(-1).to === 'topup@speedsweida.com' && htmlOf(S.mails.at(-1).data).includes('SPD-TEST-TEST-TEST'), [s, j]);
+[s, j] = await call('/topup/test', TC, 'test'); t('a client cannot trigger a test e-mail', s === 403, [s, j]);
 let logs = []; await env0.withSecurityRulesDisabled(async c => { logs = (await c.firestore().collection('topuplog').get()).docs.map(d => d.data().op); });
 t('every step is in the admin history', ['notify', 'code', 'mail', 'resend'].every(o => logs.includes(o)), logs);
 const bad = await handle(new Request('https://x/topup/approve', { method: 'POST', headers: { Origin: 'https://pirate.example', Authorization: 'Bearer ' + TF }, body: '{"id":"r1"}' }), ENV, { connect: nodeConnect });

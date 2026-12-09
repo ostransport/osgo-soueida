@@ -9,4 +9,5 @@ workers_dev = true
 SMTP_HOST = "ssl0.ovh.net"
 SMTP_PORT = "465"
 SMTP_USER = "topup@speedsweida.com"
+SENDER_NAME = "Speed Top-Up"
 ADMIN_TO = "topup@speedsweida.com"

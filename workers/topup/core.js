@@ -54,7 +54,7 @@ async function mail(env, deps, to, subject, html) {
   if (!env.SMTP_PASS) return { ok: false, err: 'messagerie non configurée (secret SMTP manquant)' };
   try {
     const from = env.SMTP_USER || 'topup@speedsweida.com';
-    const r = await sendMail({ connect: deps.connect, host: env.SMTP_HOST || 'ssl0.ovh.net', port: +(env.SMTP_PORT || 465), user: from, pass: env.SMTP_PASS, from, to, data: mime({ from, to, subject, html }) });
+    const r = await sendMail({ connect: deps.connect, host: env.SMTP_HOST || 'ssl0.ovh.net', port: +(env.SMTP_PORT || 465), user: from, pass: env.SMTP_PASS, from, to, data: mime({ from, fromName: env.SENDER_NAME || 'Speed Top-Up', to, subject, html }) });
     return { ok: true, id: r.id };
   } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
 }
@@ -98,6 +98,15 @@ async function resend(env, deps, tok, id) {
   await db.commit([{ path: 'buyreq/' + id, data: { mail: 'sending', mailN: (B.mailN || 0) + 1, mailAt: now }, mask: ['mail', 'mailN', 'mailAt'], pre: { updateTime: b.updateTime } }]);
   return deliver(env, deps, db, id, B, await open(env, B.ce), by, 'resend');
 }
+// e-mail de test (équipe finance) : le vrai message, avec un faux code marqué TEST, envoyé à la boîte de l'équipe
+async function test(env, deps, tok) {
+  const db = fs(env, tok, deps.fetch), by = uidOf(tok), now = Date.now(), to = env.ADMIN_TO || env.SMTP_USER || 'topup@speedsweida.com';
+  await db.commit([{ path: 'topuplog/' + logId(), data: { op: 'test', by, at: now, to }, pre: { exists: false } }]);
+  const cfg = await db.get('config/tarifs').catch(() => null), rate = +((cfg && cfg.data.rate) || 0);
+  const m = await mail(env, deps, to, '[TEST] رمز شحن رصيدك في Speed', topupHtml({ name: 'فريق Speed', amt: 1000, rate, code: 'SPD-TEST-TEST-TEST', ref: 'TEST', date: dateAr(now) }));
+  await db.commit([{ path: 'topuplog/' + logId(), data: { op: 'test', by, at: Date.now(), to, ok: m.ok, err: m.ok ? '' : m.err }, pre: { exists: false } }]).catch(() => {});
+  return m.ok ? [200, { mail: 'sent', to }] : [502, 'e-mail non envoyé : ' + m.err];
+}
 // nouvelle demande : le client prévient l'équipe (une seule fois par demande)
 async function notify(env, deps, tok, id) {
   const db = fs(env, tok, deps.fetch), uid = uidOf(tok), now = Date.now();
@@ -124,7 +133,7 @@ export async function handle(req, env, deps = {}) {
   let body = {}; try { body = await req.json(); } catch (e) {}
   const id = String(body.id || ''); if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return out(400, 'demande invalide');
   try {
-    const fn = { '/topup/approve': approve, '/topup/resend': resend, '/topup/notify': notify }[url.pathname];
+    const fn = { '/topup/approve': approve, '/topup/resend': resend, '/topup/notify': notify, '/topup/test': test }[url.pathname];
     if (!fn) return out(404, 'introuvable');
     const [s, x] = await fn(env, deps, tok, id); return out(s, x);
   } catch (e) { return out(e.status || 500, e.message || 'erreur'); }

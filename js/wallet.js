@@ -1,6 +1,7 @@
 // Portefeuille Speed : cartes prépayées en dollars (créées par l'admin après paiement Sham Cash),
 // solde du client, paiement d'une commande, solde des chauffeurs / restaurants, retraits.
 // Montants en CENTIMES de dollar (entiers) : aucun arrondi flottant, et les règles Firebase vérifient chaque opération.
+import { TOPUP_URL } from './config.js?v=__V__';
 const TX = {
   fr: {
     wT: 'Solde Speed', wTop: 'Recharger', wCode: 'Code de la carte (ex. SPD-AB12-CD34-EF56)', wUse: 'Ajouter au solde', wHow: "Achetez une carte Speed en dollars par Sham Cash auprès de Speed, puis tapez le code reçu ici.",
@@ -12,7 +13,7 @@ const TX = {
     wSt: { pending: '⏳ en attente', done: '✓ versé', rejected: '✗ refusé (remboursé)' },
     bBuy: '🛒 Charger du crédit', bCode: '🎟️ J’ai un code', bPick: 'Combien voulez-vous ajouter ?', bOther: 'Autre montant ($)', bStep1: a => `1. Envoyez ${a} par Sham Cash à :`, bNoAcc: 'Le compte Sham Cash de Speed sera affiché ici bientôt. Contactez le support.',
     bStep2: '2. Tapez la référence (n° de transaction) affichée par Sham Cash :', bRef: 'Référence Sham Cash', bSend: '✓ J’ai payé', bNoAmt: 'Choisissez un montant (0,50 $ minimum).', bNoRef: 'Tapez la référence du paiement Sham Cash.',
-    bSent: 'Merci ! Speed vérifie votre paiement et crédite votre solde.', bMine: 'Mes achats', bSt: { pending: '⏳ en vérification', done: '✓ ajouté au solde', rejected: '✗ refusé' }, bCopy: 'Copier'
+    bSent: 'Merci ! Speed vérifie votre paiement et crédite votre solde.', bMine: 'Mes achats', bSt: { pending: '⏳ en vérification', done: '✓ ajouté au solde', rejected: '✗ refusé', coded: '✉️ validé : code envoyé par e-mail' }, bMail: e => `Après vérification, votre code de recharge sera envoyé à ${e}.`, bNoMail: 'Astuce : créez un compte avec e-mail pour recevoir votre code de recharge par e-mail.', bCopy: 'Copier'
   },
   ar: {
     wT: 'رصيد Speed', wTop: 'شحن', wCode: 'رمز البطاقة (مثلاً SPD-AB12-CD34-EF56)', wUse: 'إضافة إلى الرصيد', wHow: 'اشترِ بطاقة Speed بالدولار عبر شام كاش من Speed، ثم اكتب الرمز هنا.',
@@ -24,7 +25,7 @@ const TX = {
     wSt: { pending: '⏳ بالانتظار', done: '✓ تم التحويل', rejected: '✗ مرفوض (أعيد المبلغ)' },
     bBuy: '🛒 شحن رصيد', bCode: '🎟️ لدي رمز', bPick: 'كم تريد أن تضيف؟', bOther: 'مبلغ آخر ($)', bStep1: a => `1. أرسل ${a} عبر شام كاش إلى:`, bNoAcc: 'سيظهر حساب شام كاش الخاص بـ Speed هنا قريباً. تواصل مع الدعم.',
     bStep2: '2. اكتب رقم العملية الظاهر في شام كاش:', bRef: 'رقم عملية شام كاش', bSend: '✓ لقد دفعت', bNoAmt: 'اختر مبلغاً (0.50 $ على الأقل).', bNoRef: 'اكتب رقم عملية الدفع في شام كاش.',
-    bSent: 'شكراً! تتحقق Speed من دفعتك وتضيفها إلى رصيدك.', bMine: 'مشترياتي', bSt: { pending: '⏳ قيد التحقق', done: '✓ أضيف إلى الرصيد', rejected: '✗ مرفوض' }, bCopy: 'نسخ'
+    bSent: 'شكراً! تتحقق Speed من دفعتك وتضيفها إلى رصيدك.', bMine: 'مشترياتي', bSt: { pending: '⏳ قيد التحقق', done: '✓ أضيف إلى الرصيد', rejected: '✗ مرفوض', coded: '✉️ تمّ التحقق: أُرسل الرمز إلى بريدك' }, bMail: e => `بعد التحقق، سيُرسل رمز الشحن إلى ${e}.`, bNoMail: 'نصيحة: أنشئ حساباً ببريد إلكتروني لتستلم رمز الشحن عبر البريد.', bCopy: 'نسخ'
   },
   en: {
     wT: 'Speed balance', wTop: 'Top up', wCode: 'Card code (e.g. SPD-AB12-CD34-EF56)', wUse: 'Add to balance', wHow: 'Buy a Speed card in dollars via Sham Cash from Speed, then type the code here.',
@@ -36,7 +37,7 @@ const TX = {
     wSt: { pending: '⏳ pending', done: '✓ paid', rejected: '✗ refused (refunded)' },
     bBuy: '🛒 Top up credit', bCode: '🎟️ I have a code', bPick: 'How much do you want to add?', bOther: 'Other amount ($)', bStep1: a => `1. Send ${a} via Sham Cash to:`, bNoAcc: 'Speed\u2019s Sham Cash account will be shown here soon. Contact support.',
     bStep2: '2. Type the reference (transaction no.) shown by Sham Cash:', bRef: 'Sham Cash reference', bSend: '✓ I have paid', bNoAmt: 'Choose an amount (min $0.50).', bNoRef: 'Type the Sham Cash payment reference.',
-    bSent: 'Thanks! Speed checks your payment and credits your balance.', bMine: 'My purchases', bSt: { pending: '⏳ being checked', done: '✓ added to balance', rejected: '✗ refused' }, bCopy: 'Copy'
+    bSent: 'Thanks! Speed checks your payment and credits your balance.', bMine: 'My purchases', bSt: { pending: '⏳ being checked', done: '✓ added to balance', rejected: '✗ refused', coded: '✉️ approved: code sent by e-mail' }, bMail: e => `Once checked, your top-up code will be sent to ${e}.`, bNoMail: 'Tip: create an account with an e-mail to receive your top-up code by e-mail.', bCopy: 'Copy'
   }
 };
 export const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -122,7 +123,7 @@ export function initWallet(ctx) {
     const buy = panel === 'buy' ? `<div class="wpanel"><b>${esc(w('bPick'))}</b><div class="wchips">${PRE.map(v => `<button data-w="pick" data-v="${v}" class="${pick === v * 100 ? 'on' : ''}">$${v}</button>`).join('')}</div>
         <input id="wother" type="number" min="0.5" step="0.5" inputmode="decimal" placeholder="${esc(w('bOther'))}" value="${pick && !PRE.includes(pick / 100) ? pick / 100 : ''}">
         ${pick ? (S.sc || S.qr ? `<p><b>${esc(w('bStep1', money(pick)))}</b></p>${S.qr ? `<img class="scqr" src="${esc(S.qr)}" alt="QR Sham Cash">` : ''}${S.sc ? `<div class="scacc"><b>${esc(S.sc)}</b>${S.scn ? `<span>${esc(S.scn)}</span>` : ''}<button data-w="copy">${esc(w('bCopy'))}</button></div>` : ''}
-          <p><b>${esc(w('bStep2'))}</b></p><input id="wref" maxlength="60" autocomplete="off" placeholder="${esc(w('bRef'))}"><button class="pri" data-w="buy">${esc(w('bSend'))}</button>` : `<p class="note">${esc(w('bNoAcc'))}</p>`) : ''}
+          <p><b>${esc(w('bStep2'))}</b></p><input id="wref" maxlength="60" autocomplete="off" placeholder="${esc(w('bRef'))}"><p class="note">${esc(st().curEmail && st().curEmail() ? w('bMail', st().curEmail()) : w('bNoMail'))}</p><button class="pri" data-w="buy">${esc(w('bSend'))}</button>` : `<p class="note">${esc(w('bNoAcc'))}</p>`) : ''}
         <p class="note" id="wbmsg" aria-live="polite"></p></div>` : '';
     const code = panel === 'code' ? `<div class="wpanel"><p class="note">${esc(w('wHow'))}</p><div class="row"><input id="wcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(w('wCode'))}"><button class="pri" data-w="redeem">${esc(w('wUse'))}</button></div><p class="note" id="wmsg" aria-live="polite"></p></div>` : '';
     const mine = buys.length ? `<div class="note wmine"><b>${esc(w('bMine'))}</b><br>${buys.slice(0, 5).map(x => `${esc(money(x.amt))} · ${esc(w('bSt')[x.status] || x.status)}`).join('<br>')}</div>` : '';
@@ -137,8 +138,11 @@ export function initWallet(ctx) {
     btn.disabled = true;
     try {
       const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await st().put('buyreq', id, { uid, amt: pick, ref, name: ctx.clientName(), phone: ctx.clientPhone(), status: 'pending', at: Date.now() });
+      const em = st().curEmail ? st().curEmail() : '';
+      await st().put('buyreq', id, { uid, amt: pick, ref, name: ctx.clientName(), phone: ctx.clientPhone(), status: 'pending', at: Date.now(), ...(em ? { em } : {}) });
       pick = 0; panel = ''; flash = w('bSent'); ctx.rerender();
+      // prévient l'équipe Speed (e-mail + notification) : le service vérifie que la demande est bien la vôtre
+      if (st().mode === 'firebase' && TOPUP_URL) st().token().then(tk => tk && fetch(TOPUP_URL + '/topup/notify', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).catch(() => {});
     } catch (e) { console.warn(e); m().textContent = w('wErr'); btn.disabled = false; }
   }
   // ligne de paiement dans la carte d'une commande du client

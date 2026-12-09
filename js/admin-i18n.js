@@ -218,3 +218,18 @@ Object.assign(ADM.en, { mn_last: d => `Monitoring (every 10 min) — last check 
 Object.assign(ADM.fr, { s_treso: 'Trésorerie et dépenses', sd_treso: 'Vos apports personnels, les dépenses, le solde disponible et le résultat de Speed.' });
 Object.assign(ADM.ar, { s_treso: 'الخزينة والمصاريف', sd_treso: 'مساهماتك الشخصية والمصاريف والرصيد المتاح ونتيجة Speed.' });
 Object.assign(ADM.en, { s_treso: 'Treasury and expenses', sd_treso: 'Your personal contributions, expenses, available balance and Speed’s result.' });
+Object.assign(ADM.fr, { tp_code: a => `Valider et envoyer le code (${a})`, tp_direct: 'Créditer directement', tp_confirm: (a, e) => `Paiement de ${a} bien reçu ?\nUn code unique sera créé et envoyé à ${e}.`,
+  tp_title: 'Codes de recharge envoyés par e-mail', tp_client: 'Client', tp_amt: 'Montant', tp_mail: 'E-mail', tp_use: 'Utilisation', tp_sent: 'envoyé', tp_failed: 'échec d’envoi', tp_sending: 'envoi en cours',
+  tp_cancel: 'code annulé', tp_resend: 'Renvoyer le même code', tp_log: 'Historique des recharges', tp_by: w => `par ${w}`, tp_net: 'Service de recharge injoignable, réessayez.', tp_new: 'Nouvelle demande de recharge',
+  tp_demo: 'Mode démonstration : aucun e-mail envoyé. Code créé :', tp_op: { notify: '🔔 nouvelle demande', code: '🔑 code créé', mail: '✉️ e-mail', resend: '↻ renvoi', test: '🧪 test' } });
+Object.assign(ADM.ar, { tp_code: a => `تحقّق وأرسل الرمز (${a})`, tp_direct: 'إضافة الرصيد مباشرة', tp_confirm: (a, e) => `هل وصلت دفعة ${a} فعلاً؟\nسيُنشأ رمز فريد ويُرسل إلى ${e}.`,
+  tp_title: 'رموز الشحن المرسلة بالبريد', tp_client: 'الزبون', tp_amt: 'المبلغ', tp_mail: 'البريد', tp_use: 'الاستخدام', tp_sent: 'أُرسل', tp_failed: 'فشل الإرسال', tp_sending: 'جارٍ الإرسال',
+  tp_cancel: 'رمز ملغى', tp_resend: 'إعادة إرسال نفس الرمز', tp_log: 'سجل الشحن', tp_by: w => `بواسطة ${w}`, tp_net: 'تعذّر الوصول إلى خدمة الشحن، حاول مجدداً.', tp_new: 'طلب شحن رصيد جديد',
+  tp_demo: 'وضع العرض: لم يُرسل أي بريد. الرمز المنشأ:', tp_op: { notify: '🔔 طلب جديد', code: '🔑 إنشاء رمز', mail: '✉️ بريد', resend: '↻ إعادة إرسال', test: '🧪 تجربة' } });
+Object.assign(ADM.en, { tp_code: a => `Approve and e-mail the code (${a})`, tp_direct: 'Credit directly', tp_confirm: (a, e) => `Payment of ${a} received?\nA unique code will be created and sent to ${e}.`,
+  tp_title: 'Top-up codes sent by e-mail', tp_client: 'Client', tp_amt: 'Amount', tp_mail: 'E-mail', tp_use: 'Use', tp_sent: 'sent', tp_failed: 'delivery failed', tp_sending: 'sending',
+  tp_cancel: 'code cancelled', tp_resend: 'Resend the same code', tp_log: 'Top-up history', tp_by: w => `by ${w}`, tp_net: 'Top-up service unreachable, try again.', tp_new: 'New top-up request',
+  tp_demo: 'Demo mode: no e-mail sent. Code created:', tp_op: { notify: '🔔 new request', code: '🔑 code created', mail: '✉️ e-mail', resend: '↻ resend', test: '🧪 test' } });
+Object.assign(ADM.fr, { tp_test: 'Envoyer un e-mail de test à topup@speedsweida.com', tp_testok: 'E-mail de test envoyé : vérifiez la boîte topup@speedsweida.com (et les indésirables).' });
+Object.assign(ADM.ar, { tp_test: 'إرسال بريد تجريبي إلى topup@speedsweida.com', tp_testok: 'أُرسل البريد التجريبي: تحقّق من صندوق topup@speedsweida.com (والبريد غير المرغوب).' });
+Object.assign(ADM.en, { tp_test: 'Send a test e-mail to topup@speedsweida.com', tp_testok: 'Test e-mail sent: check the topup@speedsweida.com inbox (and spam).' });

@@ -599,7 +599,7 @@ service cloud.firestore {
     // historique des recharges (code créé, e-mail envoyé ou échoué, renvoi, alerte de nouvelle demande) : ajout seulement
     match /topuplog/{id} {
       allow read: if canR('finance');
-      allow create: if (can('finance') && request.resource.data.by == me() && request.resource.data.op in ['code', 'mail', 'resend']
+      allow create: if (can('finance') && request.resource.data.by == me() && request.resource.data.op in ['code', 'mail', 'resend', 'test']
                         && request.resource.data.keys().hasOnly(['op', 'req', 'uid', 'amt', 'by', 'at', 'ok', 'err', 'to']))
                     || (authed() && id == 'n_' + request.resource.data.req && request.resource.data.op == 'notify' && request.resource.data.uid == me()
                         && request.resource.data.keys().hasOnly(['op', 'req', 'uid', 'amt', 'at'])
