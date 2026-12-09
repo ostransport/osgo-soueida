@@ -5,7 +5,7 @@ import { TARIFS, COMMISSION, GPS_EVERY_S, GPS_MIN_M, ADMIN_ROUTE } from './confi
 import { createStore } from './store.js?v=__V__';
 import { makeMap, draw, route, haversine, navRoute } from './maps.js?v=__V__';
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
-import { takePhoto, rearStream } from './camera.js?v=__V__';
+import { takePhoto, rearStream, cameras } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
 import { ADM } from './admin-i18n.js?v=__V__';
 import { initAdmin } from './admin.js?v=__V__';
@@ -1052,10 +1052,13 @@ function qrSvg(txt) {
 }
 async function scanQR(oid) {
   const ov = document.createElement('div'); ov.className = 'qrscan';
-  ov.innerHTML = `<div class="qrvw"><video playsinline autoplay muted></video><div class="qrfr"></div></div><div class="qrtools"><div class="qrzw" hidden><span>1×</span><input type="range" class="qrz" min="1" max="4" step="0.1" value="1" aria-label="zoom"><b class="qrzv">1×</b></div><div class="qrzb"></div><button type="button" class="qrtorch" hidden>🔦</button></div><div class="qrbot"><b>${esc(t('qrScanT'))}</b><p class="note">${esc(t('qrTip'))}</p><p class="note qrerr" role="alert"></p><div class="qrman"><input inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${esc(t('qrManPh'))}"><button class="pri" type="button" data-k="ok">${esc(t('qrManOk'))}</button></div><button type="button" class="txtb" data-k="x">${esc(t('qrClose'))}</button></div>`;
+  ov.innerHTML = `<div class="qrvw"><video playsinline autoplay muted></video><div class="qrfr"></div><pre class="qrdiag" hidden></pre></div>
+    <div class="qrtools"><button type="button" class="qrlens">📷 <span></span></button><div class="qrzw" hidden><span class="qrzmin"></span><input type="range" class="qrz" aria-label="zoom"><b class="qrzv"></b></div><button type="button" class="qrtorch" hidden>🔦</button><button type="button" class="qrinfo">ℹ️</button></div>
+    <div class="qrbot"><b>${esc(t('qrScanT'))}</b><p class="note">${esc(t('qrTip'))}</p><p class="note qrerr" role="alert"></p><div class="qrman"><input inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${esc(t('qrManPh'))}"><button class="pri" type="button" data-k="ok">${esc(t('qrManOk'))}</button></div><button type="button" class="txtb" data-k="x">${esc(t('qrClose'))}</button></div>`;
   document.body.appendChild(ov);
-  const v = ov.querySelector('video'), err = ov.querySelector('.qrerr'); let st = null, live = true, tr = null, dz = 1, n = 0;
-  const close = () => { live = false; if (st) st.getTracks().forEach(x => x.stop()); ov.remove(); };
+  const v = ov.querySelector('video'), err = ov.querySelector('.qrerr'), dg = ov.querySelector('.qrdiag'); let st = null, live = true, tr = null, n = 0, cams = [], ci = -1;
+  const stop = () => { if (st) st.getTracks().forEach(x => x.stop()); st = null; };
+  const close = () => { live = false; stop(); ov.remove(); };
   const submit = async c => { c = String(c || '').trim(); if (!/^[0-9]{6}$/.test(c)) { err.textContent = t('qrBad'); return; }
     live = false; const o0 = orders.find(x => x.id === oid) || {}; const ok = await put('orders', oid, { rstatus: 'picked', hc: c, ts: { ...(o0.ts || {}), pk: Date.now() } }, true);
     if (ok) { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} close(); renderPro(); } else { err.textContent = t('qrBad'); live = true; loop(); } };
@@ -1063,34 +1066,49 @@ async function scanQR(oid) {
   ov.querySelector('[data-k="ok"]').onclick = () => submit(ov.querySelector('.qrman input').value);
   const read = txt => { const m = /^SPD:([^:]+):([0-9]{6})$/.exec(String(txt || '').trim()); if (!m) return false; if (m[1] !== oid) { err.textContent = t('qrOther'); return false; } submit(m[2]); return true; };
   let det = null; const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
-  // une image sur deux : l'image entière, l'autre : le centre agrandi (QR petit ou lointain) ; zoom numérique pris en compte
-  const frame = center => { const W = v.videoWidth, H = v.videoHeight, f = Math.max(dz, center ? 2 : 1), sw = W / f, sh = H / f, sx = (W - sw) / 2, sy = (H - sh) / 2, out = Math.min(1024, Math.round(sw * (center ? 2 : 1)));
+  // analyse : image entière, puis (une fois sur deux) le centre agrandi en mémoire — l'image affichée n'est jamais agrandie
+  const frame = center => { const W = v.videoWidth, H = v.videoHeight, f = center ? 2 : 1, sw = W / f, sh = H / f, sx = (W - sw) / 2, sy = (H - sh) / 2, out = Math.min(1280, Math.round(center ? sw * 2 : sw));
     cv.width = out; cv.height = Math.round(sh * out / sw); cx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv; };
   const loop = async () => { if (!live) return;
     try { if (v.readyState >= 2 && v.videoWidth) { const c = n++ % 2 === 1;
-      if (det) { const r = await det.detect(c || dz > 1 ? frame(c) : v); if (r[0] && read(r[0].rawValue)) return; }
+      if (det) { const r = await det.detect(c ? frame(true) : v); if (r[0] && read(r[0].rawValue)) return; }
       else if (window.jsQR) { const f = frame(c), r = window.jsQR(cx.getImageData(0, 0, f.width, f.height).data, f.width, f.height, { inversionAttempts: 'dontInvert' }); if (r && read(r.data)) return; } } } catch (e) {}
     setTimeout(loop, 140); };
+  const fx = x => (+x).toFixed(2).replace(/\.?0+$/, '');
+  function diag() { if (!tr) return; const S = tr.getSettings ? tr.getSettings() : {}, C = tr.getCapabilities ? tr.getCapabilities() : {}, cam = cams[ci] || {};
+    dg.textContent = [`Speed ${(document.querySelector('script[src*="app.js"]') || {}).src?.split('v=')[1] || '?'} · SW ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'oui' : 'non'}`,
+      `${t('qrdLens')} : ${tr.label || cam.label || '?'} (${ci + 1}/${cams.length})`, `facingMode : ${S.facingMode || '?'} · resizeMode : ${S.resizeMode || '?'}`,
+      `${t('qrdRes')} : ${S.width}×${S.height} (vidéo ${v.videoWidth}×${v.videoHeight}) · max ${C.width ? C.width.max : '?'}×${C.height ? C.height.max : '?'}`,
+      `zoom : ${S.zoom != null ? fx(S.zoom) : '—'} (min ${C.zoom ? fx(C.zoom.min) : '—'} · max ${C.zoom ? fx(C.zoom.max) : '—'})`, `focus : ${S.focusMode || '—'} · ${(C.focusMode || []).join('/') || '—'}`,
+      `${t('qrdCams')} : ${cams.map((d, k) => (k === ci ? '▶ ' : '') + (d.label || 'caméra ' + (k + 1))).join(' | ')}`].join('\n'); }
+  async function open(devId) {
+    stop(); err.textContent = '';
+    st = await rearStream('environment', true, devId); if (!live) { stop(); return; } v.srcObject = st; v.play && v.play().catch(() => {});
+    tr = st.getVideoTracks()[0]; const cp = tr.getCapabilities ? tr.getCapabilities() : {}, S = tr.getSettings ? tr.getSettings() : {};
+    cams = await cameras(); ci = cams.findIndex(d => d.deviceId === S.deviceId); if (S.deviceId) ls.set('osgo-qrcam', S.deviceId);
+    ov.querySelector('.qrlens span').textContent = `${ci + 1}/${cams.length}`;
+    const w = ov.querySelector('.qrzw'), z = ov.querySelector('.qrz'), zv = ov.querySelector('.qrzv');
+    if (cp.zoom && cp.zoom.max > cp.zoom.min) { w.hidden = false; z.min = cp.zoom.min; z.max = Math.min(cp.zoom.max, 8); z.step = cp.zoom.step || 0.1; z.value = S.zoom != null ? S.zoom : cp.zoom.min;
+      ov.querySelector('.qrzmin').textContent = fx(cp.zoom.min) + '×'; zv.textContent = fx(z.value) + '×';
+      z.oninput = () => { zv.textContent = fx(z.value) + '×'; tr.applyConstraints({ advanced: [{ zoom: +z.value }] }).then(diag).catch(() => {}); }; } else w.hidden = true;
+    const tb = ov.querySelector('.qrtorch'); tb.hidden = !cp.torch; let on = false; tb.onclick = () => { on = !on; tb.classList.toggle('on', on); tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); };
+    v.onclick = () => { if (cp.focusMode && cp.focusMode.includes('single-shot')) tr.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).then(() => setTimeout(() => tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}), 1500)).catch(() => {}); };
+    v.onloadedmetadata = diag; setTimeout(diag, 800); diag();
+  }
+  // changer d'objectif : toutes les caméras du téléphone, l'une après l'autre (le choix est gardé pour la prochaine fois)
+  ov.querySelector('.qrlens').onclick = async () => { if (!cams.length) return; const k = (ci + 1) % cams.length; try { await open(cams[k].deviceId); } catch (e) { err.textContent = t('qrNoCam') + ' (' + (e.name || e) + ')'; } };
+  ov.querySelector('.qrinfo').onclick = () => { dg.hidden = !dg.hidden; diag(); };
   try {
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {} }
     if (!det) await loadLib('js/vendor/jsQR.js', 'jsQR');
-    st = await rearStream('environment', true); if (!live) { st.getTracks().forEach(x => x.stop()); return; } v.srcObject = st; v.play && v.play().catch(() => {});
-    tr = st.getVideoTracks()[0]; const cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
-    // zoom réglable : zoom de l'appareil s'il existe (min 0,5× sur certains), sinon zoom numérique 1× / 1,5× / 2×
-    if (cp.zoom && cp.zoom.max > cp.zoom.min) { const w = ov.querySelector('.qrzw'), z = ov.querySelector('.qrz'), zv = ov.querySelector('.qrzv'); w.hidden = false;
-      z.min = cp.zoom.min; z.max = Math.min(cp.zoom.max, 8); z.step = cp.zoom.step || 0.1; z.value = Math.min(cp.zoom.max, Math.max(cp.zoom.min, 1)); w.querySelector('span').textContent = (+cp.zoom.min).toFixed(1).replace('.0', '') + '×'; zv.textContent = (+z.value).toFixed(1).replace('.0', '') + '×';
-      z.oninput = () => { zv.textContent = (+z.value).toFixed(1).replace('.0', '') + '×'; tr.applyConstraints({ advanced: [{ zoom: +z.value }] }).catch(() => {}); }; }
-    else { const zb = ov.querySelector('.qrzb'); zb.innerHTML = [1, 1.5, 2].map(k => `<button type="button" data-dz="${k}" class="${k === 1 ? 'on' : ''}">${k}×</button>`).join('');
-      zb.onclick = e => { const b = e.target.closest('[data-dz]'); if (!b) return; dz = +b.dataset.dz; v.style.transform = dz > 1 ? `scale(${dz})` : ''; zb.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; }
-    if (cp.torch) { const tb = ov.querySelector('.qrtorch'); let on = false; tb.hidden = false; tb.onclick = () => { on = !on; tb.classList.toggle('on', on); tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
-    // toucher l'image : mise au point sur le code (si le téléphone le permet), puis retour à la mise au point continue
-    v.onclick = () => { if (cp.focusMode && cp.focusMode.includes('single-shot')) tr.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).then(() => setTimeout(() => tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}), 1500)).catch(() => {}); };
+    const saved = ls.get('osgo-qrcam'); try { await open(saved || null); } catch (e) { if (saved) { ls.set('osgo-qrcam', ''); await open(null); } else throw e; }
     loop();
-  } catch (e) { err.textContent = t('qrNoCam'); }
+  } catch (e) { err.textContent = t('qrNoCam') + ' (' + (e.name || e) + ')'; }
 }
-Object.assign(T.fr, { qrTip: 'Tenez le téléphone à 15–30 cm du code. Touchez l’image pour faire la mise au point ; réglez le zoom si besoin.' });
-Object.assign(T.ar, { qrTip: 'أمسك الهاتف على بعد 15–30 سم من الرمز. المس الصورة لضبط التركيز، واضبط التكبير إن لزم.' });
-Object.assign(T.en, { qrTip: 'Hold the phone 15–30 cm from the code. Tap the image to focus; adjust the zoom if needed.' });
+Object.assign(T.fr, { qrdLens: 'Objectif', qrdRes: 'Résolution', qrdCams: 'Caméras' }); Object.assign(T.ar, { qrdLens: 'العدسة', qrdRes: 'الدقة', qrdCams: 'الكاميرات' }); Object.assign(T.en, { qrdLens: 'Lens', qrdRes: 'Resolution', qrdCams: 'Cameras' });
+Object.assign(T.fr, { qrTip: 'Tenez le téléphone à 15–30 cm du code. 📷 change d’objectif, ℹ️ affiche les réglages de la caméra.' });
+Object.assign(T.ar, { qrTip: 'أمسك الهاتف على بعد 15–30 سم من الرمز. 📷 لتغيير العدسة، ℹ️ لعرض إعدادات الكاميرا.' });
+Object.assign(T.en, { qrTip: 'Hold the phone 15–30 cm from the code. 📷 switches lens, ℹ️ shows the camera settings.' });
 function renderRStats(mine) {
   const since = Date.now() - rPer * 864e5, L = (mine || orders.filter(o => o.rid === rid0())).filter(o => (o.createdAt || 0) >= since && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus));
   const sales = L.reduce((a, o) => a + (+o.sub || 0), 0), dishes = {};
@@ -2473,3 +2491,11 @@ document.addEventListener('click', e => { if (e.target.closest('[data-dgx]')) { 
 Object.assign(T.fr, { dgT: 'Pourquoi je ne reçois pas de commande ?', dgBtn: '🔎 Diagnostic', dgApproved: 'Compte validé par Speed', dgOnline: 'En ligne', dgFood: 'Compétence « livraison de repas » cochée', dgTaxi: 'Compétence « taxi » cochée', dgGps: m => `Position GPS reçue (dernière il y a ${m} min ; le téléphone immobile n’en envoie pas de nouvelle)`, dgWatch: c => `Réception des commandes en attente : ${c}`, dgApprox: v => `GPS sans réponse : position approximative utilisée (centre de ${v}). Activez la localisation du téléphone, approchez-vous d’une fenêtre et vérifiez le village dans le profil.`, dgPros: c => `Lecture des chauffeurs proches : ${c}`, dgCash: (b, l) => `Espèces dues à Speed sous la limite (${b} / ${l})`, dgCheck: 'Pas de contrôle photo en attente', dgBusy: 'Pas de course en cours', dgFront: 'Appli ouverte à l’écran', dgRad: r => `Vous recevez les commandes à moins de ${r} km (Profil › distance).`, dgOpen: n => `Commandes en attente vues par votre téléphone : ${n}`, dgNone: 'Aucune commande en attente pour le moment.', dgNotAcc: 'pas encore acceptée par le restaurant', dgSkill: 'compétence non cochée', dgNoPos: 'votre position est inconnue', dgFar: (d, r) => `trop loin (${d} km > ${r} km)`, dgRef: 'vous l’avez refusée', dgToYou: 'proposée à vous', dgOther: 'proposée à un autre chauffeur', dgSoon: 'va vous être proposée si vous êtes le plus proche', dgHint: 'Si une ligne est rouge, corrigez-la. Les commandes sont proposées au chauffeur en ligne le plus proche.', dgNear: n => `Livreurs en ligne près du restaurant : ${n}`, dgRej: c => `Envoi au livreur refusé par le serveur (${c}) : republiez les règles Firebase.`, dgOffered: 'proposée à un livreur' });
 Object.assign(T.ar, { dgT: 'لماذا لا تصلني طلبات؟', dgBtn: '🔎 تشخيص', dgApproved: 'الحساب موافق عليه من Speed', dgOnline: 'متصل', dgFood: 'مهارة «توصيل الطعام» مفعّلة', dgTaxi: 'مهارة «تاكسي» مفعّلة', dgGps: m => `موقع GPS مستلم (آخر موقع قبل ${m} د؛ الهاتف الثابت لا يرسل موقعاً جديداً)`, dgWatch: c => `استقبال الطلبات المنتظرة: ${c}`, dgApprox: v => `لا يستجيب GPS: نستخدم موقعاً تقريبياً (مركز ${v}). فعّل الموقع في الهاتف، اقترب من نافذة، وتأكد من القرية في الملف.`, dgPros: c => `قراءة السائقين القريبين: ${c}`, dgCash: (b, l) => `النقد المستحق لـ Speed تحت الحد (${b} / ${l})`, dgCheck: 'لا يوجد تحقق بالصورة معلّق', dgBusy: 'لا توجد رحلة جارية', dgFront: 'التطبيق مفتوح على الشاشة', dgRad: r => `تصلك الطلبات ضمن ${r} كم (الملف › المسافة).`, dgOpen: n => `الطلبات المنتظرة التي يراها هاتفك: ${n}`, dgNone: 'لا توجد طلبات منتظرة حالياً.', dgNotAcc: 'لم يقبلها المطعم بعد', dgSkill: 'المهارة غير مفعّلة', dgNoPos: 'موقعك غير معروف', dgFar: (d, r) => `بعيدة جداً (${d} كم > ${r} كم)`, dgRef: 'رفضتها', dgToYou: 'مقترحة عليك', dgOther: 'مقترحة على سائق آخر', dgSoon: 'ستُقترح عليك إن كنت الأقرب', dgHint: 'إذا كان سطر باللون الأحمر فصحّحه. تُقترح الطلبات على أقرب سائق متصل.', dgNear: n => `سائقون متصلون قرب المطعم: ${n}`, dgRej: c => `رفض الخادم إرسال الطلب للسائق (${c}): أعد نشر قواعد Firebase.`, dgOffered: 'مقترحة على سائق' });
 Object.assign(T.en, { dgT: 'Why am I not receiving orders?', dgBtn: '🔎 Diagnostic', dgApproved: 'Account approved by Speed', dgOnline: 'Online', dgFood: '“Food delivery” skill ticked', dgTaxi: '“Taxi” skill ticked', dgGps: m => `GPS position received (last one ${m} min ago; a still phone sends no new one)`, dgWatch: c => `Waiting orders feed: ${c}`, dgApprox: v => `No GPS answer: approximate position used (centre of ${v}). Turn on phone location, move near a window and check the village in your profile.`, dgPros: c => `Nearby drivers feed: ${c}`, dgCash: (b, l) => `Cash owed to Speed under the limit (${b} / ${l})`, dgCheck: 'No photo check pending', dgBusy: 'No trip in progress', dgFront: 'App open on screen', dgRad: r => `You receive orders within ${r} km (Profile › distance).`, dgOpen: n => `Waiting orders seen by your phone: ${n}`, dgNone: 'No waiting order right now.', dgNotAcc: 'not accepted by the restaurant yet', dgSkill: 'skill not ticked', dgNoPos: 'your position is unknown', dgFar: (d, r) => `too far (${d} km > ${r} km)`, dgRef: 'you declined it', dgToYou: 'offered to you', dgOther: 'offered to another driver', dgSoon: 'will be offered to you if you are the closest', dgHint: 'Fix any red line. Orders are offered to the closest online driver.', dgNear: n => `Online drivers near the restaurant: ${n}`, dgRej: c => `Sending to the driver was refused by the server (${c}): republish the Firebase rules.`, dgOffered: 'offered to a driver' });
+
+// ---------- dernière version publiée ? (ancien cache du téléphone : mise à jour forcée) ----------
+const APPV_NOW = ((document.querySelector('script[src*="app.js"]') || {}).src || '').split('v=')[1] || '';
+async function forceUpdate() { try { const r = await navigator.serviceWorker?.getRegistrations?.(); for (const x of r || []) await x.unregister(); } catch (e) {} try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} location.reload(); }
+window.speedForceUpdate = forceUpdate;
+if (APPV_NOW && APPV_NOW !== '__V__' && !/localhost|127\.0\.0\.1/.test(location.hostname)) setTimeout(() => fetch('v.json?d=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || !j.v || j.v === APPV_NOW) return; if (sessionStorage.getItem('osgo-upd') === j.v) return; sessionStorage.setItem('osgo-upd', j.v); forceUpdate(); // une seule fois par version
+}).catch(() => {}), 3000);

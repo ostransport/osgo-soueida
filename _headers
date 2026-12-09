@@ -17,6 +17,8 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+/v.json
+  Cache-Control: no-cache
 /apk/version.json
   Cache-Control: no-cache
 /firestore.rules

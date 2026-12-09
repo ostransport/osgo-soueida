@@ -26,24 +26,29 @@ function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); strea
 // Caméra arrière PRINCIPALE, zoom 1×, mise au point continue (QR et photos).
 // Sur les téléphones à plusieurs objectifs (Huawei, Samsung, iPhone), « environment » peut ouvrir le téléobjectif
 // ou un mode recadré : on choisit l'objectif principal par son nom, sinon le premier objectif arrière.
-export async function rearStream(facing, qr) {
+export async function rearStream(facing, qr, deviceId) {
   const gum = c => navigator.mediaDevices.getUserMedia({ video: c, audio: false });
-  // scanner QR : format 4:3 (le champ complet du capteur ; le 16:9 recadre l'image sur beaucoup d'Android et Huawei)
-  const base = qr ? { width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
-  let s = await gum({ facingMode: { ideal: facing || 'environment' }, ...base });
-  if ((facing || 'environment') === 'environment') try {
+  // resizeMode « none » : l'image native du capteur. Sans cela, Chrome / WebView fait « crop-and-scale » pour respecter
+  // la résolution demandée et RECADRE l'image (effet de zoom). Pas de rapport largeur/hauteur imposé.
+  const base = qr ? { width: { ideal: 1920 }, height: { ideal: 1440 }, resizeMode: { ideal: 'none' } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  let s = await gum(deviceId ? { deviceId: { exact: deviceId }, ...base } : { facingMode: { ideal: facing || 'environment' }, ...base });
+  if (!deviceId && (facing || 'environment') === 'environment') try {
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label);
     const back = ds.filter(d => /back|rear|environment|arri[eè]re|خلف/i.test(d.label)), bad = /tele|ultra|wide|macro|depth|zoom|[0-9]x\b/i;
     const main = back.find(d => /camera2? 0\b/i.test(d.label)) || back.find(d => /^back camera$/i.test(d.label.trim())) || back.find(d => !bad.test(d.label)) || back[0];
     const cur = (s.getVideoTracks()[0].getSettings() || {}).deviceId;
-    if (main && main.deviceId && main.deviceId !== cur) { const s2 = await gum({ deviceId: { exact: main.deviceId }, ...base }).catch(() => null); if (s2) { s.getTracks().forEach(t => t.stop()); s = s2; } }
+    if (main && main.deviceId && main.deviceId !== cur) { s.getTracks().forEach(t => t.stop()); s = await gum({ deviceId: { exact: main.deviceId }, ...base }).catch(() => gum({ facingMode: { ideal: 'environment' }, ...base })); }
   } catch (e) {}
   const tr = s.getVideoTracks()[0], cp = tr && tr.getCapabilities ? tr.getCapabilities() : {};
-  // zoom normal 1× (jamais le zoom maximal ni minimal imposé par l'appareil) et mise au point automatique continue
-  if (cp.zoom) try { await tr.applyConstraints({ advanced: [{ zoom: Math.min(cp.zoom.max, Math.max(cp.zoom.min, 1)) }] }); } catch (e) {}
+  // scanner : la plus grande image que le capteur donne sans recadrage
+  if (qr && cp.width && cp.height && cp.width.max && cp.height.max) try { await tr.applyConstraints({ width: { ideal: Math.min(cp.width.max, 2592) }, height: { ideal: Math.min(cp.height.max, 1944) }, ...(cp.resizeMode && cp.resizeMode.includes('none') ? { resizeMode: 'none' } : {}) }); } catch (e) {}
+  // zoom : le minimum réellement disponible pour le scanner (champ le plus large), 1× pour les photos
+  if (cp.zoom) try { await tr.applyConstraints({ advanced: [{ zoom: qr ? cp.zoom.min : Math.min(cp.zoom.max, Math.max(cp.zoom.min, 1)) }] }); } catch (e) {}
   if (cp.focusMode && cp.focusMode.includes('continuous')) try { await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   return s;
 }
+// toutes les caméras du téléphone (noms visibles après l'autorisation)
+export async function cameras() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) { return []; } }
 export function takePhoto(o) {
   const c = el(), v = c.querySelector('video'), img = c.querySelector('img'), e = c.querySelector('.came');
   const shot = c.querySelector('.camshot'), re = c.querySelector('.camretake'), use = c.querySelector('.camuse'), close = c.querySelector('.camclose');

@@ -30,5 +30,6 @@ for root, _, files in os.walk(out):
         if f.endswith(('.html', '.js', '.css', '.webmanifest')):
             t = open(p, encoding='utf-8').read()
             if '__V__' in t: open(p, 'w', encoding='utf-8').write(t.replace('__V__', V))
+json.dump({'v': V}, open(f'{out}/v.json', 'w'))  # version publiée : l'appli compare et se met à jour si elle tourne sur une ancienne copie
 open(f'{out}/.nojekyll', 'w').close()
 print('site ->', out)
