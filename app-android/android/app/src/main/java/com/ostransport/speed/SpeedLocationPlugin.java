@@ -61,7 +61,41 @@ public class SpeedLocationPlugin extends Plugin {
     private static SpeedLocationPlugin instance;
 
     @Override
-    public void load() { instance = this; }
+    public void load() { instance = this; channels(); }
+
+    /** Canaux de notification : commandes et propositions (importantes, avec son) ; informations (normales) */
+    private void channels() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        android.app.NotificationChannel a = new android.app.NotificationChannel("speed_orders", "Commandes / الطلبات", android.app.NotificationManager.IMPORTANCE_HIGH);
+        a.enableVibration(true); nm.createNotificationChannel(a);
+        nm.createNotificationChannel(new android.app.NotificationChannel("speed_info", "Informations / معلومات", android.app.NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    /** Notifications push disponibles sur ce téléphone : Google (FCM) et/ou Huawei (Push Kit, sans services Google) */
+    @PluginMethod
+    public void pushInfo(PluginCall call) {
+        JSObject o = new JSObject();
+        boolean gms = false, hms = false;
+        try { gms = BuildConfig.HAS_FCM && getContext().getPackageManager().getPackageInfo("com.google.android.gms", 0) != null; } catch (Exception ignored) {}
+        try { hms = BuildConfig.HAS_HMS && getContext().getPackageManager().getPackageInfo("com.huawei.hwid", 0) != null; } catch (Exception ignored) {}
+        o.put("fcm", gms); o.put("hms", hms && !gms);
+        call.resolve(o);
+    }
+
+    /** Jeton Huawei Push Kit (via HmsBridge, présent seulement dans les constructions Huawei) */
+    @PluginMethod
+    public void hmsToken(PluginCall call) {
+        if (!BuildConfig.HAS_HMS) { call.reject("hms-absent"); return; }
+        new Thread(() -> {
+            try {
+                Class<?> c = Class.forName("com.ostransport.speed.hms.HmsBridge");
+                String t = (String) c.getMethod("token", android.content.Context.class).invoke(null, getContext());
+                JSObject o = new JSObject(); o.put("token", t); call.resolve(o);
+            } catch (Exception e) { call.reject("hms-error", e); }
+        }).start();
+    }
 
     static JSObject toJs(Location l) {
         JSObject o = new JSObject();

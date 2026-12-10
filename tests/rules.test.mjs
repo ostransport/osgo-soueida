@@ -446,8 +446,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-13').get(), true);
-  await t('old rules version marker refused', cli.doc('rulesv/2026-12-12').get(), false);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-14').get(), true);
+  await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
 // --- erreurs réelles des téléphones → Centre technique ---
@@ -615,6 +615,11 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('driver records arrival at the restaurant', drv.doc('orders/tm1').update({ ts: { s1: 1, pc: 2, pc0: 15, rdy: 3, arr: 4 } }), true);
   await t('driver cannot rewrite other times', drv.doc('orders/tm1').update({ ts: { s1: 9, pc: 2, pc0: 15, rdy: 3, arr: 4 } }), false);
   await t('another driver cannot record times', d2.doc('orders/tm1').update({ ts: { s1: 1, pc: 2, pc0: 15, rdy: 3, arr: 4, arc: 5 } }), false);
+  // notifications push : jetons de l'appareil
+  await t('a user saves his device token', cli.doc('push/cli').set({ t: { web1: { tok: 'x', k: 'web', app: 'go', lang: 'ar', at: 1 } } }), true);
+  await t('nobody else can read or replace it', drv.doc('push/cli').get(), false);
+  await t('a user cannot save a token for someone else', drv.doc('push/cli').set({ t: {} }), false);
+  await t('the push log is server-only', cli.doc('pushlog/o1_new').get(), false);
   // Live Chat Speed Support : chacun ses conversations ; l'équipe les traite ; notes internes invisibles pour le client
   const sc = { uid: 'cli', role: 'client', name: 'C', oid: 'o1', ono: '041', st: 'wait', at: 1, upd: 1, last: { txt: '', by: 'bot', at: 1 }, cU: 0, cA: 0, rU: 0, rA: 0, tU: 0, pri: 'h', app: 'go' };
   await t('a client opens a support conversation', cli.doc('sup/s1').set(sc), true);

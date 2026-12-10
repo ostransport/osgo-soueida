@@ -1,0 +1,10 @@
+{
+  "appId": "com.speedsweida.driver",
+  "appName": "Speed Driver",
+  "webDir": "www",
+  "server": {
+    "url": "https://speedsweida.com/?app=driver",
+    "allowNavigation": ["speedsweida.com", "*.speedsweida.com"]
+  },
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false }
+}

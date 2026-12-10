@@ -65,7 +65,8 @@ with sync_playwright() as p:
     # assistant automatique puis employé (depuis le bouton d'aide)
     C.click('#lchat [data-lc="new"]'); C.wait_for_timeout(300); C.fill('#lcin','كيف بدفع؟'); C.click('#lchat [data-lc="send"]'); C.wait_for_timeout(800)
     assert 'كاش' in C.inner_text('#lchat'), 'l’assistant répond aux questions simples'
-    C.click('#lchat [data-lc="human"]'); C.wait_for_timeout(800)
+    # question incomprise : transfert automatique à un employé
+    C.fill('#lcin','قرنبيط فضائي'); C.click('#lchat [data-lc="send"]'); C.wait_for_timeout(900)
     d=db(C); new=[c for k,c in d['sup'].items() if k!=sid]; assert new and new[0]['st']=='wait', 'transfert à un employé'
     msgs=d['sup/'+[k for k in d['sup'] if k!=sid][0]+'/m'].values(); assert any(m['by']=='bot' for m in msgs) and any(m['txt']=='كيف بدفع؟' for m in msgs), 'conversation complète transmise'
     assert not errs, errs; b.close(); print('OK tlivechat')

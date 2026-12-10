@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-13 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-14 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -221,6 +221,12 @@ service cloud.firestore {
     // ---------- Speed Smart Dispatch : résultats de la simulation (écrits seulement par le service serveur) ----------
     match /dsim/{id} { allow read: if canR('orders') || canR('settings') || can('support'); allow write: if false; }
     match /dstat/{id} { allow read: if canR('orders') || canR('settings') || canR('finance'); allow write: if false; }
+    // ---------- Notifications push : jetons de l'appareil (le propriétaire seulement ; envois décidés par le serveur) ----------
+    match /push/{uid} {
+      allow read: if authed() && uid == me();
+      allow write: if authed() && uid == me() && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t.size() <= 10;
+    }
+    match /pushlog/{id} { allow read, write: if false; }
     // ---------- Speed Support : messagerie instantanée interne (Live Chat) ----------
     // sup/{id} : une conversation (utilisateur ↔ assistant automatique ↔ employés) ; m : messages ; f : pièces jointes ; notes : notes internes
     function staff() { return can('support') || can('orders') || can('clients'); }
@@ -777,7 +783,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-13';
+      allow get: if v == '2026-12-14';
     }
     match /config/{id} {
       allow read: if true;

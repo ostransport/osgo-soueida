@@ -11,6 +11,7 @@
 import { sendMail } from '../topup/smtp.js';
 import { mime } from '../topup/mail.js';
 import { verifyHtml, resetHtml, changedHtml } from './mail.js';
+import { pushEvent } from '../push/push.js';
 
 export const PROJECT = 'osgo-soueida';
 export const TELDOM = '@tel.speed-sy.app';
@@ -49,7 +50,7 @@ export async function gtoken(env, f) {
 }
 
 // ---------- Identity Toolkit (comptes Firebase) ----------
-function idt(env, f) {
+export function idt(env, f) {
   const base = env.IDT_BASE || 'https://identitytoolkit.googleapis.com';
   const post = async (path, body, auth) => { const r = await f(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth } : {}) }, body: JSON.stringify(body) }); return [r.status, await r.json().catch(() => ({}))]; };
   return {
@@ -185,7 +186,7 @@ async function rFinish(env, deps, email, code, pw, ip) {
 }
 
 export async function handle(req, env, deps = {}) {
-  deps = { fetch: deps.fetch || fetch, connect: deps.connect };
+  deps = { fetch: deps.fetch || fetch, connect: deps.connect, sent: deps.sent };
   const o = req.headers.get('Origin') || '', okO = ORIGINS.test(o) || (env.EXTRA_ORIGIN && o === env.EXTRA_ORIGIN);
   const H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': okO ? o : 'https://speedsweida.com', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin', 'Cache-Control': 'no-store' };
   const out = (s, x) => new Response(JSON.stringify(s === 200 ? { ok: true, ...x } : { ok: false, ...(typeof x === 'string' ? { err: x } : x) }), { status: s, headers: H });
@@ -199,7 +200,8 @@ export async function handle(req, env, deps = {}) {
   try {
     const p = url.pathname;
     const [s, x] = p === '/v/send' ? await vSend(env, deps, tok, ip) : p === '/v/check' ? await vCheck(env, deps, tok, b.code, ip)
-      : p === '/r/start' ? await rStart(env, deps, b.email, ip) : p === '/r/finish' ? await rFinish(env, deps, b.email, b.code, b.pw, ip) : [404, 'inconnu'];
+      : p === '/r/start' ? await rStart(env, deps, b.email, ip) : p === '/r/finish' ? await rFinish(env, deps, b.email, b.code, b.pw, ip)
+      : p === '/push/ev' ? await pushEvent(env, deps, tok, b) : [404, 'inconnu'];
     return out(s, x);
   } catch (e) { return out(e.status || 500, e.status ? e.message : 'erreur du service'); }
 }

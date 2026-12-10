@@ -6,7 +6,7 @@ import { initTreso } from './treso.js?v=__V__';
 import { initHelpAdmin } from './helpadmin.js?v=__V__';
 import { initSupport } from './support.js?v=__V__';
 import { initDispatchAdmin } from './dispatchadmin.js?v=__V__';
-import { TOPUP_URL } from './config.js?v=__V__';
+import { TOPUP_URL, SEC_URL } from './config.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
@@ -373,6 +373,8 @@ export function initAdmin(ctx) {
         <td>${v && v.used ? esc(t('w_used', who(v.usedBy), fdt(v.usedAt))) : v ? esc(t('w_free')) : esc(t('tp_cancel'))}</td><td>${v && !v.used && (x.mailN || 0) < 5 ? `<button data-aa="b-re" data-id="${esc(x.id)}" ${S.tpBusy[x.id] ? 'disabled' : ''}>↻ ${esc(t('tp_resend'))}</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
       <details><summary>${esc(t('tp_log'))} (${S.tplog.length})</summary><div class="scroll"><table class="stack"><tbody>${S.tplog.slice(0, 150).map(l => `<tr><td>${esc(fdt(l.at))}</td><td>${esc(t('tp_op')[l.op] || l.op)}${l.op !== 'notify' && 'ok' in l ? (l.ok ? ' ✓' : ' ✗') : ''}</td><td>${esc(who(l.uid))}</td><td class="n">${l.amt ? usd(l.amt) : ''}</td><td>${l.by ? esc(t('tp_by', who(l.by))) : ''}${l.err ? `<br><span class="note">${esc(l.err)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div></details>`;
   }
+  // notification push au client (recharge validée / solde crédité), vérifiée par le serveur
+  function pushPay(id) { const st = store(); if (st.mode !== 'firebase') return; st.token().then(tk => fetch(SEC_URL + '/push/ev', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'pay', id }) })).catch(() => {}); }
   async function topupCall(path, id) {
     const st = store();
     S.tpBusy[id] = true; delete S.tpErr[id]; ctx.rerender();
@@ -385,7 +387,7 @@ export function initAdmin(ctx) {
         else await st.batch([['buyreq', id, { mail: 'sent', mailN: (x.mailN || 0) + 1, mailAt: now }], ['topuplog', 'L' + now.toString(36), { op: 'resend', req: id, uid: x.uid, amt: x.amt, by: st.uid, at: now, ok: true }]]);
       } else {
         const r = await fetch(TOPUP_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await st.token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
-        const j = await r.json().catch(() => ({})); if (!j.ok) S.tpErr[id] = j.err || ('HTTP ' + r.status);
+        const j = await r.json().catch(() => ({})); if (j.ok && path.endsWith('approve')) pushPay(id); if (!j.ok) S.tpErr[id] = j.err || ('HTTP ' + r.status);
       }
     } catch (e) { console.warn(e); S.tpErr[id] = t('tp_net') + (e && e.message ? ' (' + e.message + ')' : ''); }
     delete S.tpBusy[id]; ctx.rerender();
@@ -665,6 +667,7 @@ export function initAdmin(ctx) {
       b.disabled = true; const wl = await st.get('wallets', x.uid).catch(() => null);
       try { await st.batch([['buyreq', id, { status: 'done', doneAt: Date.now(), by: st.uid }], ['wallets', x.uid, { bal: ((wl && +wl.bal) || 0) + x.amt, op: 'adm', ref: id, at: Date.now() }]]); }
       catch (e) { console.warn(e); b.disabled = false; b.textContent = t('refused'); return; }
+      pushPay(id);
     }
     if (a === 'b-no') await ctx.put('buyreq', id, { status: 'rejected', doneAt: Date.now() }, true);
     if (a === 'b-code') { const x = S.buys.find(y => y.id === id); if (x && x.status === 'pending' && confirm(t('tp_confirm', usd(x.amt), x.em))) await topupCall('/topup/approve', id); return; }
@@ -751,7 +754,7 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-13').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-14').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });

@@ -58,6 +58,7 @@ export function initDesk(root, ctx) {
     S.msgs.push({ id: 'tmp', ...m }); draw();
     await st().put('sup/' + c.id + '/m', nid('m'), m);
     await st().put('sup', c.id, { last: { txt: txt || '📎', by: 'a', at: now }, upd: now, cA: (c.cA || 0) + 1, st: 'open', asg: c.asg || ctx.uid(), aname: c.asg && c.asg !== ctx.uid() ? (c.aname || meName()) : meName(), tA: 0, rA: c.cU || 0, rAt: now }, true);
+    if (ctx.push) ctx.push('sup', c.id); // notification au client, même appli fermée
   }
   async function take(uid, name) {
     const c = conv(); if (!c) return; const now = Date.now();

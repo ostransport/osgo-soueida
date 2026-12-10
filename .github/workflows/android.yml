@@ -42,6 +42,21 @@ jobs:
           npm ci --no-audit --no-fund
           npx cap sync android
 
+      # Notifications push, applis fermées : fichiers de configuration fournis par le propriétaire (secrets GitHub, en base64)
+      #  GOOGLE_SERVICES_JSON : Firebase › Paramètres › Vos applications Android (les 5 applis com.speedsweida.*)
+      #  AGCONNECT_SERVICES_JSON : AppGallery Connect (Huawei Push Kit) — téléphones Huawei sans services Google
+      - name: Configuration des notifications push (si fournie)
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          AG: ${{ secrets.AGCONNECT_SERVICES_JSON }}
+        run: |
+          # le fichier peut être collé tel quel (JSON) ou en base64
+          dec () { case "$1" in \{*) printf '%s' "$1" ;; *) printf '%s' "$1" | base64 -d ;; esac; }
+          if [ -n "$GS" ]; then dec "$GS" > app-android/android/app/google-services.json && echo "FCM ✔"; else echo "::notice::FCM : secret GOOGLE_SERVICES_JSON absent (notifications appli fermée désactivées sur Android)"; fi
+          # Huawei : un fichier par appli → {"driver": {…agconnect…}, "go": {…}, …} ; copié avant la construction de chaque appli
+          mkdir -p /tmp/ag
+          if [ -n "$AG" ]; then dec "$AG" | python3 -c 'import sys,json; d=json.load(sys.stdin); d = d if all(k in ("go","driver","store","fleet","pro") for k in d) else {"driver": d}; [json.dump(v, open(f"/tmp/ag/{k}.json","w")) for k,v in d.items()]; print("Huawei Push Kit ✔", list(d))'; else echo "::notice::Huawei : secret AGCONNECT_SERVICES_JSON absent"; fi
+
       - name: Clé de signature
         id: key
         env:
@@ -73,6 +88,7 @@ jobs:
               c.server.allowNavigation=["speedsweida.github.io","speedsweida.com","*.speedsweida.com"];
               require("fs").writeFileSync(f, JSON.stringify(c,null,2));' "$2" "$4"
             npx cap sync android
+            if [ -f "/tmp/ag/$1.json" ]; then cp "/tmp/ag/$1.json" android/app/agconnect-services.json; else rm -f android/app/agconnect-services.json; fi
             cp -r flavors/$1/res/. android/app/src/main/res/
             sed -i "s#<string name=\"app_name\">[^<]*#<string name=\"app_name\">$2#; s#<string name=\"title_activity_main\">[^<]*#<string name=\"title_activity_main\">$2#" android/app/src/main/res/values/strings.xml
             (cd android && ./gradlew --no-daemon -PspeedAppId=$3 $5 2>&1 | tee -a "$GITHUB_WORKSPACE/out/gradle.log")

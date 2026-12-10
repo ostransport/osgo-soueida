@@ -39,6 +39,13 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Receive order offers from dispatch while the courier is offline (no Google services)" />
         </service>
+        <!-- Huawei Push Kit (téléphones sans services Google) : actif seulement dans les constructions avec agconnect-services.json -->
+        <service
+            android:name="com.ostransport.speed.hms.SpeedHmsService"
+            android:enabled="${hmsEnabled}"
+            android:exported="false">
+            <intent-filter><action android:name="com.huawei.push.action.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

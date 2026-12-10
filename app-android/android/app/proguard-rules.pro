@@ -29,3 +29,9 @@
 -keep class androidx.room.** { *; }
 -keep class * extends androidx.work.ListenableWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }
 -dontwarn androidx.work.**
+
+# Huawei Push Kit (constructions Huawei seulement)
+-dontwarn com.ostransport.speed.hms.**
+-keep class com.ostransport.speed.hms.** { *; }
+-dontwarn com.huawei.**
+-keep class com.huawei.hms.** { *; }

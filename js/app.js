@@ -1,12 +1,13 @@
 // Speed — application principale (client, chauffeur/prestataire, administration)
 import { PLD } from './places.js?v=__V__';
 import { T } from './i18n.js?v=__V__';
-import { TARIFS, COMMISSION, GPS_JOB_MS, GPS_MIN_M, ADMIN_ROUTE } from './config.js?v=__V__';
+import { TARIFS, COMMISSION, GPS_JOB_MS, GPS_MIN_M, ADMIN_ROUTE, SEC_URL } from './config.js?v=__V__';
 import { createStore } from './store.js?v=__V__';
 import { makeMap, draw, route, multiRoute, haversine, navRoute } from './maps.js?v=__V__';
 import { tracker } from './track.js?v=__V__';
 import { initGuide, liteMode } from './guide.js?v=__V__';
 import { initLiveChat } from './livechat.js?v=__V__';
+import { initPush } from './push.js?v=__V__';
 // téléphone ancien / Internet faible : animations et carte allégées
 try { document.documentElement.classList.toggle('lite', liteMode()); } catch (e) {}
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
@@ -1004,6 +1005,16 @@ const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isN
 // Toutes les méthodes natives passent par la passerelle (appInfo, update, alert, setDriver, bgStart…) :
 // l'ancienne liste fixe ne contenait que 5 méthodes → version installée lue « 0 » → mise à jour proposée en boucle
 const SL = !NATIVE ? null : (() => {
+  // iPhone (Speed Driver iOS, préparée) : même interface au-dessus du GPS d'arrière-plan d'iOS (@capacitor-community/background-geolocation)
+  if (CAP.getPlatform && CAP.getPlatform() === 'ios') {
+    const BG = CAP.registerPlugin ? CAP.registerPlugin('BackgroundGeolocation') : (CAP.Plugins || {}).BackgroundGeolocation, subs = new Set(); let wid = null, last = null;
+    const ok = x => Promise.resolve(x);
+    return { addListener: (ev, cb) => { if (ev === 'location') subs.add(cb); return ok({ remove: () => subs.delete(cb) }); },
+      start: o => BG.addWatcher({ backgroundTitle: (o && o.title) || 'Speed', backgroundMessage: (o && o.text) || '', requestPermissions: true, stale: false, distanceFilter: (o && o.distance) || 4 },
+        (l, e) => { if (e || !l) return; last = { lat: l.latitude, lon: l.longitude, acc: l.accuracy, speed: l.speed, heading: l.bearing, at: l.time }; subs.forEach(f => f(last)); }).then(id => { wid = id; }),
+      stop: () => wid ? BG.removeWatcher({ id: wid }).then(() => { wid = null; }) : ok(), getCurrent: () => ok(last), isRunning: () => ok({ running: !!wid }),
+      battery: () => ok({}), alert: () => ok(), setDriver: () => ok(), appInfo: () => ok({ version: 'ios' }), pushInfo: () => ok({ fcm: false, hms: false }) };
+  }
   if (CAP.registerPlugin) { try { return CAP.registerPlugin('SpeedLocation'); } catch (e) {} }
   const P = CAP.Plugins && CAP.Plugins.SpeedLocation;
   return new Proxy({}, { get: (_, m) => {
@@ -1686,7 +1697,9 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 let syncState = 'connecting', syncOn = false;
 const sync = (on, k) => { syncOn = on; syncState = k; syncTxt(); };
 function syncTxt() { $$('.top .dot').forEach(d => d.classList.toggle('on', syncOn)); $$('.stx').forEach(s => s.textContent = t(syncState)); }
-async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); return true; } catch (e) { console.warn(e); window.__wrej = { c, at: Date.now(), code: (e && e.code) || String(e), keys: Object.keys(data || {}).join(',') }; if (window.__repErr && !/unavailable|network/i.test(window.__wrej.code)) window.__repErr('write-refused ' + c + ' ' + window.__wrej.code + ' [' + window.__wrej.keys + ']', 'put:' + c); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
+// notification push : l'appli signale l'événement, le serveur vérifie et choisit les destinataires (une seule fois)
+function pushEv(type, id) { try { if (!store || store.mode !== 'firebase' || store.anon) return; store.token().then(tk => fetch(SEC_URL + '/push/ev', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ type, id }), keepalive: true })).catch(() => {}); } catch (e) {} }
+async function put(c, id, data, merge) { try { await store.put(c, id, data, merge); if (c === 'orders' && data && ('disp' in data || 'status' in data || 'rstatus' in data)) pushEv('order', id); return true; } catch (e) { console.warn(e); window.__wrej = { c, at: Date.now(), code: (e && e.code) || String(e), keys: Object.keys(data || {}).join(',') }; if (window.__repErr && !/unavailable|network/i.test(window.__wrej.code)) window.__repErr('write-refused ' + c + ' ' + window.__wrej.code + ' [' + window.__wrej.keys + ']', 'put:' + c); sync(false, 'refused'); setTimeout(() => sync(true, store.mode === 'demo' ? 'demo' : 'syncFb'), 3000); return false; } }
 function saveMe(create) { ls.set('osgo-pro', JSON.stringify(me)); if (me.name && store && isReg('pro')) put('pros', UID, { ...(create ? { status: 'pending', docs: me.docs || [], av: me.av || '' } : {}), name: me.name, phone: '', busy: !!me.busy, seen: Date.now(), skills: me.skills, at: me.at, rad: me.rad, online: me.online, veh: me.veh, updatedAt: (me.updatedAt = Date.now()), ...(me.online && live ? { ogh: geohash(live.lat, live.lon, 6), cl: { lat: coarse(live.lat), lon: coarse(live.lon) } } : { ogh: null }) }, !create); if (!create && store && isReg('pro') && !me.online) put('pos', UID, { on: false, vis: [], at: Date.now() }, 'set'); }
 
 // ---------- événements ----------
@@ -1730,7 +1743,7 @@ document.addEventListener('click', async e => {
   if (a === 'del') { try { await store.del('orders', id); } catch (e) {} }
   if (a === 'choose') { const f = offers.find(x => x.id === b.dataset.f); if (f) put('orders', id, { status: 1, pid: f.pid, pname: f.pname, pveh: f.pveh ?? '', pav: f.pav || '', total: f.price, offer: f.id, ...(f.when ? { appt: f.when } : {}) }, true); }
   if (a === 'take') { b.disabled = true; let ok = false; const ids = (b.dataset.grp || id).split(',').filter(Boolean);
-    for (const tid of ids) { try { const o0 = orders.find(x => x.id === tid), stk = !!(o0 && o0.disp && o0.disp.stack); const r = await store.take(tid, { ts: { ...((o0 && o0.ts) || {}), s1: Date.now() }, status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}), ...(stk ? { stack: true, stackPct: Math.min(100, Math.max(10, Math.round(+o0.disp.sp || stackPct()))) } : {}) }); if (tid === ids[0]) ok = r; }
+    for (const tid of ids) { try { const o0 = orders.find(x => x.id === tid), stk = !!(o0 && o0.disp && o0.disp.stack); const r = await store.take(tid, { ts: { ...((o0 && o0.ts) || {}), s1: Date.now() }, status: 1, pid: UID, pname: me.name, pveh: me.veh, pav: myAv || '', ...(me.fleet ? { fleet: me.fleet } : {}), ...(stk ? { stack: true, stackPct: Math.min(100, Math.max(10, Math.round(+o0.disp.sp || stackPct()))) } : {}) }); if (r) pushEv('order', tid); if (tid === ids[0]) ok = r; }
       catch (e) { console.warn(e); window.__takeErr = { id: tid, code: (e && e.code) || String(e), at: Date.now() };
         // réseau coupé pendant l'acceptation : la commande est peut-être déjà à moi
         try { const d = await store.get('orders', tid); if (d && d.pid === UID && d.status >= 1) { if (tid === ids[0]) ok = true; window.__takeErr = null; } } catch (x) {} } }
@@ -1914,7 +1927,7 @@ async function sendOrder() {
   const asx = ASSIST && ASSIST.svc === o.service ? ASSIST : null; if (asx) { o.asst = asx.by; ASSIST = null; }
   // anti-abus : chaque commande inscrit son heure dans le compte (au plus une commande toutes les 20 s, vérifié par les règles)
   o.createdAt = Math.max(Date.now(), (+(acct && acct.lastOrd) || 0) + 20001); if (acct) acct.lastOrd = o.createdAt;
-  store.batch([['orders', oid, o], ['private', UID, { lastOrd: o.createdAt }], ...(usedCpn ? [['cpnuse', usedCpn.code + '_' + UID, { uid: UID, c: usedCpn.code, oid, at: Date.now() }]] : []), ...(asx ? [['assist', asx.id, { st: 'accepted', oid, upd: Date.now() }]] : [])]).then(() => true).catch(e => { console.warn(e); alert(t('refused')); return false; }).then(ok => { if (ok && usedCpn) { cpn = null; const m = $('#cpnmsg'); if (m) m.textContent = ''; } { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: forPh || cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); } }); cart = {}; renderMenu();
+  store.batch([['orders', oid, o], ['private', UID, { lastOrd: o.createdAt }], ...(usedCpn ? [['cpnuse', usedCpn.code + '_' + UID, { uid: UID, c: usedCpn.code, oid, at: Date.now() }]] : []), ...(asx ? [['assist', asx.id, { st: 'accepted', oid, upd: Date.now() }]] : [])]).then(() => { pushEv('order', oid); return true; }).catch(e => { console.warn(e); alert(t('refused')); return false; }).then(ok => { if (ok && usedCpn) { cpn = null; const m = $('#cpnmsg'); if (m) m.textContent = ''; } { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: forPh || cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); } }); cart = {}; renderMenu();
   tipP = 0; $$('#xtip [data-tip]').forEach(x => x.classList.toggle('on', x.dataset.tip === '0'));
   { const x = $('#xcpn'); if (x) x.open = false; const ci = $('#cpnin'); if (ci) ci.value = ''; const cm = $('#cpnmsg'); if (cm) cm.textContent = ''; }
   $$('#v-client .tabs button')[1].click();
@@ -2288,9 +2301,12 @@ route_();
     // Speed Support : messagerie instantanée interne (Live Chat) dans toutes les applis
     LC = initLiveChat({ store: () => store, uid: () => UID, lang: () => lang, role: () => ({ resto: 'resto', fleet: 'fleet', pro: 'pro', spro: 'pro' })[VW()] || 'client', app: () => ({ client: 'go', pro: 'driver', resto: 'store', fleet: 'fleet', spro: 'pro' })[VW()] || VW(),
       name: () => (acct && ((acct.client && [acct.client.fn, acct.client.ln].filter(Boolean).join(' ')) || (acct.pro && [acct.pro.fn, acct.pro.ln].filter(Boolean).join(' ')) || (acct.resto && acct.resto.rn))) || me.name || rme.name || '',
-      answer: q => GUIDE && GUIDE.botAnswer(q), onUnread: n => { if (GUIDE) GUIDE.setBadge(n); $$('[data-a="supo"] .supn').forEach(x => { x.textContent = n ? String(n) : ''; }); }, toast: m => GUIDE && GUIDE.toast(m),
+      answer: q => GUIDE && GUIDE.botAnswer(q), onUnread: n => { if (GUIDE) GUIDE.setBadge(n); $$('[data-a="supo"] .supn').forEach(x => { x.textContent = n ? String(n) : ''; }); }, toast: m => GUIDE && GUIDE.toast(m), push: id => pushEv('sup', id),
       nativeAlert: (title, body) => { try { if (SL && SL.alert && document.hidden) SL.alert({ id: 7010, title, body }).catch(() => {}); } catch (e) {} } });
     if (!store.anon && !store.isAdmin) LC.watch();
+    // notifications push (applis fermées) : enregistrement de l'appareil, puis nouvelle tentative si la personne autorise plus tard
+    const PA = () => ({ client: 'go', pro: 'driver', resto: 'store', fleet: 'fleet', spro: 'pro' })[VW()] || 'go';
+    if (!store.isAdmin) { initPush({ store, uid: UID, lang, app: PA(), SL }); setInterval(() => { if (!document.hidden) initPush({ store, uid: UID, lang, app: PA(), SL }); }, 60000); }
   }
   // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
   { let sent = false; const rep = why => { if (sent) return; sent = true; try { __bm(why); const B = window.__boot.s, tot = B.length ? B[B.length - 1][1] : 0; const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;

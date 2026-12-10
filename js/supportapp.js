@@ -1,6 +1,7 @@
 // support.speedsweida.com : plateforme indépendante des employés Speed Support (connexion par compte d'employé autorisé).
 import { createStore } from './store.js?v=__V__';
 import { initDesk, DESK_TX } from './supportdesk.js?v=__V__';
+import { SEC_URL } from './config.js?v=__V__';
 const $ = s => document.querySelector(s);
 const lsg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let lang = lsg('osgo-sdlang') || 'ar';
@@ -22,7 +23,8 @@ const applyLang = () => { document.documentElement.lang = lang; document.documen
     return;
   }
   $('#desk').hidden = false; $('#sdout').hidden = false;
-  const D = initDesk($('#desk'), { store: () => store, uid: () => store.uid, me: () => ({ ...a, email: store.email }), lang: () => lang });
+  const D = initDesk($('#desk'), { store: () => store, uid: () => store.uid, me: () => ({ ...a, email: store.email }), lang: () => lang,
+    push: (type, id) => { if (store.mode !== 'firebase') return; store.token().then(tk => fetch(SEC_URL + '/push/ev', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ type, id }) })).catch(() => {}); } });
   window.__speedDesk = D;
   $('#sdlang').onclick = () => { lang = lang === 'ar' ? 'fr' : lang === 'fr' ? 'en' : 'ar'; lss('osgo-sdlang', lang); applyLang(); D.draw(); };
   $('#sdtheme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');

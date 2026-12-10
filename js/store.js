@@ -36,7 +36,7 @@ async function firebaseStore() {
   let admin = null;
   if (!user.isAnonymous) { try { const d = await F.getDoc(F.doc(db, 'admins', user.uid)); if (d.exists() && d.data().active !== false) admin = d.data(); } catch (e) {} }
   return {
-    mode: 'firebase', uid: user.uid, isAdmin: !!admin, admin, email: user.email || '', anon: !!user.isAnonymous,
+    mode: 'firebase', fbApp: app, uid: user.uid, isAdmin: !!admin, admin, email: user.email || '', anon: !!user.isAnonymous,
     // jeton de la personne connectée (pour le service de recharge : il agit avec SES droits, vérifiés par les règles)
     async token() { return auth.currentUser ? auth.currentUser.getIdToken() : ''; },
     curEmail() { return (auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email) || ''; },

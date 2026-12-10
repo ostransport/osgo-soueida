@@ -69,13 +69,35 @@ const UI = {
 // ---------- assistant : compréhension simple de l'arabe (sans service payant) ----------
 export const norm = s => String(s || '').toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
   .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-const words = s => norm(s).split(' ').filter(w => w.length > 1).map(w => w.replace(/^(ال|وال|بال|لل|و|ب|ف)(?=..)/, ''));
+// dialecte syrien, formulations courantes et fautes fréquentes → mots-clés communs (compréhension sans service payant)
+const SYN = Object.entries({
+  'اريد': 'بدي بدّي ابغى ابي اريد عايز حابب ودي بدنا', 'ماذا': 'شو ايش شنو ماذا اش', 'اين': 'وين فين اين وينو وينه where', 'كيف': 'كيف كيفيه شلون كيفاش طريقه how comment',
+  'كم': 'قديش اديش بكم كم قدي', 'كاش': 'كاش مصاري فلوس نقود نقدي مال نقدا cash', 'طلب': 'طلب طلبي طلبيه طلبيتي اوردر اوردري الاوردر طلبات order commande', 'سائق': 'سائق سايق شوفير دليفري ديليفري مندوب توصيلجي الشب driver livreur chauffeur',
+  'تاخر': 'تاخر تأخر اتاخر تاخير لسا لسه لهلق امتى ايمتى متى بطيء late retard', 'الغي': 'الغي الغاء الغيه بلغي كنسل كانسل بطلت cancel annuler', 'موظف': 'موظف بشري انسان حدا شخص مسؤول مدير احد ادمن agent human humain personne employe',
+  'عنوان': 'عنوان عنواني موقع موقعي لوكيشن بيتي الحاره البيت خريطه حدد حط address adresse', 'سعر': 'سعر اسعار حق تكلفه غالي رخيص توصيل price prix', 'رصيد': 'رصيد محفظه شحن اشحن شام wallet credit solde', 'دفع': 'دفع ادفع بدفع الدفع دفعت pay payer',
+  'كلمه': 'كلمه سر باسورد باسوورد نسيت password', 'حساب': 'حساب تسجيل سجل اشترك account compte', 'وصل': 'وصل اجا اجى جاي جايه ناقص بارد خربان غلط', 'اطلب': 'اطلب اطلاب commander'
+}).flatMap(([k, v]) => v.split(' ').map(w => [norm(w), k]));
+const SYNM = new Map(SYN), WEAK = new Set(['كيف', 'طلب', 'ماذا', 'اريد', 'كم', 'اطلب', 'وصل']);
+const lev = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+// mot → forme canonique : synonyme direct, sans préfixe (ال، و، ب، ف، ل)، ou faute de frappe proche (1 lettre, 2 pour les mots longs)
+function canon(w) {
+  if (SYNM.has(w)) return SYNM.get(w);
+  const s = w.replace(/^(عال|وال|بال|لل|ال|و|ب|ف|ل)(?=..)/, ''); if (SYNM.has(s)) return SYNM.get(s);
+  const t = s.replace(/(ي|ك|ه|ها|نا|كم)$/, ''); if (t.length > 2 && SYNM.has(t)) return SYNM.get(t);
+  if (s.length >= 3) { let best = null, bd = 9; for (const [k, c] of SYN) { if (k.length < 3) continue; const d = lev(s, k); if (d < bd) { bd = d; best = c; } } if (bd <= (s.length >= 7 ? 2 : 1)) return best; }
+  return s;
+}
+const words = s => norm(s).split(' ').filter(w => w.length > 1).map(canon);
+// meilleure question correspondante (score ≥ 2) ; sinon null → l'assistant transfère à un employé
 export function answer(faq, q, lang) {
-  const W = words(q); if (!W.length) return null;
+  const W = [...new Set(words(q))]; if (!W.length) return null;
   let best = null, bs = 0;
   for (const f of faq || []) {
     const K = new Set([...words(f.k || ''), ...words((f.q || {})[lang] || ''), ...words((f.q || {}).ar || '')]);
-    let sc = 0; W.forEach(w => { if (K.has(w)) sc += 2; else if ([...K].some(k => k.length > 2 && (k.startsWith(w) || w.startsWith(k)))) sc += 1; });
+    // mots d'intention (payer, annuler, adresse…) comptent plus que les mots généraux (comment, commande, je veux)
+    let sc = 0; W.forEach(w => { if (K.has(w)) sc += WEAK.has(w) ? 1 : 3; else if (w.length > 3 && [...K].some(k => k.length > 3 && (k.startsWith(w) || w.startsWith(k)))) sc += 1; });
+    if (f.id === 'human' && W.includes('موظف')) sc += 3;
     if (sc > bs) { bs = sc; best = f; }
   }
   return bs >= 2 ? best : null;
