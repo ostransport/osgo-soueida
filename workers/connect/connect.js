@@ -77,7 +77,9 @@ export async function allowed(db, me, b) {
   if ((pair === 'cp' || pair === 'pr') && !(o.pid && (o.status === 1 || o.status === 2))) return [403, 'pas encore de chauffeur'];
   if (pair.includes('r') && !(o.rid && !String(o.rid).startsWith('sample'))) return [403, 'non autorisé'];
   const to = want === 'c' ? o.cid : want === 'p' ? o.pid : o.rid;
-  return to ? [200, { to, kind: pair, fr: a, label: o.no ? 'n° ' + o.no : '' }] : [403, 'non autorisé'];
+  // nom public de l'appelant pour l'écran d'appel (jamais de numéro) : prénom du client, nom du chauffeur ou du restaurant
+  const nm = String((a === 'c' ? String(o.cname || '').split(' ')[0] : a === 'p' ? o.pname : o.rname) || '').slice(0, 40);
+  return to ? [200, { to, kind: pair, fr: a, nm, label: o.no ? 'n° ' + o.no : '' }] : [403, 'non autorisé'];
 }
 
 // ---------- réglages et quota ----------
@@ -89,6 +91,21 @@ export function usageOf(u) {
 }
 
 // ---------- actions ----------
+// signature d'un appel pour un appelé (refus depuis l'écran verrouillé, sans session) : HMAC-SHA256, clé côté serveur
+export async function callSig(env, id, uid) {
+  const key = String(env.CALL_SIGN_KEY || env.TURN_KEY_API_TOKEN || env.FAKE_SIGN || ''); if (!key) return '';
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('speed-call|' + key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const b = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(id + '|' + uid)));
+  return Array.from(b.slice(0, 16), x => x.toString(16).padStart(2, '0')).join('');
+}
+export async function nativeDecline(env, deps, b) {
+  const f = deps.fetch || fetch, id = String(b.id || ''), uid = String(b.uid || ''), sig = String(b.sig || '');
+  if (!/^v[a-z0-9]{4,30}$/.test(id) || !/^[A-Za-z0-9]{6,64}$/.test(uid) || !/^[0-9a-f]{32}$/.test(sig)) return [400, 'demande invalide'];
+  const want = await callSig(env, id, uid); if (!want || want !== sig) return [403, 'signature invalide'];
+  const c = await rest(env, f).get('vcall/' + id); if (!c) return [404, 'appel introuvable'];
+  if (c.st !== 'ring' || !(c.to === uid || (c.tos || []).includes(uid))) return [200, { st: c.st }];
+  return [200, await endCall(env, f, deps, id, c, uid, 'decline', Date.now())];
+}
 export async function connectEvent(env, deps, tok, path, b) {
   const f = deps.fetch || fetch, u = await idt(env, f).me(tok); if (!u) return [401, 'connexion requise'];
   const me = u.localId, db = rest(env, f), now = Date.now();
@@ -112,9 +129,11 @@ export async function connectEvent(env, deps, tok, path, b) {
     // restaurant appelé : le téléphone du propriétaire ET ceux de ses employés « commandes » sonnent (le premier qui répond prend l'appel)
     let tos = [x.to];
     if (b.oid && x.kind && x.kind.includes('r') && x.fr !== 'r') { const o = await db.get('orders/' + b.oid); if (o && o.rid === x.to) tos = tos.concat((await list(env, f, 'staff', 'rid', 'EQUAL', o.rid, 20)).filter(s0 => (s0.perms || []).includes('orders')).map(s0 => s0.id)).slice(0, 10); }
-    const id = cid(), doc = { from: me, to: x.to, tos, oid: b.oid || '', sup: b.sup || '', kind: x.kind, fr: x.fr, label: x.label, st: 'ring', at: now, max: C.max };
+    const id = cid(), doc = { from: me, to: x.to, tos, oid: b.oid || '', sup: b.sup || '', kind: x.kind, fr: x.fr, label: x.label, nm: x.nm || '', st: 'ring', at: now, max: C.max };
     await commit(env, f, [{ path: 'vcall/' + id, set: doc, ifNew: true }, { path: 'vcallstats/' + day(now), inc: { n: 1 } }]);
-    for (const t of tos) await sendTo(env, deps, db, t, 'call', x.label || 'Speed', { id, url: '/' }).catch(() => {});
+    // sonnerie appli fermée / en arrière-plan / écran verrouillé : message « données » prioritaire → écran d'appel natif
+    // (rôle et nom public de l'appelant, jamais de numéro ; signature pour refuser depuis l'écran verrouillé)
+    for (const t of tos) await sendTo(env, deps, db, t, 'call', [x.nm, x.label].filter(Boolean).join(' · ') || 'Speed', { id, url: '/', fr: x.fr || '', nm: x.nm || '', no: x.label || '', exp: now + RING_MS, sig: await callSig(env, id, t) }).catch(() => {});
     return [200, { id, max: C.max }];
   }
   const id = String(b.id || ''); if (!/^v[a-z0-9]{4,30}$/.test(id)) return [400, 'appel inconnu'];
@@ -124,6 +143,8 @@ export async function connectEvent(env, deps, tok, path, b) {
     if (c.to !== me && !(c.tos || []).includes(me)) return [403, 'non autorisé'];
     if (c.st !== 'ring' || now - c.at > RING_MS) return [409, 'appel terminé'];
     await commit(env, f, [{ path: 'vcall/' + id, set: { st: 'live', startAt: now, to: me }, merge: true }, { path: 'vcallstats/' + day(now), inc: { acc: 1 } }]);
+    // les autres téléphones qui sonnaient (employés du restaurant) arrêtent de sonner
+    for (const t of (c.tos || []).filter(x => x !== me)) await sendTo(env, deps, db, t, 'call_end', '', { id }).catch(() => {});
     return [200, { startAt: now, max: c.max || DEF_MAX }];
   }
   if (path === '/c/ice') {
@@ -159,7 +180,9 @@ export async function endCall(env, f, deps, id, c, me, why, now) {
     ...(est ? [{ path: 'connectusage/' + month(now), inc: { estBytes: est, calls: 1, sec } }] : [])]);
   const s = await rest(env, f).get('vcallsec/' + id).catch(() => null);
   if (s) { await turnRevoke(env, f, s.uf); await turnRevoke(env, f, s.ut); }
-  if (st === 'missed') await sendTo(env, deps, rest(env, f), c.to, 'call_miss', c.label || 'Speed', { id, url: '/' }).catch(() => {});
+  // fin pendant la sonnerie (annulé, refusé, manqué) : la sonnerie s'arrête sur tous les téléphones appelés
+  if (c.st === 'ring') for (const t of (c.tos && c.tos.length ? c.tos : [c.to]).filter(x => x !== me)) await sendTo(env, deps, rest(env, f), t, 'call_end', '', { id }).catch(() => {});
+  if (st === 'missed') await sendTo(env, deps, rest(env, f), c.to, 'call_miss', [c.nm, c.label].filter(Boolean).join(' · ') || 'Speed', { id, url: '/' }).catch(() => {});
   return { st, dur: sec };
 }
 

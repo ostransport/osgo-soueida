@@ -24,6 +24,8 @@ export const MSG = {
   sup_t: { ar: ['حُوّلت إليك محادثة دعم 💬', t => t], en: ['Support conversation transferred to you 💬', t => t], fr: ['Conversation Speed Support transférée 💬', t => t] },
   call: { ar: ['مكالمة واردة من Speed 📞', t => t], en: ['Incoming Speed call 📞', t => t], fr: ['Appel entrant Speed 📞', t => t] },
   call_miss: { ar: ['مكالمة فائتة 📞', t => t], en: ['Missed call 📞', t => t], fr: ['Appel manqué 📞', t => t] },
+  // fin de sonnerie (appel annulé, pris ailleurs, refusé, expiré) : message « données » seulement, rien n'est affiché
+  call_end: { ar: ['', () => ''], en: ['', () => ''], fr: ['', () => ''] },
   sup_u: { ar: ['رسالة جديدة للدعم 💬', t => t], en: ['New support message 💬', t => t], fr: ['Nouveau message au support 💬', t => t] },
   pay: { ar: ['رمز الشحن بإيميلك 💳', () => 'تم التحقق من دفعتك. شوف بريدك واكتب الرمز بالمحفظة.'], en: ['Top-up code sent 💳', () => 'Your payment was checked. Check your e-mail and type the code in the wallet.'], fr: ['Code de recharge envoyé 💳', () => 'Paiement vérifié : saisissez le code reçu par e-mail dans le portefeuille.'] },
   paid: { ar: ['تم شحن رصيدك 💳', () => 'رصيدك بـ Speed صار جاهز.'], en: ['Balance credited 💳', () => 'Your Speed balance was credited.'], fr: ['Solde crédité 💳', () => 'Votre solde Speed a été crédité.'] }
@@ -57,8 +59,25 @@ export async function sendTo(env, deps, db, uid, kind, n, data = {}) {
   for (const [k, x] of Object.entries(P.t)) {
     if (!x || !x.tok) continue;
     const L = MSG[kind][x.lang] ? x.lang : 'ar', [title, body] = MSG[kind][L], text = String(body(n) || '').slice(0, 180), url = data.url || '/';
+    // appels (Speed Connect) : messages « données » prioritaires, durée de vie = durée de la sonnerie, traités par l'appli
+    // (écran d'appel natif, même téléphone verrouillé) ; la fin de sonnerie ne concerne pas les navigateurs
+    const callK = kind === 'call' || kind === 'call_end', dd = { ...data, kind, title, body: text, lang: L };
+    if (kind === 'call_end' && x.k === 'web') continue;
     try {
-      if (env.FAKE_PUSH) { deps.sent && deps.sent.push({ uid, k: x.k, tok: x.tok, title, text, data }); sent++; continue; }
+      if (env.FAKE_PUSH) { deps.sent && deps.sent.push({ uid, k: x.k, tok: x.tok, title, text, data: callK ? dd : data }); sent++; continue; }
+      if (callK && x.k === 'hms') {
+        const hc = hmsCred(env, x.app); if (!hc) continue;
+        const r = await f(`https://push-api.cloud.huawei.com/v1/${hc.id}/messages:send`, { method: 'POST', headers: { Authorization: 'Bearer ' + await hmsToken(hc, f), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ validate_only: false, message: { token: [x.tok], data: JSON.stringify(dd), android: { urgency: 'HIGH', category: 'VOIP', ttl: kind === 'call' ? '45' : '60' } } }) });
+        const j = await r.json().catch(() => ({})); if (j.code === '80000000') sent++; else if (['80300007', '80100000'].includes(j.code)) bad.push(k);
+        continue;
+      }
+      if (callK && x.k !== 'web') {
+        const msg = { token: x.tok, data: Object.fromEntries(Object.entries(dd).map(([a, b]) => [a, String(b)])), android: { priority: 'HIGH', ttl: kind === 'call' ? '45s' : '60s' } };
+        const r = await f(`https://fcm.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/messages:send`, { method: 'POST', headers: { Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) });
+        if (r.ok) sent++; else { const t = await r.text(); if (/UNREGISTERED|INVALID_ARGUMENT|NOT_FOUND/.test(t)) bad.push(k); }
+        continue;
+      }
       if (x.k === 'hms') {
         const hc = hmsCred(env, x.app); if (!hc) continue;
         const r = await f(`https://push-api.cloud.huawei.com/v1/${hc.id}/messages:send`, { method: 'POST', headers: { Authorization: 'Bearer ' + await hmsToken(hc, f), 'Content-Type': 'application/json' },
@@ -67,7 +86,7 @@ export async function sendTo(env, deps, db, uid, kind, n, data = {}) {
       } else {
         const msg = { token: x.tok, notification: { title, body: text }, data: Object.fromEntries(Object.entries({ ...data, kind }).map(([a, b]) => [a, String(b)])),
           android: { priority: 'HIGH', notification: { sound: 'default', channel_id: kind === 'offer' || kind === 'order_new' || kind === 'call' ? 'speed_orders' : 'speed_info' } },
-          webpush: { headers: { Urgency: 'high' }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: kind + (data.id || '') }, fcm_options: { link: url } } };
+          webpush: { headers: { Urgency: 'high', ...(kind === 'call' ? { TTL: '45' } : {}) }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: (kind === 'call_miss' ? 'call' : kind) + (data.id || ''), ...(kind === 'call' ? { requireInteraction: true, renotify: true, vibrate: [500, 250, 500, 250, 500, 250, 500] } : {}) }, fcm_options: { link: url } } };
         const r = await f(`https://fcm.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/messages:send`, { method: 'POST', headers: { Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) });
         if (r.ok) sent++; else { const t = await r.text(); if (/UNREGISTERED|INVALID_ARGUMENT|NOT_FOUND/.test(t)) bad.push(k); }
       }

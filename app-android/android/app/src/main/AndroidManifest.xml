@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -23,6 +23,23 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Speed Connect : écran d'appel entrant (plein écran, aussi téléphone verrouillé) -->
+        <activity
+            android:name=".IncomingCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="com.ostransport.speed.call"
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
+        <receiver android:name=".CallActionReceiver" android:exported="false" />
+        <!-- FCM : nos appels (messages « données ») sont traités avant le module Capacitor, qui reçoit le reste -->
+        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
+        <service android:name=".SpeedFcmService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
 
         <!-- GPS en arrière-plan (écran verrouillé) : service de premier plan de type « location » -->
         <service
@@ -81,6 +98,9 @@
     <!-- Speed Connect : appels audio dans l'appli (micro, haut-parleur / écouteur) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- appel entrant : écran plein écran par-dessus le verrouillage, vibration -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

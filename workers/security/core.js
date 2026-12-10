@@ -12,7 +12,7 @@ import { sendMail } from '../topup/smtp.js';
 import { mime } from '../topup/mail.js';
 import { verifyHtml, resetHtml, changedHtml } from './mail.js';
 import { pushEvent } from '../push/push.js';
-import { connectEvent, turnReady } from '../connect/connect.js';
+import { connectEvent, turnReady, nativeDecline } from '../connect/connect.js';
 
 export const PROJECT = 'osgo-soueida';
 export const TELDOM = '@tel.speed-sy.app';
@@ -195,14 +195,15 @@ export async function handle(req, env, deps = {}) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
   if (req.method === 'GET' && url.pathname === '/health') return out(200, { smtp: !!env.SMTP_PASS, key: !!env.CODE_KEY, sa: !!env.GCP_SA || !!env.EMU, turn: turnReady(env), cfUsage: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) });
   if (req.method !== 'POST') return out(405, 'méthode non autorisée');
-  if (!okO) return out(403, 'origine non autorisée');
+  // refus d'un appel depuis l'écran d'appel natif (Android, écran verrouillé) : pas d'origine web, protégé par la signature de l'appel
+  if (!okO && url.pathname !== '/c/nd') return out(403, 'origine non autorisée');
   let b = {}; try { b = await req.json(); } catch (e) {}
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), ip = req.headers.get('CF-Connecting-IP') || req.headers.get('X-Test-IP') || '0';
   try {
     const p = url.pathname;
     const [s, x] = p === '/v/send' ? await vSend(env, deps, tok, ip) : p === '/v/check' ? await vCheck(env, deps, tok, b.code, ip)
       : p === '/r/start' ? await rStart(env, deps, b.email, ip) : p === '/r/finish' ? await rFinish(env, deps, b.email, b.code, b.pw, ip)
-      : p === '/push/ev' ? await pushEvent(env, deps, tok, b) : p.startsWith('/c/') ? await connectEvent(env, deps, tok, p, b) : [404, 'inconnu'];
+      : p === '/push/ev' ? await pushEvent(env, deps, tok, b) : p === '/c/nd' ? await nativeDecline(env, deps, b) : p.startsWith('/c/') ? await connectEvent(env, deps, tok, p, b) : [404, 'inconnu'];
     return out(s, x);
   } catch (e) { return out(e.status || 500, e.status ? e.message : 'erreur du service'); }
 }
