@@ -3,7 +3,9 @@
 import { connect } from 'cloudflare:sockets';
 import { handle } from './core.js';
 import { runDispatch } from '../dispatch/run.js';
+import { connectCron } from '../connect/connect.js';
 export default {
   fetch: (req, env) => handle(req, env, { connect }),
-  scheduled: (ev, env, ctx) => ctx.waitUntil(env.GCP_SA ? runDispatch(env).catch(e => console.log('dispatch', e.message)) : Promise.resolve())
+  // + Speed Connect : appels oubliés (coupés), consommation Cloudflare et seuils du quota
+  scheduled: (ev, env, ctx) => ctx.waitUntil(env.GCP_SA ? Promise.all([runDispatch(env).catch(e => console.log('dispatch', e.message)), connectCron(env).catch(e => console.log('connect', e.message))]) : Promise.resolve())
 };

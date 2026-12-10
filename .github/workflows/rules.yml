@@ -19,7 +19,7 @@ jobs:
       - working-directory: tests
         run: npm install --no-audit --no-fund
       - working-directory: tests
-        run: npx firebase emulators:exec --only firestore,auth --project speed-test "node rules.test.mjs && node topup_flow.test.mjs && node topup_smtp.test.mjs && node security_flow.test.mjs && node dispatch.test.mjs && node dispatch_flow.test.mjs && node push_flow.test.mjs && node assistant.test.mjs"
+        run: npx firebase emulators:exec --only firestore,auth --project speed-test "node rules.test.mjs && node topup_flow.test.mjs && node topup_smtp.test.mjs && node security_flow.test.mjs && node dispatch.test.mjs && node dispatch_flow.test.mjs && node push_flow.test.mjs && node connect_flow.test.mjs && node assistant.test.mjs"
       - name: Aucune correction publiée sans l'autorisation du propriétaire (robot)
         run: python3 tests/robot_test.py
 
@@ -34,7 +34,7 @@ jobs:
           - "te2e ttrk tfood4 tfood5 tms tstack tbatch tbon"
           - "tasg4 trd2 tsch tcpn ttip tstf tgo tset2"
           - "tstore tstore2 tsur tadmx tarch thrs tdel tticket"
-          - "tfst tadm4 tspro tmkt tswitch tdg tapx tqr tcycle ttreso ttopup tsec ttrack tguide tsupport tdispatch tlivechat tprep tsup2 tsup3"
+          - "tfst tadm4 tspro tmkt tswitch tdg tapx tqr tcycle ttreso ttopup tsec ttrack tguide tsupport tdispatch tlivechat tprep tsup2 tsup3 tconnect"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

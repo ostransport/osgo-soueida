@@ -62,3 +62,4 @@ body.sdesk{margin:0;font-family:"Schibsted Grotesk","Cairo",system-ui,sans-serif
 .suptoast{position:fixed;bottom:18px;inset-inline-end:18px;z-index:9000;background:#0a84ff;color:#fff;border:0;border-radius:14px;padding:12px 18px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:min(420px,calc(100vw - 36px))}
 .dkresp{font-size:13px}.dktr{display:inline-flex;gap:4px;align-items:center}.dktr button:disabled{opacity:.5}
 .tpub{align-items:flex-end}
+.dkcall{min-width:40px;min-height:36px;border-radius:10px;border:1px solid #16a34a;background:none;font-size:18px}

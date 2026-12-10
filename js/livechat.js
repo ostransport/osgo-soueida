@@ -207,7 +207,7 @@ export function initLiveChat(ctx) {
       return sep + (m.by === 'sys' ? `<div class="lcsys">${esc(m.txt)}</div>` : `<div class="lcm ${m.by === 'u' ? 'me' : m.by}">${m.by === 'a' ? `<small class="lcwho">${safeName(m.aname) ? esc(safeName(m.aname)) + ' · ' : ''}${esc(U('team'))}</small>` : m.by === 'bot' ? `<small class="lcwho">🤖 ${esc(U('bot'))}</small>` : ''}${attHtml(m)}${m.txt ? `<p>${esc(m.txt)}</p>` : ''}<small class="lct">${esc(fmt(m.at))}${m.by === 'u' && m.id !== 'tmp' ? ` <span class="lcrd ${rAt >= m.at ? 'on' : ''}" title="${esc(rAt >= m.at ? U('read') : U('sent'))}">${rAt >= m.at ? '✓✓' : '✓'}</span>` : m.by === 'u' ? ' <span class="lcrd">🕓</span>' : ''}</small></div>`); }).join('');
     o.innerHTML = `<div class="lchead"><button type="button" class="lcx" data-lc="close" aria-label="${esc(U('back'))}">←</button>
       <div class="lcav" aria-hidden="true">S</div><div class="lcti"><b>${esc(U('title'))}</b><small>${esc(status)}</small></div>
-      <button type="button" class="lch" data-lc="hist" aria-label="${esc(U('mine'))}">☰</button>${cur.id && live(c) ? `<button type="button" class="lch" data-lc="menu" aria-label="${esc(U('more'))}" aria-expanded="${menu}">⋮</button>` : ''}
+      ${cur.id && c.asg && ctx.canCall && ctx.canCall() ? `<button type="button" class="lch" data-lc="call" aria-label="📞">📞</button>` : ''}<button type="button" class="lch" data-lc="hist" aria-label="${esc(U('mine'))}">☰</button>${cur.id && live(c) ? `<button type="button" class="lch" data-lc="menu" aria-label="${esc(U('more'))}" aria-expanded="${menu}">⋮</button>` : ''}
       ${menu ? `<div class="lcmenu" role="menu"><button type="button" role="menuitem" data-lc="end">✕ ${esc(U('endC'))}</button></div>` : ''}</div>
       ${ordHtml(c.oid || cur.oid, c.ono || cur.ono)}
       ${c.st === 'bot' && !cur.human ? `<button type="button" class="lchuman" data-lc="human">🙋 ${esc(U('human'))}</button>` : ''}
@@ -227,6 +227,7 @@ export function initLiveChat(ctx) {
     if (k === 'close') { if (view === 'list' && cur) { view = 'chat'; draw(); return; } closeUI(); view = 'chat'; return; }
     if (k === 'hist') { view = 'list'; menu = false; draw(); return; }
     if (k === 'menu') { menu = !menu; draw(); return; }
+    if (k === 'call') { if (ctx.call && cur && cur.id) ctx.call(cur.id); return; }
     if (k === 'end') { menu = false; await end(); return; }
     if (k === 'new') { draft({}); view = 'chat'; draw(); return; }
     if (k === 'pick') { if (stopM) { stopM(); stopM = null; } cur = { id: b.dataset.id }; view = 'chat'; listen(); draw(); return; }
