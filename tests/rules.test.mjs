@@ -681,6 +681,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
     await d.doc('contacts/cxold').set({ cid: 'cli', cphone: '0999', pphone: '0988', rid: 'res' });
     await d.doc('orders/cx3').set({ cid: 'cli', pid: 'drv', status: 1, service: 'taxi', total: 5 });
     await d.doc('contacts/cx3').set({ cid: 'cli', cphone: '0999' });
+    await d.doc('staff/stfc').set({ rid: 'res', perms: ['orders'], name: 'Ali', at: 1 });
+    await d.doc('staff/stfm').set({ rid: 'res', perms: ['menu'], name: 'Rami', at: 1 });
     await d.doc('chats/cx2_drv').set({ oid: 'cx2', cid: 'cli', pid: 'drv', at: 0, last: '', by: '' });
   });
   const ag = as('sup');
@@ -717,7 +719,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the client cannot read an old contacts doc holding the driver phone', cli.doc('contacts/cxold').get(), false);
   await t('the restaurant reads the client phone of an app order', res.doc('contacts/cx1').get(), true);
   await t('the restaurant lists the client phones of its orders', res.collection('contacts').where('rid', '==', 'res').get(), true);
-  await t('a restaurant employee (orders) reads the client phone', as('stf').doc('contacts/cx1').get(), true);
+  await t('a restaurant employee (orders) reads the client phone', as('stfc').doc('contacts/cx1').get(), true);
+  await t('a restaurant employee without the orders right cannot read the client phone', as('stfm').doc('contacts/cx1').get(), false);
   await t('another restaurant cannot read the client phone', thief.doc('contacts/cx1').get(), false);
   await t('the restaurant reads the phone of an order it entered itself (phone order)', res.doc('contacts/st1').get(), true);
   await t('the support team reads the phones', ag.doc('contacts/cx1').get(), true);
@@ -727,7 +730,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('no driver phone for an order without restaurant (taxi)', drv.doc('dphone/cx3').set({ pid: 'drv', rid: '', ph: '0988', at: 1 }), false);
   await t('the restaurant reads the driver phone', res.doc('dphone/cx1').get(), true);
   await t('the restaurant lists the driver phones of its orders', res.collection('dphone').where('rid', '==', 'res').get(), true);
-  await t('a restaurant employee (orders) reads the driver phone', as('stf').doc('dphone/cx1').get(), true);
+  await t('a restaurant employee (orders) reads the driver phone', as('stfc').doc('dphone/cx1').get(), true);
   await t('the client cannot read the driver phone', cli.doc('dphone/cx1').get(), false);
   await t('the client cannot list driver phones', cli.collection('dphone').where('rid', '==', 'res').get(), false);
   await t('another restaurant cannot read the driver phone', thief.doc('dphone/cx1').get(), false);
