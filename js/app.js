@@ -1220,14 +1220,16 @@ function renderTickets() {
     const n = LC ? LC.unread() : 0, nc = LC ? LC.convs().length : 0;
     el.innerHTML = `<b>🎧 ${esc(t('tkT2'))}</b><p class="note">${esc(t('tkS2'))}</p>
       <div class="acts"><button class="pri gbig" data-a="supnew">💬 ${esc(t('tkChat'))}</button>${nc ? `<button class="gbig ghost" data-a="suphist">☰ ${esc(t('tkHist'))}${n ? ` <i class="supn">${n}</i>` : ''}</button>` : ''}</div>
+      <p class="note tkalt">${esc(t('tkAlt'))} <a href="mailto:${esc(SUP.em || SUP_EMAIL)}" dir="ltr">✉ ${esc(SUP.em || SUP_EMAIL)}</a></p>
       ${TK.length ? `<h4 class="tkoldh">${esc(t('tkOld'))}</h4><div class="tklist">${TK.map(k => `<details class="tk ${k.st}" ${tkOpen === k.id ? 'open' : ''} data-tkid="${esc(k.id)}"><summary><b>${esc(t('tkC_' + k.cat) || '')}</b> · <span class="tkst ${k.st}">${esc(t('tkSt_' + k.st))}</span>${(k.msgs || []).slice(-1)[0] && (k.msgs || []).slice(-1)[0].by === 'a' ? ' 💬' : ''}</summary>
       <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by}"><small>${esc(m.by === 'a' ? t('tkTeam') : t('tkMe'))} · ${esc(new Date(m.at).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
       ${k.st !== 'closed' ? `<div class="row"><input class="tkrep" maxlength="600" placeholder="${esc(t('tkReply'))}"><button data-a="tkRep" data-id="${esc(k.id)}">${esc(t('tkSend'))}</button></div>` : ''}</details>`).join('')}</div>` : ''}`;
   });
 }
-Object.assign(T.fr, { tkT2: 'Speed Support', tkS2: 'Une question, un problème ? Écrivez-nous directement : un employé Speed vous répond ici, en direct.', tkChat: 'Écrire au support', tkHist: 'Mes conversations', tkOld: 'Réclamations précédentes' });
-Object.assign(T.ar, { tkT2: 'دعم Speed', tkS2: 'عندك سؤال أو مشكلة؟ اكتب لنا مباشرة: موظف من Speed بيرد عليك هون مباشرة.', tkChat: 'راسل الدعم', tkHist: 'محادثاتي', tkOld: 'شكاوى سابقة' });
-Object.assign(T.en, { tkT2: 'Speed Support', tkS2: 'A question or a problem? Write to us directly: a Speed agent answers you here, live.', tkChat: 'Write to support', tkHist: 'My conversations', tkOld: 'Previous complaints' });
+const SUP_EMAIL = 'support@speedsweida.com'; // contact secondaire (l'admin peut le changer dans Réglages › Support)
+Object.assign(T.fr, { tkAlt: 'Autre moyen de contact :', tkT2: 'Speed Support', tkS2: 'Une question, un problème ? Écrivez-nous directement : un employé Speed vous répond ici, en direct.', tkChat: 'Écrire au support', tkHist: 'Mes conversations', tkOld: 'Réclamations précédentes' });
+Object.assign(T.ar, { tkAlt: 'طريقة تواصل أخرى:', tkT2: 'دعم Speed', tkS2: 'عندك سؤال أو مشكلة؟ اكتب لنا مباشرة: موظف من Speed بيرد عليك هون مباشرة.', tkChat: 'راسل الدعم', tkHist: 'محادثاتي', tkOld: 'شكاوى سابقة' });
+Object.assign(T.en, { tkAlt: 'Other way to contact us:', tkT2: 'Speed Support', tkS2: 'A question or a problem? Write to us directly: a Speed agent answers you here, live.', tkChat: 'Write to support', tkHist: 'My conversations', tkOld: 'Previous complaints' });
 // ---- Speed Go : favoris, adresses enregistrées, recommander, SOS, suppression du compte ----
 const SOSN = { police: '112', amb: '110', fire: '113' }; // Syrie : police 112, ambulance 110, pompiers 113
 const favR = () => (acct && Array.isArray(acct.favR) ? acct.favR : []);
@@ -2646,9 +2648,23 @@ Object.assign(T.en, { dgT: 'Why am I not receiving orders?', dgBtn: '🔎 Diagno
 const APPV_NOW = ((document.querySelector('script[src*="app.js"]') || {}).src || '').split('v=')[1] || '';
 async function forceUpdate() { try { const r = await navigator.serviceWorker?.getRegistrations?.(); for (const x of r || []) await x.unregister(); } catch (e) {} try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} location.reload(); }
 window.speedForceUpdate = forceUpdate;
-if (APPV_NOW && APPV_NOW !== '__V__' && !/localhost|127\.0\.0\.1/.test(location.hostname)) setTimeout(() => fetch('v.json?d=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-  if (!j || !j.v || j.v === APPV_NOW) return; if (sessionStorage.getItem('osgo-upd') === j.v) return; sessionStorage.setItem('osgo-upd', j.v); forceUpdate(); // une seule fois par version
-}).catch(() => {}), 3000);
+// vérifiée au démarrage, puis à chaque retour dans l'appli (au plus toutes les 10 min) et toutes les 30 min :
+// une appli restée ouverte des jours (chauffeur en ligne) reçoit aussi la nouvelle version, sans désinstaller.
+// Jamais pendant une saisie ou une conversation ouverte : on attend le prochain contrôle.
+let updAt = 0;
+const updBusy = () => { const a = document.activeElement; return !!document.getElementById('lchat') || !!document.querySelector('.chatm:not([hidden])') || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+function checkUpd(force) {
+  if (!APPV_NOW || APPV_NOW === '__V__' || /localhost|127\.0\.0\.1/.test(location.hostname)) return;
+  const now = Date.now(); if (!force && now - updAt < 10 * 60e3) return; updAt = now;
+  fetch('v.json?d=' + now, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.v || j.v === APPV_NOW) return; if (sessionStorage.getItem('osgo-upd') === j.v) return;
+    if (updBusy()) { updAt = 0; return; } // réessayé au prochain retour / contrôle
+    sessionStorage.setItem('osgo-upd', j.v); forceUpdate(); // une seule fois par version
+  }).catch(() => {});
+}
+setTimeout(() => checkUpd(true), 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpd(); });
+setInterval(() => { if (!document.hidden) checkUpd(true); }, 30 * 60e3);
 
 // ---------- remontée des erreurs réelles des téléphones vers le Centre technique (errlog) ----------
 // 10 rapports au plus par téléphone et par jour, une seule fois par erreur : coût Firebase minimal ; aucune donnée personnelle.

@@ -1397,3 +1397,4 @@ html.lcopen,html.lcopen body{overflow:hidden}
 @media (min-width:700px){.lchat{inset:16px auto;left:0;right:0;height:auto;border-radius:18px;overflow:hidden;border:1px solid var(--line)}}
 .lcfoot textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lcm.me a{color:#fff}
+.tkalt{margin-top:10px}.tkalt a{font-weight:700;color:inherit}
