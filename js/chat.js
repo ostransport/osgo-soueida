@@ -15,11 +15,10 @@ async function shrink(file, max = 1280) {
     let d = c.toDataURL('image/jpeg', q); while (d.length * .75 > MAXF && q > .35) { q -= .12; d = c.toDataURL('image/jpeg', q); } return d;
   } finally { URL.revokeObjectURL(url); }
 }
-const readData = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
 
 export function initChat(ctx) {
   // ctx : { store(), uid(), t, esc, avImg, order(id), onChange(), call(o, with) (facultatif : bouton 📞), pos() (facultatif : position), toast(m) }
-  const chats = {}; let cur = null, stop = null, msgs = [], box = null, files = {}, rec = null, lastT = 0, seenBy = {};
+  const chats = {}; let cur = null, stop = null, msgs = [], box = null, files = {}, lastT = 0, seenBy = {};
   // client ↔ prestataire : « commande_prestataire » ; restaurant ↔ livreur : « …_r » ; client ↔ restaurant : « commande_restaurant_c »
   const key = (oid, pid, r) => oid + '_' + pid + (r === 'c' ? '_c' : r ? '_r' : '');
   const accepted = (o, pid, r) => r === 'c' || !!o && o.pid === pid && o.status >= 1;
@@ -70,7 +69,6 @@ export function initChat(ctx) {
     l.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.from === u ? 'me' : ''}">${attHtml(m)}${m.loc ? `<a class="chloc" href="https://www.openstreetmap.org/?mlat=${+m.loc.lat}&mlon=${+m.loc.lon}#map=17/${+m.loc.lat}/${+m.loc.lon}" target="_blank" rel="noopener">📍 ${esc(t('chLoc'))}</a>` : ''}${m.txt ? esc(ok ? m.txt : maskContacts(m.txt)) : ''}<small>${fmt(m.at)}${m.from === u ? ` <span class="chrd ${rOther >= m.at ? 'on' : ''}">${rOther >= m.at ? '✓✓' : '✓'}</span>` : ''}</small></div>`).join('')
       : `<div class="empty">${esc(t('chatEmpty'))}</div>`;
     if (keep) l.scrollTop = l.scrollHeight;
-    const mic = box.querySelector('[data-ch="mic"]'); if (mic) { mic.classList.toggle('rec', !!rec); mic.textContent = rec ? '⏺' : '🎤'; }
   }
   async function post(m) {
     const o = ctx.order(cur.o.id) || cur.o; if (!activeO(o)) return false;
@@ -87,28 +85,20 @@ export function initChat(ctx) {
   }
   async function attach(file, kind) {
     try {
-      const data = kind === 'img' ? await shrink(file) : await readData(file); if (data.length * .75 > MAXF) { ctx.toast && ctx.toast(ctx.t('chBig')); return; }
+      if (kind !== 'img') return; const data = await shrink(file); if (data.length * .75 > MAXF) { ctx.toast && ctx.toast(ctx.t('chBig')); return; }
       const fid = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st = ctx.store();
-      await st.put('chats/' + cur.k + '/f', fid, { data, mime: kind === 'img' ? 'image/jpeg' : (file.type || 'audio/webm'), by: ctx.uid(), at: Date.now() }); files[fid] = data;
+      await st.put('chats/' + cur.k + '/f', fid, { data, mime: 'image/jpeg', by: ctx.uid(), at: Date.now() }); files[fid] = data;
       await post({ att: { fid, kind } });
     } catch (e) { console.warn(e); ctx.toast && ctx.toast(ctx.t('chFail')); }
   }
-  async function voice() {
-    if (rec) { rec.stop(); return; }
-    let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }); } catch (e) { ctx.toast && ctx.toast(ctx.t('chMic')); return; }
-    const mt = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
-    const r = new MediaRecorder(s, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : {}), parts = [];
-    r.ondataavailable = e => e.data && parts.push(e.data);
-    r.onstop = async () => { s.getTracks().forEach(x => x.stop()); rec = null; draw(); const b = new Blob(parts, { type: r.mimeType || 'audio/webm' }); if (b.size > 300) await attach(b, 'voice'); };
-    rec = r; r.start(); setTimeout(() => { if (rec === r) r.stop(); }, 60000); draw();
-  }
+  // (messages vocaux supprimés : plus d'enregistrement ni d'envoi ; les anciens restent lisibles)
   async function shareLoc() {
     const p = ctx.pos ? await ctx.pos() : await new Promise(ok => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition(x => ok({ lat: x.coords.latitude, lon: x.coords.longitude }), () => ok(null), { enableHighAccuracy: true, timeout: 10000 }); });
     if (!p) { ctx.toast && ctx.toast(ctx.t('chNoLoc')); return; }
     await post({ loc: { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5 } }).catch(() => {});
   }
   function typing() { const now = Date.now(); if (cur && now - lastT > 3000) { lastT = now; const c = chats[cur.k]; if (c) ctx.store().put('chats', cur.k, { [ctx.uid() === c.cid ? 'tc' : 'tp']: now }, true).catch(() => {}); } }
-  function close() { if (stop) stop(); stop = null; if (rec) try { rec.stop(); } catch (e) {} if (box) box.remove(); box = null; cur = null; msgs = []; ctx.onChange(); }
+  function close() { if (stop) stop(); stop = null; if (box) box.remove(); box = null; cur = null; msgs = []; ctx.onChange(); }
 
   // r : 1 = restaurant ↔ livreur, 'c' = client ↔ restaurant ; w = rôle de l'autre personne pour l'appel (c, p, r)
   async function open({ o, pid, name, av, r, w }) {
@@ -118,10 +108,10 @@ export function initChat(ctx) {
     box = document.createElement('div'); box.className = 'chatm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
     box.innerHTML = `<div class="chatin"><div class="chath">${ctx.avImg(av, name)}<div class="chatwho"><b>${esc(name || '')}</b>${o.no ? `<small class="note">n° ${esc(o.no)}</small>` : ''}</div>${ctx.call && w ? `<button type="button" class="chcall" data-ch="call" aria-label="${esc(t('cxCall'))}">📞</button>` : ''}<button type="button" class="chatx" aria-label="${esc(t('closeCam'))}">✕</button></div>
       <div class="note chatnote">${esc(t('chatNote'))}</div><div class="chatl" aria-live="polite"></div><div class="chatty note" hidden>${esc(t('chTyping'))}</div><div class="note chatclosed" hidden>🔒 ${esc(t('chClosed'))}</div>
-      <form class="chatf"><label class="chb" aria-label="${esc(t('chPhoto'))}">📷<input type="file" accept="image/*" data-chf="img" hidden></label><button type="button" class="chb" data-ch="mic" aria-label="${esc(t('chVoice'))}">🎤</button><button type="button" class="chb" data-ch="loc" aria-label="${esc(t('chLoc'))}">📍</button><input maxlength="500" placeholder="${esc(t('chatPh'))}" aria-label="${esc(t('chatPh'))}" autocomplete="off"><button class="pri">${esc(t('chatSend'))}</button></form></div>`;
+      <form class="chatf"><label class="chb" aria-label="${esc(t('chPhoto'))}">📷<input type="file" accept="image/*" data-chf="img" hidden></label><button type="button" class="chb" data-ch="loc" aria-label="${esc(t('chLoc'))}">📍</button><input maxlength="500" placeholder="${esc(t('chatPh'))}" aria-label="${esc(t('chatPh'))}" autocomplete="off"><button class="pri">${esc(t('chatSend'))}</button></form></div>`;
     document.body.append(box);
     box.addEventListener('click', e => { if (e.target === box || e.target.closest('.chatx')) close(); const b = e.target.closest('[data-ch]'); if (!b) return;
-      if (b.dataset.ch === 'mic') voice(); else if (b.dataset.ch === 'loc') shareLoc(); else if (b.dataset.ch === 'call' && ctx.call) ctx.call(ctx.order(cur.o.id) || cur.o, cur.w, name); });
+      if (b.dataset.ch === 'loc') shareLoc(); else if (b.dataset.ch === 'call' && ctx.call) ctx.call(ctx.order(cur.o.id) || cur.o, cur.w, name); });
     box.addEventListener('change', e => { const f = e.target.closest('[data-chf]'); if (f && f.files && f.files[0]) { attach(f.files[0], 'img'); f.value = ''; } });
     box.addEventListener('input', e => { if (e.target.matches('.chatf input:not([type=file])')) typing(); });
     box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });

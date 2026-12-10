@@ -223,15 +223,11 @@ export function initAdmin(ctx) {
       <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by === 'a' ? 'u' : 'a'}"><small>${esc(m.by === 'a' ? 'Speed' : k.name || '')} · ${esc(new Date(m.at).toLocaleString())}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
       <div class="row"><input data-tkr="${esc(k.id)}" maxlength="600" placeholder="${esc(t('tk_reply'))}"><button class="pri" data-aa="tk-rep" data-id="${esc(k.id)}">${esc(t('tk_send'))}</button><button data-aa="tk-close" data-id="${esc(k.id)}">${esc(t('tk_close'))}</button></div><div class="row">${asgOpts(k)}</div></details>`).join('')}</section>`;
   }
-  // une fois par session d'administration : retire les numéros encore présents dans des données lisibles par les utilisateurs
-  // (le numéro reste dans la fiche privée de chacun, lisible par l'équipe seulement)
+  // une fois par session d'administration : retire les anciens numéros (client, chauffeur) restés dans des commandes,
+  // lisibles par le chauffeur et le client ; le numéro professionnel des restaurants, lui, reste public
   let scrubbed = false;
   async function scrubPhones() {
     if (scrubbed) return; scrubbed = true; const st = store();
-    if (can('restos')) for (const r of ctx.restos().filter(x => !String(x.id).startsWith('sample'))) {
-      const br = (r.branches || []).some(b => b && b.ph);
-      if (r.phone || br) await st.put('restos', r.id, { phone: '', ...(br ? { branches: r.branches.map(({ ph, ...b }) => b) } : {}) }, true).catch(() => {});
-    }
     if (can('orders')) for (const o of ctx.orders().filter(x => x.cphone || x.pphone)) await st.put('orders', o.id, { cphone: '', pphone: '' }, true).catch(() => {});
   }
   function supSummary() {
@@ -803,15 +799,15 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-19').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-20').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
     if (can('orders') || can('clients') || can('support')) st.watch('tickets', [], d => { S.tk = d || []; ctx.rerender(); });
     if (can('support') || canR('orders') || can('clients')) startDesk();
-    // numéros masqués entre utilisateurs : anciennes données nettoyées (fiches publiques des restaurants, anciennes commandes)
-    if (can('restos') || can('orders')) setTimeout(scrubPhones, 8000);
+    // anciens numéros client / chauffeur restés dans des commandes : nettoyés
+    if (can('orders')) setTimeout(scrubPhones, 8000);
     if (can('marketing') || canR('settings')) st.watch('banners', [], d => { S.ban = d || []; ctx.rerender(); });
     if (can('marketing') || canR('finance')) st.watch('coupons', [], d => { S.cpns = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });

@@ -16,12 +16,22 @@
   - 6 appels par personne et par heure vers le même correspondant ;
   - 40 appels par jour.
 - **Messagerie par commande** :
-  - texte, photos, messages vocaux, partage de position ;
+  - texte, photos, partage de position (plus de nouveaux messages vocaux : refusés aussi par les règles Firebase ; les anciens restent lisibles) ;
   - « lu » ✓✓, « écrit… », notifications ;
   - historique conservé ;
   - **fermée** quand la commande est terminée ou annulée (vérifié aussi par les règles Firebase).
 - **Confidentialité** :
-  - aucun numéro ni e-mail personnel n’est échangé entre utilisateurs. Avec l’option « Masquer les numéros », les règles Firebase empêchent aussi la lecture des numéros dans la base ;
+  - numéros de téléphone, appliqué dans les applis **et** par les règles Firebase :
+
+    | Qui | voit le numéro de |
+    |---|---|
+    | Chauffeur | restaurant (numéro professionnel, appel direct possible) — **jamais** le client |
+    | Client | restaurant (numéro professionnel) — **jamais** le chauffeur |
+    | Restaurant (propriétaire, employé « commandes ») | client et chauffeur de **ses** commandes |
+    | Équipe Speed autorisée (commandes, support, clients, chauffeurs) | tous |
+
+    Le numéro du client est dans `contacts/{commande}` (client, restaurant de la commande, équipe). Celui du chauffeur est dans `dphone/{commande}`, écrit par le chauffeur attribué (chauffeur, restaurant de la commande, équipe). Aucun e-mail n’est échangé ;
+  - chauffeur ↔ client : uniquement Speed Connect (📞 / 💬). Chauffeur ↔ restaurant : Speed Connect **et** appel téléphonique direct ;
   - rien n’est enregistré : aucun son, aucun numéro dans les données d’appel ;
   - les identifiants Cloudflare restent **côté serveur** (secrets du Worker).
 - **Quota Cloudflare** : 1 000 Go inclus par mois. Seule la sortie de Cloudflare vers les téléphones est facturée, 0,05 $ par Go au-delà.
@@ -46,16 +56,15 @@ Les secrets se saisissent **uniquement dans Cloudflare**. Ne les mettez jamais d
 5. Vérification : `https://speed-security.<sous-domaine>.workers.dev/health` doit afficher `"turn": true`, et `"cfUsage": true` si l’étape 3 a été faite. Speed Admin › Speed Connect affiche la même chose.
 
 ## Mise en service (dans cet ordre)
-1. Fusionner la pull request, puis publier les **règles Firebase 2026-12-18** via `speedsweida.com/rules.html`.
+1. Fusionner la pull request, puis publier les **règles Firebase 2026-12-20** via `speedsweida.com/rules.html`.
 2. Enregistrer les secrets (ci-dessus).
-3. Dans Speed Admin › Speed Connect, cocher **« Appels Speed Connect activés »** sans encore cocher le masquage des numéros, et garder 120 s.
+3. Dans Speed Admin › Speed Connect, cocher **« Appels Speed Connect activés »** et garder 120 s.
 4. **Essai réel entre deux téléphones** (un client et un chauffeur sur une vraie commande en cours) :
    - appel, sonnerie, réponse, son dans les deux sens ;
    - coupure à 120 s sur les deux téléphones ;
    - refus, appel manqué ;
    - essais avec l’application fermée et avec l’écran verrouillé ;
    - un essai sur Huawei et un sur iPhone si possible.
-5. Seulement ensuite, cocher **« Masquer les numéros de téléphone entre utilisateurs »**.
 
 ## Limites connues (à vérifier lors de l’essai réel)
 - **Application fermée ou téléphone verrouillé** : l’appel arrive comme une **notification push prioritaire** (FCM sur Android, Huawei Push Kit sur Huawei, Web Push sur iPhone si Speed est installé sur l’écran d’accueil). Un appui ouvre l’appli, qui affiche l’appel s’il sonne encore (45 s), sinon « appel manqué ». Il n’y a **pas d’écran d’appel natif** plein écran sur écran verrouillé (Android ConnectionService / iPhone CallKit + PushKit VoIP) : cela demande une mise à jour des applis natives et, pour l’iPhone, un certificat VoIP Apple.

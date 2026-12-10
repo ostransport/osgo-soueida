@@ -156,18 +156,9 @@ export function initLiveChat(ctx) {
       await send('', { fid, kind: k, name: String(file.name || '').slice(0, 80), size: file.size || 0, dur: file.dur || 0 });
     } catch (e) { console.warn(e); ctx.toast && ctx.toast(String(e.message || e)); }
   }
-  // message vocal (60 s au plus) : un appui pour commencer, un appui pour envoyer
-  async function voice() {
-    if (rec) { rec.stop(); return; }
-    let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { ctx.toast && ctx.toast(U('micNo')); return; }
-    const mt = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
-    const r = new MediaRecorder(s, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : {}), parts = [], t0 = Date.now();
-    r.ondataavailable = e => e.data && parts.push(e.data);
-    r.onstop = async () => { s.getTracks().forEach(x => x.stop()); rec = null; draw(); const b = new Blob(parts, { type: r.mimeType || 'audio/webm' }); b.name = 'voice.' + ((r.mimeType || '').includes('mp4') ? 'm4a' : 'webm'); b.dur = Math.round((Date.now() - t0) / 1000); if (b.size > 300) await attach(b, 'voice'); };
-    rec = r; r.start(); setTimeout(() => { if (rec === r) r.stop(); }, 60000); draw();
-  }
+  // (messages vocaux supprimés : plus d'enregistrement ni d'envoi ; les anciens restent lisibles)
   function typing() { const now = Date.now(); if (cur && cur.id && now - lastTyping > 3000) { lastTyping = now; st().put('sup', cur.id, { tU: now }, true).catch(() => {}); } }
-  function closeUI() { const o = document.getElementById('lchat'); if (o) o.remove(); if (stopM) { stopM(); stopM = null; } if (rec) { try { rec.stop(); } catch (e) {} } cur = null; menu = false; document.documentElement.classList.remove('lcopen'); }
+  function closeUI() { const o = document.getElementById('lchat'); if (o) o.remove(); if (stopM) { stopM(); stopM = null; } cur = null; menu = false; document.documentElement.classList.remove('lcopen'); }
 
   // ----- affichage -----
   const loc = () => L() === 'ar' ? 'ar-SY' : L();
@@ -215,8 +206,7 @@ export function initLiveChat(ctx) {
       ${c.tA && now - c.tA < 6000 ? `<div class="lctyping"><i></i><i></i><i></i> ${esc(U('typing'))}</div>` : ''}${c.st === 'res' ? `<div class="lcsys">${esc(U('resolved'))}</div>` : c.st === 'closed' && cur.id ? `<div class="lcsys">${esc(U('closed'))}</div>` : ''}</div>
       ${navigator.onLine === false ? `<div class="lcoff">${esc(U('offline'))}</div>` : ''}
       <div class="lcfoot"><label class="lcbtn" aria-label="${esc(U('photo'))}">📷<input type="file" accept="image/*" data-lcf="img" hidden></label><label class="lcbtn" aria-label="${esc(U('doc'))}">📎<input type="file" accept="application/pdf,image/*,.doc,.docx,.txt" data-lcf="doc" hidden></label>
-      <button type="button" class="lcbtn ${rec ? 'rec' : ''}" data-lc="mic" aria-label="${esc(U('voice'))}">${rec ? '⏺' : '🎤'}</button>
-      <textarea id="lcin" rows="1" maxlength="2000" placeholder="${esc(rec ? U('rec') : U('ph'))}">${esc(keep)}</textarea><button type="button" class="pri lcsend" data-lc="send" aria-label="${esc(U('send'))}">➤</button></div>`;
+      <textarea id="lcin" rows="1" maxlength="2000" placeholder="${esc(U('ph'))}">${esc(keep)}</textarea><button type="button" class="pri lcsend" data-lc="send" aria-label="${esc(U('send'))}">➤</button></div>`;
     const box = document.getElementById('lcmsgs'); if (box) box.scrollTop = box.scrollHeight;
     const f = document.activeElement; if (keep) { const i = document.getElementById('lcin'); if (i && (!f || f === document.body)) i.focus(); }
   }
@@ -232,7 +222,6 @@ export function initLiveChat(ctx) {
     if (k === 'new') { draft({}); view = 'chat'; draw(); return; }
     if (k === 'pick') { if (stopM) { stopM(); stopM = null; } cur = { id: b.dataset.id }; view = 'chat'; listen(); draw(); return; }
     if (k === 'human') { b.disabled = true; cur.human = true; await toHuman(); draw(); return; }
-    if (k === 'mic') { voice(); return; }
     if (k === 'send') { const i = document.getElementById('lcin'), v = i ? i.value : ''; if (!v.trim()) return; if (i) i.value = ''; await send(v); return; }
   });
   document.addEventListener('keydown', e => { if (e.target.id === 'lcin' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); const v = e.target.value; if (!v.trim()) return; e.target.value = ''; send(v); }

@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-19').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-20').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -637,6 +637,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the client cannot change the agent counters', cli.doc('sup/s1').update({ cA: 9 }), false);
   await t('a client sends a photo (≤ 900 KB)', cli.doc('sup/s1/f/f1').set({ data: 'data:image/jpeg;base64,AAAA', mime: 'image/jpeg', name: 'p.jpg', size: 3, by: 'u', at: 7 }), true);
   await t('a too-large file is refused', cli.doc('sup/s1/f/f2').set({ data: 'x'.repeat(900001), mime: 'image/jpeg', name: 'p.jpg', size: 1, by: 'u', at: 7 }), false);
+  await t('no new voice message to Speed Support (file)', cli.doc('sup/s1/f/f9').set({ data: 'data:audio/webm;base64,AAAA', mime: 'audio/webm', name: 'v.webm', size: 3, by: 'u', at: 7 }), false);
+  await t('no new voice message to Speed Support (message)', cli.doc('sup/s1/m/mv').set({ by: 'u', txt: '', at: 8, att: { fid: 'f9', kind: 'voice' } }), false);
   await t('internal notes: agent writes', sup.doc('sup/s1/notes/n1').set({ by: 'sup', bn: 'S', txt: 'client fidèle', at: 8 }), true);
   await t('internal notes: the client cannot read them', cli.collection('sup/s1/notes').get(), false);
   await t('messages cannot be edited or deleted', cli.doc('sup/s1/m/m1').delete(), false);
@@ -675,7 +677,10 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
     await d.doc('vcall/v1').set({ from: 'cli', to: 'drv', oid: 'cx1', st: 'live', at: 1, max: 120 });
     await d.doc('vcall/v2').set({ from: 'cli', to: 'drv', oid: 'cx1', st: 'ended', at: 1, max: 120 });
     await d.doc('vcallsec/v1').set({ uf: 'x', ut: 'y' });
-    await d.doc('contacts/cx1').set({ cid: 'cli', cphone: '0999', pphone: '0988', rid: 'res' });
+    await d.doc('contacts/cx1').set({ cid: 'cli', cphone: '0999', pcode: '1234', rid: 'res' });
+    await d.doc('contacts/cxold').set({ cid: 'cli', cphone: '0999', pphone: '0988', rid: 'res' });
+    await d.doc('orders/cx3').set({ cid: 'cli', pid: 'drv', status: 1, service: 'taxi', total: 5 });
+    await d.doc('contacts/cx3').set({ cid: 'cli', cphone: '0999' });
     await d.doc('chats/cx2_drv').set({ oid: 'cx2', cid: 'cli', pid: 'drv', at: 0, last: '', by: '' });
   });
   const ag = as('sup');
@@ -701,18 +706,38 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('photo in the conversation (≤ 900 KB)', cli.doc('chats/cx1_res_c/f/f1').set({ data: 'data:image/jpeg;base64,AA', mime: 'image/jpeg', by: 'cli', at: 4 }), true);
   await t('order finished → no new message', cli.doc('chats/cx2_drv/msgs/m2').set({ from: 'cli', txt: 'x', at: 5 }), false);
   await t('order finished → history still readable', cli.collection('chats/cx2_drv/msgs').get(), true);
-  // numéros de téléphone
-  // numéros masqués DÉFINITIVEMENT entre utilisateurs ; lisibles par l'équipe autorisée seulement
-  await t('the driver cannot read the client / his own published phone', drv.doc('contacts/cx1').get(), false);
-  await t('the restaurant cannot read the phones of an app order', res.doc('contacts/cx1').get(), false);
-  await t('the client cannot read the driver phone (contacts closed to users)', cli.doc('contacts/cx1').get(), false);
-  await t('nobody can list the phones', drv.collection('contacts').where('cid', '==', 'cli').get(), false);
-  await t('the driver can no longer publish his phone to the client', drv.doc('contacts/cx1').update({ pphone: '0911' }), false);
+  // numéros de téléphone : chauffeur ↔ client jamais ; le restaurant voit client et chauffeur ; l'équipe autorisée voit tout
+  await t('the driver cannot read the client phone (food order)', drv.doc('contacts/cx1').get(), false);
+  await t('the driver cannot read the client phone (taxi)', drv.doc('contacts/cx3').get(), false);
+  await t('the driver cannot list client phones', drv.collection('contacts').where('cid', '==', 'cli').get(), false);
+  await t('the driver cannot write his phone into the client contacts', drv.doc('contacts/cx1').update({ pphone: '0911' }), false);
   await t('the client cannot slip a driver phone into contacts', cli.doc('contacts/cx1').update({ pphone: '0911' }), false);
-  await t('the support team reads the phones', ag.doc('contacts/cx1').get(), true);
+  await t('the client cannot move his contacts to another restaurant', cli.doc('contacts/cx1').update({ rid: 'thief' }), false);
+  await t('the client reads his own contacts (pick-up code)', cli.doc('contacts/cx1').get(), true);
+  await t('the client cannot read an old contacts doc holding the driver phone', cli.doc('contacts/cxold').get(), false);
+  await t('the restaurant reads the client phone of an app order', res.doc('contacts/cx1').get(), true);
+  await t('the restaurant lists the client phones of its orders', res.collection('contacts').where('rid', '==', 'res').get(), true);
+  await t('a restaurant employee (orders) reads the client phone', as('stf').doc('contacts/cx1').get(), true);
+  await t('another restaurant cannot read the client phone', thief.doc('contacts/cx1').get(), false);
   await t('the restaurant reads the phone of an order it entered itself (phone order)', res.doc('contacts/st1').get(), true);
-  await W(d => d.doc('config/connect').set({ on: true, hidePh: false, max: 120 }));
-  await t('even with the old setting off, the driver still cannot read phones', drv.doc('contacts/cx1').get(), false);
+  await t('the support team reads the phones', ag.doc('contacts/cx1').get(), true);
+  await t('the driver publishes his phone for the restaurant', drv.doc('dphone/cx1').set({ pid: 'drv', rid: 'res', ph: '0988', at: 1 }), true);
+  await t('the driver cannot address his phone to another restaurant', drv.doc('dphone/cx1').set({ pid: 'drv', rid: 'thief', ph: '0988', at: 1 }), false);
+  await t('a driver not assigned cannot publish a phone', thief.doc('dphone/cx1').set({ pid: 'thief', rid: 'res', ph: '0911', at: 1 }), false);
+  await t('no driver phone for an order without restaurant (taxi)', drv.doc('dphone/cx3').set({ pid: 'drv', rid: '', ph: '0988', at: 1 }), false);
+  await t('the restaurant reads the driver phone', res.doc('dphone/cx1').get(), true);
+  await t('the restaurant lists the driver phones of its orders', res.collection('dphone').where('rid', '==', 'res').get(), true);
+  await t('a restaurant employee (orders) reads the driver phone', as('stf').doc('dphone/cx1').get(), true);
+  await t('the client cannot read the driver phone', cli.doc('dphone/cx1').get(), false);
+  await t('the client cannot list driver phones', cli.collection('dphone').where('rid', '==', 'res').get(), false);
+  await t('another restaurant cannot read the driver phone', thief.doc('dphone/cx1').get(), false);
+  await t('the support team reads the driver phone', ag.doc('dphone/cx1').get(), true);
+  await t('the client cannot forge a driver phone', cli.doc('dphone/cx1').set({ pid: 'cli', rid: 'res', ph: '0911', at: 1 }), false);
+  await t('restaurant business phone stays public (driver and client see it)', cli.doc('restos/res').get(), true);
+  // plus de nouveaux messages vocaux (les photos, textes et positions restent)
+  await t('voice file refused in the order chat', cli.doc('chats/cx1_res_c/f/f2').set({ data: 'data:audio/webm;base64,AA', mime: 'audio/webm', by: 'cli', at: 4 }), false);
+  await t('voice message refused in the order chat', cli.doc('chats/cx1_res_c/msgs/m7').set({ from: 'cli', txt: '', at: 6, att: { fid: 'f2', kind: 'voice' } }), false);
+  await t('photo message still allowed', cli.doc('chats/cx1_res_c/msgs/m8').set({ from: 'cli', txt: '', at: 6, att: { fid: 'f1', kind: 'img' } }), true);
   await t('only the settings team changes Speed Connect settings', cli.doc('config/connect').set({ on: true, max: 999 }), false);
   await W(d => d.doc('config/connect').delete());
 }

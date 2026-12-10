@@ -459,7 +459,7 @@ const short = id => nm(id).replace(/^(Soueïda|السويداء) – /, '');
 function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = l.map(r => `<option value="${esc(r.id)}">${esc(r.name)} · ${esc(short(r.at))}${r.sample ? ' (' + esc(t('exampleTag')) + ')' : ''}</option>`).join(''); if ($('#resto').dataset.h === html) return; $('#resto').dataset.h = html; $('#resto').innerHTML = html; if (rv && l.some(r => r.id === rv)) $('#resto').value = rv; }
 
 // ---------- état ----------
-let RC = {}, CT = {}, curCT = null, curCTid = null, curCTstop = null, myAv = '', avTry = false, lastInc = null; const pphDone = new Set();
+let RC = {}, RD = {}, myAv = '', avTry = false, lastInc = null; const dphDone = new Set();
 let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null, liveAt = 0;
 let openStop = null, offStop = null;
@@ -606,10 +606,15 @@ function renderClientForm() {
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
 // Speed Connect : appels et messages dans l'appli (config/connect : on = appels actifs, hidePh = numéros masqués entre utilisateurs)
 let CXC = {}, CX = null;
-const HIDEPH = () => true, CXON = () => CXC.on === true; // numéros jamais affichés entre utilisateurs (définitif)
-// boutons « 📞 اتصال » et « 💬 مراسلة » vers une personne de la commande (w : c client, p chauffeur, r restaurant) — jamais de numéro
-const cxBtns = (o, w, who) => { if (![0, 1, 2].includes(o.status)) return ''; const lbl = who ? ' · ' + who : '';
-  return `<div class="cxrow" data-cxw="${w}">${CXON() ? `<button type="button" class="cxbtn call" data-a="cxcall" data-id="${esc(o.id)}" data-w="${w}">📞 ${esc(t('cxCall'))}<small>${esc(lbl)}</small></button>` : ''}<button type="button" class="cxbtn msg" data-a="cxmsg" data-id="${esc(o.id)}" data-w="${w}">💬 ${esc(t('cxMsg'))}<small>${esc(lbl)}</small>${cxUnread(o, w) ? ' <i class="badge">●</i>' : ''}</button></div>`; };
+const CXON = () => CXC.on === true;
+// Numéros de téléphone (appliqué aussi dans Firebase) : chauffeur ↔ client JAMAIS (Speed Connect seulement) ;
+// le restaurant voit le numéro du client et du chauffeur ; le chauffeur et le client voient le numéro professionnel du restaurant.
+const telOf = ph => String(ph || '').replace(/[^+0-9]/g, '');
+const restoPh = o => { if (!o.rid || isSample(o.rid)) return ''; const r = restos.find(x => x.id === o.rid) || {}, b = o.bid && (r.branches || []).find(x => x.id === o.bid); return telOf((b && b.ph) || r.phone); };
+// boutons « 📞 اتصال » et « 💬 مراسلة » vers une personne de la commande (w : c client, p chauffeur, r restaurant) ;
+// tel : appel téléphonique direct, seulement là où il est permis (restaurant ↔ chauffeur, client → restaurant, restaurant → client)
+const cxBtns = (o, w, who, tel) => { if (![0, 1, 2].includes(o.status)) return ''; const lbl = who ? ' · ' + who : ''; tel = telOf(tel);
+  return `<div class="cxrow" data-cxw="${w}">${tel ? `<a class="cxbtn tel" data-tel="${w}" href="tel:${esc(tel)}">☎️ ${esc(tel)}</a>` : ''}${CXON() ? `<button type="button" class="cxbtn call" data-a="cxcall" data-id="${esc(o.id)}" data-w="${w}">📞 ${esc(t('cxCall'))}<small>${esc(lbl)}</small></button>` : ''}<button type="button" class="cxbtn msg" data-a="cxmsg" data-id="${esc(o.id)}" data-w="${w}">💬 ${esc(t('cxMsg'))}<small>${esc(lbl)}</small>${cxUnread(o, w) ? ' <i class="badge">●</i>' : ''}</button></div>`; };
 // conversation de la commande avec la personne w, vue depuis mon rôle
 function cxChat(o, w) {
   const me = o.cid === UID ? 'c' : o.pid === UID ? 'p' : 'r';
@@ -708,9 +713,9 @@ function renderHome() {
   <h3 class="fh3">${esc(t('hMore'))}</h3>
   <div class="cmini">${Object.keys(SV).filter(k => k !== 'taxi' && k !== 'food').map(tile).join('')}</div>`;
 }
-function info(o) {
+function info(o, noNo) {
   const x = [];
-  if (o.no) x.push('<b>' + esc(t('orderNo', o.no)) + '</b>');
+  if (o.no && !noNo) x.push('<b>' + esc(t('orderNo', o.no)) + '</b>');
   if (o.appt) x.push('📅 ' + esc(t('spAppt')) + ' : <b>' + esc(new Date(o.appt).toLocaleString(LOC[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</b>');
   if (o.biz && o.biz.n) x.push('🏢 ' + esc(o.biz.n) + (o.biz.sec != null ? ' (' + esc(t('bizSecs')[o.biz.sec] || '') + ')' : ''));
   if (o.nveh) x.push(esc(t('nvehs')[o.nveh] || ''));
@@ -718,7 +723,8 @@ function info(o) {
   if (o.note) x.push('📍 ' + esc(o.note));
   return x.length ? `<div class="note">${x.join(' · ')}</div>` : '';
 }
-function items(o) { if (!o.items || !o.items.length) return info(o); return info(o) + _items(o); }
+// noNo : le numéro de commande est déjà dans l'en-tête de la carte (pas de doublon)
+function items(o, noNo) { if (!o.items || !o.items.length) return info(o, noNo); return info(o, noNo) + _items(o); }
 function _items(o) { return `<div class="note">${o.rname ? '<b>' + esc(o.rname) + '</b> · ' : ''}${o.items.map(i => { if (i.n != null) return esc(i.q + '× ' + i.n); const r = SAMPLES.find(r => r.id === i.r); if (!r) return ''; return i.m == null ? esc(L_(r.n)) : esc(i.q + '× ' + L_(r.m[i.m][0])); }).join(', ')}</div>`; }
 const rstLine = o => o.service === 'food' && o.rstatus && o.status >= 0 && o.status < 2 ? `<div class="note"><b>${esc(T[lang].rst[o.rstatus] || '')}</b>${o.rstatus === 'accepted' && o.prep ? ' · ' + esc(t('readyIn', readyLeft(o))) : ''}</div>` : '';
 const sname = o => T[lang].svc[o.service] || '';
@@ -767,17 +773,17 @@ function renderClient() {
     const S = SV[o.service] || {}, offs = offers.filter(f => f.oid === o.id); let x = '';
     if (S.k === 'job' && o.status === 0) x = offs.length ? `<div style="font-weight:700">${esc(t('offersN', offs.length))}</div>` + offs.map(f => `<div class="card" style="background:var(--bg)"><div class="who">${avImg(f.pav, f.pname)}<div><b>${esc(f.pname)}</b>${f.pro ? ' <span class="spbadge">Speed Pro ✓</span>' : ''}<div class="note">${f.plat != null ? esc(t('away', kmf(haversine({ lat: f.plat, lon: f.plon }, pt(o, 'from'))))) + ' · ' : ''}${esc(f.prate || t('newPro'))}</div></div><b>${eur(f.price)}</b></div>${f.msg ? `<div class="note">${esc(f.msg)}</div>` : ''}${f.when ? `<div class="note">📅 ${esc(t('spWhen'))} : <b>${esc(new Date(f.when).toLocaleString(LOC[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</b></div>` : ''}<div class="acts"><button class="pri" data-a="choose" data-id="${esc(o.id)}" data-f="${esc(f.id)}">${esc(t('choose', eur(f.price)))}</button>${chatBtn(o.id, f.pid)}</div>${f.counter ? `<div class="note nego">${esc(t('negoWait', eur(f.counter)))}</div>` : `<details class="nego"><summary>${esc(t('negoBtn'))}</summary><div class="row"><input type="number" min="1" inputmode="decimal" id="nc-${esc(f.id)}" placeholder="${esc(t('negoPh'))} (${esc(sym())})"><button data-a="counter" data-f="${esc(f.id)}">${esc(t('negoSend'))}</button></div></details>`}</div>`).join('') : `<div class="note">${esc(t('waitingOffers'))}</div>`;
     if (S.k === 'now' && o.status === 0 && !(o.service === 'food' && o.rstatus && !['accepted', 'ready'].includes(o.rstatus))) x = (o.disp && o.disp.until > Date.now()) || freeFor(o) ? `<div class="note"><span class="dot on" style="display:inline-block"></span> ${esc(t('searching'))}</div>` : `<div class="note">${esc(t('noneFree'))}</div>${(o.tried || []).length ? `<button data-a="retry" data-id="${esc(o.id)}">${esc(t('retry'))}</button>` : ''}`;
-    const live = o.pid && o.status >= 1 && o.status <= 2, pph = live ? (CT[o.id] && CT[o.id].pphone) || o.pphone : '';
-    const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}${pph && !HIDEPH() ? ` · <a href="tel:${esc(pph)}">${esc(pph)}</a>` : ''}</div></div></div>${live ? cxBtns(o, 'p', t('cxWho').p) : ''}` : '';
+    const live = o.pid && o.status >= 1 && o.status <= 2;
+    const pro = o.pname ? `<div class="who">${avImg(o.pav, o.pname)}<div><span class="note">${esc(t('provider'))}</span><br><b>${esc(o.pname)}</b><div class="note">${o.pveh !== '' && o.pveh != null ? esc(T[lang].vehs[+o.pveh] ?? '') : ''}</div></div></div>${live ? cxBtns(o, 'p', t('cxWho').p) : ''}` : '';
     const rrate = o.status === 3 && o.service === 'food' && o.rid && !isSample(o.rid) ? `<div class="rateb"><b>${esc(t('rrateQ', o.rname || ''))}</b><div class="stars">${[1, 2, 3, 4, 5].map(i => `<button data-a="rrate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rrate || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>${o.rrate && !o.rrev ? `<div class="row"><input data-rrv="${esc(o.id)}" maxlength="200" placeholder="${esc(t('rrevPh'))}"><button data-a="rrev" data-id="${esc(o.id)}">${esc(t('revSend'))}</button></div>` : o.rrev ? `<p class="note">✓ ${esc(t('revSent'))}</p>` : ''}</div>` : '';
     const rate = o.status === 3 && o.pid ? `<div class="rateb"><b>${esc(t('rateQ'))}</b><div class="stars" aria-label="${esc(t('rate'))}">${[1, 2, 3, 4, 5].map(i => `<button data-a="rate" data-id="${esc(o.id)}" data-r="${i}" class="${i <= (o.rating || 0) ? 'on' : ''}" aria-label="${i}">★</button>`).join('')}</div>
       ${o.rating ? (o.rev ? `<p class="note">✓ ${esc(t('revSent'))}</p>` : `<textarea id="rev-${esc(o.id)}" data-rev="${esc(o.id)}" maxlength="300" rows="2" placeholder="${esc(t('revPh'))}"></textarea><button data-a="rev" data-id="${esc(o.id)}">${esc(t('revSend'))}</button><p class="note">${esc(t('revPriv'))}</p>`) : ''}</div>` : '';
     const rjx = o.rstatus === 'rejected' && o.rreason ? `<p class="note err">🍽️ ${esc(t('rrShow', o.rname || '', o.rreason === 'other' && o.rrtxt ? o.rrtxt : t('rr_' + o.rreason)))}</p>` : '';
     const again = rjx + (o.status === 3 || o.status === -1 ? `<div class="acts"><button data-a="again" data-id="${esc(o.id)}">↻ ${esc(t('againB'))}</button></div>` : '');
-    const sos = [1, 2].includes(o.status) && o.pid ? `${o.service === 'taxi' && o.paid !== 'wallet' && (o.dchg || 0) < 5 ? `<button class="shareb" data-a="dchg" data-id="${esc(o.id)}">📍 ${esc(t('dchgB'))}</button>` : ''}${o.wfee ? '' : ''}${o.service === 'taxi' ? `<button class="shareb" data-a="tshare" data-id="${esc(o.id)}">📡 ${esc(t('shT'))}</button>` : ''}<button class="sosbtn" data-a="sos" data-id="${esc(o.id)}">🆘 ${esc(t('sosB'))}</button>` : '';
+    const sos = [1, 2].includes(o.status) && o.pid ? `${o.service === 'taxi' && o.paid !== 'wallet' && (o.dchg || 0) < 5 ? `<button class="shareb" data-a="dchg" data-id="${esc(o.id)}">📍 ${esc(t('dchgB'))}</button>` : ''}${o.wfee ? '' : ''}${o.service === 'taxi' ? `<button class="shareb" data-a="tshare" data-id="${esc(o.id)}">📡 ${esc(t('shT'))}</button>` : ''}` : '';
     const can = o.status === 0 ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>`
-      : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div>${sos}</div>` : again;
-    return `<div class="card ocard os${o.status}"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}${o.no ? ` <small class="ono">n° ${esc(o.no)}</small>` : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${o.sched ? `<div class="note schl">⏰ ${esc(t('schOn', new Date(o.sched).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })))}</div>` : ''}${dcodeLine(o)}${items(o)}${rstLine(o)}${pro}${o.rid && !isSample(o.rid) && o.service === 'food' ? cxBtns(o, 'r', t('cxWho').r) : ''}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}${supBtn(o)}</div>`;
+      : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p>${sos}</div>` : again;
+    return `<div class="card ocard os${o.status}"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}${o.no ? ` <small class="ono">n° ${esc(o.no)}</small>` : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${o.sched ? `<div class="note schl">⏰ ${esc(t('schOn', new Date(o.sched).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })))}</div>` : ''}${dcodeLine(o)}${items(o, true)}${rstLine(o)}${pro}${o.rid && !isSample(o.rid) && o.service === 'food' ? cxBtns(o, 'r', t('cxWho').r, restoPh(o)) : ''}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}${supBtn(o)}</div>`;
   }).join('') : `<div class="empty">${esc(mine.length ? OT.empty : t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
@@ -919,7 +925,8 @@ function renderPro() {
   if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!(cur.length || me.chkDue)) { me.busy = !!(cur.length || me.chkDue); saveMe(); }
   // coordonnées du client : lisibles seulement par le chauffeur accepté ; on lui donne aussi le numéro du chauffeur
   const cid0 = cur.length ? (cur.find(x => x.id === curSel) || cur[0]).id : null;
-  if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = null; } // numéros : plus échangés (Speed Connect)
+  // le restaurant de la commande peut appeler le chauffeur : son numéro est écrit dans dphone (jamais lisible par le client)
+  { const ph = String(me.phone || (acct && acct.pro && acct.pro.ph) || '').slice(0, 30); if (ph) cur.forEach(x => { if (x.rid && !isSample(x.rid) && [1, 2].includes(x.status) && !dphDone.has(x.id)) { dphDone.add(x.id); store.put('dphone', x.id, { pid: UID, rid: x.rid, ph, at: Date.now() }).catch(() => dphDone.delete(x.id)); } }); }
   // (le numéro du chauffeur n'est plus écrit pour le client : appels et messages passent par Speed Connect)
   // course proposée automatiquement à ce chauffeur (taxi, repas)
   if (isReg('pro') && proSt === 'approved') countAccepted(cur);
@@ -958,7 +965,7 @@ function renderPro() {
     const ns = o.status === 2 ? nextStop(o) : -1, SP = ns >= 0 ? stopPt(o.stops[ns], ns) : null;
     const target = o.status === 1 ? A : (SP || B || A), rt = route(here, target, renderPro);
     const nx = o.status === 1 ? (S.k === 'now' ? (o.service === 'taxi' ? t('onboard') : t('picked')) : t('start')) : t('finish');
-    const ph = (curCT && curCT.cphone) || o.cphone, tgt = o.status === 1 ? A : (SP || B || A), two = !!B;
+    const tgt = o.status === 1 ? A : (SP || B || A), two = !!B;
     const title = SP ? t('stStop', ns + 1, o.stops.length) : o.status === 1 ? (S.k === 'job' ? t('stPickJob') : o.service === 'taxi' ? t('stPickTaxi') : o.service === 'food' ? t('stPickFood') : t('stPickJob')) : (B ? t('stDrop') : t('stJobRun'));
     const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     if (!inc) h += `<div class="task">
@@ -966,18 +973,14 @@ function renderPro() {
     <div class="tplace"><span class="tdot ${o.status === 1 ? 'a' : 'b'}"></span><div><b>${esc(tgt.label || '')}</b>${o.note ? `<div class="note">📍 ${esc(o.note)}</div>` : ''}${o.status === 1 && o.rname ? `<div class="note">${esc(o.rname)}</div>` : ''}</div><b class="tearn">${eur(net(o))}</b></div>
     <div class="tacts">
       <button class="rbtn" data-a="nav" data-id="${esc(o.id)}">${ico('<path d="M3 11l18-8-8 18-2-8z"/>')}<span>${esc(t('navIn'))}</span></button>
-      ${CXON() ? `<button class="rbtn" data-a="cxcall" data-id="${esc(o.id)}" data-w="c">📞<span>${esc(t('cxCall'))} · ${esc(t('cxWho').c)}</span></button><button class="rbtn" data-a="cxmsg" data-id="${esc(o.id)}" data-w="c">💬<span>${esc(t('cxMsg'))} · ${esc(t('cxWho').c)}${cxUnread(o, 'c') ? ' ●' : ''}</span></button>` : ''}
-      ${ph && !HIDEPH() ? `<a class="rbtn" href="tel:${esc(ph)}">${ico('<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}<span>${esc(t('callC'))}</span></a>` : ''}
-      <button class="rbtn sosr" data-a="sos" data-id="${esc(o.id)}">${ico('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h0"/>')}<span>SOS</span></button>
+      ${CXON() ? `<button class="rbtn" data-a="cxcall" data-id="${esc(o.id)}" data-w="c">${ico('<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}<span>${esc(t('cxCall'))} · ${esc(t('cxWho').c)}</span></button>` : ''}<button class="rbtn" data-a="cxmsg" data-id="${esc(o.id)}" data-w="c">${ico('<path d="M4 5h16v11H8l-4 4z"/>')}<span>${esc(t('cxMsg'))} · ${esc(t('cxWho').c)}${cxUnread(o, 'c') ? ' ●' : ''}</span></button>
       <button class="rbtn" data-a="supo" data-id="${esc(o.id)}">${ico('<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>')}<span>${esc(t('supO'))}</span></button>
-      <button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}">${ico('<path d="M4 5h16v11H8l-4 4z"/>')}<span>${esc(t('chat'))}${CHAT.unread(o.id, UID) ? ' ●' : ''}</span></button>
-      ${o.rid && !isSample(o.rid) ? `<button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}" data-r="1">${ico('<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6"/>')}<span>${esc(t('msgResto'))}${CHAT.unread(o.id, UID, 1) ? ' ●' : ''}</span></button>` : ''}
     </div>
-    <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b>${ph && !HIDEPH() ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</div></div>
-    ${o.rid && !isSample(o.rid) ? cxBtns(o, 'r', t('cxWho').r) : ''}
+    <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b></div></div>
+    ${o.rid && !isSample(o.rid) ? cxBtns(o, 'r', t('cxWho').r, restoPh(o)) : ''}
     ${o.dchgAt && Date.now() - o.dchgAt < 10 * 60e3 ? `<div class="dchgn">🔁 ${esc(t('dchgDrv', nm(o.to), eur(o.total)))}</div>` : ''}
     ${o.stops && o.stops.length ? `<div class="stl">${o.stops.map((x, i) => `<span class="${i < (o.si || 0) ? 'ok' : i === ns ? 'on' : ''}">${i < (o.si || 0) ? '✓' : i + 1} ${esc(nm(x.v))}${(o.wl || []).find(w => w.i === i) ? ' · ⏱ ' + esc(t('minS', o.wl.find(w => w.i === i).m)) : ''}</span>`).join('')}<span class="${ns < 0 && o.status === 2 ? 'on' : ''}">🏁 ${esc(nm(o.to))}</span></div>` : ''}
-    ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
+    ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o, true)}
     ${o.prepaid ? `<div class="note"><b>${esc(t('payPre', eur(o.fee)))}</b></div>` : o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
 
     ${o.wa ? `<div class="waitbox"><b data-since="${o.wa}">⏱ ${esc(t('minS', waitMin(o.wa)))}</b><span>${esc(t('wFree', WFREE()))}${WRATE() ? ' · ' + esc(t('wRate', eur(WRATE()))) : ''}</span></div>` : ''}
@@ -1399,8 +1402,8 @@ function renderResto() {
     <ul class="ritems">${(o.items || []).map(i => `<li><b>${esc(String(i.q || 1))}×</b><span>${esc(i.n || '')}</span>${i.p != null ? `<em>${eur((+i.p || 0) * (i.q || 1))}</em>` : ''}</li>`).join('')}</ul>
     <div class="rsum"><span>${esc(t('rSub'))}</span><b>${eur(o.sub ?? o.total)}</b></div>${o.rnote ? `<div class="ralg"><b>⚠️ ${esc(t('rnoteR'))}</b><span>${esc(o.rnote)}</span></div>` : ''}${o.note ? `<div class="rnote">📝 ${esc(o.note)}</div>` : ''}
     <div class="rto">📍 ${esc(placeLabel(o, 'to'))}</div>${WAL.restoLine(o)}
-    ${o.status >= 1 && o.pname ? `<div class="rdrv"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><b>${esc(o.pname)}</b><span class="note">${esc(t('rDrvRole'))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone && !HIDEPH() ? `<a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div></div>${o.status <= 2 ? cxBtns(o, 'p', t('cxWho').p) : ''}` : o.status === 0 && o.rstatus !== 'new' ? `<div class="rnodrv">${esc(t('noDriver'))}${o.disp && o.disp.until > Date.now() ? ' · ' + esc(t('dgOffered')) : ''}${window.__wrej && window.__wrej.c === 'orders' && Date.now() - window.__wrej.at < 3 * 60e3 ? `<br><b>⚠️ ${esc(t('dgRej', window.__wrej.code + ' · ' + window.__wrej.keys))}</b>` : ''}<br><small>${esc(t('dgNear', (() => { const A = pt(o, 'from'); try { return A ? nearFrom(nearFor(A), A, SV[o.service].s).length : 0; } catch (e) { return 0; } })()))}</small></div>` : ''}
-    ${o.status >= 1 && o.status <= 2 && o.pid ? courierLine(o) : ''}${act || ''}${hand(o)}<button class="rprn" data-a="rprint" data-id="${esc(o.id)}" title="${esc(t('prnRe'))}">🖨️ ${esc(t('prnRe'))}</button>${o.src !== 'store' && o.cid !== rid0() ? cxBtns(o, 'c', t('cxWho').c) : ''}${supBtn(o)}</article>`;
+    ${o.status >= 1 && o.pname ? `<div class="rdrv"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><b>${esc(o.pname)}</b><span class="note">${esc(t('rDrvRole'))}</span></div></div>${o.status <= 2 ? cxBtns(o, 'p', t('cxWho').p, RD[o.id] && RD[o.id].pid === o.pid ? RD[o.id].ph : '') : ''}` : o.status === 0 && o.rstatus !== 'new' ? `<div class="rnodrv">${esc(t('noDriver'))}${o.disp && o.disp.until > Date.now() ? ' · ' + esc(t('dgOffered')) : ''}${window.__wrej && window.__wrej.c === 'orders' && Date.now() - window.__wrej.at < 3 * 60e3 ? `<br><b>⚠️ ${esc(t('dgRej', window.__wrej.code + ' · ' + window.__wrej.keys))}</b>` : ''}<br><small>${esc(t('dgNear', (() => { const A = pt(o, 'from'); try { return A ? nearFrom(nearFor(A), A, SV[o.service].s).length : 0; } catch (e) { return 0; } })()))}</small></div>` : ''}
+    ${o.status >= 1 && o.status <= 2 && o.pid ? courierLine(o) : ''}${act || ''}${hand(o)}<button class="rprn" data-a="rprint" data-id="${esc(o.id)}" title="${esc(t('prnRe'))}">🖨️ ${esc(t('prnRe'))}</button>${o.src !== 'store' && o.cid !== rid0() ? cxBtns(o, 'c', t('cxWho').c, RC[o.id] && RC[o.id].cphone) : RC[o.id] && RC[o.id].cphone && [0, 1, 2].includes(o.status) ? `<div class="cxrow" data-cxw="c"><a class="cxbtn tel" data-tel="c" href="tel:${esc(telOf(RC[o.id].cphone))}">☎️ ${esc(t('cxWho').c)} · ${esc(telOf(RC[o.id].cphone))}</a></div>` : ''}${supBtn(o)}</article>`;
   const empty = `<div class="rempty">${esc(t('rNone'))}</div>`;
   // apprentissage : temps de préparation réel (accepté → « prêt ») des 30 dernières commandes ; retard moyen enregistré pour Smart Dispatch
   const PL = mine.filter(o => o.ts && o.ts.rdy && o.prepAt && o.prep).slice(-30).map(o => ({ real: (o.ts.rdy - o.prepAt) / 60e3, ann: o.prep })).filter(x => x.real > 0 && x.real < 120);
@@ -1432,7 +1435,7 @@ function renderResto() {
   $('#rmenu').innerHTML = `<datalist id="mcats">${[...new Set(rme.menu.map(x => x.cat).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>` + (rme.menu.length ? byCat(rme.menu).map(([c, L]) => (c ? `<h3 class="mcat">${esc(c)} <span class="note">${L.length}</span></h3>` : '') + L.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><details class="mopt"><summary>⚙️ ${esc(t('optEdit'))}${hasOpt(m) ? ' ✓' : ''}${m.stock != null && m.stock !== '' ? ` · 📦 ${esc(String(m.stock))}` : ''}</summary><div class="row"><label><span>${esc(t('mCat'))}</span><input data-mcat="${esc(m.id)}" maxlength="30" value="${esc(m.cat || '')}" list="mcats"></label><label><span>${esc(t('mStock'))}</span><input data-mstk="${esc(m.id)}" type="number" min="0" step="1" value="${m.stock ?? ''}" placeholder="∞"></label></div><label><span>🍱 ${esc(t('mCombo'))}</span><input data-mcmb="${esc(m.id)}" maxlength="160" value="${esc((m.combo || []).join(', '))}" placeholder="${esc(t('mComboPh'))}"></label><label><span>${esc(t('optSize'))}</span><textarea rows="3" data-msz="${esc(m.id)}" placeholder="${esc(t('optSzPh'))}">${esc(fmtOpts(m.sz))}</textarea></label><label><span>${esc(t('optX'))}</span><textarea rows="3" data-mx="${esc(m.id)}" placeholder="${esc(t('optXPh'))}">${esc(fmtOpts(m.x))}</textarea></label><p class="note">${esc(t('optHow'))}</p><button data-a="mopt" data-id="${esc(m.id)}">${esc(t('save'))}</button></details><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('')).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`);
 }
 let lastNew = 0;
-function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: (rme.branches || []).map(({ ph, ...b }) => b), updatedAt: rme.updatedAt }, !create); }
+function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: rme.branches || [], updatedAt: rme.updatedAt }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 // 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
 // /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
@@ -2408,11 +2411,13 @@ route_();
   if (STF || acctRole() === 'staff') store.watchDoc('staff', UID, d => {
     if (!d) { if (STF) { STF = null; ls.set('osgo-staff', ''); try { localStorage.removeItem('osgo-staff'); } catch (e) {} alert(t('sjGone')); location.reload(); } return; }
     const n = { rid: d.rid, perms: d.perms || [], name: d.name || '' }, ch = !STF || STF.rid !== n.rid; STF = n; ls.set('osgo-staff', JSON.stringify(n)); if (ch) startRestoWatch(n.rid); render(); });
-  // contacts (numéros) : lisibles seulement par l'équipe Speed ; les applis n'en ont plus besoin
   CHAT.watch();
   function startRestoWatch(rid) {
   if (RW.rid === rid) return; RW.stop.forEach(f => { try { f && f(); } catch (e) {} }); RW.rid = rid; RW.stop = [];
 
+  // numéros du client et du chauffeur de ses commandes (lisibles par le restaurant seulement, règles Firebase)
+  RW.stop.push(store.watch('contacts', [['rid', '==', rid]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'resto') renderResto(); }));
+  RW.stop.push(store.watch('dphone', [['rid', '==', rid]], d => { RD = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'resto') renderResto(); }));
   RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; mergeOrders(); }));
   if (!STF) { RW.stop.push(store.watch('staff', [['rid', '==', rid]], d => { STAFF = d || []; renderStaff(); })); RW.stop.push(store.watch('sinv', [['rid', '==', rid]], d => { SINV = (d || []).filter(x => !x.used); renderStaff(); })); }
   RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null; ls.set('osgo-restost', restoSt || '');
