@@ -7,12 +7,14 @@ export const maskContacts = s => String(s || '')
   .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '•••')
   .replace(/(?:\+|00)?[\d٠-٩][\d٠-٩\s().\-]{5,}[\d٠-٩]/g, '•••');
 const MAXF = 650 * 1024;
+// WebP quand le téléphone sait l'écrire : photos ≈ 30 % plus légères (stockage et transfert)
+let webp_; const WEBP = () => webp_ ?? (webp_ = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); } catch (e) { return false; } })());
 async function shrink(file, max = 1280) {
   const url = URL.createObjectURL(file);
   try { const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
     let w = img.naturalWidth, h = img.naturalHeight, q = .72; const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-    let d = c.toDataURL('image/jpeg', q); while (d.length * .75 > MAXF && q > .35) { q -= .12; d = c.toDataURL('image/jpeg', q); } return d;
+    const ty = WEBP() ? 'image/webp' : 'image/jpeg'; let d = c.toDataURL(ty, q); while (d.length * .75 > MAXF && q > .35) { q -= .12; d = c.toDataURL(ty, q); } return d;
   } finally { URL.revokeObjectURL(url); }
 }
 
@@ -89,7 +91,7 @@ export function initChat(ctx) {
     try {
       if (kind !== 'img') return; const data = await shrink(file); if (data.length * .75 > MAXF) { ctx.toast && ctx.toast(ctx.t('chBig')); return; }
       const fid = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st = ctx.store();
-      await st.put('chats/' + cur.k + '/f', fid, { data, mime: 'image/jpeg', by: ctx.uid(), at: Date.now() }); files[fid] = data;
+      await st.put('chats/' + cur.k + '/f', fid, { data, mime: data.slice(5, data.indexOf(';')), by: ctx.uid(), at: Date.now() }); files[fid] = data;
       await post({ att: { fid, kind } });
     } catch (e) { console.warn(e); ctx.toast && ctx.toast(ctx.t('chFail')); }
   }

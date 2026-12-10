@@ -462,7 +462,7 @@ function fillRestoSel() { const rv = $('#resto').value, l = restoList(), html = 
 let RC = {}, RD = {}, myAv = '', avTry = false, lastInc = null; const dphDone = new Set();
 let cstep = 'pick', toPin = null, pinT = 'to', mapHooked = false, pinFrozen = false, viewKey = '';
 let store, UID, svc = 'taxi', cart = {}, sel = null, myPos = null, gpsWatch = null, lastSent = null, live = null, liveAt = 0;
-let openStop = null, offStop = null;
+let openStop = null, offStop = null, openKey = "", openAll = false;
 const W = { mine: [], open: [], pro: [], all: [], act: [], resto: [], fleet: [], offd: [] }; let orders = [], offers = [], offA = [], offB = [], pros = [];
 let comm = +(ls.get('osgo-comm') || COMMISSION);
 // commission sur les restaurants (sur le prix des plats) : réglage à part, par défaut la même que la commission générale
@@ -675,8 +675,8 @@ function renderFood(q) {
     const CL = cartLines(r), n = CL.reduce((a, l) => a + l.q, 0);
     const lineRow = l => `<div class="mitem"><div><b>${esc(l.label)}</b><span class="mp">${esc(eur(l.unit))}</span></div><div class="qty"><button type="button" data-q="${esc(l.k)}" data-d="-1" aria-label="−">−</button><b>${l.q}</b><button type="button" data-q="${esc(l.k)}" data-d="1" aria-label="+">+</button></div></div>`;
     const row = m => { const k = r.id + ':' + m.id, c = hasOpt(m) ? CL.filter(l => l.m.id === m.id).reduce((a, l) => a + l.q, 0) : cart[k] || 0;
-      if (hasOpt(m)) return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b>${(m.combo || []).length ? `<small class="mcmb">🍱 ${esc(t('comboIn'))} : ${esc(m.combo.join(' + '))}</small>` : ''}<span class="mp">${esc(eur(m.p))} · <small>${esc(t('optHas'))}</small></span></div>${c ? `<b class="optc">×${c}</b>` : ''}<button type="button" class="madd" data-opt="${esc(m.id)}" aria-label="+">+</button></div>`;
-      return `<div class="mitem">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="" loading="lazy">` : ''}<div><b>${esc(m.n)}</b>${(m.combo || []).length ? `<small class="mcmb">🍱 ${esc(t('comboIn'))} : ${esc(m.combo.join(' + '))}</small>` : ''}<span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
+      if (hasOpt(m)) return `<div class="mitem">${mImg(m)}<div><b>${esc(m.n)}</b>${(m.combo || []).length ? `<small class="mcmb">🍱 ${esc(t('comboIn'))} : ${esc(m.combo.join(' + '))}</small>` : ''}<span class="mp">${esc(eur(m.p))} · <small>${esc(t('optHas'))}</small></span></div>${c ? `<b class="optc">×${c}</b>` : ''}<button type="button" class="madd" data-opt="${esc(m.id)}" aria-label="+">+</button></div>`;
+      return `<div class="mitem">${mImg(m)}<div><b>${esc(m.n)}</b>${(m.combo || []).length ? `<small class="mcmb">🍱 ${esc(t('comboIn'))} : ${esc(m.combo.join(' + '))}</small>` : ''}<span class="mp">${esc(eur(m.p))}</span></div>${c ? `<div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="−">−</button><b>${c}</b><button type="button" data-q="${esc(k)}" data-d="1" aria-label="+">+</button></div>` : `<button type="button" class="madd" data-q="${esc(k)}" data-d="1" aria-label="+">+</button>`}</div>`; };
     if (fstep === 'menu') {
       if (!n && fstep === 'cart') fstep = 'menu';
       h = `<div class="rhero" style="background:${grad(r.name)}"><span>${CUIS[r.cui] || '🥘'}</span></div><div class="rhead"><h2>${esc(r.name)}${r.sample ? '' : ` <button type="button" class="favb${favR().includes(r.id) ? ' on' : ''}" data-a="fav" data-id="${esc(r.id)}" aria-pressed="${favR().includes(r.id)}" aria-label="${esc(t('favL'))}">${favR().includes(r.id) ? '♥' : '♡'}</button>`}</h2><div class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))} · 🕒 ${esc(eta(r))} · 🛵 ${esc(eur(fee(r)))}</div></div>
@@ -1074,9 +1074,16 @@ function onPos(lat, lon, x) {
   else if (live && haversine(live, { lat, lon }) * 1000 > 8) { myHd = Math.round(bearing(live, { lat, lon })); ls.set('osgo-hd', String(myHd)); }
   live = { lat, lon, acc: x && x.acc != null ? +x.acc : null }; liveAt = now;
   const onJob = orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
-  // en course : toutes les 4 s dès que la voiture bouge (4 m mini), sinon signe de vie toutes les 15 s — le client suit en direct ;
-  // en attente : toutes les 45 s (100 m mini) ; immobile : une fois toutes les 3 min ; hors ligne : rien
-  const every = onJob ? GPS_JOB_MS : 45e3, minM = onJob ? 4 : GPS_MIN_M, beat = onJob ? 15e3 : 3 * 60e3;
+  // Fréquence d'envoi adaptée (chaque envoi = 1 écriture + 1 lecture chez le client qui suit) :
+  //  en course, rapide (≥ 29 km/h) : toutes les 4 s ; en ville (7–29 km/h) : 6 s ; au pas ou arrêté : 15 s si ≥ 15 m, signe de vie 30 s ;
+  //  à moins de 400 m du restaurant ou du client : toutes les 4 s (arrivée suivie de près) ;
+  //  en attente de commande : 45 s (100 m mini), immobile : une fois toutes les 3 min ; hors ligne : rien.
+  const spd = x && x.speed != null && +x.speed >= 0 ? +x.speed : lastSent && now > lastSent.t ? haversine(lastSent, live) * 1000 / ((now - lastSent.t) / 1000) : 0;
+  let every = 45e3, minM = GPS_MIN_M, beat = 3 * 60e3;
+  if (onJob) {
+    const near = orders.some(o => { if (o.pid !== UID || (o.status !== 1 && o.status !== 2)) return false; const T0 = pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); return T0 && haversine(live, T0) < 0.4; });
+    if (near || spd >= 8) { every = GPS_JOB_MS; minM = near ? 4 : 10; } else if (spd >= 2) { every = 6e3; minM = 10; } else { every = 15e3; minM = 15; }
+    beat = 30e3; }
   if (me.online && store && (!lastSent || (now - lastSent.t >= every && haversine(lastSent, live) * 1000 > minM) || now - lastSent.t > beat || (onJob && !lastSent.job))) {
     lastSent = { ...live, t: now, job: onJob }; sendPos(now);
   }
@@ -1102,7 +1109,7 @@ function sendPos(now) {
   // partage de la course en direct (lien envoyé par le client) : la position va aussi dans le partage
   SHR.filter(x => x.exp > now && act.some(o => o.id === x.oid)).forEach(x => store.put('shares', x.id, { lat: +L.lat.toFixed(5), lon: +L.lon.toFixed(5), hd: myHd, at: now }, true).catch(() => {}));
 }
-window.__speedPos = (lat, lon) => onPos(lat, lon); // tests de charge (position simulée)
+window.__speedPos = (lat, lon, x) => onPos(lat, lon, x); // tests de charge (position simulée)
 // GPS du chauffeur : actif seulement quand il est en ligne
 function approxPos() {
   if (!me.online || live || proSt !== 'approved' || !store) return; const V = P[me.at]; if (!V) return;
@@ -1434,10 +1441,13 @@ function renderResto() {
   $('#rbadge').innerHTML = nw.length ? `<span class="tag">${nw.length}</span>` : '';
   if (nw.length > lastNew) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} if (SL && SL.alert && document.hidden) SL.alert({ id: 7003, title: t('ntResto'), body: t('ntRestoB') }).catch(() => {}); } lastNew = nw.length;
   rring(view() === 'resto' && nw.length > 0 && sp('orders')); // sonnerie continue jusqu'à l'acceptation ou au refus
-  $('#rmenu').innerHTML = `<datalist id="mcats">${[...new Set(rme.menu.map(x => x.cat).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>` + (rme.menu.length ? byCat(rme.menu).map(([c, L]) => (c ? `<h3 class="mcat">${esc(c)} <span class="note">${L.length}</span></h3>` : '') + L.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><details class="mopt"><summary>⚙️ ${esc(t('optEdit'))}${hasOpt(m) ? ' ✓' : ''}${m.stock != null && m.stock !== '' ? ` · 📦 ${esc(String(m.stock))}` : ''}</summary><div class="row"><label><span>${esc(t('mCat'))}</span><input data-mcat="${esc(m.id)}" maxlength="30" value="${esc(m.cat || '')}" list="mcats"></label><label><span>${esc(t('mStock'))}</span><input data-mstk="${esc(m.id)}" type="number" min="0" step="1" value="${m.stock ?? ''}" placeholder="∞"></label></div><label><span>🍱 ${esc(t('mCombo'))}</span><input data-mcmb="${esc(m.id)}" maxlength="160" value="${esc((m.combo || []).join(', '))}" placeholder="${esc(t('mComboPh'))}"></label><label><span>${esc(t('optSize'))}</span><textarea rows="3" data-msz="${esc(m.id)}" placeholder="${esc(t('optSzPh'))}">${esc(fmtOpts(m.sz))}</textarea></label><label><span>${esc(t('optX'))}</span><textarea rows="3" data-mx="${esc(m.id)}" placeholder="${esc(t('optXPh'))}">${esc(fmtOpts(m.x))}</textarea></label><p class="note">${esc(t('optHow'))}</p><button data-a="mopt" data-id="${esc(m.id)}">${esc(t('save'))}</button></details><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('')).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`);
+  $('#rmenu').innerHTML = `<datalist id="mcats">${[...new Set(rme.menu.map(x => x.cat).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>` + (rme.menu.length ? byCat(rme.menu).map(([c, L]) => (c ? `<h3 class="mcat">${esc(c)} <span class="note">${L.length}</span></h3>` : '') + L.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${hasImg(m) ? mImg(m, false) : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${hasImg(m) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><details class="mopt"><summary>⚙️ ${esc(t('optEdit'))}${hasOpt(m) ? ' ✓' : ''}${m.stock != null && m.stock !== '' ? ` · 📦 ${esc(String(m.stock))}` : ''}</summary><div class="row"><label><span>${esc(t('mCat'))}</span><input data-mcat="${esc(m.id)}" maxlength="30" value="${esc(m.cat || '')}" list="mcats"></label><label><span>${esc(t('mStock'))}</span><input data-mstk="${esc(m.id)}" type="number" min="0" step="1" value="${m.stock ?? ''}" placeholder="∞"></label></div><label><span>🍱 ${esc(t('mCombo'))}</span><input data-mcmb="${esc(m.id)}" maxlength="160" value="${esc((m.combo || []).join(', '))}" placeholder="${esc(t('mComboPh'))}"></label><label><span>${esc(t('optSize'))}</span><textarea rows="3" data-msz="${esc(m.id)}" placeholder="${esc(t('optSzPh'))}">${esc(fmtOpts(m.sz))}</textarea></label><label><span>${esc(t('optX'))}</span><textarea rows="3" data-mx="${esc(m.id)}" placeholder="${esc(t('optXPh'))}">${esc(fmtOpts(m.x))}</textarea></label><p class="note">${esc(t('optHow'))}</p><button data-a="mopt" data-id="${esc(m.id)}">${esc(t('save'))}</button></details><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('')).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`);
 }
 let lastNew = 0;
-function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: rme.branches || [], updatedAt: rme.updatedAt }, !create); }
+function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme));
+  // photos encore dans la fiche : envoyées à part (mimg), puis la fiche est réenregistrée avec leurs seules empreintes
+  if (!create && store && isReg('resto') && (rme.menu || []).some(m => okImg(m.ph))) menuImgsOut().then(ch => { if (ch) saveResto(); }).catch(() => {});
+  if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: rme.branches || [], updatedAt: rme.updatedAt }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 // 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
 // /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
@@ -1459,6 +1469,41 @@ Object.assign(T.fr, { itemPhoto: 'Photo du plat (obligatoire)', takePhotoBtn: '�
 Object.assign(T.ar, { itemPhoto: 'صورة الطبق (إلزامية)', takePhotoBtn: '📷 التقاط صورة', galleryBtn: '🖼️ المعرض', itemPhotoChange: 'تغيير الصورة', errItemPhoto: 'أضف صورة للطبق قبل إضافته إلى القائمة.', errItemName: 'اكتب اسم الطبق.', errItemPrice: 'أدخل سعراً صحيحاً.', menuFull: 'القائمة ممتلئة (50 طبقاً كحد أقصى).', addPhoto: '📷 إضافة صورة', noPhotoWarn: 'بدون صورة: أضف صورة لهذا الطبق.' });
 Object.assign(T.en, { itemPhoto: 'Dish photo (required)', takePhotoBtn: '📷 Take a photo', galleryBtn: '🖼️ Gallery', itemPhotoChange: 'Change photo', errItemPhoto: 'Add a photo of the dish before adding it to the menu.', errItemName: 'Write the dish name.', errItemPrice: 'Enter a valid price.', menuFull: 'Menu full (50 dishes max).', addPhoto: '📷 Add a photo', noPhotoWarn: 'No photo: add one for this dish.' });
 const okImg = x => typeof x === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x);
+// ---- photos des plats hors de la fiche restaurant (économie) : document mimg/{empreinte SHA-256 du contenu}, jamais modifié ----
+// La fiche ne garde que l'empreinte (phk) : le catalogue en direct reste léger. Une photo n'est lue qu'une fois, quand elle devient
+// visible à l'écran, puis gardée dans le téléphone (même empreinte = même photo, pour toujours). Anciennes fiches (ph) : affichées comme avant.
+const okH = h => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h);
+const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const IMGC = new Map();
+function imgGet(h) {
+  if (IMGC.has(h)) return IMGC.get(h);
+  const p = (async () => { let c = null;
+    try { c = await caches.open('speed-mimg-v1'); const r = await c.match('/mimg/' + h); if (r) { const v = await r.text(); if (okImg(v)) return v; } } catch (e) {}
+    const d = store ? await store.get('mimg', h).catch(() => null) : null, v = d && okImg(d.d) ? d.d : '';
+    if (v && c) c.put('/mimg/' + h, new Response(v)).catch(() => {});
+    return v; })();
+  IMGC.set(h, p); p.then(v => { if (!v) IMGC.delete(h); }); return p;
+}
+async function imgPut(ph) {
+  if (!okImg(ph) || !store) return ''; const h = await sha256(ph);
+  try { if (!(await store.get('mimg', h).catch(() => null))) await store.put('mimg', h, { d: ph, rid: rid0(), at: Date.now() }); }
+  catch (e) { console.warn('mimg', e && e.code); return ''; } // règles pas encore publiées : la photo reste dans la fiche, comme avant
+  IMGC.set(h, Promise.resolve(ph)); try { caches.open('speed-mimg-v1').then(c => c.put('/mimg/' + h, new Response(ph))).catch(() => {}); } catch (e) {}
+  return h;
+}
+const hasImg = m => okH(m.phk) || okImg(m.ph);
+const mImg = (m, lazy = true) => okH(m.phk) ? `<img class="mimg" data-phk="${m.phk}" alt="">` : okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt=""${lazy ? ' loading="lazy"' : ''}>` : '';
+{ let io = null; const look = i => { if (!i.dataset.phk || i.dataset.ld) return; i.dataset.ld = '1'; imgGet(i.dataset.phk).then(v => { if (v) i.src = v; else delete i.dataset.ld; }); };
+  const watchImgs = root => root.querySelectorAll && root.querySelectorAll('img[data-phk]:not([data-ld])').forEach(i => { if (!('IntersectionObserver' in window)) return look(i);
+    io = io || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); look(e.target); } }), { rootMargin: '300px' }); io.observe(i); });
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.matches && n.matches('img[data-phk]') ? watchImgs(n.parentNode || n) : watchImgs(n))))).observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => watchImgs(document), 0); }
+// envoie les photos encore dans la fiche vers mimg (une fois), puis la fiche ne garde que leur empreinte
+let imgMig = null, imgMigT = null;
+function menuImgsOut() {
+  if (imgMig) return imgMig; const L = (rme.menu || []).filter(m => okImg(m.ph)); if (!L.length) return Promise.resolve(false);
+  imgMig = (async () => { let n = 0; for (const m of L) { const h = await imgPut(m.ph); if (h && okImg(m.ph)) { m.phk = h; delete m.ph; n++; } } imgMig = null; return n > 0; })(); return imgMig;
+}
 let mPhoto = '';
 Object.assign(T.fr, { payT: 'Paiement', payCash: '💵 Espèces', payWal: b => `💳 Solde Speed (${b})`, payLow: 'Solde insuffisant : rechargez votre solde ou payez en espèces.', payWalN: 'Payé automatiquement avec votre solde dès qu’un chauffeur accepte.' });
 Object.assign(T.ar, { payT: 'الدفع', payCash: '💵 نقداً', payWal: b => `💳 رصيد Speed (${b})`, payLow: 'الرصيد غير كافٍ: اشحن رصيدك أو ادفع نقداً.', payWalN: 'يُدفع تلقائياً من رصيدك عند قبول السائق للطلب.' });
@@ -1637,7 +1682,9 @@ $('#achpw').addEventListener('click', async () => { const pw = $('#anewpw').valu
 // ---------- inscriptions ----------
 const placeOptsHtml = () => Object.entries(T[lang].grp).map(([g, l]) => `<optgroup label="${esc(l)}">${PL.filter(p => p.g === g).sort((a, b) => nm(a.id).localeCompare(nm(b.id), lang)).map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join('')}</optgroup>`).join('');
 let clientRegOpen = false;
-const thumb = (src, n = 96) => new Promise(res => { if (!src) return res(''); const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), m = Math.min(i.width, i.height); c.width = c.height = n; c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, n, n); res(c.toDataURL('image/jpeg', .72)); }; i.onerror = () => res(''); i.src = src; });
+// WebP quand le téléphone sait l'écrire (≈ 30 à 40 % plus léger que JPEG à qualité égale), sinon JPEG
+const WEBP = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); } catch (e) { return false; } })();
+const thumb = (src, n = 96) => new Promise(res => { if (!src) return res(''); const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), m = Math.min(i.width, i.height); c.width = c.height = n; c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, n, n); res(c.toDataURL(WEBP ? 'image/webp' : 'image/jpeg', WEBP ? .7 : .72)); }; i.onerror = () => res(''); i.src = src; });
 const regPhotos = {}; // photos prises en direct pendant l'inscription chauffeur
 function renderSlots(box) {
   const skills = [...box.querySelectorAll('[data-r="sk"]:checked')].map(i => i.value), veh = +box.querySelector('[data-r="veh"]').value;
@@ -1920,7 +1967,7 @@ const readImg = f => new Promise(res => { if (!f) return res(''); const r = new 
 function showItemPhoto() { $('#iphv').innerHTML = okImg(mPhoto) ? `<img src="${esc(mPhoto)}" alt=""><b>${esc(t('itemPhotoChange'))}</b>` : `<span>📷</span><b>${esc(t('itemPhoto'))}</b>`; }
 $('#iphg').addEventListener('change', async e => { mPhoto = await readImg(e.target.files[0]); e.target.value = ''; $('#ierr').textContent = ''; showItemPhoto(); });
 $('#iph').addEventListener('change', async e => { mPhoto = await readImg(e.target.files[0]); e.target.value = ''; $('#ierr').textContent = ''; showItemPhoto(); });
-document.addEventListener('change', async e => { const i = e.target.closest('input[data-mph]'); if (!i) return; const ph = await readImg(i.files[0]); const m = rme.menu.find(x => x.id === i.dataset.mph); if (m && okImg(ph)) { m.ph = ph; saveResto(); renderResto(); } });
+document.addEventListener('change', async e => { const i = e.target.closest('input[data-mph]'); if (!i) return; const ph = await readImg(i.files[0]); const m = rme.menu.find(x => x.id === i.dataset.mph); if (m && okImg(ph)) { m.ph = ph; delete m.phk; saveResto(); renderResto(); } });
 $('#rsave').addEventListener('click', () => { const L = isReg('resto') ? lockedId('resto') : null; rme = { ...rme, name: L ? L.name : $('#rnm').value.trim().slice(0, 60), phone: L ? L.phone : $('#rph').value.trim().slice(0, 30), at: $('#rat').value, cui: $('#rcui').value }; $('#rsaved').textContent = rme.name ? t('saved') : t('needName'); saveResto(); renderResto(); });
 $('#rq').addEventListener('input', () => { if (view() === 'resto') renderResto(); });
 $('#rseg').addEventListener('click', e => { const b = e.target.closest('[data-rf]'); if (!b) return; rfTouched = true; $('#rboard').dataset.f = b.dataset.rf; $$('#rseg [data-rf]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -2397,7 +2444,10 @@ route_();
     el.hidden = false; el.innerHTML = `<div class="sosp"><h2>${esc(t('accDelT'))}</h2><p>${esc(t('accDelS'))}</p></div>`;
     try { (store.userLogout || store.signOut || (() => {})).call(store); } catch (e) {} });
   WAL.start(UID);
-  if (APP === 'driver' || view() === 'pro') { store.watch('demand', [], d => { DEM = {}; (d || []).forEach(x => { DEM[x.id] = +x.n || 0; }); if (view() === 'pro') renderPro(); }); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
+  // demande habituelle par heure : simple statistique → lue une fois puis toutes les heures (écran ouvert), au lieu d'une écoute
+  // en direct que chaque commande réveillait chez TOUS les chauffeurs en ligne (1 lecture × chauffeurs × commandes)
+  if (APP === 'driver' || view() === 'pro') { let demAt = 0; const dem = () => { if (document.hidden || Date.now() - demAt < 3600e3) return; demAt = Date.now(); store.query('demand', [], 24).then(d => { DEM = {}; (d || []).forEach(x => { DEM[x.id] = +x.n || 0; }); if (view() === 'pro') renderPro(); }).catch(() => { demAt = 0; }); };
+    dem(); setInterval(dem, 5 * 60e3); document.addEventListener('visibilitychange', dem); store.watchDoc('rush', 'now', d => { RUSH = d; if (view() === 'pro') renderPro(); }); }
   FLEET.start(FST ? FST.fleet : UID);
   if (FST || acctRole() === 'fstaff') store.watchDoc('fstaff', UID, d => { if (!d) { if (FST) { FST = null; try { localStorage.removeItem('osgo-fstaff'); } catch (e) {} alert(t('sjGone')); location.reload(); } return; }
     const n = { fleet: d.fleet, perms: d.perms || [], name: d.name || '' }, ch = !FST || FST.fleet !== n.fleet || (FST.perms || []).join() !== n.perms.join(); FST = n; ls.set('osgo-fstaff', JSON.stringify(n)); if (ch) location.reload(); });
@@ -2432,6 +2482,8 @@ route_();
     if (d && ((!rme.menu || !rme.menu.length) && (d.menu || []).length || (+d.updatedAt || 0) > (+rme.updatedAt || 0))) {
       rme = { ...rme, name: d.name || rme.name, phone: d.phone || rme.phone, at: d.at || rme.at, cui: d.cui || rme.cui, menu: d.menu || [], hours: d.hours || {}, minOrd: +d.minOrd || 0, busy: d.busy || null, promo: d.promo || null, branches: d.branches || [], open: !!d.open, updatedAt: +d.updatedAt || 0 };
       ls.set('osgo-resto', JSON.stringify(rme)); const rs = $('#rset'); if (rs) delete rs.dataset.done; }
+    // ancienne fiche avec les photos dedans : allégée une fois (les photos partent dans mimg)
+    if (d && restoSt === 'approved' && !imgMigT && (!STF || sp('menu')) && (d.menu || []).some(m => okImg(m.ph))) imgMigT = setTimeout(() => saveResto(), 3000);
     render(); }));
   }
   ADMIN.watch(store);
@@ -2524,7 +2576,12 @@ function nearTick() {
   if (v === 'client' && vis) { let pt = null; try { pt = quote().a; } catch (e) { pt = P[$('#from') && $('#from').value]; } const L = nearFor(pt, 60e3); if (L !== pros) { pros = L; } }
   // commandes libres : seulement en ligne ; partages de course : seulement pendant une course
   const onl = me.online && proSt === 'approved', seeOpen = (v === 'pro' && proSt === 'approved' && (me.online || vis)) || (v === 'spro' && proSt === 'approved' && vis);
-  if (seeOpen && !openStop) openStop = store.watch('orders', [['status', '==', 0]], d => { W.open = d; mergeOrders(); });
+  // seulement les services que ce chauffeur sait faire : une commande d'un autre métier ne réveille plus son téléphone (lectures)
+  // (si la base refuse ce filtre, retour automatique à l'écoute de toutes les commandes libres : rien ne se perd)
+  const svcs = Object.keys(SV).filter(s => SV[s].s.some(k => (me.skills || []).includes(k))), oKey = openAll || !svcs.length || svcs.length > 30 ? '*' : svcs.join();
+  if (openStop && oKey !== openKey) { openStop(); openStop = null; }
+  if (seeOpen && !openStop) { openKey = oKey; openStop = store.watch('orders', oKey === '*' ? [['status', '==', 0]] : [['status', '==', 0], ['service', 'in', svcs]], d => { W.open = d; mergeOrders(); }, undefined,
+    e => { if (oKey !== '*' && !openAll) { openAll = true; try { openStop && openStop(); } catch (x) {} openStop = null; setTimeout(nearTick, 0); } }); }
   if (!seeOpen && openStop) { openStop(); openStop = null; W.open = []; mergeOrders(); }
   const onJob = onl && orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
   if (onJob && !shrStop) shrStop = store.watch('shares', [['pid', '==', UID]], d => { SHR = d || []; });
@@ -2631,7 +2688,7 @@ function stockTake(o) { let ch = false; (o.items || []).forEach(i => { const m =
 // livreur en route vers le restaurant : position privée (le restaurant de la commande y a accès)
 const CW = {}, CPOS = {};
 function courierLine(o) {
-  if (!CW[o.pid] && store) CW[o.pid] = store.watchDoc('pos', o.pid, d => { CPOS[o.pid] = d; renderResto(); }, () => {});
+  if (!CW[o.pid] && store && o.status === 1 && !document.hidden) CW[o.pid] = store.watchDoc('pos', o.pid, d => { CPOS[o.pid] = d; renderResto(); }, () => {});
   const p = CPOS[o.pid], A = pt(o, 'from'); if (!p || p.lat == null || !A) return `<div class="rcour note">🛵 ${esc(t('courOnWay'))}</div>`;
   const km = haversine(p, A), m = Math.max(1, Math.round(km * 1.3 / 30 * 60));
   // compte à rebours avant l'arrivée du chauffeur (mis à jour chaque seconde)
@@ -2639,7 +2696,8 @@ function courierLine(o) {
   return `<div class="rcour">🛵 ${esc(o.status === 1 ? (km < 0.15 ? t('courHere') : t('courEta', m, kmf(km))) : t('courGone'))}${o.status === 1 && km >= 0.15 ? ` <b class="cdn" data-cd="${Math.round(tgt)}"></b>` : ''}</div>`;
 }
 setInterval(() => { if (view() !== 'resto') return; document.querySelectorAll('.cdn[data-cd]').forEach(x => { const s = Math.max(0, Math.round((+x.dataset.cd - Date.now()) / 1000)); x.textContent = '⏱ ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }); }, 1000);
-setInterval(() => { if (view() !== 'resto') return; const live = new Set(orders.filter(o => o.rid === rid0() && o.pid && (o.status === 1 || o.status === 2)).map(o => o.pid)); Object.keys(CW).forEach(k => { if (!live.has(k)) { try { CW[k](); } catch (e) {} delete CW[k]; delete CPOS[k]; } }); }, 20000);
+// suivi arrêté dès que le livreur a récupéré la commande (le restaurant n'a plus besoin de sa position) ou appli en arrière-plan
+setInterval(() => { const live = new Set(view() !== 'resto' || document.hidden ? [] : orders.filter(o => o.rid === rid0() && o.pid && o.status === 1).map(o => o.pid)); Object.keys(CW).forEach(k => { if (!live.has(k)) { try { CW[k](); } catch (e) {} delete CW[k]; delete CPOS[k]; } }); }, 20000);
 // réglages de l'imprimante (sur cet appareil)
 function renderPrn() {
   const el = $('#rprn'); if (!el || view() !== 'resto') return; const c = prnCfg(), su = prnSupport(), k = lang + JSON.stringify(c);

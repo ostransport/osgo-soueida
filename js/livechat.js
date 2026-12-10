@@ -12,6 +12,8 @@ const esc0 = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 const safeName = n => { n = String(n || '').trim(); return !n || /@|https?:|www\./i.test(n) ? '' : n.slice(0, 40); };
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const MAXF = 650 * 1024;
+// WebP quand le téléphone sait l'écrire : photos ≈ 30 % plus légères (stockage et transfert)
+let webp_; const WEBP = () => webp_ ?? (webp_ = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); } catch (e) { return false; } })());
 
 // photo : réduite à 1280 px, JPEG ; garantit moins de 650 Ko
 export async function shrinkImage(file, max = 1280) {
@@ -20,7 +22,7 @@ export async function shrinkImage(file, max = 1280) {
     const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
     let w = img.naturalWidth, h = img.naturalHeight, q = .72; const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-    let d = c.toDataURL('image/jpeg', q); while (d.length * .75 > MAXF && q > .35) { q -= .12; d = c.toDataURL('image/jpeg', q); }
+    const ty = WEBP() ? 'image/webp' : 'image/jpeg'; let d = c.toDataURL(ty, q); while (d.length * .75 > MAXF && q > .35) { q -= .12; d = c.toDataURL(ty, q); }
     return d;
   } finally { URL.revokeObjectURL(url); }
 }
@@ -145,7 +147,7 @@ export function initLiveChat(ctx) {
     if (!file) return;
     try {
       let data, mime = file.type || 'application/octet-stream';
-      if (kind === 'img' && /^image\//.test(mime)) { data = await shrinkImage(file); mime = 'image/jpeg'; }
+      if (kind === 'img' && /^image\//.test(mime)) { data = await shrinkImage(file); mime = data.slice(5, data.indexOf(';')); }
       else { if (file.size > MAXF) { ctx.toast && ctx.toast(U('big')); return; } data = await readData(file); }
       const k = kind === 'img' ? 'img' : kind === 'voice' ? 'voice' : 'doc', fid = nid('f'), name = String(file.name || kind).slice(0, 80);
       // la pièce jointe part avec la conversation : créée au besoin par ce premier envoi

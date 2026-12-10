@@ -568,8 +568,9 @@ export function initAdmin(ctx) {
   setInterval(() => { if (S.sec === 'map' && document.getElementById('amap')) drawMap(); }, 20000);
 
   // ---------- rendu ----------
+  let posStop = null, posSync = () => {};
   function render() {
-    const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
+    const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash'; try { posSync(); } catch (e) {}
     const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
     const pendFin = S.buys.filter(x => x.status === 'pending').length + S.wds.filter(x => x.status === 'pending').length, pendDash = todoItems().reduce((a, x) => a + x.n, 0) + S.alerts.filter(x => !x.seen).length;
     const badge = { dash: pendDash, drivers: pendD, restos: pendR, fleets: pendF, finance: pendFin, support: supN.msgs || 0 };
@@ -793,13 +794,18 @@ export function initAdmin(ctx) {
     // positions précises : collection pos (seulement l'équipe, la flotte et le client de la course peuvent la lire)
     const mix = () => { S.allPros = (S.prosRaw || []).map(p => { const q = S.pos && S.pos[p.id]; return q && q.on !== false && q.lat != null ? { ...p, lat: q.lat, lon: q.lon, hd: q.hd, gpsAt: q.at } : p; }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); };
     if (can('drivers')) st.watch('pros', [], d => { S.prosRaw = d; mix(); });
-    if (can('drivers') || can('orders')) st.watch('pos', [['on', '==', true]], d => { S.pos = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+    // positions GPS précises : écoutées seulement quand la carte est affichée (chaque position envoyée par un chauffeur en course
+    // = 1 lecture par onglet d'administration qui l'écoute ; ailleurs, la position approchée des fiches chauffeurs suffit)
+    if (can('drivers') || can('orders')) { const sync = () => { const on = S.sec === 'map' && !document.hidden;
+        if (on && !posStop) posStop = st.watch('pos', [['on', '==', true]], d => { S.pos = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+        if (!on && posStop) { posStop(); posStop = null; S.pos = {}; mix(); } };
+      posSync = sync; document.addEventListener('visibilitychange', sync); sync(); }
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
     if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); topupAlert(S.buys); ctx.rerender(); }); st.watch('topuplog', [], d => { S.tplog = d.sort((a, b) => b.at - a.at); ctx.rerender(); }, 300); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-21').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-22').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });

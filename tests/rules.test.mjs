@@ -1,6 +1,7 @@
 // Tests des règles Firestore (portefeuille, verrouillage des infos) : lancés sur GitHub Actions avec l'émulateur
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
 let pass = 0, fail = 0;
 async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFails(p)); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n')[0]); } }
@@ -453,7 +454,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-21').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-22').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -750,6 +751,21 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('photo message still allowed', cli.doc('chats/cx1_res_c/msgs/m8').set({ from: 'cli', txt: '', at: 6, att: { fid: 'f1', kind: 'img' } }), true);
   await t('only the settings team changes Speed Connect settings', cli.doc('config/connect').set({ on: true, max: 999 }), false);
   await W(d => d.doc('config/connect').delete());
+}
+
+// --- photos des plats hors de la fiche restaurant (mimg/{sha256}) ---
+{ const img = 'data:image/webp;base64,' + 'UklGRkAAAABXRUJQVlA4'.repeat(50), h = createHash('sha256').update(img).digest('hex'), now = Date.now();
+  const other = 'data:image/jpeg;base64,/9j/4AAQ', ho = createHash('sha256').update(other).digest('hex');
+  await t('restaurant stores a dish photo under its content hash', res.doc('mimg/' + h).set({ d: img, rid: 'res', at: now }), true);
+  await t('anyone reads a dish photo', env.unauthenticatedContext().firestore().doc('mimg/' + h).get(), true);
+  await t('dish photos cannot be listed', cli.collection('mimg').get(), false);
+  await t('a dish photo cannot be replaced', res.doc('mimg/' + h).set({ d: img, rid: 'res', at: now + 1 }), false);
+  await t('the id must be the hash of the photo', res.doc('mimg/' + ho).set({ d: img, rid: 'res', at: now }), false);
+  await t('a client cannot store photos', cli.doc('mimg/' + ho).set({ d: other, rid: 'cli', at: now }), false);
+  await t('a restaurant cannot store a photo for another restaurant', thief.doc('mimg/' + ho).set({ d: other, rid: 'res', at: now }), false);
+  await t('only images are accepted', res.doc('mimg/' + createHash('sha256').update('data:text/html;base64,PGI+').digest('hex')).set({ d: 'data:text/html;base64,PGI+', rid: 'res', at: now }), false);
+  await t('no extra fields on a dish photo', res.doc('mimg/' + ho).set({ d: other, rid: 'res', at: now, x: 1 }), false);
+  await t('a restaurant employee with « menu » stores a photo', as('stfm').doc('mimg/' + ho).set({ d: other, rid: 'res', at: now }), true);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

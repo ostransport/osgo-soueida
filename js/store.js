@@ -68,11 +68,11 @@ async function firebaseStore() {
       finally { await A.signOut(a2).catch(() => {}); }
     },
     async changePassword(pw) { await A.updatePassword(auth.currentUser, pw); },
-    watch(c, filters, cb, lim) {
+    watch(c, filters, cb, lim, onErr) {
       let q = F.collection(db, c);
       if (filters && filters.length) q = F.query(q, ...filters.map(([f, op, v]) => F.where(f, op, v)), F.limit(lim || 300));
       else q = F.query(q, F.limit(lim || 300));
-      return F.onSnapshot(q, s => { try { if (window.__werr) delete window.__werr[c]; } catch (x) {} cb(s.docs.map(d => ({ id: d.id, ...d.data() }))); }, e => { console.warn(c, e.code); try { (window.__werr = window.__werr || {})[c] = (e.code || String(e)) + ((filters || []).length ? ' · ' + filters.map(f => f[0] + f[1]).join(' ') : ''); } catch (x) {} });
+      return F.onSnapshot(q, s => { try { if (window.__werr) delete window.__werr[c]; } catch (x) {} cb(s.docs.map(d => ({ id: d.id, ...d.data() }))); }, e => { console.warn(c, e.code); if (onErr) try { onErr(e); } catch (x) {} try { (window.__werr = window.__werr || {})[c] = (e.code || String(e)) + ((filters || []).length ? ' · ' + filters.map(f => f[0] + f[1]).join(' ') : ''); } catch (x) {} });
     },
     // merge === 'set' : fusion qui crée le document s'il n'existe pas encore (updateDoc échoue sur un document absent)
     async put(c, id, data, merge) { const r = F.doc(db, c, id); merge === 'set' ? await F.setDoc(r, data, { merge: true }) : merge ? await F.updateDoc(r, data) : await F.setDoc(r, data); },

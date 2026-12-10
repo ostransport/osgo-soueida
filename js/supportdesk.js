@@ -112,7 +112,7 @@ export function initDesk(root, ctx) {
     const c = conv(); if (!c || !file) return;
     const img = /^image\//.test(file.type), data = img ? await shrinkImage(file) : await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
     if (data.length * .75 > 650 * 1024) { alert('650 Ko max'); return; }
-    const fid = nid('f'); await st().put('sup/' + c.id + '/f', fid, { data, mime: img ? 'image/jpeg' : file.type || 'application/octet-stream', name: String(file.name || '').slice(0, 80), size: Math.round(data.length * .75), by: 'a', at: Date.now() });
+    const fid = nid('f'); await st().put('sup/' + c.id + '/f', fid, { data, mime: img ? data.slice(5, data.indexOf(';')) : file.type || 'application/octet-stream', name: String(file.name || '').slice(0, 80), size: Math.round(data.length * .75), by: 'a', at: Date.now() });
     S.files[fid] = data; await send('', { fid, kind: img ? 'img' : 'doc', name: String(file.name || '').slice(0, 80), size: file.size || 0 });
   }
 
