@@ -1,0 +1,45 @@
+# Test de charge Speed — environnement ISOLÉ (émulateurs Firebase dans la machine GitHub, données fictives) :
+# jamais la vraie base, aucune notification réelle, aucun argent. Lancé seulement en poussant une branche « loadtest/… ».
+name: Test de charge (isolé)
+
+on:
+  push:
+    branches: ['loadtest/**']
+
+permissions:
+  contents: read
+
+jobs:
+  # un palier par machine (données de test neuves à chaque fois) : un palier qui sature n'empêche pas les autres
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        level: ${{ fromJSON(contains(github.ref_name, 'soak') && '["soak-3000"]' || '["burst-100","burst-500","burst-1000","burst-2000","burst-3000","burst-5000","spike-3000"]') }}
+    env:
+      LEVEL: ${{ matrix.level }}
+      JAVA_TOOL_OPTIONS: '-Xmx6g'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: k6
+        run: |
+          curl -sL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz | tar xz
+          sudo mv k6-v0.54.0-linux-amd64/k6 /usr/local/bin/ && k6 version
+      - working-directory: tests
+        run: npm install --no-audit --no-fund
+      - name: Machine de test
+        run: nproc; free -g
+      - working-directory: tests
+        run: ulimit -n 65535; npx firebase emulators:exec --only firestore,auth --project speed-test "bash load/run.sh"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-${{ matrix.level }}
+          path: tests/load/out/
