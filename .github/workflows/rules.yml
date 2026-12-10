@@ -41,7 +41,8 @@ jobs:
         with: { python-version: '3.12' }
       - timeout-minutes: 8
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          # le miroir apt des machines GitHub échoue parfois (« Unable to locate package ffmpeg ») : 3 essais
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 15; done; ffmpeg -version > /dev/null
           pip install -q playwright==1.63.0 qrcode pillow
           python -m playwright install --with-deps chromium > /dev/null
           npm i --prefix /tmp/lf leaflet@1.9.4 --no-audit --no-fund > /dev/null
