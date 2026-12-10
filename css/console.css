@@ -330,3 +330,8 @@
 #as-support .spform{gap:10px;max-width:640px}#as-support .spitem{align-items:center;justify-content:space-between}#as-support .spitem input{max-width:90px}
 #as-support .sphist{margin:6px 0;padding-inline-start:18px;font-size:13px}#as-support .spbar{margin-bottom:8px}
 #as-help .hpc{gap:8px;margin:8px 0}#as-help .hpl{display:flex;flex-direction:column;gap:2px}#as-help .hpi input{max-width:90px;font-size:22px}
+
+/* tableau de bord : résumé Speed Support (le détail est dans la section Speed Support) */
+.supsum .aph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.supsum-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.supsum-i{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}.supsum-i b{font-size:24px}.supsum-i span{color:var(--mut);font-size:13px}
+.supsum-i.hot b{color:#ef4444}.supsum-i.urg b{color:#ea580c}

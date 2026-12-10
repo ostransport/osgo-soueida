@@ -259,3 +259,8 @@ Object.assign(ADM.en, { s_support: 'Speed Support', sd_support: 'Conversations, 
 Object.assign(ADM.fr, { s_dispatch: 'Smart Dispatch', sd_dispatch: 'Attribution intelligente et regroupement des commandes : réglages et simulation.', s_profit: 'Rentabilité', sd_profit: 'Commandes groupées, km économisés, attente, revenu des chauffeurs, marges.' });
 Object.assign(ADM.ar, { s_dispatch: 'التوزيع الذكي', sd_dispatch: 'توزيع وتجميع الطلبات تلقائياً: الإعدادات والمحاكاة.', s_profit: 'الربحية', sd_profit: 'الطلبات المجمّعة، الكيلومترات الموفّرة، الانتظار، دخل السائقين، الهوامش.' });
 Object.assign(ADM.en, { s_dispatch: 'Smart Dispatch', sd_dispatch: 'Smart assignment and batching: settings and simulation.', s_profit: 'Profitability', sd_profit: 'Batched orders, km saved, waiting, driver income, margins.' });
+
+// Speed Support : groupe du menu et résumé du tableau de bord
+Object.assign(ADM.fr, { g_sup: 'Assistance', sup_t: 'Speed Support : à traiter', sup_go: 'Ouvrir Speed Support', sup_unr: 'conversation(s) non lue(s)', sup_wait: 'en attente d’un agent', sup_urg: 'urgente(s)', sup_old: 'ancienne(s) réclamation(s) ouverte(s)' });
+Object.assign(ADM.ar, { g_sup: 'الدعم', sup_t: 'دعم Speed: بحاجة لتدخل', sup_go: 'فتح دعم Speed', sup_unr: 'محادثة غير مقروءة', sup_wait: 'بانتظار موظف', sup_urg: 'عاجلة', sup_old: 'شكوى قديمة مفتوحة' });
+Object.assign(ADM.en, { g_sup: 'Support', sup_t: 'Speed Support: needs attention', sup_go: 'Open Speed Support', sup_unr: 'unread conversation(s)', sup_wait: 'waiting for an agent', sup_urg: 'urgent', sup_old: 'open previous complaint(s)' });

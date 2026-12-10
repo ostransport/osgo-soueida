@@ -725,7 +725,15 @@ Object.assign(T.fr, { asT: n => `${n}, de l’équipe Speed, a préparé une com
 Object.assign(T.ar, { asT: n => `${n} من فريق Speed جهّزلك طلب`, asS: 'راجعه وشوف السعر الكامل: ما بينبعت إلا إذا أكّدت إنت.', asOpen: 'شوف الطلب وأكّد', asNo: 'لا شكراً', asRev: 'راجع الطلب والسعر الكامل، وإذا كل شي تمام اضغط تأكيد.' });
 Object.assign(T.en, { asT: n => `${n} from the Speed team prepared an order for you`, asS: 'Check it and the total price: it is only sent if you confirm.', asOpen: 'See and confirm', asNo: 'No thanks', asRev: 'Check the order and the total price, then tap Confirm.' });
 // « التواصل مع الدعم » dans chaque commande : conversation interne ouverte avec le numéro et les infos de la commande
-const supBtn = o => `<button type="button" class="supo" data-a="supo" data-id="${esc(o.id)}">💬 ${esc(t('supO'))}</button>`;
+const supBtn = o => `<button type="button" class="supo" data-a="supo" data-id="${esc(o.id)}">💬 ${esc(t('supO'))}<i class="supn">${LC && LC.unreadFor(o.id) || ''}</i></button>`;
+// pastilles « non lu » sur les boutons « التواصل مع الدعم » de chaque commande
+function supBadges() { if (!LC) return; $$('[data-a="supo"]').forEach(b => { let x = b.querySelector('.supn'); if (!x) { x = document.createElement('i'); x.className = 'supn'; b.appendChild(x); } const n = LC.unreadFor(b.dataset.id); x.textContent = n ? String(n) : ''; }); }
+// en-tête de la conversation : la commande concernée (numéro, service, état, total, date)
+function supOrd(oid) {
+  const o = orders.find(x => x.id === oid); if (!o) return null; const k = SV[o.service]?.k || 'now';
+  const what = o.service === 'food' ? [o.rname, (o.items || []).slice(0, 3).map(i => (i.q || 1) + '× ' + i.n).join('، ')].filter(Boolean).join(' · ') : [placeLabel(o, 'from'), o.to && o.to !== o.from ? placeLabel(o, 'to') : ''].filter(Boolean).join(' → ');
+  return { no: o.no || '', svc: sname(o), what, st: o.status === -1 ? t('cancelled') : (k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '', total: o.total ? eur(o.total) : '', when: new Date(o.createdAt || 0).toLocaleString(LOC[lang] || lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) };
+}
 Object.assign(T.fr, { rPrepCh: 'Modifier le temps :', rPrepAvg: m => `Votre temps réel moyen : ${m} min` }); Object.assign(T.ar, { rPrepCh: 'تعديل الوقت:', rPrepAvg: m => `متوسط وقت التحضير الفعلي عندك: ${m} د` }); Object.assign(T.en, { rPrepCh: 'Change time:', rPrepAvg: m => `Your real average: ${m} min` });
 Object.assign(T.fr, { supO: 'Contacter le support' }); Object.assign(T.ar, { supO: 'التواصل مع الدعم' }); Object.assign(T.en, { supO: 'Contact support' });
 function renderClient() {
@@ -1207,18 +1215,19 @@ function renderRStats(mine) {
 let TK = [], tkStop = null, tkOpen = '';
 function tkStart() { if (tkStop || !store || !UID) return; tkStop = store.watch('tickets', [['uid', '==', UID]], d => { TK = (d || []).sort((a, b) => (b.upd || b.at) - (a.upd || a.at)); renderTickets(); }); }
 function renderTickets() {
-  const cats = ['order', 'pay', 'driver', 'app', 'other'];
+  // l'ancien formulaire de réclamation est remplacé par la messagerie Speed Support ; les anciennes réclamations restent consultables
   $$('[data-tk]').forEach(el => {
-    const mine = orders.filter(o => o.cid === UID || o.pid === UID || o.rid === UID).slice(0, 15);
-    if (!el.querySelector('#tktxt') || el.dataset.l !== lang) { el.dataset.l = lang;
-      el.innerHTML = `<b>🎧 ${esc(t('tkT'))}</b><p class="note">${esc(t('tkS'))}</p>
-        <div class="row"><label><span>${esc(t('tkCat'))}</span><select class="tkcat">${cats.map(c => `<option value="${c}">${esc(t('tkC_' + c))}</option>`).join('')}</select></label><label><span>${esc(t('tkOrd'))}</span><select class="tkord"><option value="">—</option>${mine.map(o => `<option value="${esc(o.id)}">n° ${esc(o.no || '')} · ${esc(sname(o))}</option>`).join('')}</select></label></div>
-        <textarea id="tktxt" class="tktxt" rows="3" maxlength="600" placeholder="${esc(t('tkPh'))}"></textarea><button class="pri" data-a="tkNew">${esc(t('tkSend'))}</button><p class="note tkmsg" aria-live="polite"></p><div class="tklist"></div>`; }
-    el.querySelector('.tklist').innerHTML = TK.length ? TK.map(k => `<details class="tk ${k.st}" ${tkOpen === k.id ? 'open' : ''} data-tkid="${esc(k.id)}"><summary><b>${esc(t('tkC_' + k.cat) || '')}</b> · <span class="tkst ${k.st}">${esc(t('tkSt_' + k.st))}</span>${(k.msgs || []).slice(-1)[0] && (k.msgs || []).slice(-1)[0].by === 'a' && k.st !== 'closed' ? ' ●' : ''}<small class="note"> ${esc(new Date(k.at).toLocaleDateString(lang === 'ar' ? 'ar-SY' : lang))}</small></summary>
+    const n = LC ? LC.unread() : 0, nc = LC ? LC.convs().length : 0;
+    el.innerHTML = `<b>🎧 ${esc(t('tkT2'))}</b><p class="note">${esc(t('tkS2'))}</p>
+      <div class="acts"><button class="pri gbig" data-a="supnew">💬 ${esc(t('tkChat'))}</button>${nc ? `<button class="gbig ghost" data-a="suphist">☰ ${esc(t('tkHist'))}${n ? ` <i class="supn">${n}</i>` : ''}</button>` : ''}</div>
+      ${TK.length ? `<h4 class="tkoldh">${esc(t('tkOld'))}</h4><div class="tklist">${TK.map(k => `<details class="tk ${k.st}" ${tkOpen === k.id ? 'open' : ''} data-tkid="${esc(k.id)}"><summary><b>${esc(t('tkC_' + k.cat) || '')}</b> · <span class="tkst ${k.st}">${esc(t('tkSt_' + k.st))}</span>${(k.msgs || []).slice(-1)[0] && (k.msgs || []).slice(-1)[0].by === 'a' ? ' 💬' : ''}</summary>
       <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by}"><small>${esc(m.by === 'a' ? t('tkTeam') : t('tkMe'))} · ${esc(new Date(m.at).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
-      ${k.st !== 'closed' ? `<div class="row"><input class="tkrep" maxlength="600" placeholder="${esc(t('tkReply'))}"><button data-a="tkRep" data-id="${esc(k.id)}">${esc(t('tkSend'))}</button></div>` : ''}</details>`).join('') : '';
+      ${k.st !== 'closed' ? `<div class="row"><input class="tkrep" maxlength="600" placeholder="${esc(t('tkReply'))}"><button data-a="tkRep" data-id="${esc(k.id)}">${esc(t('tkSend'))}</button></div>` : ''}</details>`).join('')}</div>` : ''}`;
   });
 }
+Object.assign(T.fr, { tkT2: 'Speed Support', tkS2: 'Une question, un problème ? Écrivez-nous directement : un employé Speed vous répond ici, en direct.', tkChat: 'Écrire au support', tkHist: 'Mes conversations', tkOld: 'Réclamations précédentes' });
+Object.assign(T.ar, { tkT2: 'دعم Speed', tkS2: 'عندك سؤال أو مشكلة؟ اكتب لنا مباشرة: موظف من Speed بيرد عليك هون مباشرة.', tkChat: 'راسل الدعم', tkHist: 'محادثاتي', tkOld: 'شكاوى سابقة' });
+Object.assign(T.en, { tkT2: 'Speed Support', tkS2: 'A question or a problem? Write to us directly: a Speed agent answers you here, live.', tkChat: 'Write to support', tkHist: 'My conversations', tkOld: 'Previous complaints' });
 // ---- Speed Go : favoris, adresses enregistrées, recommander, SOS, suppression du compte ----
 const SOSN = { police: '112', amb: '110', fire: '113' }; // Syrie : police 112, ambulance 110, pompiers 113
 const favR = () => (acct && Array.isArray(acct.favR) ? acct.favR : []);
@@ -1781,6 +1790,8 @@ document.addEventListener('click', async e => {
   if (a === 'fav') { const f = favR(), on = f.includes(id); savePriv({ favR: on ? f.filter(x => x !== id) : [...f, id].slice(-50) }); renderClientForm(); return; }
   // Speed Go sans compte : connexion ou création de compte à la demande (sinon seulement au moment de commander)
   if (a === 'supo') { const o = orders.find(x => x.id === id); if (LC) LC.open({ oid: id, ono: (o && o.no) || '' }); return; }
+  if (a === 'supnew') { if (LC) LC.open({ human: true }); return; }
+  if (a === 'suphist') { if (LC) { await LC.open({ human: true }); const h = document.querySelector('#lchat [data-lc="hist"]'); if (h) h.click(); } return; }
   if (a === 'asopen') { const x = ASL.find(y => y.id === id); if (x) { ASSIST = { id: x.id, by: x.by, svc: x.svc }; assistCard(); againOrder({ service: x.svc, from: x.from, to: x.to, rid: x.rid, items: x.items || [] }); if (x.note) $('#pnote').value = x.note; put('assist', x.id, { st: 'opened', upd: Date.now() }, true); if (GUIDE) GUIDE.toast('🙋 ' + t('asRev')); } return; }
   if (a === 'asno') { put('assist', id, { st: 'declined', upd: Date.now() }, true); if (ASSIST && ASSIST.id === id) ASSIST = null; return; }
   if (a === 'login') { clientRegOpen = true; $$('#v-client .tabs button')[0].click(); render(); window.scrollTo(0, 0); return; }
@@ -2262,7 +2273,8 @@ if (NATIVE) {
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('.leaflet-container')) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
   // Bouton « retour » d'Android : ferme d'abord la fenêtre ouverte (carte, discussion, caméra, menu) au lieu de quitter l'appli
-  const overlay = () => { const cam = document.getElementById('cam'); if (cam && !cam.hidden) return () => cam.querySelector('.camclose').click();
+  const overlay = () => { const lc = document.getElementById('lchat'); if (lc) return () => { const x = lc.querySelector('[data-lc="close"]'); if (x) x.click(); else lc.remove(); }; // Speed Support : « retour » ferme la conversation
+    const cam = document.getElementById('cam'); if (cam && !cam.hidden) return () => cam.querySelector('.camclose').click();
     const ch = document.querySelector('.chatm:not([hidden])'); if (ch && ch.querySelector('.chatx')) return () => ch.querySelector('.chatx').click();
     const mp = document.getElementById('mpick'); if (mp && !mp.hidden) return () => document.getElementById('mpx').click();
     const pd = document.getElementById('pdrawer'); if (pd && !pd.hidden) return () => { pd.hidden = true; };
@@ -2301,7 +2313,7 @@ route_();
     // Speed Support : messagerie instantanée interne (Live Chat) dans toutes les applis
     LC = initLiveChat({ store: () => store, uid: () => UID, lang: () => lang, role: () => ({ resto: 'resto', fleet: 'fleet', pro: 'pro', spro: 'pro' })[VW()] || 'client', app: () => ({ client: 'go', pro: 'driver', resto: 'store', fleet: 'fleet', spro: 'pro' })[VW()] || VW(),
       name: () => (acct && ((acct.client && [acct.client.fn, acct.client.ln].filter(Boolean).join(' ')) || (acct.pro && [acct.pro.fn, acct.pro.ln].filter(Boolean).join(' ')) || (acct.resto && acct.resto.rn))) || me.name || rme.name || '',
-      answer: q => GUIDE && GUIDE.botAnswer(q), onUnread: n => { if (GUIDE) GUIDE.setBadge(n); $$('[data-a="supo"] .supn').forEach(x => { x.textContent = n ? String(n) : ''; }); }, toast: m => GUIDE && GUIDE.toast(m), push: id => pushEv('sup', id),
+      answer: q => GUIDE && GUIDE.botAnswer(q), onUnread: n => { if (GUIDE) GUIDE.setBadge(n); supBadges(); renderTickets(); }, legacy: () => TK, order: oid => supOrd(oid), toast: m => GUIDE && GUIDE.toast(m), push: id => pushEv('sup', id),
       nativeAlert: (title, body) => { try { if (SL && SL.alert && document.hidden) SL.alert({ id: 7010, title, body }).catch(() => {}); } catch (e) {} } });
     if (!store.anon && !store.isAdmin) LC.watch();
     // notifications push (applis fermées) : enregistrement de l'appareil, puis nouvelle tentative si la personne autorise plus tard
