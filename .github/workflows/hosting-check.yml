@@ -1,0 +1,18 @@
+# Contrôle du transfert d'hébergement (lecture seule) : compare GitHub Pages et Cloudflare Pages, démarre chaque appli sur Cloudflare.
+# Aucun secret utilisé, aucune publication, aucune donnée touchée. Lancé à la main ou à chaque envoi sur une branche verif/**.
+name: "Hébergement : comparer GitHub Pages et Cloudflare"
+on:
+  workflow_dispatch:
+  push:
+    branches: ['verif/**']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright==1.63.0 && python -m playwright install --with-deps chromium > /dev/null
+      - name: Comparer et tester
+        run: python3 scripts/hosting_parity.py
