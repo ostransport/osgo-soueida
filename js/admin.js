@@ -20,7 +20,8 @@ export function initAdmin(ctx) {
     counts: () => (DK ? DK.counts() : {}), openConv: (u, o) => (DK ? DK.openConv(u, o) : null), select: id => DK && DK.select(id), myName: () => pubName(adm() || {}), push: (ty, id) => supPush(ty, id) });
   const DP = initDispatchAdmin({ esc: ctx.esc, lang: () => ctx.lang(), S, conf: () => S.conf, orders: () => ctx.orders(), pros: () => (S.allPros.length ? S.allPros : ctx.pros()), canEdit: () => can('settings'), put: (...a) => ctx.put(...a), rerender: () => ctx.rerender(),
     go: sec => { S.sec = sec; render(); }, eur: x => ctx.eur(x), comm: () => ctx.comm(), rcomm: () => ctx.rcomm(), tickets: () => S.tk || [], who: id => who(id) });
-  const CXA = initConnectAdmin({ esc: ctx.esc, lang: () => ctx.lang(), store: () => ctx.store(), can: p => can(p), canR: p => canR(p), conf: () => S.conf, secUrl: SEC_URL, rerender: () => { if (S.sec === 'connect') ctx.rerender(); } });
+  const CXA = initConnectAdmin({ esc: ctx.esc, lang: () => ctx.lang(), store: () => ctx.store(), can: p => can(p), canR: p => canR(p), conf: () => S.conf, secUrl: SEC_URL, isOwner: () => isOwner(), rerender: () => { if (S.sec === 'connect') ctx.rerender(); },
+    diag: async () => { const st = store(); if (st.mode !== 'firebase') return { ok: false, err: 'mode démo' }; const tk = await st.token(); const r = await fetch(SEC_URL + '/c/diag', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: '{}' }); return r.json(); } });
   const HA = initHelpAdmin({ esc: ctx.esc, lang: () => ctx.lang(), conf: () => S.conf, canEdit: () => can('support') || can('settings'), put: (...a) => ctx.put(...a), rerender: () => ctx.rerender() });
   const store = () => ctx.store();
   // Speed Support dans Speed Admin : la console des conversations est créée une fois (écoute en temps réel) et gardée entre les affichages

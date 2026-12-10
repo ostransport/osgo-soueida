@@ -77,5 +77,9 @@ await connectCron(ENV, { sent });
 const al = await Promise.all([50, 75, 90, 95].map(p => get(`alerts/connect_${mon}_${p}`)));
 t('alerts 50 / 75 / 90 / 95 % created once each', al.every(Boolean) && al[3].lvl === 'stop', al);
 await put('connectusage/' + mon, { cfBytes: 0, estBytes: 0 });
+// test réel de connexion (propriétaire seulement ; ici TURN simulé, statistiques non configurées)
+[s, j] = await ev(A.idToken, '/c/diag', {}); t('connection test: owner only', s === 403, [s, j]);
+await put('admins/boss', { role: 'owner' }); const B = await user('boss@x.t'); await put('admins/' + B.localId, { role: 'owner' });
+[s, j] = await ev(B.idToken, '/c/diag', {}); t('connection test: TURN credentials generated then revoked, no secret returned', s === 200 && j.turn.ok && j.turn.revoked && j.cf.set === false && !JSON.stringify(j).includes('credential'), [s, j]);
 console.log(`\n${pass} OK, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
