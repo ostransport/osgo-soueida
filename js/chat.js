@@ -18,7 +18,7 @@ async function shrink(file, max = 1280) {
 
 export function initChat(ctx) {
   // ctx : { store(), uid(), t, esc, avImg, order(id), onChange(), call(o, with) (facultatif : bouton 📞), pos() (facultatif : position), toast(m) }
-  const chats = {}; let cur = null, stop = null, msgs = [], box = null, files = {}, lastT = 0, seenBy = {};
+  const chats = {}; let cur = null, stop = null, msgs = [], box = null, files = {}, auds = {}, lastT = 0, seenBy = {};
   // client ↔ prestataire : « commande_prestataire » ; restaurant ↔ livreur : « …_r » ; client ↔ restaurant : « commande_restaurant_c »
   const key = (oid, pid, r) => oid + '_' + pid + (r === 'c' ? '_c' : r ? '_r' : '');
   const accepted = (o, pid, r) => r === 'c' || !!o && o.pid === pid && o.status >= 1;
@@ -55,7 +55,7 @@ export function initChat(ctx) {
     const { esc, t } = ctx, a = m.att; if (!a) return ''; const d = files[a.fid];
     if (!d && !files['_' + a.fid]) { files['_' + a.fid] = 1; ctx.store().get('chats/' + cur.k + '/f', a.fid).then(x => { if (x) { files[a.fid] = x.data; draw(); } }).catch(() => {}); }
     if (!d) return `<span class="note">…</span>`;
-    return a.kind === 'img' ? `<a href="${esc(d)}" target="_blank" rel="noopener"><img class="chimg" src="${esc(d)}" alt="${esc(t('chPhoto'))}"></a>` : `<audio controls preload="none" src="${esc(d)}"></audio>`;
+    return a.kind === 'img' ? `<a href="${esc(d)}" target="_blank" rel="noopener"><img class="chimg" src="${esc(d)}" alt="${esc(t('chPhoto'))}"></a>` : `<span class="chaud" data-aud="${esc(a.fid)}"></span>`;   // ancien message vocal : lecteur gardé entre deux affichages
   }
   function draw() {
     if (!box) return;
@@ -68,6 +68,8 @@ export function initChat(ctx) {
     const l = box.querySelector('.chatl'), keep = l.scrollTop + l.clientHeight >= l.scrollHeight - 30;
     l.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.from === u ? 'me' : ''}">${attHtml(m)}${m.loc ? `<a class="chloc" href="https://www.openstreetmap.org/?mlat=${+m.loc.lat}&mlon=${+m.loc.lon}#map=17/${+m.loc.lat}/${+m.loc.lon}" target="_blank" rel="noopener">📍 ${esc(t('chLoc'))}</a>` : ''}${m.txt ? esc(ok ? m.txt : maskContacts(m.txt)) : ''}<small>${fmt(m.at)}${m.from === u ? ` <span class="chrd ${rOther >= m.at ? 'on' : ''}">${rOther >= m.at ? '✓✓' : '✓'}</span>` : ''}</small></div>`).join('')
       : `<div class="empty">${esc(t('chatEmpty'))}</div>`;
+    // anciens messages vocaux : le même lecteur est remis à sa place (le recréer à chaque mise à jour empêchait la lecture)
+    l.querySelectorAll('[data-aud]').forEach(x => { const id = x.dataset.aud; let au = auds[id]; if (!au) { au = auds[id] = document.createElement('audio'); au.controls = true; au.preload = 'metadata'; au.src = files[id]; } x.replaceWith(au); });
     if (keep) l.scrollTop = l.scrollHeight;
   }
   async function post(m) {
@@ -98,7 +100,7 @@ export function initChat(ctx) {
     await post({ loc: { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5 } }).catch(() => {});
   }
   function typing() { const now = Date.now(); if (cur && now - lastT > 3000) { lastT = now; const c = chats[cur.k]; if (c) ctx.store().put('chats', cur.k, { [ctx.uid() === c.cid ? 'tc' : 'tp']: now }, true).catch(() => {}); } }
-  function close() { if (stop) stop(); stop = null; if (box) box.remove(); box = null; cur = null; msgs = []; ctx.onChange(); }
+  function close() { if (stop) stop(); stop = null; if (box) box.remove(); box = null; cur = null; msgs = []; Object.values(auds).forEach(x => { try { x.pause(); } catch (e) {} }); auds = {}; ctx.onChange(); }
 
   // r : 1 = restaurant ↔ livreur, 'c' = client ↔ restaurant ; w = rôle de l'autre personne pour l'appel (c, p, r)
   async function open({ o, pid, name, av, r, w }) {
@@ -106,7 +108,7 @@ export function initChat(ctx) {
     const st = ctx.store(), { t, esc } = ctx, k = key(o.id, pid, r), cid = r === 'c' ? o.cid : r ? o.rid : o.cid;
     cur = { o, pid, k, r: r || 0, cid, w };
     box = document.createElement('div'); box.className = 'chatm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    box.innerHTML = `<div class="chatin"><div class="chath">${ctx.avImg(av, name)}<div class="chatwho"><b>${esc(name || '')}</b>${o.no ? `<small class="note">n° ${esc(o.no)}</small>` : ''}</div>${ctx.call && w ? `<button type="button" class="chcall" data-ch="call" aria-label="${esc(t('cxCall'))}">📞</button>` : ''}<button type="button" class="chatx" aria-label="${esc(t('closeCam'))}">✕</button></div>
+    box.innerHTML = `<div class="chatin"><div class="chath">${ctx.avImg(av, name)}<div class="chatwho"><b>${esc(name || '')}</b>${o.no ? `<small class="note">n° ${esc(o.no)}</small>` : ''}</div>${ctx.call && w && (!ctx.canCall || ctx.canCall()) ? `<button type="button" class="chcall" data-ch="call" aria-label="${esc(t('cxCall'))}">📞</button>` : ''}<button type="button" class="chatx" aria-label="${esc(t('closeCam'))}">✕</button></div>
       <div class="note chatnote">${esc(t('chatNote'))}</div><div class="chatl" aria-live="polite"></div><div class="chatty note" hidden>${esc(t('chTyping'))}</div><div class="note chatclosed" hidden>🔒 ${esc(t('chClosed'))}</div>
       <form class="chatf"><label class="chb" aria-label="${esc(t('chPhoto'))}">📷<input type="file" accept="image/*" data-chf="img" hidden></label><button type="button" class="chb" data-ch="loc" aria-label="${esc(t('chLoc'))}">📍</button><input maxlength="500" placeholder="${esc(t('chatPh'))}" aria-label="${esc(t('chatPh'))}" autocomplete="off"><button class="pri">${esc(t('chatSend'))}</button></form></div>`;
     document.body.append(box);

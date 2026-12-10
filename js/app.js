@@ -607,6 +607,8 @@ const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:ima
 // Speed Connect : appels et messages dans l'appli (config/connect : on = appels actifs, hidePh = numéros masqués entre utilisateurs)
 let CXC = {}, CX = null;
 const CXON = () => CXC.on === true;
+// démarrer un appel : jamais de bouton qui ne fait rien (appels désactivés ou service pas prêt → message clair)
+function cxStart(a) { if (!CX) { alert(t('cxNotReady')); return; } if (!CXON()) { CX.say(CX.U('off')); return; } CX.call(a); }
 // Numéros de téléphone (appliqué aussi dans Firebase) : chauffeur ↔ client JAMAIS (Speed Connect seulement) ;
 // le restaurant voit le numéro du client et du chauffeur ; le chauffeur et le client voient le numéro professionnel du restaurant.
 const telOf = ph => String(ph || '').replace(/[^+0-9]/g, '');
@@ -623,9 +625,9 @@ function cxChat(o, w) {
   return w === 'c' ? { pid: rid0(), r: 'c', name: o.cname } : { pid: o.pid, r: 1, name: o.pname };
 }
 const cxUnread = (o, w) => { try { const x = cxChat(o, w); return x.pid && CHAT.unread(o.id, x.pid, x.r); } catch (e) { return false; } };
-Object.assign(T.fr, { cxSup: 'Speed Support', cxCall: 'Appeler', cxMsg: 'Écrire', chPhoto: 'Photo', chVoice: 'Message vocal', chLoc: 'Ma position', chTyping: 'écrit…', chClosed: 'Commande terminée : la conversation est fermée (historique conservé).', chBig: 'Fichier trop lourd.', chFail: 'Envoi impossible. Réessayez.', chMic: 'Autorisez le micro.', chNoLoc: 'Position indisponible.', cxWho: { c: 'Client', p: 'Chauffeur', r: 'Restaurant' } });
-Object.assign(T.ar, { cxSup: 'دعم Speed', cxCall: 'اتصال', cxMsg: 'مراسلة', chPhoto: 'صورة', chVoice: 'رسالة صوتية', chLoc: 'موقعي', chTyping: 'عم يكتب…', chClosed: 'انتهى الطلب: المحادثة مغلقة (السجل محفوظ).', chBig: 'الملف كبير.', chFail: 'ما انبعتت. جرّب مرة تانية.', chMic: 'اسمح بالميكروفون.', chNoLoc: 'الموقع غير متاح.', cxWho: { c: 'الزبون', p: 'السائق', r: 'المطعم' } });
-Object.assign(T.en, { cxSup: 'Speed Support', cxCall: 'Call', cxMsg: 'Message', chPhoto: 'Photo', chVoice: 'Voice message', chLoc: 'My location', chTyping: 'typing…', chClosed: 'Order finished: the conversation is closed (history kept).', chBig: 'File too large.', chFail: 'Could not send. Try again.', chMic: 'Allow the microphone.', chNoLoc: 'Location unavailable.', cxWho: { c: 'Client', p: 'Driver', r: 'Restaurant' } });
+Object.assign(T.fr, { cxSup: 'Speed Support', cxCall: 'Appeler', cxMsg: 'Écrire', chPhoto: 'Photo', chVoice: 'Message vocal', chLoc: 'Ma position', chTyping: 'écrit…', chClosed: 'Commande terminée : la conversation est fermée (historique conservé).', chBig: 'Fichier trop lourd.', chFail: 'Envoi impossible. Réessayez.', chMic: 'Autorisez le micro.', chNoLoc: 'Position indisponible.', cxWho: { c: 'Client', p: 'Chauffeur', r: 'Restaurant' }, cxNotReady: 'Appels pas encore prêts : rouvrez l’appli puis réessayez.' });
+Object.assign(T.ar, { cxSup: 'دعم Speed', cxCall: 'اتصال', cxMsg: 'مراسلة', chPhoto: 'صورة', chVoice: 'رسالة صوتية', chLoc: 'موقعي', chTyping: 'عم يكتب…', chClosed: 'انتهى الطلب: المحادثة مغلقة (السجل محفوظ).', chBig: 'الملف كبير.', chFail: 'ما انبعتت. جرّب مرة تانية.', chMic: 'اسمح بالميكروفون.', chNoLoc: 'الموقع غير متاح.', cxWho: { c: 'الزبون', p: 'السائق', r: 'المطعم' }, cxNotReady: 'المكالمات مو جاهزة بعد: سكّر التطبيق وافتحه وجرّب مرة تانية.' });
+Object.assign(T.en, { cxSup: 'Speed Support', cxCall: 'Call', cxMsg: 'Message', chPhoto: 'Photo', chVoice: 'Voice message', chLoc: 'My location', chTyping: 'typing…', chClosed: 'Order finished: the conversation is closed (history kept).', chBig: 'File too large.', chFail: 'Could not send. Try again.', chMic: 'Allow the microphone.', chNoLoc: 'Location unavailable.', cxWho: { c: 'Client', p: 'Driver', r: 'Restaurant' }, cxNotReady: 'Calls are not ready yet: reopen the app and try again.' });
 const chatBtn = (oid, pid, r, label) => `<button data-a="chat" data-id="${esc(oid)}" data-p="${esc(pid)}"${r ? ' data-r="1"' : ''}>${esc(label || t('chat'))}${CHAT.unread(oid, pid, r) ? ' <span class="badge" aria-label="!">●</span>' : ''}</button>`;
 const freeFor = o => { const A = pt(o, 'from'); return A ? nearFrom(nearFor(A), A, SV[o.service].s).filter(p => !p.busy && p.id !== o.cid).length : 0; };
 function stHtml(o) { const k = SV[o.service]?.k || 'now'; return o.status === -1 ? `<span class="st s9">${esc(t('cancelled'))}</span>` : `<span class="st s${o.status}">${esc((k === 'job' ? T[lang].stJob : T[lang].stNow)[o.status] || '')}</span>`; }
@@ -977,7 +979,7 @@ function renderPro() {
       <button class="rbtn" data-a="supo" data-id="${esc(o.id)}">${ico('<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>')}<span>${esc(t('supO'))}</span></button>
     </div>
     <div class="who"><span class="av" aria-hidden="true">${esc((o.cname || '?').charAt(0).toUpperCase())}</span><div><span class="note">${esc(t('client'))}</span><br><b>${esc(o.cname)}</b></div></div>
-    ${o.rid && !isSample(o.rid) ? cxBtns(o, 'r', t('cxWho').r, restoPh(o)) : ''}
+    ${o.rid && !isSample(o.rid) && o.status === 1 ? cxBtns(o, 'r', t('cxWho').r, restoPh(o)) : ''}
     ${o.dchgAt && Date.now() - o.dchgAt < 10 * 60e3 ? `<div class="dchgn">🔁 ${esc(t('dchgDrv', nm(o.to), eur(o.total)))}</div>` : ''}
     ${o.stops && o.stops.length ? `<div class="stl">${o.stops.map((x, i) => `<span class="${i < (o.si || 0) ? 'ok' : i === ns ? 'on' : ''}">${i < (o.si || 0) ? '✓' : i + 1} ${esc(nm(x.v))}${(o.wl || []).find(w => w.i === i) ? ' · ⏱ ' + esc(t('minS', o.wl.find(w => w.i === i).m)) : ''}</span>`).join('')}<span class="${ns < 0 && o.status === 2 ? 'on' : ''}">🏁 ${esc(nm(o.to))}</span></div>` : ''}
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o, true)}
@@ -1627,7 +1629,7 @@ function walBox(id, html, key) {
   msg.forEach(([i, txt, cl]) => { const m = el.querySelector('#' + i); if (m && txt) { m.textContent = txt; m.className = cl; } });
 }
 const CHAT = initChat({ store: () => store, uid: () => UID, t: (k, ...x) => t(k, ...x), esc, avImg: (s, n) => avImg(s, n), order: id => orders.find(o => o.id === id), onChange: () => { if (['client', 'pro', 'resto'].includes(view())) render(); },
-  toast: m => GUIDE && GUIDE.toast(m), call: (o, w, name) => { if (CX && CXON()) CX.call({ oid: o.id, with: w, name }); } });
+  toast: m => GUIDE && GUIDE.toast(m), canCall: () => CXON(), call: (o, w, name) => cxStart({ oid: o.id, with: w, name }) });
 $('#amyacc').addEventListener('click', () => { $('#amy').hidden = !$('#amy').hidden; $('#amenu').hidden = true; });
 $('#aacc').addEventListener('click', e => { e.stopPropagation(); $('#amenu').hidden = !$('#amenu').hidden; });
 document.addEventListener('click', e => { const m = $('#amenu'); if (m && !m.hidden && !e.target.closest('#amenu,#aacc')) m.hidden = true; });
@@ -1654,13 +1656,15 @@ document.addEventListener('click', async e => {
 function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
   // Speed Go : on regarde les restaurants et les prix sans compte ; le compte n'est demandé qu'au moment de commander
-  const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin && (role !== 'client' || clientRegOpen), wrong = ready && !authNeed && (store.isAdmin || !roleOk(role));
+  // l'écran de connexion / création de compte ne dépend PAS de la fiche du compte (une session anonyme n'en a pas encore,
+  // et sa lecture peut tarder, par ex. sur iPhone juste après une déconnexion) : le bouton « تسجيل الدخول » marche toujours
+  const ready = !!store && acct !== null, authNeed = !!store && store.anon && !store.isAdmin && (role !== 'client' || clientRegOpen), wrong = ready && !authNeed && (store.isAdmin || !roleOk(role));
   // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
   // Sur le web, Speed Driver ne montre jamais l'écran de travail : seulement compte, inscription et état du dossier
   const need = authNeed || wrong || (role === 'pro' && WEBPRO && !!store) || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
   app.classList.toggle('needreg', need); box.hidden = !need;
   if (!need) { box.innerHTML = ''; box.dataset.k = ''; return false; }
-  const mode = !ready ? 'wait' : authNeed ? 'auth' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? (WEBPRO && proSt === 'approved' ? 'webok' : 'lock') : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '') + ((store && store.email) || '') + (me.fleet || '');
+  const mode = authNeed ? 'auth' : !ready ? 'wait' : wrong ? 'wrong' : role === 'pro' && isReg('pro') ? (WEBPRO && proSt === 'approved' ? 'webok' : 'lock') : 'form', k = mode + lang + (proSt || '') + (box.dataset.amode || '') + ((store && store.email) || '') + (me.fleet || '');
   if (box.dataset.k !== k) {
     const accL = store && !store.anon && store.email ? `<div class="accl"><span class="note">${esc(t('accAs', idShow(store.email)))}</span><button type="button" data-acc-out>${esc(t('accOut'))}</button></div>` : '';
     if (mode === 'wait') box.innerHTML = `<div class="pend"><div class="pendico">⏳</div></div>`;
@@ -1854,7 +1858,7 @@ document.addEventListener('click', async e => {
   if (a === 'navq') { navOn = null; renderNav(); renderPro(); return; }
   if (a === 'refuse2') { refAsk = null; markRefused(id); const o = orders.find(x => x.id === id); if (o) put('orders', id, { disp: null, tried: [...new Set([...(o.tried || []), UID])] }, true); me.refAt = Date.now(); ls.set('osgo-pro', JSON.stringify(me)); if (store && isReg('pro')) put('pros', UID, { refAt: me.refAt }, true); renderPro(); }
   if (a === 'retry') put('orders', id, { disp: null, tried: [] }, true);
-  if (a === 'cxcall') { const o = orders.find(x => x.id === id); if (o && CX) CX.call({ oid: id, with: b.dataset.w, name: (t('cxWho') || {})[b.dataset.w] + (o.no ? ' · n° ' + o.no : '') }); return; }
+  if (a === 'cxcall') { const o = orders.find(x => x.id === id); if (o) cxStart({ oid: id, with: b.dataset.w, name: (t('cxWho') || {})[b.dataset.w] + (o.no ? ' · n° ' + o.no : '') }); return; }
   if (a === 'cxmsg') { const o = orders.find(x => x.id === id); if (!o) return; const x = cxChat(o, b.dataset.w); if (x.pid) CHAT.open({ o, ...x, w: b.dataset.w }); return; }
   if (a === 'chat' && b.dataset.r) { const o = orders.find(x => x.id === id); if (o) CHAT.open({ o, pid: b.dataset.p, r: true, name: o.rid === UID ? o.pname : o.rname }); return; }
   if (a === 'chat') { const o = orders.find(x => x.id === id); if (!o) return; const pid = b.dataset.p, f = offers.find(x => x.oid === id && x.pid === pid), isC = o.cid === UID;
@@ -2378,7 +2382,9 @@ route_();
     store.del = async (c, id) => { const r = await raw.del(c, id); log('del', c, id); return r; };
     store.batch = async ops => { const r = await raw.batch(ops); (ops || []).forEach(x => log('batch', x[0], x[1], x[2])); return r; };
   }
-  store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); });
+  store.watchDoc('private', UID, d => { acct = d || {}; renderHome(); render(); }, e => { console.warn('private', e && e.code); if (store.anon && acct === null) { acct = {}; render(); } });
+  // session anonyme (pas encore de compte) : si la fiche ne répond pas, on n'attend pas indéfiniment
+  setTimeout(() => { if (store.anon && acct === null) { acct = {}; renderHome(); render(); } }, 6000);
   tkStart();
   // annonce de l'équipe : bandeau en haut des applis (fermable)
   store.watchDoc('announce', 'now', d => { let el = $('#annb'); if (!d || !d.on || !d.txt || ls.get('osgo-annx') === String(d.at)) { if (el) el.hidden = true; return; }
