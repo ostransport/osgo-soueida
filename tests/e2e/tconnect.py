@@ -23,7 +23,7 @@ seed={'config':{'connect':{'on':True,'hidePh':True,'max':MAX}},
   'pros':{'drvX':{'name':'Kamal K','status':'approved','skills':['food','taxi'],'veh':1,'at':'soueida-centre','rad':10}},
   'restos':{'resX':{'name':'Chez Sami','phone':'0933000111','branches':[{'id':'b1','at':'shahba','ph':'0933000222','on':True}],'status':'approved','open':True,'at':'soueida-centre','cui':'grill','menu':[{'id':'m1','n':'Shawarma','p':2,'av':True}]}},
   'contacts':{'o1':{'cid':'cliX','cphone':'0991234567','rid':'resX'}},
-  'orders':{'o1':{'service':'food','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','rid':'resX','rname':'Chez Sami','rstatus':'ready','status':2,'from':'soueida-centre','to':'shahba','total':6,'sub':4,'fee':2,'createdAt':now-600000,'no':'201','items':[{'n':'Shawarma','q':2,'p':2}],'cphone':'0991234567','pphone':'0990000001'},
+  'orders':{'o1':{'service':'food','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','rid':'resX','rname':'Chez Sami','rstatus':'ready','status':1,'from':'soueida-centre','to':'shahba','total':6,'sub':4,'fee':2,'createdAt':now-600000,'no':'201','items':[{'n':'Shawarma','q':2,'p':2}],'cphone':'0991234567','pphone':'0990000001'},
             'o2':{'service':'taxi','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','status':3,'from':'soueida-centre','to':'shahba','total':4,'createdAt':now-86400000,'doneAt':now-80000000,'no':'202'}}}
 db=lambda pg: json.loads(pg.evaluate("localStorage.getItem('osgo-demo-db')"))
 errs=[]
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     C.bring_to_front(); C.wait_for_timeout(500); assert 'مرفوضة' in C.inner_text('#cxcall') if C.query_selector('#cxcall') else True
     C.wait_for_timeout(3000)
     # ---------- 2b) les trois types d'appel, dans les deux sens (client ↔ chauffeur, client ↔ restaurant, chauffeur ↔ restaurant) ----------
-    R=page('resX','0990000003@t','store'); R.click('#rseg [data-rf="done"]'); R.wait_for_timeout(400)
+    R=page('resX','0990000003@t','store'); R.click('#rseg [data-rf="wait"]'); R.wait_for_timeout(400)
     assert R.query_selector('a[data-tel="c"][href="tel:0991234567"]'), 'restaurant : numéro du client'
     assert R.query_selector('a[data-tel="p"][href="tel:0990000001"]'), 'restaurant : numéro du chauffeur (appel direct)'
     st_=lambda pg: pg.evaluate("window.__speedCX && window.__speedCX.state() && window.__speedCX.state().st")
@@ -113,6 +113,8 @@ with sync_playwright() as p:
     # le chauffeur et le restaurant ont les boutons d'appel (réglages reçus après l'ouverture de l'appli : affichage mis à jour)
     for pg_ in (D, R): pg_.evaluate("()=>{const K='osgo-demo-db',d=JSON.parse(localStorage.getItem(K));d.config.connect.on=false;localStorage.setItem(K,JSON.stringify(d));window.dispatchEvent(new StorageEvent('storage',{key:K,newValue:JSON.stringify(d)}))}")
     D.wait_for_timeout(600); assert not D.query_selector('[data-a="cxcall"]'), 'appels désactivés : pas de bouton'
+    D.evaluate("()=>{const b=document.createElement('button');b.dataset.a='cxcall';b.dataset.id='o1';b.dataset.w='c';b.id='tmpc';document.body.appendChild(b);b.click();b.remove();}"); D.wait_for_timeout(300)
+    assert D.is_visible('#cxtoast') and 'المكالمات غير متاحة' in D.inner_text('#cxtoast') and not D.query_selector('#cxcall'), 'appels désactivés : message clair au lieu d’un bouton muet'
     for pg_ in (D, R): pg_.evaluate("()=>{const K='osgo-demo-db',d=JSON.parse(localStorage.getItem(K));d.config.connect.on=true;localStorage.setItem(K,JSON.stringify(d));window.dispatchEvent(new StorageEvent('storage',{key:K,newValue:JSON.stringify(d)}))}")
     D.wait_for_timeout(800); R.wait_for_timeout(300)
     assert D.query_selector('[data-a="cxcall"][data-w="c"]') and D.query_selector('[data-a="cxcall"][data-w="r"]'), 'chauffeur : 📞 client et restaurant, sans recharger'
@@ -122,6 +124,10 @@ with sync_playwright() as p:
     callFlow(R, C, '[data-a="cxcall"][data-id="o1"][data-w="c"]', 'restaurant → client')
     callFlow(D, R, '[data-a="cxcall"][data-w="r"]', 'chauffeur → restaurant')
     callFlow(R, D, '[data-a="cxcall"][data-id="o1"][data-w="p"]', 'restaurant → chauffeur')
+    # commande récupérée au restaurant : le chauffeur ne voit plus que le contact du client
+    D.evaluate("()=>{const K='osgo-demo-db',d=JSON.parse(localStorage.getItem(K));d.orders.o1.status=2;d.orders.o1.rstatus='picked';localStorage.setItem(K,JSON.stringify(d));window.dispatchEvent(new StorageEvent('storage',{key:K,newValue:JSON.stringify(d)}))}"); D.wait_for_timeout(900)
+    assert not D.query_selector('#psheet [data-w="r"]') and not D.query_selector('#psheet a[data-tel="r"]'), 'après le retrait : plus de contact restaurant chez le chauffeur'
+    assert D.query_selector('#psheet [data-a="cxcall"][data-w="c"]') and D.query_selector('#psheet [data-a="cxmsg"][data-w="c"]'), 'après le retrait : contact client seulement'
     # ---------- 3) messagerie ----------
     C.click('#cmine [data-a="cxmsg"][data-id="o1"][data-w="p"]'); C.wait_for_timeout(700)
     assert not C.query_selector('.chatm [data-ch="mic"]') and C.query_selector('.chatm [data-chf="img"]') and C.query_selector('.chatm [data-ch="loc"]'), 'plus de message vocal ; photo et position conservées'
@@ -137,6 +143,11 @@ with sync_playwright() as p:
     assert C.is_visible('.chatm .chatty'), 'indicateur « écrit… »'
     D.bring_to_front(); D.click('.chatm .chatf button.pri'); D.wait_for_timeout(600); D.click('.chatm .chatx')
     C.bring_to_front(); C.wait_for_timeout(800); assert 'قريب' in C.inner_text('.chatm'), 'réponse reçue'
+    # 📞 depuis la conversation (en-tête de la messagerie) : l'appel démarre vraiment
+    D.bring_to_front(); D.click('[data-a="cxmsg"][data-w="c"]'); D.wait_for_timeout(700); assert D.query_selector('.chatm [data-ch="call"]'), '📞 dans la conversation'
+    D.click('.chatm [data-ch="call"]'); D.wait_for_timeout(1200); assert D.is_visible('#cxcall'), 'appel lancé depuis la conversation'
+    D.click('#cxcall [data-cx="hang"]'); D.wait_for_timeout(2600); D.click('.chatm .chatx'); C.bring_to_front(); C.wait_for_timeout(2600)
+    if C.query_selector('#cxcall [data-cx="decline"]'): C.click('#cxcall [data-cx="decline"]'); C.wait_for_timeout(2600)
     C.click('.chatm .chatx'); C.wait_for_timeout(300)
     # client ↔ restaurant
     assert C.query_selector('#cmine [data-a="cxmsg"][data-id="o1"][data-w="r"]'), 'écrire au restaurant'; C.click('#cmine [data-a="cxmsg"][data-id="o1"][data-w="r"]')

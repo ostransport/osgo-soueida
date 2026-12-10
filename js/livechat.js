@@ -31,7 +31,7 @@ export function initLiveChat(ctx) {
   //         order(oid) → { no, svc, st, when, total, what } | null (en-tête de la commande), legacy() → anciennes réclamations }
   // Règles : rien n'est enregistré ni notifié tant que l'utilisateur n'a pas écrit ; une seule conversation ouverte par commande.
   const L = () => (UI[ctx.lang()] ? ctx.lang() : 'ar'), U = k => UI[L()][k], esc = esc0;
-  let convs = [], stopC = null, cur = null, msgs = [], stopM = null, view = 'chat', files = {}, rec = null, lastTyping = 0, unread = 0, seenCA = {}, menu = false;
+  let convs = [], stopC = null, cur = null, msgs = [], stopM = null, view = 'chat', files = {}, auds = {}, rec = null, lastTyping = 0, unread = 0, seenCA = {}, menu = false;
   let ready = false, waiters = [], q = Promise.resolve(), opening = false;
   const st = () => ctx.store();
   const conv = () => cur && cur.id ? (convs.find(c => c.id === cur.id) || cur.doc || null) : null;
@@ -168,7 +168,7 @@ export function initLiveChat(ctx) {
     const a = m.att; if (!a) return ''; const d = files[a.fid];
     if (!d && a.fid && cur && cur.id && !files['_' + a.fid]) { files['_' + a.fid] = 1; st().get('sup/' + cur.id + '/f', a.fid).then(x => { if (x) { files[a.fid] = x.data; draw(); } }).catch(() => {}); }
     if (a.kind === 'img') return d ? `<a href="${esc(d)}" target="_blank" rel="noopener"><img class="lcimg" src="${esc(d)}" alt="${esc(U('photo'))}" loading="lazy"></a>` : `<div class="lcload">${esc(U('photo'))}…</div>`;
-    if (a.kind === 'voice') return d ? `<audio controls preload="none" src="${esc(d)}"></audio>` : `<div class="lcload">${esc(U('voice'))}…</div>`;
+    if (a.kind === 'voice') return d ? `<span data-aud="${esc(a.fid)}"></span>` : `<div class="lcload">${esc(U('voice'))}…</div>`;
     return d ? `<a class="lcdoc" href="${esc(d)}" download="${esc(a.name || 'speed')}">📄 ${esc(a.name || U('doc'))}</a>` : `<div class="lcload">${esc(U('doc'))}…</div>`;
   }
   const colon = () => L() === 'fr' ? ' : ' : ': ';
@@ -208,6 +208,8 @@ export function initLiveChat(ctx) {
       <div class="lcfoot"><label class="lcbtn" aria-label="${esc(U('photo'))}">📷<input type="file" accept="image/*" data-lcf="img" hidden></label><label class="lcbtn" aria-label="${esc(U('doc'))}">📎<input type="file" accept="application/pdf,image/*,.doc,.docx,.txt" data-lcf="doc" hidden></label>
       <textarea id="lcin" rows="1" maxlength="2000" placeholder="${esc(U('ph'))}">${esc(keep)}</textarea><button type="button" class="pri lcsend" data-lc="send" aria-label="${esc(U('send'))}">➤</button></div>`;
     const box = document.getElementById('lcmsgs'); if (box) box.scrollTop = box.scrollHeight;
+    // anciens messages vocaux : même lecteur conservé d'un affichage à l'autre (sinon la lecture s'interrompt)
+    if (box) box.querySelectorAll('[data-aud]').forEach(x => { const id = x.dataset.aud; let au = auds[id]; if (!au) { au = auds[id] = document.createElement('audio'); au.controls = true; au.preload = 'metadata'; au.src = files[id]; } x.replaceWith(au); });
     const f = document.activeElement; if (keep) { const i = document.getElementById('lcin'); if (i && (!f || f === document.body)) i.focus(); }
   }
 
