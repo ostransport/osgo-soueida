@@ -1076,12 +1076,12 @@ function onPos(lat, lon, x) {
   const onJob = orders.some(o => o.pid === UID && (o.status === 1 || o.status === 2));
   // Fréquence d'envoi adaptée (chaque envoi = 1 écriture + 1 lecture chez le client qui suit) :
   //  en course, rapide (≥ 29 km/h) : toutes les 4 s ; en ville (7–29 km/h) : 6 s ; au pas ou arrêté : 15 s si ≥ 15 m, signe de vie 30 s ;
-  //  à moins de 400 m du restaurant ou du client : toutes les 4 s (arrivée suivie de près) ;
+  //  à moins de 250 m du restaurant ou du client : toutes les 4 s (arrivée suivie de près) ;
   //  en attente de commande : 45 s (100 m mini), immobile : une fois toutes les 3 min ; hors ligne : rien.
   const spd = x && x.speed != null && +x.speed >= 0 ? +x.speed : lastSent && now > lastSent.t ? haversine(lastSent, live) * 1000 / ((now - lastSent.t) / 1000) : 0;
   let every = 45e3, minM = GPS_MIN_M, beat = 3 * 60e3;
   if (onJob) {
-    const near = orders.some(o => { if (o.pid !== UID || (o.status !== 1 && o.status !== 2)) return false; const T0 = pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); return T0 && haversine(live, T0) < 0.4; });
+    const near = orders.some(o => { if (o.pid !== UID || (o.status !== 1 && o.status !== 2)) return false; const T0 = pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); return T0 && haversine(live, T0) < 0.25; });
     if (near || spd >= 8) { every = GPS_JOB_MS; minM = near ? 4 : 10; } else if (spd >= 2) { every = 6e3; minM = 10; } else { every = 15e3; minM = 15; }
     beat = 30e3; }
   if (me.online && store && (!lastSent || (now - lastSent.t >= every && haversine(lastSent, live) * 1000 > minM) || now - lastSent.t > beat || (onJob && !lastSent.job))) {

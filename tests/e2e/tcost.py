@@ -74,11 +74,11 @@ with sync_playwright() as p:
     D.bring_to_front(); D.wait_for_timeout(800)
     if D.query_selector('[data-a="scanqr"]'):
         D.click('[data-a="scanqr"]'); D.wait_for_timeout(800); D.fill('.qrman input', code or ''); D.click('.qrman [data-k="ok"]'); D.wait_for_timeout(1500)
-    # trajet : 120 s de positions (1 par seconde), d'abord à l'arrêt 30 s, puis en ville (≈ 8 m/s)
-    lat, lon = 32.7089, 36.5694; t0 = time.time()
+    # trajet en ville : 120 s de positions (1 par seconde) à 1,7 km du point d'arrivée : 20 s arrêté (feu, bouchon), puis ≈ 20 km/h (5,5 m/s)
+    lat, lon = 32.7089 + 0.015, 36.5694
     for i in range(120):
-        if i >= 30: lat += 0.00007; lon += 0.00004
-        D.evaluate("([a,b,s])=>window.__speedPos(a,b,{speed:s,acc:10})", [lat, lon, 0 if i < 30 else 8]); D.wait_for_timeout(1000)
+        if i >= 20: lat -= 0.00005
+        D.evaluate("([a,b,s])=>window.__speedPos(a,b,{speed:s,acc:10})", [lat, lon, 0 if i < 20 else 5.5]); D.wait_for_timeout(1000)
     for i in range(4):
         if D.query_selector('.slide.tmain:not(.acc)'): slide(D, '.slide.tmain:not(.acc)')
     D.wait_for_timeout(2500)

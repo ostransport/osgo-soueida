@@ -186,6 +186,17 @@ async function rFinish(env, deps, email, code, pw, ip) {
   return [200, { changed: true }];
 }
 
+// Protection contre les rafales (robots, boucles d'un téléphone) : au plus RATE.max requêtes par minute et par adresse IP,
+// comptées dans la mémoire du service (gratuit : ni lecture ni écriture Firebase). Au-delà : 429, sans rien faire d'autre.
+// (complément, à régler dans Cloudflare : une règle gratuite de « Rate limiting » sur le domaine du service)
+export const RATE = { max: 120, win: 60000 };
+const RL = new Map();
+export function rateOk(ip, now = Date.now()) {
+  if (!ip || ip === '0') return true;
+  let e = RL.get(ip); if (!e || now - e.t > RATE.win) { e = { t: now, n: 0 }; RL.set(ip, e); }
+  e.n++; if (RL.size > 5000) for (const [k, v] of RL) if (now - v.t > RATE.win) RL.delete(k);
+  return e.n <= RATE.max;
+}
 export async function handle(req, env, deps = {}) {
   deps = { fetch: deps.fetch || fetch, connect: deps.connect, sent: deps.sent };
   const o = req.headers.get('Origin') || '', okO = ORIGINS.test(o) || (env.EXTRA_ORIGIN && o === env.EXTRA_ORIGIN);
@@ -196,8 +207,10 @@ export async function handle(req, env, deps = {}) {
   if (req.method === 'GET' && url.pathname === '/health') return out(200, { smtp: !!env.SMTP_PASS, key: !!env.CODE_KEY, sa: !!env.GCP_SA || !!env.EMU, turn: turnReady(env), cfUsage: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) });
   if (req.method !== 'POST') return out(405, 'méthode non autorisée');
   if (!okO) return out(403, 'origine non autorisée');
+  const ip = req.headers.get('CF-Connecting-IP') || req.headers.get('X-Test-IP') || '0';
+  if (!rateOk(ip)) return out(429, 'trop de demandes, réessayez dans une minute');
   let b = {}; try { b = await req.json(); } catch (e) {}
-  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), ip = req.headers.get('CF-Connecting-IP') || req.headers.get('X-Test-IP') || '0';
+  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   try {
     const p = url.pathname;
     const [s, x] = p === '/v/send' ? await vSend(env, deps, tok, ip) : p === '/v/check' ? await vCheck(env, deps, tok, b.code, ip)
