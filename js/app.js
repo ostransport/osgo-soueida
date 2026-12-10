@@ -5,6 +5,9 @@ import { TARIFS, COMMISSION, GPS_JOB_MS, GPS_MIN_M, ADMIN_ROUTE } from './config
 import { createStore } from './store.js?v=__V__';
 import { makeMap, draw, route, multiRoute, haversine, navRoute } from './maps.js?v=__V__';
 import { tracker } from './track.js?v=__V__';
+import { initGuide, liteMode } from './guide.js?v=__V__';
+// téléphone ancien / Internet faible : animations et carte allégées
+try { document.documentElement.classList.toggle('lite', liteMode()); } catch (e) {}
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
 import { takePhoto, rearStream, cameras } from './camera.js?v=__V__';
 import { HOME } from './home-i18n.js?v=__V__';
@@ -167,9 +170,9 @@ Object.assign(T.en, { accDelT: 'Account deleted', accDelS: 'This account was del
 Object.assign(T.fr, { promoMin: v => `dès ${v}`, promoL: p => `Promotion du restaurant (−${p} %)`, busyB: 'Très demandé', minOrdE: v => `Commande minimum chez ce restaurant : ${v}. Ajoutez des plats.`, rsT: 'Réglages du restaurant', rsHours: 'Horaires d’ouverture', rsHoursS: 'Hors de ces horaires, le restaurant n’apparaît pas comme ouvert aux clients, même si le bouton « Ouvert » est activé.', rsHoursOn: 'Utiliser des horaires', rsMin: 'Commande minimum', rsMinL: 'Montant minimum des plats', rsPromo: 'Promotion', rsPct: 'Réduction (%) — 0 pour aucune', rsPMin: 'À partir de (montant)', rsSaved: 'Réglages enregistrés', rsBusyQ: 'Débordé ? Ajoutez du temps de préparation pendant 1 h :', rsBusyOn: (a, m) => `Mode débordé : +${a} min de préparation (encore ${m} min)`, rsBusyOff: 'Arrêter' });
 Object.assign(T.ar, { promoMin: v => `من ${v}`, promoL: p => `عرض المطعم (−${p} %)`, busyB: 'ضغط طلبات', minOrdE: v => `الحد الأدنى للطلب من هذا المطعم: ${v}. أضف أطباقاً.`, rsT: 'إعدادات المطعم', rsHours: 'ساعات العمل', rsHoursS: 'خارج هذه الساعات لا يظهر المطعم مفتوحاً للزبائن، حتى لو كان زر «مفتوح» مفعّلاً.', rsHoursOn: 'استخدام ساعات عمل', rsMin: 'الحد الأدنى للطلب', rsMinL: 'أقل قيمة للأطباق', rsPromo: 'عرض وخصم', rsPct: 'الخصم (%) — 0 بدون خصم', rsPMin: 'ابتداءً من (قيمة)', rsSaved: 'تم حفظ الإعدادات', rsBusyQ: 'ضغط طلبات؟ أضف وقت تحضير لمدة ساعة:', rsBusyOn: (a, m) => `وضع الضغط: +${a} د للتحضير (باقٍ ${m} د)`, rsBusyOff: 'إيقاف' });
 Object.assign(T.en, { promoMin: v => `from ${v}`, promoL: p => `Restaurant promotion (−${p} %)`, busyB: 'Busy', minOrdE: v => `Minimum order at this restaurant: ${v}. Add dishes.`, rsT: 'Restaurant settings', rsHours: 'Opening hours', rsHoursS: 'Outside these hours the restaurant is not shown as open to customers, even if “Open” is on.', rsHoursOn: 'Use opening hours', rsMin: 'Minimum order', rsMinL: 'Minimum dishes amount', rsPromo: 'Promotion', rsPct: 'Discount (%) — 0 for none', rsPMin: 'From (amount)', rsSaved: 'Settings saved', rsBusyQ: 'Busy? Add preparation time for 1 h:', rsBusyOn: (a, m) => `Busy mode: +${a} min preparation (${m} min left)`, rsBusyOff: 'Stop' });
-Object.assign(T.fr, { trkS1: 'Le chauffeur arrive', trkS1f: r => `Le livreur va au restaurant${r ? ' ' + r : ''}`, trkS2: 'En route vers vous', trkKm: k => `${k} km restants`, trkLost: m => `signal perdu : dernière position il y a ${m} min`, trkOff: 'pas de connexion Internet' });
-Object.assign(T.ar, { trkS1: 'السائق في الطريق إليك', trkS1f: r => `المندوب في الطريق إلى المطعم${r ? ' ' + r : ''}`, trkS2: 'في الطريق إليك', trkKm: k => `متبقٍّ ${k} كم`, trkLost: m => `انقطعت الإشارة: آخر موقع قبل ${m} د`, trkOff: 'لا يوجد اتصال بالإنترنت' });
-Object.assign(T.en, { trkS1: 'Your driver is on the way', trkS1f: r => `Courier heading to ${r || 'the restaurant'}`, trkS2: 'On the way to you', trkKm: k => `${k} km left`, trkLost: m => `signal lost: last position ${m} min ago`, trkOff: 'no Internet connection' });
+Object.assign(T.fr, { trkS1: 'Le chauffeur arrive', trkS1f: r => `Le livreur va au restaurant${r ? ' ' + r : ''}`, trkS2: 'En route vers vous', trkKm: k => `${k} km restants`, trkLost: m => `signal perdu : dernière position il y a ${m} min`, trkOff: 'pas de connexion Internet', trkBatch: 'le chauffeur livre aussi une autre commande sur le même trajet' });
+Object.assign(T.ar, { trkS1: 'السائق في الطريق إليك', trkS1f: r => `المندوب في الطريق إلى المطعم${r ? ' ' + r : ''}`, trkS2: 'في الطريق إليك', trkKm: k => `متبقٍّ ${k} كم`, trkLost: m => `انقطعت الإشارة: آخر موقع قبل ${m} د`, trkOff: 'لا يوجد اتصال بالإنترنت', trkBatch: 'السائق عم يوصّل طلب تاني على نفس الطريق' });
+Object.assign(T.en, { trkS1: 'Your driver is on the way', trkS1f: r => `Courier heading to ${r || 'the restaurant'}`, trkS2: 'On the way to you', trkKm: k => `${k} km left`, trkLost: m => `signal lost: last position ${m} min ago`, trkOff: 'no Internet connection', trkBatch: 'the driver also delivers another order on the same route' });
 Object.assign(T.fr, { trkPick: (r, m) => `Au restaurant ${r} dans ~${m} min`, trkYou: m => `Chez vous dans ~${m} min`, trkNoPos: 'Position du chauffeur pas encore reçue…' });
 Object.assign(T.ar, { trkPick: (r, m) => `يصل إلى ${r} خلال ~${m} د`, trkYou: m => `يصل إليك خلال ~${m} د`, trkNoPos: 'لم يصل موقع السائق بعد…' });
 Object.assign(T.en, { trkPick: (r, m) => `At ${r} in ~${m} min`, trkYou: m => `At your place in ~${m} min`, trkNoPos: 'Waiting for the driver position…' });
@@ -230,6 +233,10 @@ Object.assign(T.ar, { auTitle: 'أهلاً بك في Speed 👋', auSub: 'حسا
 Object.assign(T.en, { auTitle: 'Welcome to Speed 👋', auSub: 'One account to order, drive or run your restaurant.', auUp: 'Create account', auIn: 'Sign in', auId: 'E-mail or phone number', auPw: 'Password (at least 6 characters)', auPw2: 'Confirm password', auGo: 'Continue', auErrId: 'Invalid e-mail or phone number.', auErrPw: 'Password too short (at least 6 characters).', auErrPw2: 'The two passwords differ.', auErrExists: 'This account already exists: choose "Sign in".', auErrBad: 'Wrong login or password.', auErrProv: 'E-mail sign-in is disabled in Firebase.', auErrNet: 'Connection failed, try again.', accT: 'My account', accAs: e => `Signed in: ${e}`, accOut: 'Sign out',
   wzPrev: 'Back', wzNext: 'Continue', wzStep: (a, b) => `Step ${a} of ${b}`, wz1: 'Your details', wz2: 'Activities and vehicle', wz3: 'Required photos', wz4: 'Review and send',
   pdTitle: 'Your file is being checked', pd1: 'Account created', pd2: 'Details, activities and vehicle', pd3: 'Photos sent', pd4: 'Check by the Speed team', pdAuto: 'As soon as your file is approved, the app opens by itself: go online and start earning.' });
+Object.assign(T.fr, { anonT: 'Vous n’êtes pas connecté', anonS: 'Regardez les restaurants librement. Le compte est demandé seulement pour commander.', anonB: 'Se connecter / Créer un compte' });
+Object.assign(T.ar, { anonT: 'أنت غير مسجّل الدخول', anonS: 'تفرّج على المطاعم براحتك. الحساب بس لما تطلب.', anonB: 'تسجيل الدخول / إنشاء حساب' });
+Object.assign(T.en, { anonT: 'You are not signed in', anonS: 'Browse restaurants freely. An account is only needed to order.', anonB: 'Sign in / Create account' });
+Object.assign(T.fr, { howUse: 'Comment utiliser Speed ?' }); Object.assign(T.ar, { howUse: 'كيف أستخدم سبيد؟' }); Object.assign(T.en, { howUse: 'How to use Speed?' });
 Object.assign(T.fr, { auForgot: 'Mot de passe oublié ?' }); Object.assign(T.ar, { auForgot: 'نسيت كلمة المرور؟' }); Object.assign(T.en, { auForgot: 'Forgot password?' });
 const TELDOM = '@tel.speed-sy.app';
 const telCanon = x => String(x).replace(/\D/g, '').replace(/^00/, '').replace(/^963/, '').replace(/^0/, '');
@@ -702,8 +709,22 @@ function dcodeLine(o) {
   if (!DC[o.id]) { const l = ls.get('osgo-dc-' + o.id); if (l) DC[o.id] = l; else if (!dcAsk.has(o.id) && store) { dcAsk.add(o.id); store.get('dcodes', o.id).then(d => { if (d && d.c) { DC[o.id] = d.c; render(); } }).catch(() => {}); } }
   return DC[o.id] ? `<div class="dcode"><span>🔑 ${esc(t('dcT'))}</span><div class="dcd">${String(DC[o.id]).split('').map(d => `<b>${esc(d)}</b>`).join('')}</div><small>${esc(t('dcS'))}</small></div>` : '';
 }
+// ---- Commande accompagnée par Speed Support : l'employé la prépare, le client la vérifie et la confirme lui-même ----
+let ASL = [], ASSIST = null, asStop = null;
+function assistCard() {
+  const box = $('#cassist'); if (!box) return;
+  if (!asStop && store && !store.anon && !store.isAdmin && UID) asStop = store.watch('assist', [['uid', '==', UID]], d => { ASL = (d || []).filter(x => x.st === 'sent' || x.st === 'opened').sort((a, b) => b.at - a.at); assistCard(); });
+  const x = ASL.find(y => !ASSIST || y.id !== ASSIST.id); if (!x) { box.innerHTML = ''; return; }
+  const what = x.svc === 'food' ? `${x.rname || ''} · ${(x.items || []).map(i => i.q + '× ' + i.n).join('، ')}` : `${nm(x.from)} → ${nm(x.to)}`;
+  box.innerHTML = `<div class="card asscard"><b>🙋 ${esc(t('asT', x.byName || 'Speed'))}</b><p>${esc((T[lang].svc || T.fr.svc)[x.svc] || x.svc)} · ${esc(what)}</p>${x.note ? `<p class="note">📍 ${esc(x.note)}</p>` : ''}<p class="note">${esc(t('asS'))}</p>
+    <div class="acts"><button class="pri gbig" data-a="asopen" data-id="${esc(x.id)}">${esc(t('asOpen'))}</button><button class="gbig ghost" data-a="asno" data-id="${esc(x.id)}">${esc(t('asNo'))}</button></div></div>`;
+}
+Object.assign(T.fr, { asT: n => `${n}, de l’équipe Speed, a préparé une commande pour vous`, asS: 'Vérifiez-la et le prix total : elle n’est envoyée que si vous confirmez.', asOpen: 'Voir et confirmer', asNo: 'Non merci', asRev: 'Vérifiez la commande et le prix total, puis touchez Confirmer.' });
+Object.assign(T.ar, { asT: n => `${n} من فريق Speed جهّزلك طلب`, asS: 'راجعه وشوف السعر الكامل: ما بينبعت إلا إذا أكّدت إنت.', asOpen: 'شوف الطلب وأكّد', asNo: 'لا شكراً', asRev: 'راجع الطلب والسعر الكامل، وإذا كل شي تمام اضغط تأكيد.' });
+Object.assign(T.en, { asT: n => `${n} from the Speed team prepared an order for you`, asS: 'Check it and the total price: it is only sent if you confirm.', asOpen: 'See and confirm', asNo: 'No thanks', asRev: 'Check the order and the total price, then tap Confirm.' });
 function renderClient() {
-  renderDelCard();
+  renderDelCard(); assistCard();
+  { const c = $('#canon'); if (c) c.hidden = !(store && store.anon && !store.isAdmin); }
   fillRestoSel(); renderMenu(); renderClientForm();
   walBox('#cwal', WAL.card(), WAL.key('c' + lang));
   const mine = orders.filter(o => o.cid === UID);
@@ -743,6 +764,8 @@ function renderClient() {
       const m1 = act.status === 1 && food ? Math.max(r.min, readyLeft(act) || 0) : r.min, m2 = act.status === 1 && B !== A && act.to !== act.from ? (route(A, B, renderClient).min || 0) + 2 : 0;
       info += ' · ' + t('trkKm', kmf(r.km)) + ' · ' + (act.status === 1 && m2 ? t('trkPick', act.rname || '', Math.round(m1)) + ' · ' + t('trkYou', Math.round(m1 + m2)) : t('trkYou', Math.round(m1)));
     } else if (!car) info += ' · ' + t('trkNoPos');
+    // commande groupée : information simple, sans jamais rien dire de l'autre client
+    if (act.stack || act.grp) info += ' · ' + t('trkBatch');
     if (car && age > 45000) info += ' · ' + t('trkLost', Math.max(1, Math.round(age / 60000)));
     if (typeof navigator !== 'undefined' && navigator.onLine === false) info += ' · ' + t('trkOff');
     if (act.wa) info = t('cWait', waitMin(act.wa), WFREE()) + (WRATE() ? ' · ' + t('wRate', eur(WRATE())) : '');
@@ -750,6 +773,7 @@ function renderClient() {
     $('#ctrackinfo').textContent = info;
     $('#ctrackw').classList.toggle('stale', !!(car && age > 45000));
   }
+  if (GUIDE) GUIDE.tick();
 }
 
 // ---------- chauffeur / prestataire ----------
@@ -1201,7 +1225,10 @@ function sosOpen(o) {
 }
 // suivi : état « signal perdu » / « hors connexion » mis à jour même sans nouvelle position
 setInterval(() => { if (TRK) renderClient(); }, 15000); window.addEventListener('online', () => { if (TRK) renderClient(); }); window.addEventListener('offline', () => { if (TRK) renderClient(); });
-const DRVL = {}; let TRK = null; let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
+const DRVL = {}; let TRK = null; let HELP = null, GUIDE = null;
+// conseils : suivent l'étape en cours sans tout redessiner
+setInterval(() => { if (GUIDE) GUIDE.tick(); }, 1000);
+let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
 const sosPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(gpsLast || myPos || null), { enableHighAccuracy: true, timeout: 8000 }); } catch (e) { ok(gpsLast || myPos || null); } });
 function againOrder(o) {
   $$('#v-client .tabs button')[0].click();
@@ -1209,7 +1236,7 @@ function againOrder(o) {
   if (o.from && P[o.from]) $('#from').value = o.from; if (o.to && P[o.to]) $('#to').value = o.to;
   if (o.service === 'food' && o.rid) { $('#resto').value = o.rid; const r = curResto();
     if (r && r.id === o.rid) { (o.items || []).forEach(it => { const m = r.menu.find(x => (it.mid ? x.id === it.mid : x.n === it.n) && x.av !== false); if (m) cart[r.id + ':' + m.id + (it.opt ? '|' + it.opt : '')] = it.q || 1; }); fstep = Object.keys(cart).length ? 'cart' : 'menu'; } else fstep = 'list'; }
-  else cstep = 'form';
+  cstep = 'form';
   renderMenu(); renderClientForm(); window.scrollTo(0, 0);
 }
 // ---- Le restaurant demande un livreur Speed pour une commande reçue par téléphone ou WhatsApp ----
@@ -1559,7 +1586,8 @@ document.addEventListener('click', async e => {
 });
 function renderReg(role) {
   const app = $('#v-' + role), box = $('#reg-' + role);
-  const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin, wrong = ready && !authNeed && (store.isAdmin || !roleOk(role));
+  // Speed Go : on regarde les restaurants et les prix sans compte ; le compte n'est demandé qu'au moment de commander
+  const ready = !!store && acct !== null, authNeed = ready && store.anon && !store.isAdmin && (role !== 'client' || clientRegOpen), wrong = ready && !authNeed && (store.isAdmin || !roleOk(role));
   // Client : formulaire seulement quand il veut commander. Chauffeur : bloqué tant que l'admin n'a pas activé le compte.
   // Sur le web, Speed Driver ne montre jamais l'écran de travail : seulement compte, inscription et état du dossier
   const need = authNeed || wrong || (role === 'pro' && WEBPRO && !!store) || ready && (role === 'client' ? clientRegOpen && !isReg('client') : role === 'pro' ? (!isReg('pro') || (proSt !== null && proSt !== 'approved')) : !isReg('resto'));
@@ -1722,6 +1750,10 @@ document.addEventListener('click', async e => {
   if (a === 'crate') { put('orders', id, { crate: Math.min(5, Math.max(1, +b.dataset.r | 0)) }, true); return; }
   if (a === 'crep') { const el = $('#crep-' + id), v = el ? el.value.trim().slice(0, 300) : ''; if (v) put('orders', id, { crep: v }, true); return; }
   if (a === 'fav') { const f = favR(), on = f.includes(id); savePriv({ favR: on ? f.filter(x => x !== id) : [...f, id].slice(-50) }); renderClientForm(); return; }
+  // Speed Go sans compte : connexion ou création de compte à la demande (sinon seulement au moment de commander)
+  if (a === 'asopen') { const x = ASL.find(y => y.id === id); if (x) { ASSIST = { id: x.id, by: x.by, svc: x.svc }; assistCard(); againOrder({ service: x.svc, from: x.from, to: x.to, rid: x.rid, items: x.items || [] }); if (x.note) $('#pnote').value = x.note; put('assist', x.id, { st: 'opened', upd: Date.now() }, true); if (GUIDE) GUIDE.toast('🙋 ' + t('asRev')); } return; }
+  if (a === 'asno') { put('assist', id, { st: 'declined', upd: Date.now() }, true); if (ASSIST && ASSIST.id === id) ASSIST = null; return; }
+  if (a === 'login') { clientRegOpen = true; $$('#v-client .tabs button')[0].click(); render(); window.scrollTo(0, 0); return; }
   if (a === 'again') { const o = orders.find(x => x.id === id); if (o) againOrder(o); return; }
   if (a === 'sos') { sosOpen(orders.find(x => x.id === id)); return; }
   if (a === 'sosX') { const m = $('#sosm'); if (m) m.hidden = true; return; }
@@ -1861,9 +1893,11 @@ async function sendOrder() {
   if (q.tip > 0) o.tip = +q.tip.toFixed(4);
   if (q.cdisc > 0 && cpn) { o.cpn = cpn.code; o.cdisc = +q.cdisc.toFixed(4); o.total = +(o.total).toFixed(4); }
   const oid = newId('o'), usedCpn = o.cpn ? cpn : null;
+  // commande préparée par Speed Support et confirmée par le client lui-même
+  const asx = ASSIST && ASSIST.svc === o.service ? ASSIST : null; if (asx) { o.asst = asx.by; ASSIST = null; }
   // anti-abus : chaque commande inscrit son heure dans le compte (au plus une commande toutes les 20 s, vérifié par les règles)
   o.createdAt = Math.max(Date.now(), (+(acct && acct.lastOrd) || 0) + 20001); if (acct) acct.lastOrd = o.createdAt;
-  store.batch([['orders', oid, o], ['private', UID, { lastOrd: o.createdAt }], ...(usedCpn ? [['cpnuse', usedCpn.code + '_' + UID, { uid: UID, c: usedCpn.code, oid, at: Date.now() }]] : [])]).then(() => true).catch(e => { console.warn(e); alert(t('refused')); return false; }).then(ok => { if (ok && usedCpn) { cpn = null; const m = $('#cpnmsg'); if (m) m.textContent = ''; } { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: forPh || cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); } }); cart = {}; renderMenu();
+  store.batch([['orders', oid, o], ['private', UID, { lastOrd: o.createdAt }], ...(usedCpn ? [['cpnuse', usedCpn.code + '_' + UID, { uid: UID, c: usedCpn.code, oid, at: Date.now() }]] : []), ...(asx ? [['assist', asx.id, { st: 'accepted', oid, upd: Date.now() }]] : [])]).then(() => true).catch(e => { console.warn(e); alert(t('refused')); return false; }).then(ok => { if (ok && usedCpn) { cpn = null; const m = $('#cpnmsg'); if (m) m.textContent = ''; } { if (ok && needCode(o)) { const c = String(1000 + Math.floor(Math.random() * 9000)); ls.set('osgo-dc-' + oid, c); DC[oid] = c; put('dcodes', oid, { cid: UID, c }); } if (ok && store.bump) store.bump('demand', 'h' + new Date().getHours(), 'n').catch(() => {}); if (ok) put('contacts', oid, { cid: UID, cphone: forPh || cph, pcode: String(1000 + Math.floor(Math.random() * 9000)), ...(o.rid ? { rid: o.rid } : {}) }); } }); cart = {}; renderMenu();
   tipP = 0; $$('#xtip [data-tip]').forEach(x => x.classList.toggle('on', x.dataset.tip === '0'));
   { const x = $('#xcpn'); if (x) x.open = false; const ci = $('#cpnin'); if (ci) ci.value = ''; const cm = $('#cpnmsg'); if (cm) cm.textContent = ''; }
   $$('#v-client .tabs button')[1].click();
@@ -2223,6 +2257,17 @@ route_();
   try { __bm('store-' + store.mode); } catch (e) {}
   // compte créé avec un e-mail et pas encore confirmé : écran de confirmation avant tout (les comptes existants ne sont pas concernés)
   if (!store.anon && !store.isAdmin) secGate(store, () => lang).catch(e => console.warn(e));
+  // accompagnement et assistance dans toutes les applications : guide (Speed Go), conseils de première commande, messages d'état,
+  // bouton d'aide permanent, assistant en arabe simple, question envoyée à Speed Support
+  { const VW = () => view(), APPS = ['client', 'pro', 'resto', 'fleet', 'spro'];
+    GUIDE = initGuide({ lang: () => lang, esc, help: () => HELP, uid: () => UID, orders: () => orders, supHtml: () => supInline(), isClient: () => VW() === 'client',
+      role: () => ({ resto: 'resto', fleet: 'fleet', pro: 'pro', spro: 'pro' })[VW()] || 'client',
+      showFab: () => APPS.includes(VW()) && !store.isAdmin && !(($('#v-' + VW()) || {}).classList || { contains: () => true }).contains('needreg') && !document.getElementById('secov'),
+      goTab: id => { const b = document.querySelector(`#v-client .tabs [data-t="${id}"]`); if (b) b.click(); },
+      goTickets: () => { const k = document.querySelector(`#v-${VW()} [data-tk]`); if (!k) return; const pane = k.closest('.pane'); const b = pane && document.querySelector(`#v-${VW()} [data-t="${pane.id}"]`); if (b) b.click(); setTimeout(() => k.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); },
+      ticket: async (txt, tr) => { const now = Date.now(); return put('tickets', newId('k'), { uid: UID, role: VW() === 'resto' ? 'resto' : VW() === 'pro' || VW() === 'spro' ? 'pro' : VW() === 'fleet' ? 'fleet' : 'client', name: (acct && ((acct.client && acct.client.fn) || (acct.pro && acct.pro.fn) || (acct.resto && acct.resto.rn))) || me.name || '', cat: 'other', oid: '', st: 'open', at: now, upd: now, msgs: [{ by: 'u', txt: (txt + (tr ? '\n\n— ' + tr : '')).slice(0, 1200), at: now }] }); },
+      stage: () => !$('#c-new').classList.contains('on') || !$('#reg-client').hidden ? '' : cstep === 'pick' ? 'svc' : svc === 'food' ? (fstep === 'list' ? 'resto' : fstep === 'menu' ? (Object.keys(cart).length ? 'cart' : 'menu') : 'confirm') : 'addr' });
+  }
   // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
   { let sent = false; const rep = why => { if (sent) return; sent = true; try { __bm(why); const B = window.__boot.s, tot = B.length ? B[B.length - 1][1] : 0; const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
       const r = { app: String(APP || view() || ''), ua: navigator.userAgent.slice(0, 200), s: B.slice(0, 12).map(x => x[0] + ':' + x[1]).join(' '), tot, html: n ? Math.round(n.responseEnd) : 0, net: (navigator.connection && navigator.connection.effectiveType) || '', at: Date.now() };
@@ -2300,7 +2345,7 @@ route_();
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
   if (acctRole() === 'fleet' || acctRole() === 'fstaff' || view() === 'fleet') store.watch('orders', [['fleet', '==', FST ? FST.fleet : UID]], d => { W.fleet = d; mergeOrders(); }, 1500);
   store.watch('restos', store.isAdmin ? [] : [['status', '==', 'approved']], d => { restos = d; render(); });
-  store.watch('config', [], d => { CITIES = d.find(x => x.id === 'cities') || {}; maint(d.find(x => x.id === 'maint')); SUP = d.find(x => x.id === 'support') || {}; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
+  store.watch('config', [], d => { CITIES = d.find(x => x.id === 'cities') || {}; maint(d.find(x => x.id === 'maint')); SUP = d.find(x => x.id === 'support') || {}; HELP = d.find(x => x.id === 'help') || null; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro' && me.online) gps(true); // la fiche n'est réécrite que si elle a changé (voir l'écoute pros/{uid})
   render();
 })();

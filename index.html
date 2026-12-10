@@ -74,6 +74,8 @@
   <div class="body">
     <div class="reg" id="reg-client" hidden></div>
     <div class="pane on" id="c-new">
+      <div id="cassist"></div>
+      <div id="gcoach" class="gcoach" hidden role="note" aria-live="polite"></div>
       <div id="cpick"><div id="cwal"></div><div id="cgrid" class="chome"></div></div>
       <div id="cform" hidden>
       <div class="cfhead"><button type="button" class="back" id="cfback" aria-label="←">←</button><b id="cfsvc"></b></div>
@@ -113,6 +115,7 @@
     </div>
     <div class="pane" id="c-list"><h2 style="font-size:28px" data-i="myReq"></h2><div id="ctrackw" hidden><div class="oh"><span data-i="track"></span><span class="note" id="ctrackinfo"></span></div><div class="map"><div id="ctrack" class="lmap"></div></div></div><div id="cmine" style="display:flex;flex-direction:column;gap:12px"></div></div>
     <div class="pane" id="c-me">
+      <div id="canon" class="card" hidden><b data-i="anonT"></b><p class="note" data-i="anonS"></p><button type="button" class="pri gbig" data-a="login" data-i="anonB"></button></div>
       <h2 style="font-size:28px" data-i="myProfile"></h2>
       <label><span data-i="firstName"></span><input id="cname" autocomplete="given-name" data-ip="firstNamePh"></label>
       <label><span data-i="phone"></span><input id="cphone" type="tel" autocomplete="tel" placeholder="09xx xxx xxx"></label>
@@ -323,6 +326,10 @@
       <p class="note" data-i="scNote"></p></div>
     <div class="card"><b data-i="setBlkT"></b><label><span data-i="blkL"></span><textarea id="blk" rows="6" dir="rtl"></textarea></label><p class="note" data-i="blkH"></p></div></div>
       <div class="asec" id="as-secu"></div>
+      <div class="asec" id="as-help"></div>
+      <div class="asec" id="as-support"></div>
+      <div class="asec" id="as-dispatch"></div>
+      <div class="asec" id="as-profit"></div>
       <div class="asec" id="as-team"></div>
       <div class="asec" id="as-cities"></div>
       <div class="asec" id="as-growth"></div>

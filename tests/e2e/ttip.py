@@ -3,7 +3,7 @@ import json
 exec(open('/tmp/tsur.py').read().split('with sync_playwright')[0].split('now=int')[0])
 def rt(pg):
     pg.route('**/www.gstatic.com/**', lambda r: r.abort()); pg.route('**/vendor/firebase/**', lambda r: r.abort())
-    pg.route('**/tile.openstreetmap.org/**', lambda r: r.abort()); pg.route('**/router.project-osrm.org/**', lambda r: r.abort())
+    pg.route('**/tile.openstreetmap.org/**', lambda r: r.abort()); pg.route('**/router.project-osrm.org/**', lambda r: r.abort()); pg.route('**/routing.openstreetmap.de/**', lambda r: r.abort())
 with sync_playwright() as p:
     b=p.chromium.launch(); cx=b.new_context(viewport={'width':390,'height':844}); errs=[]
     G=cx.new_page(); rt(G); G.on('pageerror',lambda e:errs.append('G '+str(e)))

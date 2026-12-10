@@ -18,7 +18,7 @@ def route(pg):
     pg.route('**/unpkg.com/leaflet@1.9.4/dist/leaflet.js', lambda r: r.fulfill(path='/tmp/lf/node_modules/leaflet/dist/leaflet.js', content_type='application/javascript'))
     pg.route('**/unpkg.com/leaflet@1.9.4/dist/leaflet.css', lambda r: r.fulfill(path='/tmp/lf/node_modules/leaflet/dist/leaflet.css', content_type='text/css'))
     pg.route('**/server.arcgisonline.com/**', lambda r: r.abort()); pg.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
-    pg.route('**/router.project-osrm.org/**', osrm); pg.route('**/nominatim**', lambda r: r.abort())
+    pg.route('**/router.project-osrm.org/**', osrm); pg.route('**/routing.openstreetmap.de/**', lambda r: r.abort()); pg.route('**/nominatim**', lambda r: r.abort())
 now=int(time.time()*1000)
 R=(32.7175,36.5786); C=(32.7278,36.5761); D0=(32.6903,36.5692)
 seed={'private':{'cliX':{'role':'client','client':{'fn':'Lina','ln':'L','ph':'0990000002','vil':'soueida-hay-al-maqasim'}},'drvX':{'role':'pro','pro':{'fn':'Kamal','ln':'K','ph':'0990000001'}}},

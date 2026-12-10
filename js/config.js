@@ -24,6 +24,8 @@ export const TILES = {
 // Calcul d'itinéraire (distance et durée réelles par la route). Serveur public gratuit OSRM.
 // Si le serveur ne répond pas, l'appli estime la distance à vol d'oiseau × 1,3.
 export const ROUTER = "https://router.project-osrm.org/route/v1/driving/";
+// serveurs d'itinéraire gratuits (OpenStreetMap, couvrent Soueïda) : le 2e prend le relais si le 1er ne répond pas
+export const ROUTERS = [ROUTER, "https://routing.openstreetmap.de/routed-car/route/v1/driving/"];
 
 // Centre et zoom de départ (Soueïda)
 export const START = { lat: 32.709, lon: 36.5695, zoom: 11 };

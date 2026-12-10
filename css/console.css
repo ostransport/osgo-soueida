@@ -324,3 +324,9 @@
 #as-treso td.n{white-space:nowrap;text-align:end}
 #as-treso .note.ok{color:#047857;font-weight:600}
 #v-admin tr.warnrow td{background:rgba(217,119,6,.08)}
+/* Speed Support */
+#as-support .spcard{gap:8px;margin-top:10px}#as-support .spgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#as-support .spgrid>div{display:flex;flex-direction:column;gap:2px}#as-support .spgrid small{color:var(--mut)}
+#as-support .spform{gap:10px;max-width:640px}#as-support .spitem{align-items:center;justify-content:space-between}#as-support .spitem input{max-width:90px}
+#as-support .sphist{margin:6px 0;padding-inline-start:18px;font-size:13px}#as-support .spbar{margin-bottom:8px}
+#as-help .hpc{gap:8px;margin:8px 0}#as-help .hpl{display:flex;flex-direction:column;gap:2px}#as-help .hpi input{max-width:90px;font-size:22px}

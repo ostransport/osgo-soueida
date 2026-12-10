@@ -12,3 +12,6 @@ SMTP_PORT = "465"
 SMTP_USER = "noreply@speedsweida.com"
 SENDER_NAME = "Speed Security"
 API_KEY = "AIzaSyBj2JmKFIIzfe_ZdPNMHOGEJTPRWRQ5WJI"
+# Speed Smart Dispatch : décision toutes les 2 minutes (inactive tant que config/dispatch.mode = "off" ; simulation sinon)
+[triggers]
+crons = ["*/2 * * * *"]

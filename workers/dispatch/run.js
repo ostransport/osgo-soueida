@@ -1,0 +1,47 @@
+// Speed Smart Dispatch côté serveur (tâche planifiée du service Cloudflare « speed-security », toutes les 2 minutes).
+// MODE SIMULATION : lit les commandes ouvertes et les positions des chauffeurs, calcule ce que le nouveau moteur ferait,
+// le compare à l'ancien système (chauffeur le plus proche à vol d'oiseau) puis au choix réel, et l'enregistre dans « dsim ».
+// Il n'écrit JAMAIS dans les commandes, les paiements ni les soldes. Le mode « réel » reste désactivé sans l'accord du propriétaire.
+import { decide, DEFAULTS } from './engine.js';
+import { PLD } from '../../js/places.js';
+import { gtoken, fsdb, PROJECT } from '../security/core.js';
+
+const PLACES = Object.fromEntries(PLD.map(([id, , , lat, lon]) => [id, { lat, lon }]));
+export const ptOf = (o, w) => { const g = o[w + 'Pos']; if (g && g.lat != null) return { lat: +g.lat, lon: +g.lon }; return PLACES[o[w]] || null; };
+const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) }
+  : typeof v === 'number' ? { doubleValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } } : { stringValue: String(v) };
+const dec = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue
+  : 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : 'arrayValue' in v ? (v.arrayValue.values || []).map(dec) : null;
+const seenActual = new Set(); // mémoire du service (évite de réécrire le même résultat)
+
+export async function runDispatch(env, deps = {}) {
+  const f = deps.fetch || fetch, now = deps.now || Date.now();
+  const base = env.FS_BASE || `https://firestore.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/databases/(default)/documents`;
+  const H = async () => ({ Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' });
+  const db = fsdb(env, f);
+  const conf = await db.get('config/dispatch'); const cfg = { ...DEFAULTS, ...((conf && conf.data) || {}) };
+  if (cfg.mode !== 'sim' && cfg.mode !== 'live') return { skipped: 'off' };
+  const query = async (coll, field, op, value, limit) => {
+    const r = await f(base + ':runQuery', { method: 'POST', headers: await H(), body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], where: { fieldFilter: { field: { fieldPath: field }, op, value: enc(value) } }, limit } }) });
+    if (!r.ok) throw new Error('lecture impossible ' + coll);
+    return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...Object.fromEntries(Object.entries(x.document.fields || {}).map(([k, v]) => [k, dec(v)])) }));
+  };
+  // lectures limitées : commandes ouvertes / en cours, chauffeurs en ligne
+  const orders = await query('orders', 'status', 'IN', [0, 1, 2], 200);
+  if (!orders.some(o => o.status === 0)) return { open: 0 };
+  const pos = await query('pos', 'on', 'EQUAL', true, 300);
+  const drivers = pos.map(p => ({ id: p.id, lat: p.lat, lon: p.lon, hd: p.hd, at: p.at, veh: p.veh || 0, online: true, active: orders.filter(o => o.pid === p.id && (o.status === 1 || o.status === 2)).map(o => o.id) }));
+  // le mode « réel » n'est pas activé : même en « live », on ne fait que simuler (décision du propriétaire requise)
+  const D = decide({ orders, drivers, pt: ptOf, cfg, now });
+  const root = base.replace(/^https?:\/\/[^/]+\/v1\//, ''), day = new Date(now).toISOString().slice(0, 10);
+  const writes = D.map(d => ({ update: { name: `${root}/dsim/${d.oid}`, fields: Object.fromEntries(Object.entries({ oid: d.oid, no: d.no, at: now, action: d.action, startAt: d.startAt, readyAt: d.readyAt, lead: d.lead, best: d.best, next: d.next, old: d.old, reasons: d.reasons, mode: 'sim' }).map(([k, v]) => [k, enc(v)])) },
+    updateMask: { fieldPaths: ['oid', 'no', 'at', 'action', 'startAt', 'readyAt', 'lead', 'best', 'next', 'old', 'reasons', 'mode'] } }));
+  // résultat réel (chauffeur qui a vraiment accepté) : enregistré une fois pour comparer les deux systèmes
+  orders.filter(o => o.status >= 1 && o.pid && !seenActual.has(o.id)).slice(0, 50).forEach(o => { seenActual.add(o.id);
+    writes.push({ update: { name: `${root}/dsim/${o.id}`, fields: { actual: enc(o.pid), acceptedAt: enc(now), grp: enc(o.grp || (o.disp && o.disp.grp) || '') } }, updateMask: { fieldPaths: ['actual', 'acceptedAt', 'grp'] } }); });
+  writes.push({ update: { name: `${root}/dstat/${day}`, fields: { day: enc(day) } }, updateMask: { fieldPaths: ['day'] },
+    updateTransforms: [{ fieldPath: 'runs', increment: { integerValue: '1' } }, { fieldPath: 'decisions', increment: { integerValue: String(D.length) } },
+      { fieldPath: 'batches', increment: { integerValue: String(D.filter(d => d.best && d.best.kind === 'batch').length) } }] });
+  if (writes.length) { const r = await f(base + ':commit', { method: 'POST', headers: await H(), body: JSON.stringify({ writes }) }); if (!r.ok) throw new Error('écriture impossible ' + (await r.text()).slice(0, 200)); }
+  return { open: D.length, writes: writes.length };
+}

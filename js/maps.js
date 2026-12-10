@@ -1,12 +1,25 @@
 // Cartes réelles (Leaflet + OpenStreetMap) et calcul d'itinéraire (OSRM).
-import { TILES, ROUTER, START } from './config.js?v=__V__';
+import { TILES, ROUTERS, START } from './config.js?v=__V__';
+// itinéraire : serveur principal, puis serveur de secours (8 s chacun) ; le dernier serveur qui a répondu est essayé en premier
+let RI = 0;
+export async function osrm(path, f = fetch) {
+  let err;
+  for (let k = 0; k < ROUTERS.length; k++) {
+    const i = (RI + k) % ROUTERS.length, ac = typeof AbortController !== 'undefined' ? new AbortController() : null, to = ac ? setTimeout(() => ac.abort(), 8000) : 0;
+    try { const r = await f(ROUTERS[i] + path, ac ? { signal: ac.signal } : {}); clearTimeout(to); if (!r.ok) throw new Error('http ' + r.status); const j = await r.json(); if (j.code && j.code !== 'Ok') throw new Error(j.code); RI = i; return j; }
+    catch (e) { clearTimeout(to); err = e; }
+  }
+  throw err || new Error('no-router');
+}
+import { liteMode } from './guide.js?v=__V__';
 /* global L */
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Fond de carte : « nuit » (style Apple Plans : vert-bleu foncé, routes claires) par défaut, satellite, ou plan clair
 const STY = ['sat', 'plan'];
-let STYLE = 'sat'; try { const v = localStorage.getItem('osgo-map'); if (STY.includes(v)) STYLE = v; } catch (e) {}
+// mode léger (téléphone ancien, Internet faible) : plan clair par défaut, beaucoup plus léger que le satellite
+let STYLE = 'sat'; try { const v = localStorage.getItem('osgo-map'); if (STY.includes(v)) STYLE = v; else if (document.documentElement.classList.contains('lite') || liteMode()) STYLE = 'plan'; } catch (e) {}
 export function baseLayers(m) {
   const E = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
   const L3 = {
@@ -108,8 +121,7 @@ export function route(a, b, onReady) {
   const guess = { km: est, min: Math.round(4 + est * 1.6), line: [[a.lat, a.lon], [b.lat, b.lon]], real: false };
   if (!c) {
     cache.set(k, { pending: true });
-    fetch(`${ROUTER}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`)
-      .then(r => r.json())
+    osrm(`${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`)
       .then(j => {
         const rt = j.routes && j.routes[0];
         if (!rt) throw 0;
@@ -135,8 +147,8 @@ export function multiRoute(pts, onReady) {
   const straight = { line: pts.map(p => [p.lat, p.lon]), real: false, km: pts.slice(1).reduce((a, p, i) => a + haversine(pts[i], p), 0) };
   if (!c) {
     cache.set(k, { pending: true });
-    fetch(`${ROUTER}${pts.map(p => p.lon + ',' + p.lat).join(';')}?overview=false&geometries=geojson&steps=true`)
-      .then(r => r.json()).then(j => {
+    osrm(`${pts.map(p => p.lon + ',' + p.lat).join(';')}?overview=false&geometries=geojson&steps=true`)
+      .then(j => {
         const rt = j.routes && j.routes[0], W = j.waypoints || []; if (!rt || !rt.legs || rt.legs.length !== pts.length - 1) throw 0;
         const line = []; let km = 0;
         rt.legs.forEach((lg, i) => { const a = pts[i], b = pts[i + 1], sa = (+(W[i] || {}).distance || 0) / 1000, sb = (+(W[i + 1] || {}).distance || 0) / 1000, d = lg.distance / 1000, st = haversine(a, b);
@@ -150,8 +162,7 @@ export function multiRoute(pts, onReady) {
 }
 // Navigation dans l'appli : itinéraire détaillé (OSRM) avec les manœuvres
 export async function navRoute(a, b) {
-  const r = await fetch(`${ROUTER}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true`);
-  const j = await r.json(), rt = j.routes && j.routes[0]; if (!rt) throw new Error('no-route');
+  const j = await osrm(`${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true`), rt = j.routes && j.routes[0]; if (!rt) throw new Error('no-route');
   const steps = (rt.legs[0] && rt.legs[0].steps || []).map(st => ({ lat: st.maneuver.location[1], lon: st.maneuver.location[0], type: st.maneuver.type, mod: st.maneuver.modifier || '', exit: st.maneuver.exit || 0, name: st.name || '', dist: st.distance }));
   return { line: rt.geometry.coordinates.map(([x, y]) => [y, x]), km: rt.distance / 1000, min: Math.round(rt.duration / 60), steps };
 }

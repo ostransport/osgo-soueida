@@ -589,6 +589,25 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('support team cannot change the history', sup.doc('seclog/s1').update({ op: 'x' }), false);
   await t('finance-only team cannot see the security history', fin2.collection('seclog').get(), false);
   await t('a user cannot read the security history', cli.collection('seclog').get(), false);
+  await t('support team edits help contents (guide, FAQ)', sup.doc('config/help').set({ faq: [], tour: [] }), true);
+  await t('support team cannot change prices', sup.doc('config/tarifs').set({ comm: 1 }, { merge: true }), false);
+  await t('a client cannot edit help contents', cli.doc('config/help').set({ faq: [] }), false);
+  await t('everyone reads help contents', cli.doc('config/help').get(), true);
+  // Speed Support : disponibilité, commande accompagnée (confirmée par le client seulement), conversation ouverte par l'équipe
+  await t('support agent sets own availability', sup.doc('agents/sup').set({ name: 'S', on: true, seen: Date.now() }), true);
+  await t('a client cannot pose as an agent', cli.doc('agents/cli').set({ name: 'X', on: true, seen: 1 }), false);
+  await t('agent cannot set another agent availability', sup.doc('agents/fin2').set({ name: 'S', on: true, seen: 1 }), false);
+  const asd = { uid: 'cli', by: 'sup', byName: 'S', cname: 'C', svc: 'food', from: 'a', to: 'b', rid: 'res', rname: 'R', items: [{ mid: 'm1', n: 'X', q: 1 }], note: '', at: 1, st: 'sent' };
+  await t('support prepares an order for a client', sup.doc('assist/as1').set(asd), true);
+  await t('a client cannot create an assisted order', cli.doc('assist/as2').set({ ...asd, by: 'cli' }), false);
+  await t('another client cannot read the proposal', drv.doc('assist/as1').get(), false);
+  await t('the client reads the proposal', cli.doc('assist/as1').get(), true);
+  await t('the client opens it', cli.doc('assist/as1').update({ st: 'opened', upd: 2 }), true);
+  await t('accepted only with a real order', cli.doc('assist/as1').update({ st: 'accepted', oid: 'nope', upd: 3 }), false);
+  await t('agent cannot mark it accepted for the client', sup.doc('assist/as1').update({ st: 'accepted', upd: 3 }), false);
+  await t('the client declines it', cli.doc('assist/as1').update({ st: 'declined', upd: 4 }), true);
+  await t('support opens a conversation with a client', sup.doc('tickets/k-sup1').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'answered', at: 1, upd: 1, asg: 'sup', by: 'sup', msgs: [{ by: 'a', txt: 'Bonjour', at: 1 }] }), true);
+  await t('support cannot open a conversation as the client', sup.doc('tickets/k-sup2').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'open', at: 1, upd: 1, asg: 'sup', by: 'sup', msgs: [{ by: 'u', txt: 'x', at: 1 }] }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

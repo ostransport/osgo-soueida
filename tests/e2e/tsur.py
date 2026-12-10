@@ -7,7 +7,7 @@ db={'restos':{'r1':{'name':'Chez Sami','status':'approved','open':True,'at':'sou
            'o2':{'service':'taxi','cid':'c2','cname':'Old','from':'soueida-centre','to':'shahba','status':0,'createdAt':now-2*60e3,'total':5,'no':8}}}
 def rt(pg):
     pg.route('**/www.gstatic.com/**', lambda r: r.abort()); pg.route('**/vendor/firebase/**', lambda r: r.abort())
-    pg.route('**/tile.openstreetmap.org/**', lambda r: r.abort()); pg.route('**/router.project-osrm.org/**', lambda r: r.abort())
+    pg.route('**/tile.openstreetmap.org/**', lambda r: r.abort()); pg.route('**/router.project-osrm.org/**', lambda r: r.abort()); pg.route('**/routing.openstreetmap.de/**', lambda r: r.abort())
 with sync_playwright() as p:
     b=p.chromium.launch(); cx=b.new_context(viewport={'width':390,'height':900}); pg=cx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); rt(pg)
     pg.add_init_script("sessionStorage.setItem('osgo-demo-admin','1'); if(!localStorage.getItem('osgo-demo-db')) localStorage.setItem('osgo-demo-db', %s);" % json.dumps(json.dumps(db)))

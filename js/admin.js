@@ -3,12 +3,20 @@ import { baseLayers, carIcon } from './maps.js?v=__V__';
 import { SECTIONS, PERMS, ROLES } from './admin-i18n.js?v=__V__';
 import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 import { initTreso } from './treso.js?v=__V__';
+import { initHelpAdmin } from './helpadmin.js?v=__V__';
+import { initSupport } from './support.js?v=__V__';
+import { initDispatchAdmin } from './dispatchadmin.js?v=__V__';
 import { TOPUP_URL } from './config.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
   const S = { tplog: [], tpErr: {}, tpBusy: {}, tpOk: '', tpSeen: null, demoCode: null, edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], revs: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7', secu: 'all', secl: 'all' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
+  const SP = initSupport({ esc: ctx.esc, lang: () => ctx.lang(), uid: () => ctx.uid(), S, orders: () => ctx.orders(), restos: () => ctx.restos(), pros: () => ctx.pros(), P: ctx.P, nm: x => ctx.nm(x), t: k => ctx.t(k), stLabel: o => ordSt(o), eur: x => ctx.eur(x),
+    canAssist: () => can('support') || can('orders'), isOwner: () => isOwner(), store: () => ctx.store(), rerender: () => ctx.rerender(), render: () => render(), inbox: () => tkInbox(), priv: id => priv(id) });
+  const DP = initDispatchAdmin({ esc: ctx.esc, lang: () => ctx.lang(), S, conf: () => S.conf, orders: () => ctx.orders(), pros: () => (S.allPros.length ? S.allPros : ctx.pros()), canEdit: () => can('settings'), put: (...a) => ctx.put(...a), rerender: () => ctx.rerender(),
+    go: sec => { S.sec = sec; render(); }, eur: x => ctx.eur(x), comm: () => ctx.comm(), rcomm: () => ctx.rcomm(), tickets: () => S.tk || [], who: id => who(id) });
+  const HA = initHelpAdmin({ esc: ctx.esc, lang: () => ctx.lang(), conf: () => S.conf, canEdit: () => can('support') || can('settings'), put: (...a) => ctx.put(...a), rerender: () => ctx.rerender() });
   const store = () => ctx.store();
   const adm = () => (store() && store().admin) || null;
   const isOwner = () => { const a = adm(); return !!a && (a.role === 'owner' || !a.role); };
@@ -17,7 +25,7 @@ export function initAdmin(ctx) {
   const hasA = p => { const a = adm(); return !!a && !!(a.perms && a.perms[p]); };
   const canR = p => can(p) || hasA('audit');
   const roOnly = () => hasA('audit') && !isOwner() && !['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support'].some(p => hasA(p));
-  const secs = () => SECTIONS.filter(s => s === 'team' || s === 'tech' ? isOwner() : s === 'cities' ? canR('settings') : s === 'growth' ? can('marketing') || canR('settings') : s === 'dash' ? true : s === 'fleets' ? canR('drivers') : s === 'map' ? canR('drivers') || canR('orders') : s === 'cash' || s === 'treso' ? canR('finance') : s === 'settings' ? canR('settings') || can('marketing') : s === 'clients' || s === 'secu' ? canR('clients') || can('support') : canR(s));
+  const secs = () => SECTIONS.filter(s => s === 'team' || s === 'tech' ? isOwner() : s === 'cities' ? canR('settings') : s === 'growth' ? can('marketing') || canR('settings') : s === 'dash' ? true : s === 'fleets' ? canR('drivers') : s === 'map' ? canR('drivers') || canR('orders') : s === 'cash' || s === 'treso' ? canR('finance') : s === 'settings' ? canR('settings') || can('marketing') : s === 'clients' || s === 'secu' ? canR('clients') || can('support') : s === 'help' ? can('support') || canR('settings') : s === 'support' ? can('support') || canR('orders') || can('clients') : s === 'dispatch' ? canR('orders') || canR('settings') : s === 'profit' ? canR('finance') || canR('orders') : canR(s));
   // motif obligatoire + historique de la commande (qui, quand, quoi, pourquoi)
   const why = () => { const r = (prompt(t('why_q')) || '').trim(); if (!r) { alert(t('why_req')); return null; } return r.slice(0, 200); };
   const hist = (o, act, w, x) => [...(o.hist || []), { at: Date.now(), by: (adm() || {}).name || ctx.uid(), act, why: w || '', ...(x || {}) }].slice(-40);
@@ -41,7 +49,7 @@ export function initAdmin(ctx) {
   const cph = o => o.cphone || (priv(o.cid).client && priv(o.cid).client.ph) || '';
   const qmatch = (k, ...vals) => { const q = (S.q[k] || '').trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); };
   // icônes de navigation (traits simples)
-  const IC = { secu: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.5"/>', treso: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4M16 6V4H8v2"/>', growth: '<path d="M3 11l14-6v14L3 13zM17 8h2a2 2 0 0 1 0 4h-2M6 13l1 6h3l-1-5"/>', cities: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/>', tech: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  const IC = { dispatch: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8 7.5l7.6 0M7 8.3l1.6 7.3M16.6 10.2l-5.8 6"/>', profit: '<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>', support: '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-2 2.5-5 2.5"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>', secu: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.5"/>', treso: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4M16 6V4H8v2"/>', growth: '<path d="M3 11l14-6v14L3 13zM17 8h2a2 2 0 0 1 0 4h-2M6 13l1 6h3l-1-5"/>', cities: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/>', tech: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     orders: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>', drivers: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="18.5" r="1.5"/><circle cx="16" cy="18.5" r="1.5"/><path d="M9 11l1-3h4l1 3"/>',
     fleets: '<rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>', restos: '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/>',
     clients: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.8 2.6 2.6 3 5.5"/>', finance: '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2"/>',
@@ -183,6 +191,15 @@ export function initAdmin(ctx) {
     add(can('finance'), 'td_wd', S.wds.filter(x => x.status === 'pending').length, 'finance');
     return L;
   }
+  // boîte de réception de Speed Support (réclamations et conversations) : tableau de bord et section Speed Support
+  function tkInbox() {
+    const o = ctx.orders();
+    const tkf = S.tkf || 'all', tks = (S.tk || []).filter(x => x.st !== 'closed' && (tkf === 'all' || (tkf === 'me' ? x.asg === ctx.uid() : !x.asg))).sort((a, b) => (+(b.pri === 'h') - +(a.pri === 'h')) || (b.upd || b.at) - (a.upd || a.at));
+    const asgOpts = k => `<select data-tkasg="${esc(k.id)}"><option value="">${esc(t('tk_noasg'))}</option>${[{ id: ctx.uid(), name: t('tk_mine') }, ...(S.admins || []).filter(a => a.id !== ctx.uid() && a.active !== false)].map(a => `<option value="${esc(a.id)}" ${k.asg === a.id ? 'selected' : ''}>${esc(a.name || a.email || a.id)}</option>`).join('')}</select><select data-tkpri="${esc(k.id)}"><option value="n">${esc(t('tk_pn'))}</option><option value="h" ${k.pri === 'h' ? 'selected' : ''}>${esc(t('tk_ph'))}</option></select>`;
+    return !(canR('orders') || can('clients') || can('support')) || !tks.length ? '' : `<section class="apanel"><div class="aph"><h3>🎧 ${esc(t('tk_t', tks.length))}</h3><div class="fchips">${[['all', t('all')], ['me', t('tk_mine')], ['none', t('tk_noasg')]].map(([v, l]) => `<button data-aa="tk-f" data-id="${v}" class="${tkf === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>${tks.map(k => `<details class="tk ${k.st}" data-tkid="${esc(k.id)}" ${S.tkOpen === k.id ? 'open' : ''}><summary>${k.pri === 'h' ? '🔴 ' : ''}<b>${esc(k.name || k.uid.slice(0, 6))}</b> · ${esc(t('tk_c_' + k.cat) || k.cat)} · ${esc(k.role)}${k.oid ? ' · ' + esc((o.find(x => x.id === k.oid) || {}).no ? 'n° ' + (o.find(x => x.id === k.oid) || {}).no : '') : ''} <span class="tkst ${k.st}">${esc(k.st === 'answered' ? t('tk_ans') : t('tk_new'))}</span></summary>
+      <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by === 'a' ? 'u' : 'a'}"><small>${esc(m.by === 'a' ? 'Speed' : k.name || '')} · ${esc(new Date(m.at).toLocaleString())}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
+      <div class="row"><input data-tkr="${esc(k.id)}" maxlength="600" placeholder="${esc(t('tk_reply'))}"><button class="pri" data-aa="tk-rep" data-id="${esc(k.id)}">${esc(t('tk_send'))}</button><button data-aa="tk-close" data-id="${esc(k.id)}">${esc(t('tk_close'))}</button></div><div class="row">${asgOpts(k)}</div></details>`).join('')}</section>`;
+  }
   function dash() {
     const o = ctx.orders(), rs = ctx.restos();
     const isT = x => new Date(x.createdAt || 0).toDateString() === today(), doneT = o.filter(x => x.status === 3 && day(x).toDateString() === today());
@@ -194,11 +211,7 @@ export function initAdmin(ctx) {
     // Alertes SOS non traitées (en haut, en rouge) et demandes de suppression de compte
     const sos = (S.sos || []).filter(x => !x.done).sort((a, b) => b.at - a.at);
     if (sos.length) h = `<section class="apanel sosal"><h3>🆘 ${esc(t('sos_t', sos.length))}</h3>${sos.map(x => `<div class="alrow"><div><b>${esc(x.role === 'pro' ? t('al_r_pro') : t('al_r_client'))}${x.no ? ' · n° ' + esc(x.no) : ''}</b><div class="note">${esc(new Date(x.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}${(S.allPros.find(p => p.id === x.uid) || {}).name ? ' · ' + esc(S.allPros.find(p => p.id === x.uid).name) : ''}</div></div>${x.lat != null ? `<a class="lnk" target="_blank" rel="noopener" href="https://maps.google.com/?q=${x.lat},${x.lon}">📍 ${esc(t('sos_map'))}</a>` : ''}<button data-aa="sos-done" data-id="${esc(x.id)}">${esc(t('sos_done'))}</button></div>`).join('')}</section>` + h;
-    const tkf = S.tkf || 'all', tks = (S.tk || []).filter(x => x.st !== 'closed' && (tkf === 'all' || (tkf === 'me' ? x.asg === ctx.uid() : !x.asg))).sort((a, b) => (+(b.pri === 'h') - +(a.pri === 'h')) || (b.upd || b.at) - (a.upd || a.at));
-    const asgOpts = k => `<select data-tkasg="${esc(k.id)}"><option value="">${esc(t('tk_noasg'))}</option>${[{ id: ctx.uid(), name: t('tk_mine') }, ...(S.admins || []).filter(a => a.id !== ctx.uid() && a.active !== false)].map(a => `<option value="${esc(a.id)}" ${k.asg === a.id ? 'selected' : ''}>${esc(a.name || a.email || a.id)}</option>`).join('')}</select><select data-tkpri="${esc(k.id)}"><option value="n">${esc(t('tk_pn'))}</option><option value="h" ${k.pri === 'h' ? 'selected' : ''}>${esc(t('tk_ph'))}</option></select>`;
-    if ((canR('orders') || can('clients') || can('support')) && tks.length) h += `<section class="apanel"><div class="aph"><h3>🎧 ${esc(t('tk_t', tks.length))}</h3><div class="fchips">${[['all', t('all')], ['me', t('tk_mine')], ['none', t('tk_noasg')]].map(([v, l]) => `<button data-aa="tk-f" data-id="${v}" class="${tkf === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>${tks.map(k => `<details class="tk ${k.st}" data-tkid="${esc(k.id)}" ${S.tkOpen === k.id ? 'open' : ''}><summary>${k.pri === 'h' ? '🔴 ' : ''}<b>${esc(k.name || k.uid.slice(0, 6))}</b> · ${esc(t('tk_c_' + k.cat) || k.cat)} · ${esc(k.role)}${k.oid ? ' · ' + esc((o.find(x => x.id === k.oid) || {}).no ? 'n° ' + (o.find(x => x.id === k.oid) || {}).no : '') : ''} <span class="tkst ${k.st}">${esc(k.st === 'answered' ? t('tk_ans') : t('tk_new'))}</span></summary>
-      <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by === 'a' ? 'u' : 'a'}"><small>${esc(m.by === 'a' ? 'Speed' : k.name || '')} · ${esc(new Date(m.at).toLocaleString())}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
-      <div class="row"><input data-tkr="${esc(k.id)}" maxlength="600" placeholder="${esc(t('tk_reply'))}"><button class="pri" data-aa="tk-rep" data-id="${esc(k.id)}">${esc(t('tk_send'))}</button><button data-aa="tk-close" data-id="${esc(k.id)}">${esc(t('tk_close'))}</button></div><div class="row">${asgOpts(k)}</div></details>`).join('')}</section>`;
+    h += tkInbox();
     const reps = o.filter(x => x.crep).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 15);
     if (reps.length && can('orders')) h += `<section class="apanel"><h3>⚠️ ${esc(t('rep_t', reps.length))}</h3>${reps.map(x => `<div class="alrow"><div><b>n° ${esc(x.no || '')} · ${esc(x.pname || '')} → ${esc(x.cname || '')}${x.crate ? ' · ' + '★'.repeat(x.crate) : ''}</b><div class="note">${esc(x.crep)}</div></div></div>`).join('')}</section>`;
     const dels = (S.privs || []).filter(x => x.delReq);
@@ -530,7 +543,7 @@ export function initAdmin(ctx) {
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null, tvF = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.tv : null;
     if (S.sec === 'map') { if (!el.querySelector('#amap')) el.innerHTML = `<div class="amapw"><div id="amap"></div></div><div id="amapl" class="fpanel"></div>`; drawMap(); }
     if (S.sec === 'tech' && !S.bugW && ctx.store) { S.bugW = true; const st = ctx.store(); st.watch('errlog', [['at', '>=', Date.now() - 14 * 864e5]], d => { S.errlog = d || []; if (S.sec === 'tech') render(); }, 1000); st.watch('bugs', [], d => { S.bugs = d || []; if (S.sec === 'tech') render(); }, 500); }
-    const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance: () => books() + finance(), treso: () => TR.html(), secu: secuSec, team, cash: cashSec, cities, tech, growth }[S.sec];
+    const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance: () => books() + finance(), treso: () => TR.html(), secu: secuSec, help: () => HA.html(), support: () => SP.html(), dispatch: () => DP.html(), profit: () => DP.profit(), team, cash: cashSec, cities, tech, growth }[S.sec];
     { const v = document.getElementById('v-admin'); if (v) v.classList.toggle('ro', roOnly()); }
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
     else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
@@ -747,6 +760,10 @@ export function initAdmin(ctx) {
     if (can('marketing') || canR('settings')) st.watch('banners', [], d => { S.ban = d || []; ctx.rerender(); });
     if (can('marketing') || canR('finance')) st.watch('coupons', [], d => { S.cpns = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });
+    // Smart Dispatch : décisions de la simulation et compteurs du jour
+    if (canR('orders') || canR('settings')) { st.watch('dsim', [], d => { S.dsim = d || []; if (S.sec === 'dispatch' || S.sec === 'profit') ctx.rerender(); }, 200); st.watch('dstat', [], d => { S.dstat = d || []; }, 60); }
+    // Speed Support : employés disponibles et commandes accompagnées
+    if (can('support') || can('orders') || can('clients')) { st.watch('agents', [], d => { S.agents = d || []; if (S.sec === 'support') ctx.rerender(); }); st.watch('assist', [], d => { S.assist = d || []; if (S.sec === 'support') ctx.rerender(); }, 200); }
     if (canR('finance')) { st.watch('cashset', [], d => { S.cash = d || []; if (S.sec === 'cash') ctx.rerender(); }, 5000); st.watch('ledger', [], d => { S.ledger = d || []; if (S.sec === 'finance') ctx.rerender(); }, 5000); }
     // sécurité des comptes : état de vérification et historique (lecture seule ; jamais de code ni de mot de passe)
     if (canR('clients') || can('support')) { st.watch('secacct', [], d => { S.secA = d || []; if (S.sec === 'secu') ctx.rerender(); }, 2000); st.watch('seclog', [['at', '>=', Date.now() - 30 * 864e5]], d => { S.secL = (d || []).sort((a, b) => b.at - a.at); if (S.sec === 'secu') ctx.rerender(); }, 1000); }

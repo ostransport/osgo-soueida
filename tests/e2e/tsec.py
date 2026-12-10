@@ -71,6 +71,7 @@ with sync_playwright() as p:
         c, pg, errs = new(b, 'ar')
         pg.goto(U+'legal.html'); pg.evaluate("localStorage.setItem('osgo-known','1')")
         pg.goto(U+'?app='+app); pg.wait_for_timeout(2500)
+        if app == 'go': pg.click('[data-t="c-me"]'); pg.wait_for_timeout(300); pg.click('[data-a="login"]'); pg.wait_for_timeout(800)
         a = pg.query_selector('button[data-am="in"]:visible')
         if a: a.click(); pg.wait_for_timeout(300)
         f = pg.query_selector('[data-au="forgot"]:visible')

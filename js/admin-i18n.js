@@ -50,7 +50,7 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'secu', 'team', 'tech'];
+export const SECTIONS = ['dash', 'support', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'dispatch', 'profit', 'secu', 'help', 'team', 'tech'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
 // rôles prêts à l'emploi (les droits restent modifiables un par un) ; « audit » = lecture seule partout
 export const ROLES = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
@@ -250,3 +250,12 @@ Object.assign(ADM.en, { s_secu: 'Account security', sd_secu: 'Confirmed addresse
   sc_acc: 'Accounts', sc_log: 'History (30 days)', sc_fv: 'Confirmations', sc_fr: 'Passwords', sc_fb: 'Failures and alerts',
   sc_op: { v_send: 'Confirmation code sent', v_ok: 'Address confirmed', v_fail: 'Wrong confirmation code', send_fail: 'E-mail delivery failed', r_req: 'Forgot password: code sent', r_unknown: 'Forgot password: address without account', r_ok: 'Password changed', r_fail: 'Wrong reset code', suspect: 'Suspicious attempt blocked', limit: 'Send limit reached' },
   sc_why: { bad: 'wrong code', expired: 'code expired', locked: '5 attempts: code cancelled', none: 'no valid code', ip_r: 'too many requests from the same network', ip_v: 'too many requests from the same network', ip_c: 'too many attempts from the same network' } });
+Object.assign(ADM.fr, { s_help: 'Contenus d’aide', sd_help: 'Guide de Speed Go, conseils de première commande, messages d’état et questions fréquentes.' });
+Object.assign(ADM.ar, { s_help: 'محتوى المساعدة', sd_help: 'دليل Speed Go ونصائح الطلب الأول ورسائل الحالة والأسئلة المتكررة.' });
+Object.assign(ADM.en, { s_help: 'Help content', sd_help: 'Speed Go guide, first-order tips, status messages and FAQ.' });
+Object.assign(ADM.fr, { s_support: 'Speed Support', sd_support: 'Conversations, recherche des commandes, commandes accompagnées et équipe d’assistance.' });
+Object.assign(ADM.ar, { s_support: 'دعم Speed', sd_support: 'المحادثات والبحث عن الطلبات والطلبات بمساعدة وفريق الدعم.' });
+Object.assign(ADM.en, { s_support: 'Speed Support', sd_support: 'Conversations, order search, assisted orders and support team.' });
+Object.assign(ADM.fr, { s_dispatch: 'Smart Dispatch', sd_dispatch: 'Attribution intelligente et regroupement des commandes : réglages et simulation.', s_profit: 'Rentabilité', sd_profit: 'Commandes groupées, km économisés, attente, revenu des chauffeurs, marges.' });
+Object.assign(ADM.ar, { s_dispatch: 'التوزيع الذكي', sd_dispatch: 'توزيع وتجميع الطلبات تلقائياً: الإعدادات والمحاكاة.', s_profit: 'الربحية', sd_profit: 'الطلبات المجمّعة، الكيلومترات الموفّرة، الانتظار، دخل السائقين، الهوامش.' });
+Object.assign(ADM.en, { s_dispatch: 'Smart Dispatch', sd_dispatch: 'Smart assignment and batching: settings and simulation.', s_profit: 'Profitability', sd_profit: 'Batched orders, km saved, waiting, driver income, margins.' });

@@ -191,8 +191,11 @@ service cloud.firestore {
     // Réclamations : la personne crée et suit sa demande (ajout de messages), l'équipe répond et clôture
     match /tickets/{id} {
       allow read: if authed() && (resource.data.uid == me() || canR('orders') || canR('clients') || canR('support') || can('audit'));
-      allow create: if authed() && request.resource.data.uid == me() && request.resource.data.st == 'open' && request.resource.data.msgs.size() == 1
-                    && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'cat', 'oid', 'st', 'at', 'upd', 'msgs']);
+      allow create: if (authed() && request.resource.data.uid == me() && request.resource.data.st == 'open' && request.resource.data.msgs.size() == 1
+                    && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'cat', 'oid', 'st', 'at', 'upd', 'msgs']))
+                    // Speed Support peut ouvrir une conversation avec un client (premier message de l'équipe)
+                    || ((can('support') || can('orders')) && request.resource.data.by == me() && request.resource.data.asg == me() && request.resource.data.msgs.size() == 1
+                        && request.resource.data.msgs[0].by == 'a' && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'cat', 'oid', 'st', 'at', 'upd', 'msgs', 'asg', 'by']));
       allow update: if can('orders') || can('clients') || can('support')
                     || (authed() && resource.data.uid == me() && changes(['msgs', 'upd', 'st']) && request.resource.data.st == 'open'
                         && request.resource.data.msgs.size() > resource.data.msgs.size() && request.resource.data.msgs.size() <= 40
@@ -210,6 +213,27 @@ service cloud.firestore {
       allow read: if authed() && (resource.data.uid == me() || canR('finance'));
       allow create: if authed() && request.resource.data.uid == me() && id == request.resource.data.c + '_' + me();
       allow update, delete: if false;
+    }
+    // ---------- Speed Smart Dispatch : résultats de la simulation (écrits seulement par le service serveur) ----------
+    match /dsim/{id} { allow read: if canR('orders') || canR('settings') || can('support'); allow write: if false; }
+    match /dstat/{id} { allow read: if canR('orders') || canR('settings') || canR('finance'); allow write: if false; }
+    // ---------- Speed Support ----------
+    // disponibilité des employés de l'assistance : chacun la sienne ; l'équipe voit qui est disponible
+    match /agents/{uid} {
+      allow read: if can('support') || can('orders') || can('clients') || can('audit');
+      allow write: if authed() && uid == me() && (can('support') || can('orders') || can('clients'))
+                   && request.resource.data.keys().hasOnly(['name', 'on', 'seen']) && request.resource.data.on is bool && request.resource.data.seen is int;
+    }
+    // commande accompagnée : l'employé la prépare, SEUL le client la confirme (il crée lui-même la commande dans Speed Go)
+    match /assist/{id} {
+      allow read: if authed() && (resource.data.uid == me() || can('support') || can('orders') || can('audit'));
+      allow create: if (can('support') || can('orders')) && request.resource.data.by == me() && request.resource.data.st == 'sent'
+                    && request.resource.data.svc in ['food', 'taxi', 'parcel'] && request.resource.data.get('items', []).size() <= 30
+                    && request.resource.data.keys().hasOnly(['uid', 'by', 'byName', 'cname', 'svc', 'from', 'to', 'rid', 'rname', 'items', 'note', 'at', 'st']);
+      allow update: if (authed() && resource.data.uid == me() && resource.data.st in ['sent', 'opened'] && request.resource.data.st in ['opened', 'accepted', 'declined']
+                        && changes(['st', 'oid', 'upd']) && (request.resource.data.st != 'accepted' || exists(/databases/$(db)/documents/orders/$(request.resource.data.oid)) || existsAfter(/databases/$(db)/documents/orders/$(request.resource.data.oid))))
+                    || ((can('support') || can('orders')) && resource.data.st in ['sent', 'opened'] && request.resource.data.st == 'cancelled' && changes(['st', 'upd']));
+      allow delete: if false;
     }
     // ---------- Sécurité des comptes (service « speed-security » uniquement) ----------
     // codes (empreintes seulement) et compteurs anti-abus : jamais lisibles ni modifiables par les applis
@@ -718,7 +742,8 @@ service cloud.firestore {
     match /config/{id} {
       allow read: if true;
       // maintenance : propriétaire seulement ; villes et tarifs : équipe « settings »
-      allow write: if (id == 'maint' && isOwner()) || (id != 'maint' && (can('settings') || (id == 'cash' && can('finance')) || (id == 'growth' && can('marketing'))));
+      allow write: if (id == 'maint' && isOwner()) || (id != 'maint' && (can('settings') || (id == 'cash' && can('finance')) || (id == 'growth' && can('marketing')) || (id == 'help' && can('support'))));
+      // contenus d'aide (guide, conseils, messages, questions) : équipe « assistance » aussi
     }
     // Équipe : chacun lit son propre document ; seul le propriétaire gère l'équipe.
     match /admins/{uid} {

@@ -34,7 +34,7 @@ const logId = () => 'S' + Date.now().toString(36) + crypto.getRandomValues(new U
 // ---------- jeton d'accès Google (compte de service) ----------
 let cached = null;
 const b64u = s => btoa(s).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-async function gtoken(env, f) {
+export async function gtoken(env, f) {
   if (env.EMU) return 'owner';
   if (cached && cached.exp > Date.now() + 60000) return cached.tok;
   if (!env.GCP_SA) throw Object.assign(new Error('compte de service Firebase non configuré'), { status: 503 });
@@ -63,7 +63,7 @@ function idt(env, f) {
 const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) }
   : typeof v === 'number' ? { doubleValue: v } : { stringValue: String(v) };
 const dec = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : null;
-function fsdb(env, f) {
+export function fsdb(env, f) {
   const base = env.FS_BASE || `https://firestore.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/databases/(default)/documents`;
   const root = base.replace(/^https?:\/\/[^/]+\/v1\//, '');
   const h = async () => ({ Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' });

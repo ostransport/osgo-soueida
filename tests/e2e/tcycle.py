@@ -8,7 +8,7 @@ def route(pg):
     pg.route('**/unpkg.com/leaflet@1.9.4/dist/leaflet.js', lambda r: r.fulfill(path='/tmp/lf/node_modules/leaflet/dist/leaflet.js', content_type='application/javascript'))
     pg.route('**/unpkg.com/leaflet@1.9.4/dist/leaflet.css', lambda r: r.fulfill(path='/tmp/lf/node_modules/leaflet/dist/leaflet.css', content_type='text/css'))
     pg.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
-    pg.route('**/router.project-osrm.org/**', lambda r: r.abort())
+    pg.route('**/router.project-osrm.org/**', lambda r: r.abort()); pg.route('**/routing.openstreetmap.de/**', lambda r: r.abort())
 def db(pg): return json.loads(pg.evaluate("localStorage.getItem('osgo-demo-db')"))
 
 def slide(pg, sel):

@@ -5,8 +5,7 @@
 //  - itinéraire recalculé seulement si le chauffeur quitte la route prévue (économe : pas un appel par position) ;
 //  - distance restante et heure d'arrivée calculées sur l'itinéraire réel ; dernière position connue gardée si le signal se perd.
 // Aucune ligne droite n'est dessinée : tant que la route réelle n'est pas connue, seule la voiture est affichée.
-import { carIcon, placeIcon, haversine } from './maps.js?v=__V__';
-import { ROUTER } from './config.js?v=__V__';
+import { carIcon, placeIcon, haversine, osrm } from './maps.js?v=__V__';
 /* global L */
 
 const OFF_M = 55, REROUTE_GAP = 15000, RETRY_GAP = 20000;
@@ -16,8 +15,7 @@ const km = (a, b) => haversine({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] 
 
 // itinéraire réel (avec cumul des distances pour mesurer ce qui reste)
 export async function fetchRoute(a, b, f = fetch) {
-  const r = await f(`${ROUTER}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`);
-  const j = await r.json(), rt = j.routes && j.routes[0]; if (!rt || !rt.geometry) throw new Error('no-route');
+  const j = await osrm(`${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`, f), rt = j.routes && j.routes[0]; if (!rt || !rt.geometry) throw new Error('no-route');
   const line = rt.geometry.coordinates.map(([x, y]) => [y, x]); if (line.length < 2) throw new Error('no-route');
   const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + km(line[i - 1], line[i]));
   const geo = cum[cum.length - 1] || rt.distance / 1000;
