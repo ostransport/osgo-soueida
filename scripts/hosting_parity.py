@@ -74,6 +74,12 @@ for n in names:
     for t in (['NS', 'SOA', 'A', 'AAAA', 'MX', 'TXT', 'CAA'] if n == 'speedsweida.com' else ['CNAME', 'A', 'TXT'] if not n.startswith('_') or n == '_dmarc' else ['SRV']):
         out = subprocess.run(['dig', '+short', '@1.1.1.1', fq, t], capture_output=True, text=True).stdout.strip().replace('\n', ' | ')
         if out: print(f'  {fq:42} {t:5} {out}')
+ds = subprocess.run(['dig', '+short', '@1.1.1.1', 'speedsweida.com', 'DS'], capture_output=True, text=True).stdout.strip()
+print(f'  DNSSEC (enregistrement DS chez le registre) : {ds or "aucun — le changement de serveurs de noms ne demande pas de le désactiver"}')
+print('\nSous-domaines web aujourd’hui')
+for n in ['www', 'pro', 'support', 'driver', 'store', 'fleet']:
+    try: s0, h0, _, _, u0 = get(f'https://{n}.speedsweida.com/'); print(f'  {n}.speedsweida.com → {s0} {h0.get("Server", "")} {u0 if u0 != f"https://{n}.speedsweida.com/" else ""}')
+    except Exception as e: print(f'  {n}.speedsweida.com → injoignable ({str(e)[:80]})')
 # ---------- 4. temps de réponse ----------
 print('\n4. Temps de réponse (machine de test GitHub, 5 essais, médiane)')
 for host in [GH, CF] + EXTRA:
