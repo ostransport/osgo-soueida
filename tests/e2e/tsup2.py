@@ -146,6 +146,7 @@ with sync_playwright() as p:
     C.click('[data-t="c-me"]'); C.wait_for_timeout(500)
     tk=C.query_selector('#v-client [data-tk]'); assert tk and 'شكاوى سابقة' in tk.text_content() and 'ancienne réclamation de paiement' in tk.text_content(), 'anciennes réclamations conservées'
     assert not C.query_selector('#v-client [data-tk] select.tkcat'), 'ancien formulaire remplacé'
+    assert 'support@speedsweida.com' in tk.text_content(), 'e-mail du support : contact secondaire'
     tk.query_selector('[data-a="supnew"]').click(); C.wait_for_timeout(700); assert C.query_selector('#lchat') and len(sups(C))==3
     C.click('#lchat [data-lc="hist"]'); C.wait_for_timeout(300); assert 'طلب رقم 041' in C.inner_text('#lchat'), 'historique'
     C.click('#lchat [data-lc="close"]'); C.click('#lchat [data-lc="close"]'); C.wait_for_timeout(300)
