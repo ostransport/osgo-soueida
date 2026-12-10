@@ -28,7 +28,7 @@ st2, _, vb2, _, _ = get(GH + '/v.json?d=%d' % time.time()); V2 = json.loads(vb2)
 print(f'Version : GitHub Pages {V2} · Cloudflare {V}'); mark(V and V == V2, 'les deux hébergements servent la même version')
 paths = ['/', '/index.html', '/driver/', '/store/', '/fleet/', '/pro/', '/support.html', '/legal.html', '/diag.html', '/share.html', '/rules.html', '/firestore.rules',
          '/sw.js', '/v.json', '/manifest.webmanifest', '/manifest-driver.webmanifest', '/manifest-store.webmanifest', '/manifest-fleet.webmanifest', '/manifest-pro.webmanifest',
-         f'/js/app.js?v={V}', f'/js/store.js?v={V}', f'/js/admin.js?v={V}', f'/js/connect.js?v={V}', '/css/app.css', '/icons/icon-192.png', '/apk/version.json', '/vendor/firebase/firebase-app.js']
+         f'/js/app.js?v={V}', f'/js/store.js?v={V}', f'/js/admin.js?v={V}', f'/js/connect.js?v={V}', '/css/app.css', '/icons/icon-192.png', '/apk/version.json', '/js/vendor/firebase/firebase-app.js', '/404.html']
 # fichiers JS/CSS réellement référencés par la page (au cas où la liste ci-dessus serait incomplète)
 _, _, page, _, _ = get(CF + '/')
 for m in re.findall(r'(?:src|href)="([^"]+\.(?:js|css)(?:\?v=[^"]*)?)"', page.decode('utf-8', 'ignore')):
@@ -48,19 +48,19 @@ for name in ['SpeedGo', 'SpeedDriver', 'SpeedStore', 'SpeedFleet', 'SpeedPro', '
     s = get(CF + f'/apk/{name}.apk', 'HEAD'); mark(s[0] == 200, f'APK {name}.apk sur Cloudflare : {s[0]}, {int(s[1].get("Content-Length", 0)) // 1024} Ko')
 r = get(CF + '/index.html', follow=False); print(f'  /index.html sur Cloudflare : {r[0]} {r[1].get("Location", "")} (Cloudflare retire « .html » : liens internes à vérifier)')
 r = get(CF + '/rules.html', follow=False); print(f'  /rules.html sur Cloudflare : {r[0]} {r[1].get("Location", "")}')
-r = get(CF + '/page-inexistante'); mark(r[0] in (200, 404), f'page inconnue : {r[0]}')
+r = get(CF + '/page-inexistante.js'); mark(r[0] == 404, f'fichier inexistant : {r[0]} (doit être 404, pas la page d’accueil)')
 sec = get(CF + '/')[1]; print('  En-têtes de sécurité Cloudflare : ' + ', '.join(f'{k}={sec.get(k)}' for k in ['Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy'] if sec.get(k)) or '  (aucun)')
 # ---------- 3. Firebase et services ----------
 print('\n3. Firebase et services')
 cfgjs = get(CF + f'/js/config.js?v={V}')[2].decode()
 key = re.search(r'apiKey:\s*"([^"]+)"', cfgjs).group(1)
 ADMIN = (re.search(r"ADMIN_ROUTE = '([^']+)'", cfgjs) or [None, ''])[1]   # jamais affiché dans le journal
-for host in [GH, CF] + EXTRA:
+for host in [GH, CF] + EXTRA + ['https://support.speedsweida.com']:
     s, h, b, _, _ = get(f'https://identitytoolkit.googleapis.com/v1/projects?key={key}', headers={'Referer': host + '/', 'Origin': host})
     dom = json.loads(b).get('authorizedDomains', []) if s == 200 else []
     hn = host.split('//')[1]
     mark(s == 200, f'Firebase accepte les demandes venant de {hn} (clé du projet) : HTTP {s}' + ('' if s == 200 else ' ' + b.decode()[:160]))
-    if s == 200: mark(hn in dom or any(hn.endswith('.' + d) for d in dom) or hn == 'speedsweida.pages.dev' and 'speedsweida.pages.dev' in dom, f'{hn} dans les domaines autorisés de Firebase Auth' + ('' if hn in dom else f' (liste : {", ".join(dom)})'))
+    if s == 200: mark(hn in dom, f'{hn} dans les domaines autorisés de Firebase Auth' + ('' if hn in dom else f' (liste : {", ".join(dom)})'))
 for u, path in [(re.search(r"SEC_URL = '([^']+)'", cfgjs).group(1), '/health'), (re.search(r"TOPUP_URL = '([^']+)'", cfgjs).group(1), '/')]:
     for host in [GH, CF]:
         s, h, _, dt, _ = get(u + '/v/send', 'OPTIONS', {'Origin': host, 'Access-Control-Request-Method': 'POST'})
