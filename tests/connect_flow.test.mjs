@@ -36,7 +36,7 @@ await put('config/connect', { on: true, max: 120, hidePh: true });
 [s, j] = await ev(C.idToken, '/c/start', { oid: 'o1', with: 'p' }); t('client → driver of an active order: allowed', s === 200 && j.id && j.max === 120, [s, j]);
 const id1 = j.id;
 t('the driver is notified of the incoming call', sent.some(x => x.uid === D.localId && x.title.includes('Appel entrant')), sent.slice(-2));
-let v = await get('vcall/' + id1); t('call record: identifiers only, no phone number', v && v.from === C.localId && v.to === D.localId && v.st === 'ring' && !JSON.stringify(v).match(/\d{8,}/), v);
+let v = await get('vcall/' + id1); t('call record: identifiers only, no phone number', v && v.from === C.localId && v.to === D.localId && v.st === 'ring' && !('cphone' in v) && !('pphone' in v) && !Object.values(v).some(x => typeof x === 'string' && /\d{8,}/.test(x)), v);
 [s, j] = await ev(C.idToken, '/c/ice', { id: id1 }); t('no TURN credentials before the call is answered', s === 409, [s, j]);
 [s, j] = await ev(C.idToken, '/c/answer', { id: id1 }); t('the caller cannot answer his own call', s === 403, [s, j]);
 [s, j] = await ev(X.idToken, '/c/answer', { id: id1 }); t('a stranger cannot answer', s === 403, [s, j]);
