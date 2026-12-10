@@ -50,6 +50,17 @@ jobs:
         run: |
           npx --yes wrangler@3 pages project create speedsweida --production-branch=main 2>/dev/null || true
           npx --yes wrangler@3 pages deploy _site --project-name=speedsweida --branch=main --commit-dirty=true
+      - name: Adresse support.speedsweida.com (plateforme Speed Support)
+        if: steps.cfg.outputs.ok == '1'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/speedsweida/domains"
+          if curl -s "$API" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | grep -q '"support.speedsweida.com"'; then echo "déjà ajoutée"; else
+            curl -s -X POST "$API" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data '{"name":"support.speedsweida.com"}' | python3 -c 'import sys,json;j=json.load(sys.stdin);print("ajout :", j.get("success"), j.get("errors"))'; fi
+          curl -s "$API" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | python3 -c 'import sys,json;[print(d["name"], d.get("status"), (d.get("verification_data") or {}).get("error_message","")) for d in json.load(sys.stdin).get("result",[])]'
       - name: Tester le site publié (chaque appli s'ouvre, Firebase connecté, aucune erreur)
         if: steps.cfg.outputs.ok == '1'
         timeout-minutes: 12

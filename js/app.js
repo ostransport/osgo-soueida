@@ -6,6 +6,7 @@ import { createStore } from './store.js?v=__V__';
 import { makeMap, draw, route, multiRoute, haversine, navRoute } from './maps.js?v=__V__';
 import { tracker } from './track.js?v=__V__';
 import { initGuide, liteMode } from './guide.js?v=__V__';
+import { initLiveChat } from './livechat.js?v=__V__';
 // téléphone ancien / Internet faible : animations et carte allégées
 try { document.documentElement.classList.toggle('lite', liteMode()); } catch (e) {}
 import { TXT, regForm, readForm, requiredPhotos, MOTOR, PHOTO_FACING } from './account.js?v=__V__';
@@ -722,6 +723,9 @@ function assistCard() {
 Object.assign(T.fr, { asT: n => `${n}, de l’équipe Speed, a préparé une commande pour vous`, asS: 'Vérifiez-la et le prix total : elle n’est envoyée que si vous confirmez.', asOpen: 'Voir et confirmer', asNo: 'Non merci', asRev: 'Vérifiez la commande et le prix total, puis touchez Confirmer.' });
 Object.assign(T.ar, { asT: n => `${n} من فريق Speed جهّزلك طلب`, asS: 'راجعه وشوف السعر الكامل: ما بينبعت إلا إذا أكّدت إنت.', asOpen: 'شوف الطلب وأكّد', asNo: 'لا شكراً', asRev: 'راجع الطلب والسعر الكامل، وإذا كل شي تمام اضغط تأكيد.' });
 Object.assign(T.en, { asT: n => `${n} from the Speed team prepared an order for you`, asS: 'Check it and the total price: it is only sent if you confirm.', asOpen: 'See and confirm', asNo: 'No thanks', asRev: 'Check the order and the total price, then tap Confirm.' });
+// « التواصل مع الدعم » dans chaque commande : conversation interne ouverte avec le numéro et les infos de la commande
+const supBtn = o => `<button type="button" class="supo" data-a="supo" data-id="${esc(o.id)}">💬 ${esc(t('supO'))}</button>`;
+Object.assign(T.fr, { supO: 'Contacter le support' }); Object.assign(T.ar, { supO: 'التواصل مع الدعم' }); Object.assign(T.en, { supO: 'Contact support' });
 function renderClient() {
   renderDelCard(); assistCard();
   { const c = $('#canon'); if (c) c.hidden = !(store && store.anon && !store.isAdmin); }
@@ -742,7 +746,7 @@ function renderClient() {
     const sos = [1, 2].includes(o.status) && o.pid ? `${o.service === 'taxi' && o.paid !== 'wallet' && (o.dchg || 0) < 5 ? `<button class="shareb" data-a="dchg" data-id="${esc(o.id)}">📍 ${esc(t('dchgB'))}</button>` : ''}${o.wfee ? '' : ''}${o.service === 'taxi' ? `<button class="shareb" data-a="tshare" data-id="${esc(o.id)}">📡 ${esc(t('shT'))}</button>` : ''}<button class="sosbtn" data-a="sos" data-id="${esc(o.id)}">🆘 ${esc(t('sosB'))}</button>` : '';
     const can = o.status === 0 ? `<div class="acts"><button data-a="cancel" data-id="${esc(o.id)}">${esc(t('cancel'))}</button></div>`
       : [1, 2].includes(o.status) ? `<div class="nocan"><p class="note">${esc(t('noCancel'))}</p><div class="supbox">${supInline()}</div>${sos}</div>` : again;
-    return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${o.sched ? `<div class="note schl">⏰ ${esc(t('schOn', new Date(o.sched).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })))}</div>` : ''}${dcodeLine(o)}${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}</div>`;
+    return `<div class="card"><div class="oh"><span>${esc(sname(o))}${o.title ? ' · ' + esc(o.title) : ''}</span>${stHtml(o)}</div><div>${where(o)} · <b>${o.total ? eur(o.total) : esc(t('quote'))}</b>${o.date ? ' · ' + esc(fd(o.date)) : ''}</div>${o.sched ? `<div class="note schl">⏰ ${esc(t('schOn', new Date(o.sched).toLocaleString(lang === 'ar' ? 'ar-SY' : lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })))}</div>` : ''}${dcodeLine(o)}${items(o)}${rstLine(o)}${pro}${steps(o)}${WAL.orderLine(o)}${x}${rate}${can}${supBtn(o)}</div>`;
   }).join('') : `<div class="empty">${esc(t('noReq'))}</div>`);
   // Suivi en direct du chauffeur sur la commande active
   const act = mine.find(o => (o.status === 1 || o.status === 2) && o.pid);
@@ -934,6 +938,7 @@ function renderPro() {
       <button class="rbtn" data-a="nav" data-id="${esc(o.id)}">${ico('<path d="M3 11l18-8-8 18-2-8z"/>')}<span>${esc(t('navIn'))}</span></button>
       ${ph ? `<a class="rbtn" href="tel:${esc(ph)}">${ico('<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}<span>${esc(t('callC'))}</span></a>` : ''}
       <button class="rbtn sosr" data-a="sos" data-id="${esc(o.id)}">${ico('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h0"/>')}<span>SOS</span></button>
+      <button class="rbtn" data-a="supo" data-id="${esc(o.id)}">${ico('<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>')}<span>${esc(t('supO'))}</span></button>
       <button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}">${ico('<path d="M4 5h16v11H8l-4 4z"/>')}<span>${esc(t('chat'))}${CHAT.unread(o.id, UID) ? ' ●' : ''}</span></button>
       ${o.rid && !isSample(o.rid) ? `<button class="rbtn" data-a="chat" data-id="${esc(o.id)}" data-p="${esc(UID)}" data-r="1">${ico('<path d="M4 21V8l8-4 8 4v13M9 21v-6h6v6"/>')}<span>${esc(t('msgResto'))}${CHAT.unread(o.id, UID, 1) ? ' ●' : ''}</span></button>` : ''}
     </div>
@@ -1225,7 +1230,7 @@ function sosOpen(o) {
 }
 // suivi : état « signal perdu » / « hors connexion » mis à jour même sans nouvelle position
 setInterval(() => { if (TRK) renderClient(); }, 15000); window.addEventListener('online', () => { if (TRK) renderClient(); }); window.addEventListener('offline', () => { if (TRK) renderClient(); });
-const DRVL = {}; let TRK = null; let HELP = null, GUIDE = null;
+const DRVL = {}; let TRK = null; let HELP = null, GUIDE = null, LC = null;
 // conseils : suivent l'étape en cours sans tout redessiner
 setInterval(() => { if (GUIDE) GUIDE.tick(); }, 1000);
 let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
@@ -1344,7 +1349,7 @@ function renderResto() {
     <div class="rsum"><span>${esc(t('rSub'))}</span><b>${eur(o.sub ?? o.total)}</b></div>${o.rnote ? `<div class="ralg"><b>⚠️ ${esc(t('rnoteR'))}</b><span>${esc(o.rnote)}</span></div>` : ''}${o.note ? `<div class="rnote">📝 ${esc(o.note)}</div>` : ''}
     <div class="rto">📍 ${esc(placeLabel(o, 'to'))}</div>${WAL.restoLine(o)}
     ${o.status >= 1 && o.pname ? `<div class="rdrv"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><b>${esc(o.pname)}</b><span class="note">${esc(t('rDrvRole'))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="rnodrv">${esc(t('noDriver'))}${o.disp && o.disp.until > Date.now() ? ' · ' + esc(t('dgOffered')) : ''}${window.__wrej && window.__wrej.c === 'orders' && Date.now() - window.__wrej.at < 3 * 60e3 ? `<br><b>⚠️ ${esc(t('dgRej', window.__wrej.code + ' · ' + window.__wrej.keys))}</b>` : ''}<br><small>${esc(t('dgNear', (() => { const A = pt(o, 'from'); try { return A ? nearFrom(nearFor(A), A, SV[o.service].s).length : 0; } catch (e) { return 0; } })()))}</small></div>` : ''}
-    ${o.status >= 1 && o.status <= 2 && o.pid ? courierLine(o) : ''}${act || ''}${hand(o)}<button class="rprn" data-a="rprint" data-id="${esc(o.id)}" title="${esc(t('prnRe'))}">🖨️ ${esc(t('prnRe'))}</button></article>`;
+    ${o.status >= 1 && o.status <= 2 && o.pid ? courierLine(o) : ''}${act || ''}${hand(o)}<button class="rprn" data-a="rprint" data-id="${esc(o.id)}" title="${esc(t('prnRe'))}">🖨️ ${esc(t('prnRe'))}</button>${supBtn(o)}</article>`;
   const empty = `<div class="rempty">${esc(t('rNone'))}</div>`;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
   setKeep($('#rnew'), nw.length ? nw.map(o => card(o, `<div class="racc"><span>${esc(t('rPrepQ'))}</span><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${m} ${esc(t('rMin'))}</button>`).join('')}</div>${rejAsk === o.id ? `<div class="rrejw"><b>${esc(t('rrWhy'))}</b>${['busy', 'out', 'closing', 'other'].map(k => `<button data-a="rrej2" data-id="${esc(o.id)}" data-k="${k}">${esc(t('rr_' + k))}</button>`).join('')}</div>` : ''}<button class="rrej" data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button></div>`, 'is-new')).join('') : empty);
@@ -1751,6 +1756,7 @@ document.addEventListener('click', async e => {
   if (a === 'crep') { const el = $('#crep-' + id), v = el ? el.value.trim().slice(0, 300) : ''; if (v) put('orders', id, { crep: v }, true); return; }
   if (a === 'fav') { const f = favR(), on = f.includes(id); savePriv({ favR: on ? f.filter(x => x !== id) : [...f, id].slice(-50) }); renderClientForm(); return; }
   // Speed Go sans compte : connexion ou création de compte à la demande (sinon seulement au moment de commander)
+  if (a === 'supo') { const o = orders.find(x => x.id === id); if (LC) LC.open({ oid: id, ono: (o && o.no) || '' }); return; }
   if (a === 'asopen') { const x = ASL.find(y => y.id === id); if (x) { ASSIST = { id: x.id, by: x.by, svc: x.svc }; assistCard(); againOrder({ service: x.svc, from: x.from, to: x.to, rid: x.rid, items: x.items || [] }); if (x.note) $('#pnote').value = x.note; put('assist', x.id, { st: 'opened', upd: Date.now() }, true); if (GUIDE) GUIDE.toast('🙋 ' + t('asRev')); } return; }
   if (a === 'asno') { put('assist', id, { st: 'declined', upd: Date.now() }, true); if (ASSIST && ASSIST.id === id) ASSIST = null; return; }
   if (a === 'login') { clientRegOpen = true; $$('#v-client .tabs button')[0].click(); render(); window.scrollTo(0, 0); return; }
@@ -2266,7 +2272,14 @@ route_();
       goTab: id => { const b = document.querySelector(`#v-client .tabs [data-t="${id}"]`); if (b) b.click(); },
       goTickets: () => { const k = document.querySelector(`#v-${VW()} [data-tk]`); if (!k) return; const pane = k.closest('.pane'); const b = pane && document.querySelector(`#v-${VW()} [data-t="${pane.id}"]`); if (b) b.click(); setTimeout(() => k.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); },
       ticket: async (txt, tr) => { const now = Date.now(); return put('tickets', newId('k'), { uid: UID, role: VW() === 'resto' ? 'resto' : VW() === 'pro' || VW() === 'spro' ? 'pro' : VW() === 'fleet' ? 'fleet' : 'client', name: (acct && ((acct.client && acct.client.fn) || (acct.pro && acct.pro.fn) || (acct.resto && acct.resto.rn))) || me.name || '', cat: 'other', oid: '', st: 'open', at: now, upd: now, msgs: [{ by: 'u', txt: (txt + (tr ? '\n\n— ' + tr : '')).slice(0, 1200), at: now }] }); },
+      openChat: o => LC && LC.open(o),
       stage: () => !$('#c-new').classList.contains('on') || !$('#reg-client').hidden ? '' : cstep === 'pick' ? 'svc' : svc === 'food' ? (fstep === 'list' ? 'resto' : fstep === 'menu' ? (Object.keys(cart).length ? 'cart' : 'menu') : 'confirm') : 'addr' });
+    // Speed Support : messagerie instantanée interne (Live Chat) dans toutes les applis
+    LC = initLiveChat({ store: () => store, uid: () => UID, lang: () => lang, role: () => ({ resto: 'resto', fleet: 'fleet', pro: 'pro', spro: 'pro' })[VW()] || 'client', app: () => ({ client: 'go', pro: 'driver', resto: 'store', fleet: 'fleet', spro: 'pro' })[VW()] || VW(),
+      name: () => (acct && ((acct.client && [acct.client.fn, acct.client.ln].filter(Boolean).join(' ')) || (acct.pro && [acct.pro.fn, acct.pro.ln].filter(Boolean).join(' ')) || (acct.resto && acct.resto.rn))) || me.name || rme.name || '',
+      answer: q => GUIDE && GUIDE.botAnswer(q), onUnread: n => { if (GUIDE) GUIDE.setBadge(n); $$('[data-a="supo"] .supn').forEach(x => { x.textContent = n ? String(n) : ''; }); }, toast: m => GUIDE && GUIDE.toast(m),
+      nativeAlert: (title, body) => { try { if (SL && SL.alert && document.hidden) SL.alert({ id: 7010, title, body }).catch(() => {}); } catch (e) {} } });
+    if (!store.anon && !store.isAdmin) LC.watch();
   }
   // Démarrage lent (> 8 s) : rapport anonyme (étapes + appareil, aucune donnée personnelle) visible par l'équipe dans l'administration
   { let sent = false; const rep = why => { if (sent) return; sent = true; try { __bm(why); const B = window.__boot.s, tot = B.length ? B[B.length - 1][1] : 0; const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;

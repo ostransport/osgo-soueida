@@ -608,6 +608,26 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the client declines it', cli.doc('assist/as1').update({ st: 'declined', upd: 4 }), true);
   await t('support opens a conversation with a client', sup.doc('tickets/k-sup1').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'answered', at: 1, upd: 1, asg: 'sup', by: 'sup', msgs: [{ by: 'a', txt: 'Bonjour', at: 1 }] }), true);
   await t('support cannot open a conversation as the client', sup.doc('tickets/k-sup2').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'open', at: 1, upd: 1, asg: 'sup', by: 'sup', msgs: [{ by: 'u', txt: 'x', at: 1 }] }), false);
+  // Live Chat Speed Support : chacun ses conversations ; l'équipe les traite ; notes internes invisibles pour le client
+  const sc = { uid: 'cli', role: 'client', name: 'C', oid: 'o1', ono: '041', st: 'wait', at: 1, upd: 1, last: { txt: '', by: 'bot', at: 1 }, cU: 0, cA: 0, rU: 0, rA: 0, tU: 0, pri: 'h', app: 'go' };
+  await t('a client opens a support conversation', cli.doc('sup/s1').set(sc), true);
+  await t('a client cannot open a conversation for someone else', drv.doc('sup/s2').set({ ...sc, uid: 'cli' }), false);
+  await t('a client writes a message', cli.doc('sup/s1/m/m1').set({ by: 'u', txt: 'Bonjour', at: 2 }), true);
+  await t('a client cannot write as an agent', cli.doc('sup/s1/m/m2').set({ by: 'a', txt: 'x', at: 2 }), false);
+  await t('another user cannot read the conversation', drv.doc('sup/s1').get(), false);
+  await t('another user cannot read the messages', drv.collection('sup/s1/m').get(), false);
+  await t('another user cannot write in it', drv.doc('sup/s1/m/m3').set({ by: 'u', txt: 'x', at: 3 }), false);
+  await t('support agent reads the conversation and messages', sup.collection('sup/s1/m').get(), true);
+  await t('support agent replies', sup.doc('sup/s1/m/m4').set({ by: 'a', txt: 'Bonjour, ici Speed', at: 4, aname: 'S', aid: 'sup' }), true);
+  await t('support agent takes and updates the conversation', sup.doc('sup/s1').update({ asg: 'sup', aname: 'S', st: 'open', cA: 1, upd: 5 }), true);
+  await t('the client marks read and types', cli.doc('sup/s1').update({ rU: 1, rUt: 6, tU: 6 }), true);
+  await t('the client cannot assign the conversation', cli.doc('sup/s1').update({ asg: 'cli' }), false);
+  await t('the client cannot change the agent counters', cli.doc('sup/s1').update({ cA: 9 }), false);
+  await t('a client sends a photo (≤ 900 KB)', cli.doc('sup/s1/f/f1').set({ data: 'data:image/jpeg;base64,AAAA', mime: 'image/jpeg', name: 'p.jpg', size: 3, by: 'u', at: 7 }), true);
+  await t('a too-large file is refused', cli.doc('sup/s1/f/f2').set({ data: 'x'.repeat(900001), mime: 'image/jpeg', name: 'p.jpg', size: 1, by: 'u', at: 7 }), false);
+  await t('internal notes: agent writes', sup.doc('sup/s1/notes/n1').set({ by: 'sup', bn: 'S', txt: 'client fidèle', at: 8 }), true);
+  await t('internal notes: the client cannot read them', cli.collection('sup/s1/notes').get(), false);
+  await t('messages cannot be edited or deleted', cli.doc('sup/s1/m/m1').delete(), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

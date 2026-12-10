@@ -42,12 +42,13 @@ with sync_playwright() as p:
     assert 'ما فهمت عليك' in C.inner_text('#gmsgs'), 'question incomprise : réponse honnête'
     C.screenshot(path='/tmp/guide-help.png')
     C.click('#ghelp [data-g="tour"]'); C.wait_for_timeout(300); assert C.query_selector('#gtour'), 'guide rejouable'; C.click('#gtour [data-g="skip"]')
-    C.click('.gfab'); C.wait_for_timeout(200); C.fill('#gq','الطلب وصل ناقص'); C.click('#ghelp .ghum [data-g="write"]'); C.wait_for_timeout(600)
-    assert 'وصلت رسالتك' in C.inner_text('#gmsgs'), 'question envoyée à Speed Support'
-    tk=list(json.loads(W.evaluate("localStorage.getItem('osgo-demo-db')")).get('tickets',{}).values()); print('ticket', tk)
-    assert tk and 'الطلب وصل ناقص' in tk[0]['msgs'][0]['txt'] and tk[0]['st']=='open', 'conversation créée pour l’équipe'
-    C.wait_for_timeout(2200)
-    assert C.query_selector('#c-me.on') or C.evaluate("document.querySelector('[data-t=\"c-me\"]').getAttribute('aria-selected')")=='true', 'écrire à l’équipe → centre d’aide'
+    C.click('.gfab'); C.wait_for_timeout(200); C.fill('#gq','الطلب وصل ناقص'); C.click('#ghelp .ghum [data-g="write"]'); C.wait_for_timeout(1200)
+    # « احكي مع موظف » : ouvre la messagerie interne Speed Support (plus de redirection) avec l'échange de l'assistant
+    assert C.query_selector('#lchat') and 'الطلب وصل ناقص' in C.inner_text('#lchat'), 'messagerie interne ouverte'
+    d=json.loads(W.evaluate("localStorage.getItem('osgo-demo-db')")); sv=list(d.get('sup',{}).items()); print('sup', sv)
+    assert sv and sv[0][1]['st']=='wait', 'conversation transmise à un employé'
+    ms=d['sup/'+sv[0][0]+'/m'].values(); assert any(m['txt']=='قرنبيط فضائي' for m in ms), 'échange avec l’assistant joint'
+    C.click('#lchat [data-lc="close"]'); C.wait_for_timeout(300)
     # 4) message à chaque changement d'état
     uid=C.evaluate("sessionStorage.getItem('osgo-demo-uid')")
     W.evaluate("([u,n])=>{const d=JSON.parse(localStorage.getItem('osgo-demo-db'));d.orders={o1:{service:'taxi',cid:u,cname:'L',status:0,from:'soueida-centre',to:'shahba',total:3,createdAt:n,no:'012'}};localStorage.setItem('osgo-demo-db',JSON.stringify(d))}", [uid, now])

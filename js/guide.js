@@ -62,9 +62,9 @@ export const HELP_DEFAULT = {
   ]
 };
 const UI = {
-  ar: { sentT: 'وصلت رسالتك لفريق Speed ✅ رح يردّوا عليك بـ«مركز المساعدة» بأقرب وقت.', sentErr: 'ما قدرنا نبعت الرسالة، جرّب كمان مرة أو اتصل فينا.', next: 'التالي', prev: 'رجوع', skip: 'تخطّي', start: 'يلا نبلّش', help: 'كيف أستخدم سبيد؟', helpT: 'مساعدة', ask: 'اسأل المساعد', faq: 'أسئلة متكررة', human: 'احكي مع موظف من Speed', write: '✍️ اكتب لنا', ph: 'اكتب سؤالك هون…', send: 'إرسال', bot: 'مساعد Speed', hello: 'أهلين! أنا مساعد Speed. اسألني أي شي عن الطلب، الدفع، أو العنوان.', dunno: 'ما فهمت عليك منيح 🙏 جرّب تكتبها بطريقة تانية، أو احكي مع موظف من Speed.', step: (a, b) => `الخطوة ${a} من ${b}`, close: 'إغلاق', more: 'اعرف أكتر', lite: 'وضع خفيف (للانترنت الضعيف)', yours: o => `طلبك رقم ${o}: ` },
-  en: { sentT: 'Your message reached the Speed team ✅ They will answer in the Help centre.', sentErr: 'Could not send, try again or call us.', next: 'Next', prev: 'Back', skip: 'Skip', start: 'Let’s start', help: 'How to use Speed?', helpT: 'Help', ask: 'Ask the assistant', faq: 'Questions', human: 'Talk to a Speed employee', write: '✍️ Write to us', ph: 'Type your question…', send: 'Send', bot: 'Speed assistant', hello: 'Hi! I am the Speed assistant. Ask me about ordering, paying or your address.', dunno: 'Sorry, I did not understand 🙏 Try other words, or talk to a Speed employee.', step: (a, b) => `Step ${a} of ${b}`, close: 'Close', more: 'Learn more', lite: 'Light mode (weak Internet)', yours: o => `Order #${o}: ` },
-  fr: { sentT: 'Votre message est arrivé à l’équipe Speed ✅ Elle vous répondra dans le centre d’aide.', sentErr: 'Envoi impossible, réessayez ou appelez-nous.', next: 'Suivant', prev: 'Retour', skip: 'Passer', start: 'C’est parti', help: 'Comment utiliser Speed ?', helpT: 'Aide', ask: 'Demander à l’assistant', faq: 'Questions fréquentes', human: 'Parler à un employé Speed', write: '✍️ Nous écrire', ph: 'Écrivez votre question…', send: 'Envoyer', bot: 'Assistant Speed', hello: 'Bonjour ! Je suis l’assistant Speed. Posez-moi une question sur la commande, le paiement ou l’adresse.', dunno: 'Je n’ai pas bien compris 🙏 Essayez d’autres mots, ou parlez à un employé Speed.', step: (a, b) => `Étape ${a} sur ${b}`, close: 'Fermer', more: 'En savoir plus', lite: 'Mode léger (Internet faible)', yours: o => `Commande n° ${o} : ` } };
+  ar: { live: 'محادثة مع دعم Speed', sentT: 'وصلت رسالتك لفريق Speed ✅ رح يردّوا عليك بـ«مركز المساعدة» بأقرب وقت.', sentErr: 'ما قدرنا نبعت الرسالة، جرّب كمان مرة أو اتصل فينا.', next: 'التالي', prev: 'رجوع', skip: 'تخطّي', start: 'يلا نبلّش', help: 'كيف أستخدم سبيد؟', helpT: 'مساعدة', ask: 'اسأل المساعد', faq: 'أسئلة متكررة', human: 'التحدث مع موظف الدعم', write: '✍️ اكتب لنا', ph: 'اكتب سؤالك هون…', send: 'إرسال', bot: 'مساعد Speed', hello: 'أهلين! أنا مساعد Speed. اسألني أي شي عن الطلب، الدفع، أو العنوان.', dunno: 'ما فهمت عليك منيح 🙏 جرّب تكتبها بطريقة تانية، أو احكي مع موظف من Speed.', step: (a, b) => `الخطوة ${a} من ${b}`, close: 'إغلاق', more: 'اعرف أكتر', lite: 'وضع خفيف (للانترنت الضعيف)', yours: o => `طلبك رقم ${o}: ` },
+  en: { live: 'Chat with Speed Support', sentT: 'Your message reached the Speed team ✅ They will answer in the Help centre.', sentErr: 'Could not send, try again or call us.', next: 'Next', prev: 'Back', skip: 'Skip', start: 'Let’s start', help: 'How to use Speed?', helpT: 'Help', ask: 'Ask the assistant', faq: 'Questions', human: 'Talk to a Speed employee', write: '✍️ Write to us', ph: 'Type your question…', send: 'Send', bot: 'Speed assistant', hello: 'Hi! I am the Speed assistant. Ask me about ordering, paying or your address.', dunno: 'Sorry, I did not understand 🙏 Try other words, or talk to a Speed employee.', step: (a, b) => `Step ${a} of ${b}`, close: 'Close', more: 'Learn more', lite: 'Light mode (weak Internet)', yours: o => `Order #${o}: ` },
+  fr: { live: 'Discuter avec Speed Support', sentT: 'Votre message est arrivé à l’équipe Speed ✅ Elle vous répondra dans le centre d’aide.', sentErr: 'Envoi impossible, réessayez ou appelez-nous.', next: 'Suivant', prev: 'Retour', skip: 'Passer', start: 'C’est parti', help: 'Comment utiliser Speed ?', helpT: 'Aide', ask: 'Demander à l’assistant', faq: 'Questions fréquentes', human: 'Parler à un employé Speed', write: '✍️ Nous écrire', ph: 'Écrivez votre question…', send: 'Envoyer', bot: 'Assistant Speed', hello: 'Bonjour ! Je suis l’assistant Speed. Posez-moi une question sur la commande, le paiement ou l’adresse.', dunno: 'Je n’ai pas bien compris 🙏 Essayez d’autres mots, ou parlez à un employé Speed.', step: (a, b) => `Étape ${a} sur ${b}`, close: 'Fermer', more: 'En savoir plus', lite: 'Mode léger (Internet faible)', yours: o => `Commande n° ${o} : ` } };
 
 // ---------- assistant : compréhension simple de l'arabe (sans service payant) ----------
 export const norm = s => String(s || '').toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
@@ -117,7 +117,9 @@ export function initGuide(ctx) {
   function help(open) {
     const F = FQ();
     sheet('ghelp', `<div class="ghelp"><div class="ghead"><b>❓ ${esc(U('helpT'))}</b><button type="button" class="gx" data-g="hclose" aria-label="${esc(U('close'))}">✕</button></div>
-      ${ctx.isClient() ? `<button type="button" class="gbig pri" data-g="tour">▶️ ${esc(U('help'))}</button>` : ''}
+      <button type="button" class="gbig pri" data-g="chat" data-h="0">💬 ${esc(U('live'))}${badge ? ` <i class="gn">${badge}</i>` : ''}</button>
+      <button type="button" class="gbig ghost" data-g="chat" data-h="1">🙋 ${esc(U('human'))}</button>
+      ${ctx.isClient() ? `<button type="button" class="gbig ghost" data-g="tour">▶️ ${esc(U('help'))}</button>` : ''}
       <section class="gchat"><b>🤖 ${esc(U('bot'))}</b><div class="gmsgs" id="gmsgs">${[{ me: false, t: U('hello') }, ...chat].map(m => `<div class="gm ${m.me ? 'me' : ''}">${esc(m.t)}${m.human ? `<div class="gact">${ctx.supHtml()}<button type="button" class="gbig ghost" data-g="write">${esc(U('write'))}</button></div>` : ''}</div>`).join('')}</div>
         <div class="gchips">${F.slice(0, 6).map(f => `<button type="button" data-g="q" data-id="${esc(f.id)}">${esc(tx(f.q))}</button>`).join('')}</div>
         <div class="grow"><input id="gq" maxlength="200" placeholder="${esc(U('ph'))}" autocomplete="off"><button type="button" class="pri" data-g="ask">${esc(U('send'))}</button></div></section>
@@ -185,8 +187,17 @@ export function initGuide(ctx) {
     if (!f) { f = document.createElement('button'); f.type = 'button'; f.id = 'gfab'; f.dataset.g = 'help'; document.body.appendChild(f); }
     // Speed Go : grand bouton sur l'accueil ; pendant une commande, petit bouton en haut (ne cache jamais « Confirmer »)
     const home = ctx.isClient() && ctx.stage() === 'svc', cl = home, k = L() + cl; f.className = 'gfab' + (cl ? '' : ' mini'); f.hidden = false;
-    if (f.dataset.k !== k) { f.dataset.k = k; f.innerHTML = cl ? `<span aria-hidden="true">❓</span> ${esc(U('help'))}` : '❓'; f.setAttribute('aria-label', U('helpT')); }
+    if (f.dataset.k !== k) { f.dataset.k = k; setTimeout(() => setBadge(badge)); f.innerHTML = cl ? `<span aria-hidden="true">❓</span> ${esc(U('help'))}` : '❓'; f.setAttribute('aria-label', U('helpT')); }
   }
+  // réponse de l'assistant pour la messagerie Speed Support (même base de questions, état réel de la commande)
+  function botAnswer(q) {
+    const hit = answer(FQ(), q, L()); if (!hit) return null; if (hit.id === 'human') return { human: true };
+    let a = tx(hit.a);
+    if (hit.id === 'where') { const o = (ctx.orders() || []).filter(x => x.cid === ctx.uid() && x.status >= 0 && x.status < 3).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0))[0]; if (o) a = U('yours')(o.no || '') + tx(H().st[stKey(o)]) + ' ' + a; }
+    return { txt: a };
+  }
+  let badge = 0;
+  function setBadge(n) { badge = n; const f = document.getElementById('gfab'); if (f) { f.dataset.n = n > 0 ? String(n) : ''; f.classList.toggle('hasn', n > 0); } }
   // ----- boutons -----
   document.addEventListener('click', e => {
     // première commande envoyée : on demande (une fois) l'autorisation des notifications, pendant le geste de la personne
@@ -198,6 +209,8 @@ export function initGuide(ctx) {
     else if (g === 'ask') ask((document.getElementById('gq') || {}).value);
     else if (g === 'q') ask('', FQ().find(f => f.id === b.dataset.id));
     else if (g === 'faq') help(b.dataset.id);
+    else if (g === 'chat') { close('ghelp'); ctx.openChat && ctx.openChat({ human: b.dataset.h === '1', transcript: b.dataset.h === '1' ? chat.slice(-8) : [] }); }
+    else if (g === 'write' && ctx.openChat) { const i = document.getElementById('gq'), q = i && i.value.trim() ? i.value.trim() : ''; close('ghelp'); ctx.openChat({ human: true, transcript: chat.slice(-8), text: q }); }
     else if (g === 'write') {
       // la question (et l'échange avec l'assistant) part à l'équipe Speed Support : la réponse arrive dans le centre d'aide de l'appli
       const last = [...chat].reverse().find(m => m.me), txt = (document.getElementById('gq') || {}).value || (last && last.t) || '';
@@ -218,7 +231,7 @@ export function initGuide(ctx) {
       if (!lsg('osgo-tour') && !(navigator.webdriver && !lsg('osgo-tour-test')) && !document.getElementById('gtour') && !document.getElementById('secov')) tour(0);
       coach(); statuses();
     },
-    help, tour, ask, toast, coach
+    help, tour, ask, toast, coach, botAnswer, setBadge
   };
 }
 

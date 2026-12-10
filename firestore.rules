@@ -217,6 +217,42 @@ service cloud.firestore {
     // ---------- Speed Smart Dispatch : résultats de la simulation (écrits seulement par le service serveur) ----------
     match /dsim/{id} { allow read: if canR('orders') || canR('settings') || can('support'); allow write: if false; }
     match /dstat/{id} { allow read: if canR('orders') || canR('settings') || canR('finance'); allow write: if false; }
+    // ---------- Speed Support : messagerie instantanée interne (Live Chat) ----------
+    // sup/{id} : une conversation (utilisateur ↔ assistant automatique ↔ employés) ; m : messages ; f : pièces jointes ; notes : notes internes
+    function staff() { return can('support') || can('orders') || can('clients'); }
+    function staffR() { return staff() || can('audit'); }
+    match /sup/{id} {
+      allow read: if authed() && (resource.data.uid == me() || staffR());
+      allow create: if authed() && request.resource.data.uid == me() && request.resource.data.st in ['bot', 'wait']
+                    && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'oid', 'ono', 'st', 'at', 'upd', 'last', 'cU', 'cA', 'rU', 'rA', 'tU', 'pri', 'app'])
+                    && request.resource.data.get('cA', 0) == 0 && request.resource.data.get('rA', 0) == 0;
+      // l'utilisateur : demander un employé, écrire, lire, « en train d'écrire » ; jamais l'attribution, la priorité ni les compteurs de l'équipe
+      allow update: if (authed() && resource.data.uid == me() && changes(['st', 'upd', 'last', 'cU', 'rU', 'rUt', 'tU'])
+                        && (request.resource.data.st == resource.data.st || (request.resource.data.st == 'wait' && resource.data.st in ['bot', 'closed'])))
+                    || (staff() && request.resource.data.uid == resource.data.uid);
+      allow delete: if false;
+      function cv() { return get(/databases/$(db)/documents/sup/$(id)).data; }
+      match /m/{mid} {
+        allow read: if authed() && (cv().uid == me() || staffR());
+        allow create: if request.resource.data.txt is string && request.resource.data.txt.size() <= 2000 && request.resource.data.at is int
+                      && ((authed() && cv().uid == me() && request.resource.data.by in ['u', 'bot', 'sys']) || (staff() && request.resource.data.by in ['a', 'sys']))
+                      && request.resource.data.keys().hasOnly(['by', 'txt', 'at', 'att', 'aname', 'aid', 'q']);
+        allow update, delete: if false;
+      }
+      // photos, documents et messages vocaux (compressés, 900 Ko au plus)
+      match /f/{fid} {
+        allow read: if authed() && (cv().uid == me() || staffR());
+        allow create: if ((authed() && cv().uid == me()) || staff()) && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+                      && request.resource.data.keys().hasOnly(['data', 'mime', 'name', 'size', 'by', 'at']);
+        allow update, delete: if false;
+      }
+      // notes internes : seulement l'équipe (jamais visibles par l'utilisateur)
+      match /notes/{nid} {
+        allow read: if staffR();
+        allow create: if staff() && request.resource.data.by == me() && request.resource.data.txt is string && request.resource.data.txt.size() <= 1000;
+        allow update, delete: if false;
+      }
+    }
     // ---------- Speed Support ----------
     // disponibilité des employés de l'assistance : chacun la sienne ; l'équipe voit qui est disponible
     match /agents/{uid} {

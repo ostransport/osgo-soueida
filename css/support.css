@@ -1,0 +1,35 @@
+/* support.speedsweida.com — poste de travail Speed Support (couleurs officielles, clair / sombre, arabe RTL) */
+body.sdesk{margin:0;font-family:"Schibsted Grotesk","Cairo",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+.sdtop{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--blk);color:#fff;border-bottom:2px solid var(--gold)}
+.sdlogo{display:flex;align-items:center;gap:8px;font-size:20px}.sdlogo i{color:var(--gold);font-style:normal;font-weight:800}.sdlogo img{border-radius:8px}
+.sdtools{display:flex;gap:8px}.sdtools button{background:transparent;color:#fff;border:1px solid #444;border-radius:10px;min-height:38px;padding:0 12px}
+.sdlogin{flex:1;display:grid;place-items:center;padding:20px}.sdform{width:min(420px,100%);gap:12px;text-align:center}.sdform label{text-align:start}
+.desk{flex:1;display:grid;grid-template-columns:300px 1fr 340px;min-height:0}
+.dklist,.dkside{border-inline-end:1px solid var(--line);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.dkside{border-inline-end:0;border-inline-start:1px solid var(--line)}
+.dkf{display:flex;flex-wrap:wrap;gap:6px}.dkf button{min-height:34px;border-radius:999px;font-size:13px;padding:0 10px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.dkf button.on{background:var(--gold);color:#fff;border-color:var(--gold)}.dkf i{font-style:normal;opacity:.8}
+.dkconvs{display:flex;flex-direction:column;gap:6px}
+.dkc{position:relative;text-align:start;display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);min-height:0}
+.dkc.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(0,194,255,.25)}.dkc.urg{border-inline-start:4px solid #ef4444}.dkc small{color:var(--mut)}
+.dkno{font-size:12px;color:var(--gold);font-weight:700}
+.dkbadge{position:absolute;top:8px;inset-inline-end:8px;background:#ef4444;color:#fff;border-radius:999px;font-style:normal;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+.dkagents{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+.dkchat{display:flex;flex-direction:column;min-height:0}
+.dkempty{margin:auto}
+.dkhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dkacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dkacts select,.dkacts button{min-height:36px}
+.dkmsgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.dkm{max-width:72%;align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.dkm.a{align-self:flex-end;background:var(--gold);color:#fff;border-color:var(--gold)}.dkm.a small{color:rgba(255,255,255,.85)}
+.dkm.bot{background:transparent;border-style:dashed}.dkm p{margin:4px 0 0;white-space:pre-wrap;line-height:1.6}.dkm small{color:var(--mut);font-size:11px}
+.dksys{align-self:center;font-size:12px;color:var(--mut);background:var(--bg);border-radius:999px;padding:4px 12px}
+.dktyping{font-size:12px;color:var(--gold)}.dkimg{max-width:240px;border-radius:10px;display:block;margin-top:4px}.dkdoc{display:inline-block;margin-top:4px}
+.dkquick{display:flex;gap:6px;overflow:auto;padding:6px 10px;border-top:1px solid var(--line)}.dkquick button{white-space:nowrap;min-height:32px;font-size:12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.dkfoot{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}.dkfoot textarea{flex:1;resize:none}
+.dkbtn{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.dkcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}.dkcard h4{margin:0 0 4px}
+.dkppl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.dkppl small{display:block;color:var(--mut)}
+.dkmap{height:200px;border-radius:10px;overflow:hidden}.dkhist{margin:0;padding-inline-start:16px;font-size:12px;max-height:180px;overflow:auto}
+.dknote{background:rgba(245,196,0,.12);border-radius:8px;padding:6px 8px;margin:0;font-size:13px}.dknote small{display:block;color:var(--mut)}
+@media (max-width:980px){.desk{grid-template-columns:1fr}.dklist{max-height:40vh}.dkside{border:0}}

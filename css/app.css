@@ -1347,3 +1347,29 @@ html.lite *{animation:none!important;transition:none!important;box-shadow:none!i
 .gfab.mini{inset-inline-start:auto;inset-inline-end:10px;bottom:auto;top:calc(64px + env(safe-area-inset-top));width:44px;height:44px;min-height:44px;padding:0;font-size:20px;opacity:.92}
 .gfab[hidden]{display:none}
 .asscard{border:2px solid var(--gold);gap:8px}.asscard p{margin:0;line-height:1.6}
+/* ---- Speed Support : messagerie instantanée (Live Chat) ---- */
+.supo{min-height:46px;border-radius:12px;font-weight:700;background:var(--card);border:1px solid var(--gold);color:var(--ink);margin-top:6px}
+.gfab.hasn::after{content:attr(data-n);position:absolute;top:-6px;inset-inline-end:-6px;background:#ef4444;color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.gn{font-style:normal;background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;font-size:13px}
+.lchat{position:fixed;inset:0;z-index:8800;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+.lchead{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--blk);color:#fff;border-bottom:2px solid var(--gold)}
+.lchead .lcx,.lchead .lch{background:none;border:0;color:#fff;font-size:22px;min-width:44px;min-height:44px}[dir=rtl] .lchead .lcx{transform:scaleX(-1)}
+.lcti{flex:1;display:flex;flex-direction:column}.lcti small{color:#9fdcf5;font-size:13px}
+.lcnew{margin-inline-start:auto;background:var(--gold);color:#fff;border:0;border-radius:999px;min-height:38px;padding:0 12px;font-weight:700}
+.lchuman{margin:8px 12px 0;min-height:48px;border-radius:14px;background:var(--card);border:2px solid var(--gold);color:var(--ink);font-weight:800;font-size:16px}
+.lcmsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.lcm{max-width:84%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;font-size:16px}
+.lcm.me{align-self:flex-end;background:var(--gold);color:#fff;border-color:var(--gold)}.lcm.me .lct{color:rgba(255,255,255,.85)}
+.lcm.bot{border-style:dashed}.lcm p{margin:2px 0 0;line-height:1.6;white-space:pre-wrap}.lcwho{display:block;color:var(--mut);font-size:12px}
+.lct{display:block;font-size:11px;color:var(--mut);text-align:end;margin-top:2px}.lcrd.on{color:#b9f3ff;font-weight:800}
+.lcsys{align-self:center;text-align:center;font-size:13px;color:var(--mut);background:var(--card);border-radius:12px;padding:6px 12px;max-width:90%}
+.lctyping{font-size:13px;color:var(--gold);padding:2px 6px}.lcoff{background:#fff3cd;color:#664d03;font-size:13px;padding:6px 12px}
+.lcimg{max-width:100%;border-radius:12px;display:block}.lcdoc{display:inline-block;font-weight:700;color:inherit}.lcload{font-size:13px;opacity:.7}
+.lcm audio{max-width:240px}
+.lcfoot{display:flex;gap:6px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.lcfoot textarea{flex:1;resize:none;min-height:46px;max-height:120px;font-size:16px;border-radius:22px;padding:10px 14px}
+.lcbtn{display:grid;place-items:center;min-width:44px;min-height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;cursor:pointer;color:var(--ink)}
+.lcbtn.rec{background:#ef4444;color:#fff;border-color:#ef4444}.lcsend{min-width:50px;min-height:46px;border-radius:50%;font-size:20px}[dir=rtl] .lcsend{transform:scaleX(-1)}
+.lclist{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.lcitem{position:relative;text-align:start;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.lcitem small{color:var(--mut)}.lcbadge{position:absolute;top:10px;inset-inline-end:10px;background:#ef4444;color:#fff;font-style:normal;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
