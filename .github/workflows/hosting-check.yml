@@ -1,10 +1,8 @@
 # Contrôle du transfert d'hébergement (lecture seule) : compare GitHub Pages et Cloudflare Pages, démarre chaque appli sur Cloudflare.
-# Aucun secret utilisé, aucune publication, aucune donnée touchée. Lancé à la main ou à chaque envoi sur une branche verif/**.
+# Aucun secret utilisé, aucune publication, aucune donnée touchée. Lancé à la main (Actions → Run workflow).
 name: "Hébergement : comparer GitHub Pages et Cloudflare"
 on:
   workflow_dispatch:
-  push:
-    branches: ['verif/**']
 permissions:
   contents: read
 jobs:
