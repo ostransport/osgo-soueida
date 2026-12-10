@@ -132,9 +132,10 @@ function demoStore() {
     s.cb(L); });
   // L'événement « storage » arrive dans les autres onglets en même temps que les données (le message BroadcastChannel pouvait arriver avant)
   window.addEventListener('storage', e => { if (e.key === K) { try { data = JSON.parse(e.newValue || '{}'); } catch (x) {} emit(); } });
+  // démo : un administrateur prend sa fiche d'équipe (admins/<uid>) si elle existe (tests à plusieurs agents), sinon propriétaire « Démo »
   let adm = false; try { adm = sessionStorage.getItem('osgo-demo-admin') === '1'; } catch (e) {}
   return {
-    mode: 'demo', uid, isAdmin: adm, admin: adm ? { role: 'owner', name: 'Démo' } : null, email: adm ? DEMO_ADMIN.email : (sget('osgo-demo-user') || ''), anon: !adm && !sget('osgo-demo-user'),
+    mode: 'demo', uid, isAdmin: adm, admin: adm ? ((data.admins && data.admins[uid]) || { role: 'owner', name: 'Démo' }) : null, email: adm ? DEMO_ADMIN.email : (sget('osgo-demo-user') || ''), anon: !adm && !sget('osgo-demo-user'),
     async token() { return ''; }, curEmail() { return this.anon ? '' : this.email || ''; },
     async secInfo() { if (this.anon || !this.email) return null; let ev = {}; try { ev = JSON.parse(localStorage.getItem('osgo-demo-ev') || '{}'); } catch (e) {} return { uid: this.uid, email: this.email, verified: !!ev[this.email.toLowerCase()] }; },
     async reloadUser() { return true; },

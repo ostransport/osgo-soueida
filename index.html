@@ -115,7 +115,7 @@
       <button class="pri" id="csend"></button>
       </div></div>
     </div>
-    <div class="pane" id="c-list"><h2 style="font-size:28px" data-i="myReq"></h2><div id="ctrackw" hidden><div class="oh"><span data-i="track"></span><span class="note" id="ctrackinfo"></span></div><div class="map"><div id="ctrack" class="lmap"></div></div></div><div id="cmine" style="display:flex;flex-direction:column;gap:12px"></div></div>
+    <div class="pane" id="c-list"><h2 style="font-size:28px" data-i="myReq"></h2><div id="ctrackw" hidden><div class="oh"><span data-i="track"></span><span class="note" id="ctrackinfo"></span></div><div class="map"><div id="ctrack" class="lmap"></div></div></div><div id="cmtools"></div><div id="cmine" style="display:flex;flex-direction:column;gap:12px"></div></div>
     <div class="pane" id="c-me">
       <div id="canon" class="card" hidden><b data-i="anonT"></b><p class="note" data-i="anonS"></p><button type="button" class="pri gbig" data-a="login" data-i="anonB"></button></div>
       <h2 style="font-size:28px" data-i="myProfile"></h2>
@@ -165,7 +165,7 @@
       <div id="pstats" class="dlist"></div>
       <div class="dlist"><div class="drow"><span data-i="avgRate"></span><b id="prate"></b></div></div>
       <h3 class="dsec" data-i="dLast"></h3>
-      <div id="phist" class="dlist"></div>
+      <div id="phtools"></div><div id="phist" class="dlist"></div>
     </div>
     <div class="pane" id="p-me">
       <div class="phd"><button type="button" class="phback" data-pback aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 data-i="dDel"></h2></div>
@@ -222,12 +222,14 @@
       <div class="rdlv" id="rdlv"></div>
       <div class="rbusy" id="rbusy"></div>
       <div class="rkpi" id="rkpi"></div><strong id="rsales" hidden></strong>
-      <div class="rseg" id="rseg"><button type="button" data-rf="new" class="on"><span data-i="rsNew"></span><em id="rcn"></em></button><button type="button" data-rf="cur"><span data-i="rsCur"></span><em id="rcc"></em></button><button type="button" data-rf="wait"><span data-i="rsWait"></span><em id="rcw"></em></button><button type="button" data-rf="done"><span data-i="rsDone"></span><em id="rcd"></em></button></div>
+      <div class="rseg" id="rseg"><button type="button" data-rf="new" class="on"><span data-i="rsNew"></span><em id="rcn"></em></button><button type="button" data-rf="cur"><span data-i="rsCur"></span><em id="rcc"></em></button><button type="button" data-rf="wait"><span data-i="rsWait"></span><em id="rcw"></em></button><button type="button" data-rf="done"><span data-i="rsDone"></span><em id="rcd"></em></button><button type="button" data-rf="can"><span data-i="rsCan"></span><em id="rcx"></em></button></div>
+      <input id="rq" class="oq rq" type="search" inputmode="numeric" autocomplete="off" data-ip="rqPh">
       <div class="rboard" id="rboard" data-f="new">
         <section class="rcol" data-col="new"><h3><i class="dot n"></i><span data-i="rNew"></span></h3><div id="rnew" class="rlist2"></div></section>
         <section class="rcol" data-col="cur"><h3><i class="dot c"></i><span data-i="rCur"></span></h3><div id="rcur" class="rlist2"></div></section>
         <section class="rcol" data-col="wait"><h3><i class="dot w"></i><span data-i="rWait"></span></h3><div id="rwait" class="rlist2"></div></section>
         <section class="rcol" data-col="done"><h3><i class="dot d"></i><span data-i="rDone"></span></h3><div id="rdone" class="rlist2"></div></section>
+        <section class="rcol" data-col="can"><h3><i class="dot x"></i><span data-i="rsCan"></span></h3><div id="rcan" class="rlist2"></div></section>
       </div>
     </div>
     <div class="pane" id="r-stats">
