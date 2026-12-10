@@ -25,4 +25,10 @@ const st = await get('dstat/' + new Date(now).toISOString().slice(0, 10)); t('da
 await put('config/dispatch', { mode: 'live' });
 const b2 = JSON.stringify(await get('orders/o1')); await runDispatch(ENV, { now: now + 1000 });
 t('« live » requested but not authorized: still simulation only, orders untouched', JSON.stringify(await get('orders/o1')) === b2);
+// mode réel préparé : seulement avec l'autorisation explicite (DISPATCH_LIVE) — test sur des données fictives de l'émulateur
+r = await runDispatch({ ...ENV, DISPATCH_LIVE: '1' }, { now: now + 2000 });
+const o1 = await get('orders/o1');
+t('authorized live mode: the server offers the order to the chosen driver', r.offers === 1 && o1.disp && o1.disp.mapValue.fields.pid.stringValue === 'd1' && o1.disp.mapValue.fields.srv, [r, o1 && o1.disp]);
+r = await runDispatch({ ...ENV, DISPATCH_LIVE: '1' }, { now: now + 3000 });
+t('no second offer while the first one is running', r.offers === 0, r);
 console.log(`\n${pass} OK, ${fail} FAIL`); process.exit(fail ? 1 : 0);

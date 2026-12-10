@@ -725,6 +725,7 @@ Object.assign(T.ar, { asT: n => `${n} من فريق Speed جهّزلك طلب`, 
 Object.assign(T.en, { asT: n => `${n} from the Speed team prepared an order for you`, asS: 'Check it and the total price: it is only sent if you confirm.', asOpen: 'See and confirm', asNo: 'No thanks', asRev: 'Check the order and the total price, then tap Confirm.' });
 // « التواصل مع الدعم » dans chaque commande : conversation interne ouverte avec le numéro et les infos de la commande
 const supBtn = o => `<button type="button" class="supo" data-a="supo" data-id="${esc(o.id)}">💬 ${esc(t('supO'))}</button>`;
+Object.assign(T.fr, { rPrepCh: 'Modifier le temps :', rPrepAvg: m => `Votre temps réel moyen : ${m} min` }); Object.assign(T.ar, { rPrepCh: 'تعديل الوقت:', rPrepAvg: m => `متوسط وقت التحضير الفعلي عندك: ${m} د` }); Object.assign(T.en, { rPrepCh: 'Change time:', rPrepAvg: m => `Your real average: ${m} min` });
 Object.assign(T.fr, { supO: 'Contacter le support' }); Object.assign(T.ar, { supO: 'التواصل مع الدعم' }); Object.assign(T.en, { supO: 'Contact support' });
 function renderClient() {
   renderDelCard(); assistCard();
@@ -1031,9 +1032,12 @@ function onPos(lat, lon, x) {
   if (me.online && store && (!lastSent || (now - lastSent.t >= every && haversine(lastSent, live) * 1000 > minM) || now - lastSent.t > beat || (onJob && !lastSent.job))) {
     lastSent = { ...live, t: now, job: onJob }; sendPos(now);
   }
+  // heures réelles : arrivée du chauffeur au restaurant (ts.arr) et chez le client (ts.arc), enregistrées une fois
+  if (store && me.online) orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2)).forEach(o => { const k = o.status === 1 ? 'arr' : 'arc', P0 = pt(o, o.status === 1 ? 'from' : (o.to !== o.from || o.toPos ? 'to' : 'from')); if (!P0 || (o.ts && o.ts[k]) || ARR[o.id + k] || haversine(live, P0) > 0.12) return; ARR[o.id + k] = 1; put('orders', o.id, { ts: { ...(o.ts || {}), [k]: Date.now() } }, true); });
   if (navOn) navTick();
   if (view() === 'pro') renderPro();
 }
+const ARR = {};
 let lastPros = null, SHR = [], shrStop = null, POSOK = null;
 // espèces : commission due à Speed sur les courses payées en espèces, moins les versements enregistrés par l'équipe ; au-delà de la limite, plus de nouvelles courses
 let CASHS = [], myCashMax = null;
@@ -1230,7 +1234,7 @@ function sosOpen(o) {
 }
 // suivi : état « signal perdu » / « hors connexion » mis à jour même sans nouvelle position
 setInterval(() => { if (TRK) renderClient(); }, 15000); window.addEventListener('online', () => { if (TRK) renderClient(); }); window.addEventListener('offline', () => { if (TRK) renderClient(); });
-const DRVL = {}; let TRK = null; let HELP = null, GUIDE = null, LC = null;
+const DRVL = {}; let TRK = null; let HELP = null, GUIDE = null, LC = null, DISPC = null;
 // conseils : suivent l'étape en cours sans tout redessiner
 setInterval(() => { if (GUIDE) GUIDE.tick(); }, 1000);
 let gpsLast = null; let tipP = 0; /* pourboire en % */ let cpn = null; /* code promo appliqué */ const DRV = {}, DRVW = {};
@@ -1351,10 +1355,15 @@ function renderResto() {
     ${o.status >= 1 && o.pname ? `<div class="rdrv"><span class="av" aria-hidden="true">${esc(o.pname.charAt(0).toUpperCase())}</span><div><b>${esc(o.pname)}</b><span class="note">${esc(t('rDrvRole'))}</span>${o.status <= 2 && RC[o.id] && RC[o.id].pphone ? `<a href="tel:${esc(RC[o.id].pphone)}">${esc(RC[o.id].pphone)}</a>` : ''}</div>${o.status <= 2 ? chatBtn(o.id, o.pid, 1, t('msgDriver')) : ''}</div>` : o.status === 0 && o.rstatus !== 'new' ? `<div class="rnodrv">${esc(t('noDriver'))}${o.disp && o.disp.until > Date.now() ? ' · ' + esc(t('dgOffered')) : ''}${window.__wrej && window.__wrej.c === 'orders' && Date.now() - window.__wrej.at < 3 * 60e3 ? `<br><b>⚠️ ${esc(t('dgRej', window.__wrej.code + ' · ' + window.__wrej.keys))}</b>` : ''}<br><small>${esc(t('dgNear', (() => { const A = pt(o, 'from'); try { return A ? nearFrom(nearFor(A), A, SV[o.service].s).length : 0; } catch (e) { return 0; } })()))}</small></div>` : ''}
     ${o.status >= 1 && o.status <= 2 && o.pid ? courierLine(o) : ''}${act || ''}${hand(o)}<button class="rprn" data-a="rprint" data-id="${esc(o.id)}" title="${esc(t('prnRe'))}">🖨️ ${esc(t('prnRe'))}</button>${supBtn(o)}</article>`;
   const empty = `<div class="rempty">${esc(t('rNone'))}</div>`;
+  // apprentissage : temps de préparation réel (accepté → « prêt ») des 30 dernières commandes ; retard moyen enregistré pour Smart Dispatch
+  const PL = mine.filter(o => o.ts && o.ts.rdy && o.prepAt && o.prep).slice(-30).map(o => ({ real: (o.ts.rdy - o.prepAt) / 60e3, ann: o.prep })).filter(x => x.real > 0 && x.real < 120);
+  const prepAvg = PL.length >= 3 ? PL.reduce((a, x) => a + x.real, 0) / PL.length : null, lateAvg = PL.length >= 3 ? PL.reduce((a, x) => a + (x.real - x.ann), 0) / PL.length : 0;
+  if (PL.length >= 3 && rme && rid0() && Math.round(lateAvg) !== (rme.pLate ?? null)) { rme.pLate = Math.round(lateAvg); put('restos', rid0(), { pLate: Math.round(lateAvg), pAvg: Math.round(prepAvg) }, true); }
+  const sugg = prepAvg ? [10, 15, 20, 30, 45].reduce((a, m) => Math.abs(m - prepAvg) < Math.abs(a - prepAvg) ? m : a, 15) : null;
   const nw = mine.filter(o => o.rstatus === 'new' && o.status === 0);
-  setKeep($('#rnew'), nw.length ? nw.map(o => card(o, `<div class="racc"><span>${esc(t('rPrepQ'))}</span><div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${m} ${esc(t('rMin'))}</button>`).join('')}</div>${rejAsk === o.id ? `<div class="rrejw"><b>${esc(t('rrWhy'))}</b>${['busy', 'out', 'closing', 'other'].map(k => `<button data-a="rrej2" data-id="${esc(o.id)}" data-k="${k}">${esc(t('rr_' + k))}</button>`).join('')}</div>` : ''}<button class="rrej" data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button></div>`, 'is-new')).join('') : empty);
+  setKeep($('#rnew'), nw.length ? nw.map(o => card(o, `<div class="racc"><span>${esc(t('rPrepQ'))}</span>${prepAvg ? `<span class="note">📊 ${esc(t('rPrepAvg', Math.round(prepAvg)))}</span>` : ''}<div class="prep">${[10, 15, 20, 30, 45].map(m => `<button class="pri ${sugg === m ? 'sugg' : ''}" data-a="racc" data-id="${esc(o.id)}" data-m="${m}">${m} ${esc(t('rMin'))}${sugg === m ? ' ★' : ''}</button>`).join('')}</div>${rejAsk === o.id ? `<div class="rrejw"><b>${esc(t('rrWhy'))}</b>${['busy', 'out', 'closing', 'other'].map(k => `<button data-a="rrej2" data-id="${esc(o.id)}" data-k="${k}">${esc(t('rr_' + k))}</button>`).join('')}</div>` : ''}<button class="rrej" data-a="rrej" data-id="${esc(o.id)}">${esc(t('reject'))}</button></div>`, 'is-new')).join('') : empty);
   const cu = mine.filter(o => o.rstatus === 'accepted' && o.status >= 0 && o.status < 2);
-  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `${readyLine(o) || `<div class="note">${esc(t('prepIn', o.prep || 15))}</div>`}<button class="pri rreadyb" data-a="rready" data-id="${esc(o.id)}">✓ ${esc(t('readyBtn'))}</button>`, 'is-cur')).join('') : empty);
+  setKeep($('#rcur'), cu.length ? cu.map(o => card(o, `${readyLine(o) || `<div class="note">${esc(t('prepIn', o.prep || 15))}</div>`}<div class="rprep"><span>${esc(t('rPrepCh'))}</span><button data-a="rprep" data-id="${esc(o.id)}" data-d="-5">−5 ${esc(t('rMin'))}</button><button data-a="rprep" data-id="${esc(o.id)}" data-d="5">+5 ${esc(t('rMin'))}</button><button data-a="rprep" data-id="${esc(o.id)}" data-d="10">+10 ${esc(t('rMin'))}</button></div><button class="pri rreadyb" data-a="rready" data-id="${esc(o.id)}">✓ ${esc(t('readyBtn'))}</button>`, 'is-cur')).join('') : empty);
   const wt = mine.filter(o => o.rstatus === 'ready' && o.status >= 0 && o.status < 2);
   setKeep($('#rwait'), wt.length ? wt.map(o => card(o, '', 'is-wait')).join('') : empty);
   const dn = mine.filter(o => (o.status >= 2 || o.rstatus === 'picked') && isToday(o));
@@ -1707,7 +1716,9 @@ document.addEventListener('click', async e => {
   if (a === 'rrej2') { const k = b.dataset.k, txt = k === 'other' ? (prompt(t('rrOtherQ')) || '').trim().slice(0, 120) : ''; if (k === 'other' && !txt) return; rejAsk = null;
     const o = orders.find(x => x.id === id) || {}; put('orders', id, { rstatus: 'rejected', status: -1, rreason: k, ...(txt ? { rrtxt: txt } : {}), ts: { ...(o.ts || {}), cx: Date.now() } }, true); return; }
   if (a === 'rprint') { const o = orders.find(x => x.id === id); if (o) doPrint(o).catch(e => alert(t('prnErr') + ' ' + (e.message || e))); return; }
-  if (a === 'rready') put('orders', id, { rstatus: 'ready' }, true);
+  if (a === 'rready') { const o = orders.find(x => x.id === id); put('orders', id, { rstatus: 'ready', ts: { ...((o && o.ts) || {}), rdy: Date.now() } }, true); }
+  // le restaurant modifie son temps de préparation après acceptation (± 5 min) : Smart Dispatch recalcule l'heure de recherche
+  if (a === 'rprep') { const o = orders.find(x => x.id === id); if (o) { const left = readyLeft(o), np = Math.min(45, Math.max(1, Math.round((Date.now() - (o.prepAt || Date.now())) / 60e3) + Math.max(0, left + (+b.dataset.d || 0)))); put('orders', id, { prep: np, ts: { ...(o.ts || {}), pc: Date.now(), pc0: o.ts && o.ts.pc0 != null ? o.ts.pc0 : (o.prep || 15) } }, true); } }
   if (a === 'mopt') { const m = rme.menu.find(x => x.id === id); if (m) { const cat = ($(`[data-mcat="${id}"]`) || {}).value, stk = ($(`[data-mstk="${id}"]`) || {}).value; m.cat = String(cat || '').trim().slice(0, 30); if (!m.cat) delete m.cat; { const cb = String(($(`[data-mcmb="${id}"]`) || {}).value || '').split(/[,،\n]/).map(x => x.trim()).filter(Boolean).slice(0, 8); if (cb.length) m.combo = cb; else delete m.combo; } if (stk === '' || stk == null) delete m.stock; else { m.stock = Math.max(0, Math.round(+stk)); if (m.stock > 0 && m.av === false) m.av = true; if (m.stock === 0) m.av = false; } m.sz = parseOpts($(`[data-msz="${id}"]`).value); m.x = parseOpts($(`[data-mx="${id}"]`).value); if (!m.sz.length) delete m.sz; if (!m.x.length) delete m.x; saveResto(); renderResto(); } return; }
   if (a === 'mav') { const m = rme.menu.find(x => x.id === id); if (m) { m.av = m.av === false; saveResto(); renderResto(); } }
   if (a === 'mdel') { rme.menu = rme.menu.filter(x => x.id !== id); saveResto(); renderResto(); }
@@ -2358,7 +2369,7 @@ route_();
   nearTick(); setInterval(nearTick, 5000); document.addEventListener('visibilitychange', nearTick);
   if (acctRole() === 'fleet' || acctRole() === 'fstaff' || view() === 'fleet') store.watch('orders', [['fleet', '==', FST ? FST.fleet : UID]], d => { W.fleet = d; mergeOrders(); }, 1500);
   store.watch('restos', store.isAdmin ? [] : [['status', '==', 'approved']], d => { restos = d; render(); });
-  store.watch('config', [], d => { CITIES = d.find(x => x.id === 'cities') || {}; maint(d.find(x => x.id === 'maint')); SUP = d.find(x => x.id === 'support') || {}; HELP = d.find(x => x.id === 'help') || null; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
+  store.watch('config', [], d => { CITIES = d.find(x => x.id === 'cities') || {}; maint(d.find(x => x.id === 'maint')); SUP = d.find(x => x.id === 'support') || {}; HELP = d.find(x => x.id === 'help') || null; DISPC = d.find(x => x.id === 'dispatch') || null; renderSupport(); if (view() === 'client') render(); const c = d.find(x => x.id === 'tarifs'), cc = d.find(x => x.id === 'cash'); if (c) { cfg = { ...TARIFS, ...c, ...(cc && cc.cashMax != null ? { cashMax: +cc.cashMax } : {}) }; if (c.comm != null) comm = c.comm; fillCfg(); if (document.activeElement !== $('#comm')) $('#comm').value = comm; if (document.activeElement !== $('#rcomm')) $('#rcomm').value = rcomm(); applyLang(); } });
   if (me.name && view() === 'pro' && me.online) gps(true); // la fiche n'est réécrite que si elle a changé (voir l'écoute pros/{uid})
   render();
 })();
@@ -2375,7 +2386,7 @@ let lastStack = 0;
 // commande en plus sur le trajet : même point de retrait (même village / restaurant) et livraison sur le chemin de la 1re.
 // Payée selon la distance entre la 1re livraison et la 2e (tarif normal appliqué à ce trajet), pas un forfait.
 function stackTick(now) {
-  if (!me.online || proSt !== 'approved' || me.chkDue || now - lastStack < 5000) return;
+  if (!me.online || proSt !== 'approved' || me.chkDue || now - lastStack < 5000 || (DISPC && DISPC.mode === 'live' && DISPC.liveOn === true)) return;
   const mine = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
   // 2e commande seulement quand la 1re est récupérée (validée) ; sinon elles arrivent ensemble à l'offre
   if (!mine.length || mine.length >= maxBatch() || mine.some(o => o.service !== 'food' || o.status !== 2)) return;
@@ -2441,6 +2452,8 @@ function nearTick() {
 }
 const pt_ = o => pt(o, 'from');
 function dispatchTick() {
+  // Smart Dispatch en mode réel (après autorisation du propriétaire) : c'est le serveur qui propose les commandes, plus les téléphones
+  if (DISPC && DISPC.mode === 'live' && DISPC.liveOn === true) return;
   if (!store || !UID) return;
   const now = Date.now();
   stackTick(now);
@@ -2540,8 +2553,11 @@ function courierLine(o) {
   if (!CW[o.pid] && store) CW[o.pid] = store.watchDoc('pos', o.pid, d => { CPOS[o.pid] = d; renderResto(); }, () => {});
   const p = CPOS[o.pid], A = pt(o, 'from'); if (!p || p.lat == null || !A) return `<div class="rcour note">🛵 ${esc(t('courOnWay'))}</div>`;
   const km = haversine(p, A), m = Math.max(1, Math.round(km * 1.3 / 30 * 60));
-  return `<div class="rcour">🛵 ${esc(o.status === 1 ? (km < 0.15 ? t('courHere') : t('courEta', m, kmf(km))) : t('courGone'))}</div>`;
+  // compte à rebours avant l'arrivée du chauffeur (mis à jour chaque seconde)
+  const tgt = (p.at || Date.now()) + km * 1.3 / 30 * 3600e3;
+  return `<div class="rcour">🛵 ${esc(o.status === 1 ? (km < 0.15 ? t('courHere') : t('courEta', m, kmf(km))) : t('courGone'))}${o.status === 1 && km >= 0.15 ? ` <b class="cdn" data-cd="${Math.round(tgt)}"></b>` : ''}</div>`;
 }
+setInterval(() => { if (view() !== 'resto') return; document.querySelectorAll('.cdn[data-cd]').forEach(x => { const s = Math.max(0, Math.round((+x.dataset.cd - Date.now()) / 1000)); x.textContent = '⏱ ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }); }, 1000);
 setInterval(() => { if (view() !== 'resto') return; const live = new Set(orders.filter(o => o.rid === rid0() && o.pid && (o.status === 1 || o.status === 2)).map(o => o.pid)); Object.keys(CW).forEach(k => { if (!live.has(k)) { try { CW[k](); } catch (e) {} delete CW[k]; delete CPOS[k]; } }); }, 20000);
 // réglages de l'imprimante (sur cet appareil)
 function renderPrn() {

@@ -608,6 +608,13 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the client declines it', cli.doc('assist/as1').update({ st: 'declined', upd: 4 }), true);
   await t('support opens a conversation with a client', sup.doc('tickets/k-sup1').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'answered', at: 1, upd: 1, asg: 'sup', by: 'sup', msgs: [{ by: 'a', txt: 'Bonjour', at: 1 }] }), true);
   await t('support cannot open a conversation as the client', sup.doc('tickets/k-sup2').set({ uid: 'cli', role: 'client', name: 'C', cat: 'order', oid: '', st: 'open', at: 1, upd: 1, asg: 'sup', by: 'sup', msgs: [{ by: 'u', txt: 'x', at: 1 }] }), false);
+  // heures réelles et temps de préparation
+  await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('orders/tm1').set({ cid: 'cli', rid: 'res', pid: 'drv', status: 1, service: 'food', rstatus: 'accepted', prep: 15, prepAt: 1, total: 5, ts: { s1: 1 } }); });
+  await t('restaurant extends its preparation time after accepting', res.doc('orders/tm1').update({ prep: 25, ts: { s1: 1, pc: 2, pc0: 15 } }), true);
+  await t('restaurant marks ready earlier (time recorded)', res.doc('orders/tm1').update({ rstatus: 'ready', ts: { s1: 1, pc: 2, pc0: 15, rdy: 3 } }), true);
+  await t('driver records arrival at the restaurant', drv.doc('orders/tm1').update({ ts: { s1: 1, pc: 2, pc0: 15, rdy: 3, arr: 4 } }), true);
+  await t('driver cannot rewrite other times', drv.doc('orders/tm1').update({ ts: { s1: 9, pc: 2, pc0: 15, rdy: 3, arr: 4 } }), false);
+  await t('another driver cannot record times', d2.doc('orders/tm1').update({ ts: { s1: 1, pc: 2, pc0: 15, rdy: 3, arr: 4, arc: 5 } }), false);
   // Live Chat Speed Support : chacun ses conversations ; l'équipe les traite ; notes internes invisibles pour le client
   const sc = { uid: 'cli', role: 'client', name: 'C', oid: 'o1', ono: '041', st: 'wait', at: 1, upd: 1, last: { txt: '', by: 'bot', at: 1 }, cU: 0, cA: 0, rU: 0, rA: 0, tU: 0, pri: 'h', app: 'go' };
   await t('a client opens a support conversation', cli.doc('sup/s1').set(sc), true);

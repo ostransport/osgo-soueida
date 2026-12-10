@@ -24,14 +24,17 @@ export async function runDispatch(env, deps = {}) {
   const query = async (coll, field, op, value, limit) => {
     const r = await f(base + ':runQuery', { method: 'POST', headers: await H(), body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], where: { fieldFilter: { field: { fieldPath: field }, op, value: enc(value) } }, limit } }) });
     if (!r.ok) throw new Error('lecture impossible ' + coll);
-    return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...Object.fromEntries(Object.entries(x.document.fields || {}).map(([k, v]) => [k, dec(v)])) }));
+    return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), _ut: x.document.updateTime, ...Object.fromEntries(Object.entries(x.document.fields || {}).map(([k, v]) => [k, dec(v)])) }));
   };
   // lectures limitées : commandes ouvertes / en cours, chauffeurs en ligne
   const orders = await query('orders', 'status', 'IN', [0, 1, 2], 200);
   if (!orders.some(o => o.status === 0)) return { open: 0 };
+  // retard habituel de chaque restaurant concerné (appris par Speed Store)
+  const rids = [...new Set(orders.filter(o => o.status === 0 && o.rid && !String(o.rid).startsWith('sample')).map(o => o.rid))].slice(0, 20), late = {};
+  for (const r of rids) { try { const d = await db.get('restos/' + r); if (d && d.data.pLate != null) late[r] = +d.data.pLate; } catch (e) {} }
+  orders.forEach(o => { if (o.rid && late[o.rid] != null) o.pLate = late[o.rid]; });
   const pos = await query('pos', 'on', 'EQUAL', true, 300);
   const drivers = pos.map(p => ({ id: p.id, lat: p.lat, lon: p.lon, hd: p.hd, at: p.at, veh: p.veh || 0, online: true, active: orders.filter(o => o.pid === p.id && (o.status === 1 || o.status === 2)).map(o => o.id) }));
-  // le mode « réel » n'est pas activé : même en « live », on ne fait que simuler (décision du propriétaire requise)
   const D = decide({ orders, drivers, pt: ptOf, cfg, now });
   const root = base.replace(/^https?:\/\/[^/]+\/v1\//, ''), day = new Date(now).toISOString().slice(0, 10);
   const writes = D.map(d => ({ update: { name: `${root}/dsim/${d.oid}`, fields: Object.fromEntries(Object.entries({ oid: d.oid, no: d.no, at: now, action: d.action, startAt: d.startAt, readyAt: d.readyAt, lead: d.lead, best: d.best, next: d.next, old: d.old, reasons: d.reasons, mode: 'sim' }).map(([k, v]) => [k, enc(v)])) },
@@ -42,6 +45,19 @@ export async function runDispatch(env, deps = {}) {
   writes.push({ update: { name: `${root}/dstat/${day}`, fields: { day: enc(day) } }, updateMask: { fieldPaths: ['day'] },
     updateTransforms: [{ fieldPath: 'runs', increment: { integerValue: '1' } }, { fieldPath: 'decisions', increment: { integerValue: String(D.length) } },
       { fieldPath: 'batches', increment: { integerValue: String(D.filter(d => d.best && d.best.kind === 'batch').length) } }] });
+  // MODE RÉEL (verrouillé) : seulement si le propriétaire l'a autorisé (variable DISPATCH_LIVE = "1" sur le service ET mode « live »).
+  // Le serveur propose la commande au chauffeur choisi (champ disp, comme aujourd'hui) ; le chauffeur accepte dans son appli.
+  // Condition sur la version du document : jamais de proposition par-dessus une acceptation simultanée ; jamais 2 chauffeurs à la fois.
+  let offers = 0;
+  if (cfg.mode === 'live' && env.DISPATCH_LIVE === '1') {
+    const byId = Object.fromEntries(orders.map(o => [o.id, o]));
+    for (const d of D) {
+      const o = byId[d.oid]; if (!o || d.action !== 'offer' || !d.best || o.pid || (o.disp && o.disp.until > now)) continue;
+      const disp = { pid: d.best.pid, until: now + (cfg.offerSec || 30) * 1000, srv: 1, ...(d.best.kind === 'batch' ? { stack: 1, grp: d.best.with, sp: cfg.bonusPct || 50 } : {}) };
+      writes.push({ update: { name: `${root}/orders/${o.id}`, fields: { disp: enc(disp), tried: enc(o.tried || []) } }, updateMask: { fieldPaths: ['disp', 'tried'] }, currentDocument: { updateTime: o._ut } });
+      offers++;
+    }
+  }
   if (writes.length) { const r = await f(base + ':commit', { method: 'POST', headers: await H(), body: JSON.stringify({ writes }) }); if (!r.ok) throw new Error('écriture impossible ' + (await r.text()).slice(0, 200)); }
-  return { open: D.length, writes: writes.length };
+  return { open: D.length, writes: writes.length, offers };
 }

@@ -54,5 +54,6 @@ const pos = (k, id) => br.seq.findIndex(s => s.k === k && s.id === id);
 t('route: pick-ups before their drops', pos('p', 'a') < pos('d', 'a') && pos('p', 'b') < pos('d', 'b'), br.seq);
 t('route: both pick-ups first when restaurants are close', pos('p', 'a') < 2 && pos('p', 'b') < 2, br.seq);
 t('ready time of a waiting order is respected', readyAt(food('z'), now) === now + 20 * min);
+t('restaurant usually 5 min late: learned delay added', readyAt(food('z', { pLate: 5 }), now) === now + 25 * min);
 
 console.log(`\n${pass} OK, ${fail} FAIL`); process.exit(fail ? 1 : 0);

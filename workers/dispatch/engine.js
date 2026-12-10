@@ -33,7 +33,8 @@ export function travel(c, a, b, M) {
 // heure à laquelle la commande sera prête
 export function readyAt(o, now) {
   if (o.rstatus === 'ready' || o.service !== 'food') return now;
-  if (o.prepAt && o.prep) return o.prepAt + o.prep * 60e3;
+  // retard habituel du restaurant (appris de ses commandes passées) ajouté à son temps annoncé
+  if (o.prepAt && o.prep) return o.prepAt + (o.prep + Math.max(0, Math.min(30, +o.pLate || 0))) * 60e3;
   return now + (o.prep || 15) * 60e3;
 }
 // meilleur ordre des arrêts pour 2 commandes (chaque retrait avant sa livraison) depuis la position du chauffeur

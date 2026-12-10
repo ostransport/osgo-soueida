@@ -1373,3 +1373,5 @@ html.lite *{animation:none!important;transition:none!important;box-shadow:none!i
 .lclist{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
 .lcitem{position:relative;text-align:start;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .lcitem small{color:var(--mut)}.lcbadge{position:absolute;top:10px;inset-inline-end:10px;background:#ef4444;color:#fff;font-style:normal;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+.rprep{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.rprep button{min-height:40px;border-radius:10px;padding:0 10px}
+.prep .sugg{outline:3px solid #f5c400;outline-offset:1px}.cdn{font-variant-numeric:tabular-nums;color:var(--gold)}

@@ -127,6 +127,10 @@ service cloud.firestore {
         || (authed() && resource.data.get('pid', '') == me() && resource.data.status == 1 && changes(['rstatus','hc','ts'])
             && resource.data.get('rstatus', '') in ['accepted', 'ready'] && request.resource.data.rstatus == 'picked'
             && exists(/databases/$(db)/documents/hcodes/$(id)) && request.resource.data.hc == get(/databases/$(db)/documents/hcodes/$(id)).data.c)
+        // heures réelles : le chauffeur enregistre son arrivée au restaurant / chez le client (une fois, rien d'autre ne change)
+        || (authed() && resource.data.get('pid', '') == me() && resource.data.status in [1, 2] && changes(['ts'])
+            && request.resource.data.ts.diff(resource.data.get('ts', {})).affectedKeys().hasOnly(['arr', 'arc'])
+            && request.resource.data.ts.get('arr', 0) is int && request.resource.data.ts.get('arc', 0) is int)
         // taxi à plusieurs arrêts : le chauffeur signale son arrivée (attente) et repart vers l'arrêt suivant
         || (authed() && resource.data.get('pid', '') == me() && resource.data.status in [1, 2] && resource.data.get('service', '') == 'taxi'
             && changes(['si','wa','wl','wmin']) && waitOk()
