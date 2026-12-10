@@ -5,6 +5,7 @@ import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 import { initTreso } from './treso.js?v=__V__';
 import { initHelpAdmin } from './helpadmin.js?v=__V__';
 import { initSupport } from './support.js?v=__V__';
+import { initDesk } from './supportdesk.js?v=__V__';
 import { initDispatchAdmin } from './dispatchadmin.js?v=__V__';
 import { TOPUP_URL, SEC_URL } from './config.js?v=__V__';
 
@@ -13,11 +14,22 @@ export function initAdmin(ctx) {
   const S = { tplog: [], tpErr: {}, tpBusy: {}, tpOk: '', tpSeen: null, demoCode: null, edit: {}, sec: 'dash', allPros: [], privs: [], admins: [], reqs: [], vch: [], wds: [], wals: [], buys: [], fleets: [], alerts: [], revs: [], card: null, open: null, confirm: null, f: { orders: 'all', drivers: 'pending', restos: 'pending', svc: 'all', per: '7', secu: 'all', secl: 'all' }, q: {}, msg: '' };
   const lang = () => ctx.lang();
   const SP = initSupport({ esc: ctx.esc, lang: () => ctx.lang(), uid: () => ctx.uid(), S, orders: () => ctx.orders(), restos: () => ctx.restos(), pros: () => ctx.pros(), P: ctx.P, nm: x => ctx.nm(x), t: k => ctx.t(k), stLabel: o => ordSt(o), eur: x => ctx.eur(x),
-    canAssist: () => can('support') || can('orders'), isOwner: () => isOwner(), store: () => ctx.store(), rerender: () => ctx.rerender(), render: () => render(), inbox: () => tkInbox(), priv: id => priv(id) });
+    canAssist: () => can('support') || can('orders'), isOwner: () => isOwner(), store: () => ctx.store(), rerender: () => ctx.rerender(), render: () => render(), inbox: () => tkInbox(), priv: id => priv(id),
+    counts: () => (DK ? DK.counts() : {}), openConv: (u, o) => (DK ? DK.openConv(u, o) : null), select: id => DK && DK.select(id), myName: () => (adm() || {}).name || '', push: (ty, id) => supPush(ty, id) });
   const DP = initDispatchAdmin({ esc: ctx.esc, lang: () => ctx.lang(), S, conf: () => S.conf, orders: () => ctx.orders(), pros: () => (S.allPros.length ? S.allPros : ctx.pros()), canEdit: () => can('settings'), put: (...a) => ctx.put(...a), rerender: () => ctx.rerender(),
     go: sec => { S.sec = sec; render(); }, eur: x => ctx.eur(x), comm: () => ctx.comm(), rcomm: () => ctx.rcomm(), tickets: () => S.tk || [], who: id => who(id) });
   const HA = initHelpAdmin({ esc: ctx.esc, lang: () => ctx.lang(), conf: () => S.conf, canEdit: () => can('support') || can('settings'), put: (...a) => ctx.put(...a), rerender: () => ctx.rerender() });
   const store = () => ctx.store();
+  // Speed Support dans Speed Admin : la console des conversations est créée une fois (écoute en temps réel) et gardée entre les affichages
+  let DK = null, dkRoot = null, supN = { unread: 0, wait: 0, urg: 0, inbox: 0 };
+  function supPush(type, id) { const st = store(); if (!st || st.mode !== 'firebase') return; st.token().then(tk => fetch(SEC_URL + '/push/ev', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ type, id }) })).catch(() => {}); }
+  function startDesk() {
+    if (DK) return; dkRoot = document.createElement('div'); dkRoot.className = 'desk deskadm'; dkRoot.id = 'desk';
+    DK = initDesk(dkRoot, { store: () => store(), uid: () => ctx.uid(), me: () => ({ ...(adm() || {}), email: store().email || '' }), lang: () => lang(), embedded: true, push: (ty, id) => supPush(ty, id),
+      who: uid => { const p = priv(uid), x = p.client || p.pro || p.resto || p.fleet || {}; return { name: [x.fn, x.ln].filter(Boolean).join(' ') || x.rn || x.co || '', ph: x.ph || '', fn: x.fn, ln: x.ln, rn: x.rn, em: x.em }; },
+      onCount: n => { const ch = n.unread !== supN.unread || n.wait !== supN.wait || n.urg !== supN.urg; supN = n; if (ch) { supBadge(); if (S.sec === 'dash') ctx.rerender(); } } });
+  }
+  function supBadge() { const b = document.querySelector('#anav [data-asec="support"]'); if (!b) return; let i = b.querySelector('i'); const n = supN.unread || supN.wait; if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('i'); b.appendChild(i); } i.textContent = String(n); }
   const adm = () => (store() && store().admin) || null;
   const isOwner = () => { const a = adm(); return !!a && (a.role === 'owner' || !a.role); };
   const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; return p === 'dash' || !!(a.perms && a.perms[p]); };
@@ -200,6 +212,14 @@ export function initAdmin(ctx) {
       <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by === 'a' ? 'u' : 'a'}"><small>${esc(m.by === 'a' ? 'Speed' : k.name || '')} · ${esc(new Date(m.at).toLocaleString())}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
       <div class="row"><input data-tkr="${esc(k.id)}" maxlength="600" placeholder="${esc(t('tk_reply'))}"><button class="pri" data-aa="tk-rep" data-id="${esc(k.id)}">${esc(t('tk_send'))}</button><button data-aa="tk-close" data-id="${esc(k.id)}">${esc(t('tk_close'))}</button></div><div class="row">${asgOpts(k)}</div></details>`).join('')}</section>`;
   }
+  function supSummary() {
+    if (!(can('support') || canR('orders') || can('clients'))) return '';
+    const old = (S.tk || []).filter(k => k.st !== 'closed').length, n = supN;
+    if (!n.unread && !n.wait && !n.urg && !old) return '';
+    const row = (k, v, cls) => v ? `<div class="supsum-i ${cls || ''}"><b>${v}</b><span>${esc(t(k))}</span></div>` : '';
+    return `<section class="apanel supsum"><div class="aph"><h3>🎧 ${esc(t('sup_t'))}</h3><button class="pri" data-ago="support">${esc(t('sup_go'))} ›</button></div>
+      <div class="supsum-g">${row('sup_unr', n.unread, 'hot')}${row('sup_wait', n.wait)}${row('sup_urg', n.urg, 'urg')}${row('sup_old', old)}</div></section>`;
+  }
   function dash() {
     const o = ctx.orders(), rs = ctx.restos();
     const isT = x => new Date(x.createdAt || 0).toDateString() === today(), doneT = o.filter(x => x.status === 3 && day(x).toDateString() === today());
@@ -211,7 +231,7 @@ export function initAdmin(ctx) {
     // Alertes SOS non traitées (en haut, en rouge) et demandes de suppression de compte
     const sos = (S.sos || []).filter(x => !x.done).sort((a, b) => b.at - a.at);
     if (sos.length) h = `<section class="apanel sosal"><h3>🆘 ${esc(t('sos_t', sos.length))}</h3>${sos.map(x => `<div class="alrow"><div><b>${esc(x.role === 'pro' ? t('al_r_pro') : t('al_r_client'))}${x.no ? ' · n° ' + esc(x.no) : ''}</b><div class="note">${esc(new Date(x.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}${(S.allPros.find(p => p.id === x.uid) || {}).name ? ' · ' + esc(S.allPros.find(p => p.id === x.uid).name) : ''}</div></div>${x.lat != null ? `<a class="lnk" target="_blank" rel="noopener" href="https://maps.google.com/?q=${x.lat},${x.lon}">📍 ${esc(t('sos_map'))}</a>` : ''}<button data-aa="sos-done" data-id="${esc(x.id)}">${esc(t('sos_done'))}</button></div>`).join('')}</section>` + h;
-    h += tkInbox();
+    h += supSummary();
     const reps = o.filter(x => x.crep).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 15);
     if (reps.length && can('orders')) h += `<section class="apanel"><h3>⚠️ ${esc(t('rep_t', reps.length))}</h3>${reps.map(x => `<div class="alrow"><div><b>n° ${esc(x.no || '')} · ${esc(x.pname || '')} → ${esc(x.cname || '')}${x.crate ? ' · ' + '★'.repeat(x.crate) : ''}</b><div class="note">${esc(x.crep)}</div></div></div>`).join('')}</section>`;
     const dels = (S.privs || []).filter(x => x.delReq);
@@ -531,9 +551,9 @@ export function initAdmin(ctx) {
     const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
     const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
     const pendFin = S.buys.filter(x => x.status === 'pending').length + S.wds.filter(x => x.status === 'pending').length, pendDash = todoItems().reduce((a, x) => a + x.n, 0) + S.alerts.filter(x => !x.seen).length;
-    const badge = { dash: pendDash, drivers: pendD, restos: pendR, fleets: pendF, finance: pendFin };
+    const badge = { dash: pendDash, drivers: pendD, restos: pendR, fleets: pendF, finance: pendFin, support: supN.unread || supN.wait };
     // menu latéral structuré par domaine (pilotage, opérations, finance, configuration)
-    const GR = [['g_pilot', ['dash', 'map']], ['g_ops', ['orders', 'drivers', 'fleets', 'restos', 'clients']], ['g_fin', ['finance', 'treso', 'cash']], ['g_mkt', ['growth']], ['g_conf', ['cities', 'settings', 'team', 'tech']]];
+    const GR = [['g_pilot', ['dash', 'map']], ['g_sup', ['support', 'help']], ['g_ops', ['orders', 'drivers', 'fleets', 'restos', 'clients']], ['g_fin', ['finance', 'treso', 'cash']], ['g_mkt', ['growth']], ['g_conf', ['cities', 'settings', 'team', 'tech']]];
     const nb = s => `<button data-asec="${s}" class="${s === S.sec ? 'on' : ''}" ${s === S.sec ? 'aria-current="page"' : ''}>${ico(s)}<span>${esc(t('s_' + s))}</span>${badge[s] ? `<i>${badge[s]}</i>` : ''}</button>`;
     $('#anav').innerHTML = GR.map(([g, L]) => { const x = L.filter(s => ss.includes(s)); return x.length ? `<div class="cx-nav-group">${esc(t(g))}</div>${x.map(nb).join('')}` : ''; }).join('') + ss.filter(s => !GR.some(([, L]) => L.includes(s))).map(nb).join('');
     const grp = (GR.find(([, L]) => L.includes(S.sec)) || [''])[0];
@@ -541,6 +561,7 @@ export function initAdmin(ctx) {
     if ($('#ahead').dataset.k !== hk) { $('#ahead').dataset.k = hk; $('#ahead').innerHTML = `<div><div class="crumb">Speed Admin${grp ? ' › ' + esc(t(grp)) : ''}</div><h2>${esc(t('s_' + S.sec))}</h2><p class="note">${esc(t('sd_' + S.sec))}</p></div>
       <div class="agsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="agq" type="search" autocomplete="off" placeholder="${esc(t('gs_ph'))}" value="${esc(gsOld)}"><div class="asr" id="agr" hidden></div></div>${roOnly() ? `<p class="banner">🔒 ${esc(t('ro_note'))}</p>` : ''}`; }
     $$('.asec').forEach(e => e.hidden = e.id !== 'as-' + S.sec);
+    const dkBack = S.dkPrev !== S.sec; S.dkPrev = S.sec; // retour dans Speed Support : la conversation affichée est marquée lue
     $('#anoacc').hidden = ss.length > 1 || can('orders');
     const el = $('#as-' + S.sec), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.aq : null, tvF = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.tv : null;
     if (S.sec === 'map') { if (!el.querySelector('#amap')) el.innerHTML = `<div class="amapw"><div id="amap"></div></div><div id="amapl" class="fpanel"></div>`; drawMap(); }
@@ -548,7 +569,8 @@ export function initAdmin(ctx) {
     const fn = S.sec === 'map' ? null : { dash, orders, drivers, fleets, restos, clients, finance: () => books() + finance(), treso: () => TR.html(), secu: secuSec, help: () => HA.html(), support: () => SP.html(), dispatch: () => DP.html(), profit: () => DP.profit(), team, cash: cashSec, cities, tech, growth }[S.sec];
     { const v = document.getElementById('v-admin'); if (v) v.classList.toggle('ro', roOnly()); }
     if (S.sec === 'team' && el.querySelector('#tnew') && el.dataset.lang === lang()) { S.listOnly = true; $('#tlist').innerHTML = team(); S.listOnly = false; $('#tmsg').textContent = S.msg; }
-    else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); }
+    else if (S.sec === 'support' && SP.tab() === 'conv' && dkRoot && el.contains(dkRoot) && el.dataset.lang === lang()) { if (dkBack && DK.state.sel) DK.select(DK.state.sel); const ch = el.querySelector('.sptabs'); if (ch) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); const nt = tmp.querySelector('.sptabs'); if (nt && nt.innerHTML !== ch.innerHTML) ch.innerHTML = nt.innerHTML; } }
+    else if (fn) { el.innerHTML = fn(); el.dataset.lang = lang(); if (S.sec === 'support') { const slot = el.querySelector('#spdesk'); if (slot) { startDesk(); slot.replaceWith(dkRoot); DK.draw(); if (DK.state.sel) DK.select(DK.state.sel); } } }
     const bk = $('#v-admin .back'); if (bk) bk.hidden = true;
     if (focus) { const i = el.querySelector(`[data-aq="${focus}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
     if (tvF && S.sec === 'treso') { const i = el.querySelector(`[data-tv="${tvF}"]`); if (i && i.type !== 'file') i.focus(); }
@@ -754,12 +776,13 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-14').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-15').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
     if (can('orders') || can('clients') || can('support')) st.watch('tickets', [], d => { S.tk = d || []; ctx.rerender(); });
+    if (can('support') || canR('orders') || can('clients')) startDesk();
     if (can('marketing') || canR('settings')) st.watch('banners', [], d => { S.ban = d || []; ctx.rerender(); });
     if (can('marketing') || canR('finance')) st.watch('coupons', [], d => { S.cpns = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });

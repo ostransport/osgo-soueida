@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-14').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-15').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -640,6 +640,22 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('internal notes: agent writes', sup.doc('sup/s1/notes/n1').set({ by: 'sup', bn: 'S', txt: 'client fidèle', at: 8 }), true);
   await t('internal notes: the client cannot read them', cli.collection('sup/s1/notes').get(), false);
   await t('messages cannot be edited or deleted', cli.doc('sup/s1/m/m1').delete(), false);
+  // Speed Support v2 : réglée / terminée / rouverte ; l'employé ouvre une conversation ; chaque type de compte a ses conversations
+  await t('agent marks the conversation resolved', sup.doc('sup/s1').update({ st: 'res', upd: 9 }), true);
+  await t('the client cannot mark it resolved himself', cli.doc('sup/s1').update({ st: 'open', upd: 10 }), false);
+  await t('the client writes again: a resolved conversation reopens (wait)', cli.doc('sup/s1').update({ st: 'wait', upd: 10, last: { txt: 'encore', by: 'u', at: 10 }, cU: 2 }), true);
+  await t('the client ends the conversation', cli.doc('sup/s1').update({ st: 'closed', upd: 11 }), true);
+  await t('the client reopens it by writing', cli.doc('sup/s1').update({ st: 'wait', upd: 12 }), true);
+  await t('another user cannot close it', drv.doc('sup/s1').update({ st: 'closed', upd: 13 }), false);
+  const sv = { uid: 'cli', role: 'client', name: 'C', oid: '', ono: '', st: 'open', at: 1, upd: 1, last: { txt: 'Bonjour', by: 'a', at: 1 }, cU: 0, cA: 1, rU: 0, rA: 0, tU: 0, pri: 'n', app: 'go', asg: 'sup', aname: 'S', by: 'sup' };
+  await t('support agent opens a conversation with a user', sup.doc('sup/sv1').set(sv), true);
+  await t('support agent cannot open it assigned to someone else', sup.doc('sup/sv2').set({ ...sv, asg: 'other' }), false);
+  await t('a user cannot open an "agent" conversation', cli.doc('sup/sv3').set({ ...sv, asg: 'cli' }), false);
+  await t('a user cannot create a conversation already answered', cli.doc('sup/sv4').set({ ...sc, uid: 'cli', cA: 1 }), false);
+  await t('a driver opens his own support conversation', drv.doc('sup/sd1').set({ ...sc, uid: 'drv', role: 'pro', app: 'driver' }), true);
+  await t('the client cannot read the driver conversation', cli.doc('sup/sd1').get(), false);
+  await t('a restaurant opens its own support conversation', res.doc('sup/sr1').set({ ...sc, uid: 'res', role: 'resto', app: 'store' }), true);
+  await t('the driver cannot read the restaurant conversation', drv.doc('sup/sr1').get(), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);
