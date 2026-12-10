@@ -10,16 +10,18 @@ permissions:
   contents: read
 
 jobs:
+  # un palier par machine (données de test neuves à chaque fois) : un palier qui sature n'empêche pas les autres
   load:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        level: ${{ fromJSON(contains(github.ref_name, 'soak') && '["soak-3000"]' || '["burst-100","burst-500","burst-1000","burst-2000","burst-3000","burst-5000","spike-3000"]') }}
     env:
-      LEVELS: '100 500 1000 2000 3000 5000'
-      SPIKE: '3000'
-      SOAK: ${{ contains(github.ref_name, 'soak') && '60m' || '' }}
-      SOAK_VUS: '3000'
-      PACE: '300'
-      JAVA_TOOL_OPTIONS: '-Xmx10g'
+      LEVEL: ${{ matrix.level }}
+      JAVA_TOOL_OPTIONS: '-Xmx6g'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +32,6 @@ jobs:
         run: |
           curl -sL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz | tar xz
           sudo mv k6-v0.54.0-linux-amd64/k6 /usr/local/bin/ && k6 version
-          ulimit -n 65535 || true
       - working-directory: tests
         run: npm install --no-audit --no-fund
       - name: Machine de test
@@ -40,5 +41,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: load-results
+          name: load-${{ matrix.level }}
           path: tests/load/out/

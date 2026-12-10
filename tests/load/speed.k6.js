@@ -8,12 +8,16 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Trend, Counter, Rate } from 'k6/metrics';
 import exec from 'k6/execution';
+import { SharedArray } from 'k6/data';
 
 const P = __ENV.PROJECT || 'speed-test';
 const FS = `http://127.0.0.1:8080/v1/projects/${P}/databases/(default)/documents`;
 const DOCS = `projects/${P}/databases/(default)/documents`;
 const SEC = 'http://127.0.0.1:8787';
-const U = JSON.parse(open('./out/users.json'));
+// comptes de test chargés UNE fois en mémoire partagée (et non une copie par utilisateur virtuel)
+const RAW = new SharedArray('users', () => { const u = JSON.parse(open('./out/users.json')); return [u]; });
+const U = RAW[0];
+const TOK = {};   // jetons renouvelés (test prolongé), par compte
 const VUS = +(__ENV.VUS || 100), MODE = __ENV.MODE || 'burst', STAGE = __ENV.STAGE || ('s' + VUS), OFF = +(__ENV.OFF || 0);
 
 const t = n => new Trend(n, true);
@@ -74,12 +78,12 @@ function orderNo(tok) {
 }
 
 let lastOrd = 0, tokAt = 0;
-function me(list, i) { return list[i % list.length]; }
+function me(list, i) { const u = list[i % list.length], k = TOK[u.uid]; return k ? { uid: u.uid, rt: u.rt, tok: k.tok, at: k.at } : { uid: u.uid, rt: u.rt, tok: u.tok }; }
 function refresh(u) {
   // jetons de 1 h : renouvelés pour le test prolongé
   if (Date.now() - (u.at || tokAt || Date.now()) < 50 * 60e3) return;
   const r = http.post('http://127.0.0.1:9099/securetoken.googleapis.com/v1/token?key=fake-key', { grant_type: 'refresh_token', refresh_token: u.rt });
-  if (r.status === 200) { u.tok = r.json().id_token; u.at = Date.now(); }
+  if (r.status === 200) { u.tok = r.json().id_token; u.at = Date.now(); TOK[u.uid] = { tok: u.tok, at: u.at }; }
 }
 
 export function setup() { return { t0: Date.now() }; }
