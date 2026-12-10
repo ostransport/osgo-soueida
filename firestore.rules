@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-17 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-18 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -815,11 +815,11 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-17';
+      allow get: if v == '2026-12-18';
     }
     // ---------- Speed Connect : appels audio (le serveur crée et termine les appels ; jamais de son enregistré) ----------
     match /vcall/{id} {
-      allow read: if authed() && (resource.data.from == me() || resource.data.to == me() || staffR());
+      allow read: if authed() && (resource.data.from == me() || resource.data.to == me() || me() in resource.data.get('tos', []) || staffR());
       allow write: if false;
       // signalisation WebRTC (offre, réponse, candidats RELAIS uniquement) : entre les deux participants, pendant l'appel
       match /sig/{sid} {

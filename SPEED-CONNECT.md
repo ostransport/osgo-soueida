@@ -46,7 +46,7 @@ Les secrets se saisissent **uniquement dans Cloudflare**. Ne les mettez jamais d
 5. Vérification : `https://speed-security.<sous-domaine>.workers.dev/health` doit afficher `"turn": true`, et `"cfUsage": true` si l’étape 3 a été faite. Speed Admin › Speed Connect affiche la même chose.
 
 ## Mise en service (dans cet ordre)
-1. Fusionner la pull request, puis publier les **règles Firebase 2026-12-17** via `speedsweida.com/rules.html`.
+1. Fusionner la pull request, puis publier les **règles Firebase 2026-12-18** via `speedsweida.com/rules.html`.
 2. Enregistrer les secrets (ci-dessus).
 3. Dans Speed Admin › Speed Connect, cocher **« Appels Speed Connect activés »** sans encore cocher le masquage des numéros, et garder 120 s.
 4. **Essai réel entre deux téléphones** (un client et un chauffeur sur une vraie commande en cours) :

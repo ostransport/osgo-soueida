@@ -109,18 +109,21 @@ export async function connectEvent(env, deps, tok, path, b) {
     if (out.some(c => now - c.at < LIM.gap)) return [429, 'attendez un peu'];
     if (out.filter(c => c.to === x.to && now - c.at < 3600e3).length >= LIM.perPairHour) return [429, 'trop d’appels'];
     if (out.filter(c => now - c.at < 864e5).length >= LIM.perDay) return [429, 'trop d’appels aujourd’hui'];
-    const id = cid(), doc = { from: me, to: x.to, oid: b.oid || '', sup: b.sup || '', kind: x.kind, fr: x.fr, label: x.label, st: 'ring', at: now, max: C.max };
+    // restaurant appelé : le téléphone du propriétaire ET ceux de ses employés « commandes » sonnent (le premier qui répond prend l'appel)
+    let tos = [x.to];
+    if (b.oid && x.kind && x.kind.includes('r') && x.fr !== 'r') { const o = await db.get('orders/' + b.oid); if (o && o.rid === x.to) tos = tos.concat((await list(env, f, 'staff', 'rid', 'EQUAL', o.rid, 20)).filter(s0 => (s0.perms || []).includes('orders')).map(s0 => s0.id)).slice(0, 10); }
+    const id = cid(), doc = { from: me, to: x.to, tos, oid: b.oid || '', sup: b.sup || '', kind: x.kind, fr: x.fr, label: x.label, st: 'ring', at: now, max: C.max };
     await commit(env, f, [{ path: 'vcall/' + id, set: doc, ifNew: true }, { path: 'vcallstats/' + day(now), inc: { n: 1 } }]);
-    await sendTo(env, deps, db, x.to, 'call', x.label || 'Speed', { id, url: '/' }).catch(() => {});
+    for (const t of tos) await sendTo(env, deps, db, t, 'call', x.label || 'Speed', { id, url: '/' }).catch(() => {});
     return [200, { id, max: C.max }];
   }
   const id = String(b.id || ''); if (!/^v[a-z0-9]{4,30}$/.test(id)) return [400, 'appel inconnu'];
   const c = await db.get('vcall/' + id); if (!c) return [404, 'appel introuvable'];
-  const part = c.from === me || c.to === me; if (!part) return [403, 'non autorisé'];
+  const part = c.from === me || c.to === me || (c.st === 'ring' && (c.tos || []).includes(me)); if (!part) return [403, 'non autorisé'];
   if (path === '/c/answer') {
-    if (c.to !== me) return [403, 'non autorisé'];
+    if (c.to !== me && !(c.tos || []).includes(me)) return [403, 'non autorisé'];
     if (c.st !== 'ring' || now - c.at > RING_MS) return [409, 'appel terminé'];
-    await commit(env, f, [{ path: 'vcall/' + id, set: { st: 'live', startAt: now }, merge: true }, { path: 'vcallstats/' + day(now), inc: { acc: 1 } }]);
+    await commit(env, f, [{ path: 'vcall/' + id, set: { st: 'live', startAt: now, to: me }, merge: true }, { path: 'vcallstats/' + day(now), inc: { acc: 1 } }]);
     return [200, { startAt: now, max: c.max || DEF_MAX }];
   }
   if (path === '/c/ice') {
@@ -148,7 +151,7 @@ export async function connectEvent(env, deps, tok, path, b) {
 export async function endCall(env, f, deps, id, c, me, why, now) {
   if (['ended', 'declined', 'missed', 'cancelled', 'failed'].includes(c.st)) return { st: c.st, dur: c.dur || 0 };
   const max = (c.max || DEF_MAX) * 1000;
-  const st = c.st === 'live' ? 'ended' : why === 'decline' && me === c.to ? 'declined' : why === 'fail' ? 'failed' : (now - c.at >= RING_MS || why === 'timeout') ? 'missed' : me === c.from ? 'cancelled' : 'declined';
+  const st = c.st === 'live' ? (/^fail/.test(why) ? 'failed' : 'ended') : why === 'decline' && (me === c.to || (c.tos || []).includes(me)) ? 'declined' : /^fail|^mic/.test(why) ? 'failed' : (now - c.at >= RING_MS || why === 'timeout') ? 'missed' : me === c.from ? 'cancelled' : 'declined';
   const dur = c.st === 'live' ? Math.max(0, Math.min(max, now - (c.startAt || now))) : 0, sec = Math.round(dur / 1000);
   const est = c.st === 'live' ? EST_SETUP + sec * EST_BPS : 0;
   await commit(env, f, [{ path: 'vcall/' + id, set: { st, endAt: now, dur: sec, by: me || 'srv', ...(why ? { why: why.slice(0, 40) } : {}) }, merge: true },

@@ -73,6 +73,37 @@ with sync_playwright() as p:
     st=sorted(db(C)['vcall'].values(), key=lambda x:x['at'])[-1]['st']; assert st=='declined', st
     C.bring_to_front(); C.wait_for_timeout(500); assert 'مرفوضة' in C.inner_text('#cxcall') if C.query_selector('#cxcall') else True
     C.wait_for_timeout(3000)
+    # ---------- 2b) les trois types d'appel, dans les deux sens (client ↔ chauffeur, client ↔ restaurant, chauffeur ↔ restaurant) ----------
+    R=page('resX','0990000003@t','store'); R.click('#rseg [data-rf="done"]'); R.wait_for_timeout(400)
+    st_=lambda pg: pg.evaluate("window.__speedCX && window.__speedCX.state() && window.__speedCX.state().st")
+    def callFlow(A_, B_, sel, label):
+        A_.bring_to_front(); A_.wait_for_timeout(300); assert A_.query_selector(sel), 'bouton 📞 '+label
+        A_.click(sel); B_.wait_for_timeout(1500); B_.bring_to_front()
+        for i in range(20):
+            if B_.query_selector('#cxcall [data-cx="accept"]'): break
+            B_.wait_for_timeout(250)
+        assert B_.query_selector('#cxcall [data-cx="accept"]'), 'sonnerie chez le destinataire : '+label
+        B_.click('#cxcall [data-cx="accept"]')
+        for i in range(40):
+            B_.wait_for_timeout(250)
+            if st_(A_)=='live' and st_(B_)=='live': break
+        assert st_(A_)=='live' and st_(B_)=='live', 'son dans les deux sens : '+label
+        assert A_.evaluate("!!(document.getElementById('cxaudio')||{}).srcObject") and B_.evaluate("!!(document.getElementById('cxaudio')||{}).srcObject"), 'audio reçu des deux côtés : '+label
+        A_.bring_to_front(); A_.click('#cxcall [data-cx="hang"]'); A_.wait_for_timeout(1500)
+        v=sorted(db(A_)['vcall'].values(), key=lambda x:x['at'])[-1]; assert v['st']=='ended', (label, v)
+        A_.wait_for_timeout(2200); B_.wait_for_timeout(200); print('✓ appel', label, v['dur'], 's')
+    # le chauffeur et le restaurant ont les boutons d'appel (réglages reçus après l'ouverture de l'appli : affichage mis à jour)
+    for pg_ in (D, R): pg_.evaluate("()=>{const K='osgo-demo-db',d=JSON.parse(localStorage.getItem(K));d.config.connect.on=false;localStorage.setItem(K,JSON.stringify(d));window.dispatchEvent(new StorageEvent('storage',{key:K,newValue:JSON.stringify(d)}))}")
+    D.wait_for_timeout(600); assert not D.query_selector('[data-a="cxcall"]'), 'appels désactivés : pas de bouton'
+    for pg_ in (D, R): pg_.evaluate("()=>{const K='osgo-demo-db',d=JSON.parse(localStorage.getItem(K));d.config.connect.on=true;localStorage.setItem(K,JSON.stringify(d));window.dispatchEvent(new StorageEvent('storage',{key:K,newValue:JSON.stringify(d)}))}")
+    D.wait_for_timeout(800); R.wait_for_timeout(300)
+    assert D.query_selector('[data-a="cxcall"][data-w="c"]') and D.query_selector('[data-a="cxcall"][data-w="r"]'), 'chauffeur : 📞 client et restaurant, sans recharger'
+    assert R.query_selector('[data-a="cxcall"][data-id="o1"][data-w="c"]') and R.query_selector('[data-a="cxcall"][data-id="o1"][data-w="p"]'), 'restaurant : 📞 client et chauffeur, sans recharger'
+    callFlow(D, C, '[data-a="cxcall"][data-w="c"]', 'chauffeur → client')
+    callFlow(C, R, '#cmine [data-a="cxcall"][data-id="o1"][data-w="r"]', 'client → restaurant')
+    callFlow(R, C, '[data-a="cxcall"][data-id="o1"][data-w="c"]', 'restaurant → client')
+    callFlow(D, R, '[data-a="cxcall"][data-w="r"]', 'chauffeur → restaurant')
+    callFlow(R, D, '[data-a="cxcall"][data-id="o1"][data-w="p"]', 'restaurant → chauffeur')
     # ---------- 3) messagerie ----------
     C.click('#cmine [data-a="cxmsg"][data-id="o1"][data-w="p"]'); C.wait_for_timeout(700)
     C.fill('.chatm .chatf input:not([type=file])','وين صرت؟'); C.click('.chatm .chatf button.pri'); C.wait_for_timeout(600)
@@ -95,7 +126,7 @@ with sync_playwright() as p:
         C.evaluate("()=>{const b=document.createElement('button');b.dataset.a='cxmsg';b.dataset.id='o1';b.dataset.w='r';b.id='tmpr';document.body.appendChild(b);b.click();}")
     C.wait_for_timeout(700); C.fill('.chatm .chatf input:not([type=file])','بدون بصل لو سمحت'); C.click('.chatm .chatf button.pri'); C.wait_for_timeout(600); C.click('.chatm .chatx')
     assert any(m['txt']=='بدون بصل لو سمحت' for m in db(C).get('chats/o1_resX_c/msgs',{}).values()), 'client ↔ restaurant'
-    R=page('resX','0990000003@t','store'); R.click('#rseg [data-rf="done"]'); R.wait_for_timeout(300)
+    R.bring_to_front(); R.click('#rseg [data-rf="done"]'); R.wait_for_timeout(300)
     R.click('[data-a="cxmsg"][data-id="o1"][data-w="c"]'); R.wait_for_timeout(900); assert 'بدون بصل لو سمحت' in R.inner_text('.chatm'), 'reçu par le restaurant'
     R.click('.chatm .chatx')
     # commande terminée : plus de communication (historique conservé)
