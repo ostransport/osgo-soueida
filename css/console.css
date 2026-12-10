@@ -340,3 +340,4 @@
 .cxmeter{position:relative;height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.cxmeter i{position:absolute;inset-block:0;inset-inline-start:0;background:#16a34a}.cxmeter b{position:absolute;inset-block:0;width:2px;background:rgba(0,0,0,.35)}
 .cxuse.lvl-info .cxmeter i{background:#0a84ff}.cxuse.lvl-warn .cxmeter i{background:#f59e0b}.cxuse.lvl-urgent .cxmeter i,.cxuse.lvl-stop .cxmeter i{background:#dc2626}.cxuse.lvl-stop{border-color:#dc2626!important}
 .cxsbox>b{display:block;margin-bottom:4px}
+.cxdg{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.cxdg p{margin:4px 0}

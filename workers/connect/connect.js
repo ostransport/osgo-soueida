@@ -92,6 +92,7 @@ export function usageOf(u) {
 export async function connectEvent(env, deps, tok, path, b) {
   const f = deps.fetch || fetch, u = await idt(env, f).me(tok); if (!u) return [401, 'connexion requise'];
   const me = u.localId, db = rest(env, f), now = Date.now();
+  if (path === '/c/diag') return connectDiag(env, f, db, me);
   if (path === '/c/start') {
     if (!turnReady(env)) return [503, 'Speed Connect non configuré'];
     const C = await cfg(db); if (!C.on) return [403, 'appels désactivés'];
@@ -159,6 +160,28 @@ export async function endCall(env, f, deps, id, c, me, why, now) {
   return { st, dur: sec };
 }
 
+// consommation TURN du mois (API GraphQL de Cloudflare, jeton « Account Analytics : Read »)
+async function cfUsage(env, f, from, to) {
+  const q = `query($a:String!,$f:Date!,$t:Date!){viewer{accounts(filter:{accountTag:$a}){callsTurnUsageAdaptiveGroups(limit:10000,filter:{date_geq:$f,date_leq:$t}){sum{egressBytes ingressBytes}}}}}`;
+  const r = await f('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + env.CF_ANALYTICS_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, variables: { a: env.CF_ACCOUNT_ID, f: from, t: to } }) });
+  const j = await r.json().catch(() => ({ errors: [{ message: 'réponse illisible (HTTP ' + r.status + ')' }] })); if (!r.ok && !j.errors) j.errors = [{ message: 'HTTP ' + r.status }]; return j;
+}
+// test réel (propriétaire seulement) : génère des identifiants TURN de 30 s puis les révoque, et lit la consommation du mois.
+// Aucun secret n'est renvoyé : seulement « ça marche » ou le message d'erreur de Cloudflare.
+export async function connectDiag(env, f, db, me) {
+  const a = await db.get('admins/' + me).catch(() => null); if (!(a && a.active !== false && (a.role === 'owner' || !a.role))) return [403, 'propriétaire seulement'];
+  const out = { at: Date.now(), turn: { set: turnReady(env) }, cf: { set: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) } };
+  if (out.turn.set) { try { const T = await turnCreds(env, f, 30); out.turn.ok = true; out.turn.relays = T.iceServers.reduce((n, x) => n + x.urls.length, 0); out.turn.proto = [...new Set(T.iceServers.flatMap(x => x.urls.map(u => u.split(':')[0] + (/transport=tcp/.test(u) ? '/tcp' : /transport=udp/.test(u) ? '/udp' : ''))))]; await turnRevoke(env, f, T.username); out.turn.revoked = true; }
+    catch (e) { out.turn.ok = false; out.turn.err = String(e.message).slice(0, 200); } }
+  if (out.cf.set) { try { const now = Date.now(), m = month(now), j = await cfUsage(env, f, m + '-01', day(now));
+      if (j.errors) { out.cf.ok = false; out.cf.err = String(j.errors[0].message || 'erreur').slice(0, 200); }
+      else { const rows = ((((j.data || {}).viewer || {}).accounts || [])[0] || {}).callsTurnUsageAdaptiveGroups || []; out.cf.ok = true; out.cf.egressBytes = rows.reduce((x, r) => x + (+((r.sum || {}).egressBytes) || 0), 0); out.cf.rows = rows.length;
+        await commit(env, f, [{ path: 'connectusage/' + m, set: { cfBytes: out.cf.egressBytes, cfAt: now, cfErr: '' }, merge: true }]); } }
+    catch (e) { out.cf.ok = false; out.cf.err = String(e.message).slice(0, 200); } }
+  await commit(env, f, [{ path: 'connectusage/diag', set: { at: out.at, turnOk: !!out.turn.ok, turnErr: out.turn.err || '', cfOk: !!out.cf.ok, cfErr: out.cf.err || '', by: me }, merge: true }]).catch(() => {});
+  return [200, out];
+}
+
 // ---------- tâche planifiée (toutes les 2 minutes) : appels oubliés, consommation Cloudflare, seuils ----------
 export async function connectCron(env, deps = {}) {
   const f = deps.fetch || fetch, db = rest(env, f), now = Date.now(), out = { swept: 0 };
@@ -172,9 +195,7 @@ export async function connectCron(env, deps = {}) {
   const m = month(now), u0 = await db.get('connectusage/' + m).catch(() => null) || {};
   if (env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN && now - (u0.cfAt || 0) > 10 * 60e3) {
     try {
-      const q = `query($a:String!,$f:Date!,$t:Date!){viewer{accounts(filter:{accountTag:$a}){callsTurnUsageAdaptiveGroups(limit:10000,filter:{date_geq:$f,date_leq:$t}){sum{egressBytes ingressBytes}}}}}`;
-      const r = await f('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + env.CF_ANALYTICS_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, variables: { a: env.CF_ACCOUNT_ID, f: m + '-01', t: day(now) } }) });
-      const j = await r.json(), G = (((j.data || {}).viewer || {}).accounts || [])[0] || {}, rows = G.callsTurnUsageAdaptiveGroups || [];
+      const j = await cfUsage(env, f, m + '-01', day(now)), G = (((j.data || {}).viewer || {}).accounts || [])[0] || {}, rows = G.callsTurnUsageAdaptiveGroups || [];
       if (!j.errors) { const eg = rows.reduce((a, x) => a + (+((x.sum || {}).egressBytes) || 0), 0); await commit(env, f, [{ path: 'connectusage/' + m, set: { cfBytes: eg, cfAt: now, cfErr: '' }, merge: true }]); u0.cfBytes = eg; }
       else await commit(env, f, [{ path: 'connectusage/' + m, set: { cfErr: String(j.errors[0].message || 'erreur').slice(0, 200), cfAt: now }, merge: true }]);
     } catch (e) { await commit(env, f, [{ path: 'connectusage/' + m, set: { cfErr: String(e.message).slice(0, 200), cfAt: now }, merge: true }]).catch(() => {}); }
