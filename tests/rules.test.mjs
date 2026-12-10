@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-17').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-18').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -681,6 +681,9 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   const ag = as('sup');
   await t('call: participants read it', drv.doc('vcall/v1').get(), true);
   await t('call: a stranger cannot read it', thief.doc('vcall/v1').get(), false);
+  await W(d => d.doc('vcall/v3').set({ from: 'cli', to: 'res', tos: ['res', 'stf1'], oid: 'cx1', st: 'ring', at: 1, max: 120 }));
+  await t('call: a restaurant employee who rings can read it', as('stf1').doc('vcall/v3').get(), true);
+  await t('incoming calls query (tos array-contains)', as('stf1').collection('vcall').where('tos', 'array-contains', 'stf1').get(), true);
   await t('call: apps cannot create or change a call (server only)', cli.doc('vcall/v9').set({ from: 'cli', to: 'drv', st: 'live', at: 1, max: 999 }), false);
   await t('call: the duration limit cannot be changed by an app', cli.doc('vcall/v1').update({ max: 999 }), false);
   await t('TURN credentials never readable by apps', cli.doc('vcallsec/v1').get(), false);

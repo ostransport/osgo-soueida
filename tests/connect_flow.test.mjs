@@ -77,6 +77,19 @@ await connectCron(ENV, { sent });
 const al = await Promise.all([50, 75, 90, 95].map(p => get(`alerts/connect_${mon}_${p}`)));
 t('alerts 50 / 75 / 90 / 95 % created once each', al.every(Boolean) && al[3].lvl === 'stop', al);
 await put('connectusage/' + mon, { cfBytes: 0, estBytes: 0 });
+// restaurant appelé : le propriétaire ET ses employés « commandes » sonnent ; le premier qui répond prend l'appel
+await put('connectusage/' + mon, { cfBytes: 0, estBytes: 0 });
+const [C3, S1] = await Promise.all(['c3@x.t', 's1@x.t'].map(user)); await tok(S1);
+await put('staff/' + S1.localId, { rid: R.localId, perms: ['orders'], name: 'Employé' });
+await put('orders/o5', { cid: C3.localId, rid: R.localId, service: 'food', status: 0, no: '305' });
+[s, j] = await ev(C3.idToken, '/c/start', { oid: 'o5', with: 'r' }); const id5 = j.id;
+v = await get('vcall/' + id5); t('restaurant staff ring too (tos)', s === 200 && JSON.stringify(v.tos || '').includes(S1.localId) && JSON.stringify(v.tos || '').includes(R.localId), [s, j, v]);
+t('restaurant staff notified of the incoming call', sent.some(x => x.uid === S1.localId && x.title.includes('Appel entrant')));
+[s, j] = await ev(S1.idToken, '/c/answer', { id: id5 }); t('a restaurant employee answers', s === 200, [s, j]);
+v = await get('vcall/' + id5); t('the employee who answered becomes the participant', v.to === S1.localId && v.st === 'live', v);
+[s, j] = await ev(S1.idToken, '/c/ice', { id: id5 }); t('… and gets TURN credentials', s === 200 && j.iceServers.length, [s, j]);
+[s, j] = await ev(R.idToken, '/c/ice', { id: id5 }); t('the owner who did not answer gets none', s === 403, [s, j]);
+[s, j] = await ev(S1.idToken, '/c/end', { id: id5, why: 'fail-rtc' }); t('a technical failure is recorded with its reason', j.st === 'failed' && (await get('vcall/' + id5)).why === 'fail-rtc', [s, j]);
 // test réel de connexion (propriétaire seulement ; ici TURN simulé, statistiques non configurées)
 [s, j] = await ev(A.idToken, '/c/diag', {}); t('connection test: owner only', s === 403, [s, j]);
 await put('admins/boss', { role: 'owner' }); const B = await user('boss@x.t'); await put('admins/' + B.localId, { role: 'owner' });

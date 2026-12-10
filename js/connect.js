@@ -32,7 +32,7 @@ export function initConnect(ctx) {
       const o = b.oid ? await s.get('orders', b.oid) : null; if (b.oid && (!o || ![0, 1, 2].includes(o.status))) return { ok: false, err: 'commande terminée' };
       const to = b.sup ? ((await s.get('sup', b.sup)) || {})[me === ((await s.get('sup', b.sup)) || {}).uid ? 'asg' : 'uid'] : b.with === 'c' ? o.cid : b.with === 'p' ? o.pid : o.rid;
       if (!to) return { ok: false, err: 'aucun agent' };
-      await s.put('vcall', id, { from: me, to, oid: b.oid || '', sup: b.sup || '', kind: b.with || 's', fr: b.sup ? (me === ((await s.get('sup', b.sup)) || {}).uid ? 'c' : 's') : (o.cid === me ? 'c' : o.pid === me ? 'p' : 'r'), label: o && o.no ? 'n° ' + o.no : '', st: 'ring', at: now, max }); return { ok: true, id, max }; }
+      await s.put('vcall', id, { from: me, to, tos: [to], oid: b.oid || '', sup: b.sup || '', kind: b.with || 's', fr: b.sup ? (me === ((await s.get('sup', b.sup)) || {}).uid ? 'c' : 's') : (o.cid === me ? 'c' : o.pid === me ? 'p' : 'r'), label: o && o.no ? 'n° ' + o.no : '', st: 'ring', at: now, max }); return { ok: true, id, max }; }
     const c = await s.get('vcall', b.id); if (!c) return { ok: false, err: 'appel introuvable' };
     if (p === '/c/answer') { if (c.st !== 'ring') return { ok: false, err: 'appel terminé' }; await s.put('vcall', b.id, { st: 'live', startAt: now }, true); return { ok: true, startAt: now, max: c.max }; }
     if (p === '/c/ice') { const left = Math.floor((c.max * 1000 - (now - c.startAt)) / 1000); return left > 2 ? { ok: true, iceServers: [], left, startAt: c.startAt, max: c.max, demo: true } : { ok: false, err: 'durée dépassée' }; }
@@ -44,7 +44,7 @@ export function initConnect(ctx) {
   // ----- appels entrants (et manqués) -----
   function watch() {
     if (stopIn || !st() || !ctx.uid()) return;
-    stopIn = st().watch('vcall', [['to', '==', ctx.uid()]], d => {
+    stopIn = st().watch('vcall', [['tos', 'array-contains', ctx.uid()]], d => {
       const now = Date.now();
       (d || []).forEach(c => {
         if (c.st === 'ring' && now - c.at < 45000 && !C) incoming(c);
@@ -61,9 +61,13 @@ export function initConnect(ctx) {
   function ringOn(inc) { ringOff(); try { ring = new Audio(inc ? 'sounds/marimba.wav' : 'sounds/court.wav'); ring.loop = true; ring.volume = inc ? 1 : .4; ring.play().catch(() => {}); } catch (e) {} if (inc) try { navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {} }
   function ringOff() { if (ring) { try { ring.pause(); } catch (e) {} ring = null; } try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} }
   // ----- appel sortant : depuis une commande (with = 'c' client, 'p' chauffeur, 'r' restaurant) ou une conversation Speed Support -----
+  function unlockAudio() { const au = document.createElement('audio'); au.autoplay = true; au.setAttribute('playsinline', ''); au.id = 'cxaudio'; document.body.appendChild(au); try { au.muted = false; const p = au.play(); if (p) p.catch(() => {}); } catch (e) {} return au; }
+  // le micro est demandé tout de suite, pendant l'appui (autorisation au bon moment, et erreur claire si refusé)
+  async function micNow() { try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { return null; } }
   async function call({ oid, with: w, sup, name }) {
     if (C) return;
-    C = { id: null, out: true, st: 'start', name: name || (U('with') || {})[w || 's'] || '', w: w || 's' }; draw();
+    C = { id: null, out: true, st: 'start', name: name || (U('with') || {})[w || 's'] || '', w: w || 's' }; C.au = unlockAudio(); draw();
+    C.micP = micNow(); const mic0 = await C.micP; if (!C) { if (mic0) mic0.getTracks().forEach(t => t.stop()); return; } if (!mic0) { ctx.toast && ctx.toast(U('mic')); end('mic', true); return; } C.mic = mic0;
     const r = await api('/c/start', { oid, with: w, sup }).catch(e => ({ ok: false, err: String(e.message || e) }));
     if (!r || !r.ok) { const k = ERR[(r && r.err) || ''] || 'failed'; end(k, true); return; }
     C.id = r.id; C.max = r.max; C.st = 'ring'; draw(); ringOn(false); follow(r.id);
@@ -77,12 +81,13 @@ export function initConnect(ctx) {
   // l'appelé voit qui appelle : le rôle de l'appelant dans la commande (jamais son numéro)
   const revKind = c => c.fr || 's';
   async function accept() {
-    if (!C || C.out || C.st !== 'ring') return; ringOff(); C.st = 'conn'; draw();
-    const r = await api('/c/answer', { id: C.id }).catch(() => null); if (!r || !r.ok) { end('failed'); return; }
+    if (!C || C.out || C.st !== 'ring') return; ringOff(); C.st = 'conn'; C.au = unlockAudio(); draw();
+    C.mic = await micNow(); if (!C) return; if (!C.mic) { ctx.toast && ctx.toast(U('mic')); const id = C.id; end('mic', true); api('/c/end', { id, why: 'mic' }).catch(() => {}); return; }
+    const r = await api('/c/answer', { id: C.id }).catch(() => null); if (!r || !r.ok) { end(r && r.err === 'appel terminé' ? 'missed' : 'failed'); return; }
     await media(false);
   }
   async function decline() { if (!C) return; const id = C.id; ringOff(); end('declined', true); await api('/c/end', { id, why: 'decline' }).catch(() => {}); }
-  async function hangup(why) { if (!C || C.over) return; const id = C.id, k = why === 'timeout' ? 'missed' : why === 'fail' ? 'failed' : C.pc || C.st === 'live' || C.st === 'conn' ? 'ended' : 'cancelled'; if (id) await api('/c/end', { id, why: why || '' }).catch(() => {}); end(k); }
+  async function hangup(why) { if (!C || C.over) return; const id = C.id, k = why === 'timeout' ? 'missed' : /^fail/.test(why || '') ? 'failed' : why === 'mic' ? 'mic' : C.pc || C.st === 'live' || C.st === 'conn' ? 'ended' : 'cancelled'; if (id) await api('/c/end', { id, why: why || '' }).catch(() => {}); end(k); }
   function onState(c) {
     if (!C) return; C.st = c.st === 'live' && C.st === 'conn' ? 'conn' : c.st;
     if (c.st === 'live' && C.out && !C.pc) { ringOff(); clearTimeout(C.tRing); C.st = 'conn'; draw(); media(true); }
@@ -92,33 +97,39 @@ export function initConnect(ctx) {
   // ----- WebRTC (relais TURN seulement) -----
   async function media(offerer) {
     const id = C.id, ice = await api('/c/ice', { id }).catch(() => null);
-    if (!C || C.id !== id) return; if (!ice || !ice.ok) { hangup('fail'); return; }
-    let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
-    catch (e) { ctx.toast && ctx.toast(U('mic')); hangup('fail'); return; }
+    if (!C || C.id !== id) return; if (!ice || !ice.ok) { hangup('fail-ice'); return; }
+    const mic = C.mic || await micNow();
+    if (!mic) { ctx.toast && ctx.toast(U('mic')); hangup('mic'); return; }
     if (!C || C.id !== id) { mic.getTracks().forEach(t => t.stop()); return; }
     const pc = new RTCPeerConnection({ iceServers: ice.iceServers || [], iceTransportPolicy: ice.demo ? 'all' : 'relay', bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' });
     C.pc = pc; C.mic = mic; C.deadline = Date.now() + ice.left * 1000; C.max = ice.max;
     mic.getAudioTracks().forEach(t => { const s = pc.addTrack(t, mic); try { const p = s.getParameters(); p.encodings = [{ ...(p.encodings && p.encodings[0]), maxBitrate: 24000, priority: 'high', networkPriority: 'high' }]; s.setParameters(p).catch(() => {}); } catch (e) {} });
-    const au = document.createElement('audio'); au.autoplay = true; au.setAttribute('playsinline', ''); au.id = 'cxaudio'; document.body.appendChild(au); C.au = au;
-    pc.ontrack = e => { au.srcObject = e.streams[0]; au.play().catch(() => {}); };
+    const au = C.au || unlockAudio(); C.au = au;
+    pc.ontrack = e => { au.srcObject = e.streams[0] || new MediaStream([e.track]); au.play().catch(() => {}); };
     pc.onicecandidate = e => { if (e.candidate) sig('cand', JSON.stringify(e.candidate)); };
     pc.onconnectionstatechange = () => { if (!C || C.pc !== pc) return; const s = pc.connectionState;
-      if (s === 'connected') { C.st = 'live'; C.weak = false; draw(); } else if (s === 'disconnected') { C.weak = true; draw(); } else if (s === 'failed') hangup('fail'); };
-    const seen = new Set();
-    C.stopSig = st().watch('vcall/' + id + '/sig', [], async d => {
-      for (const m of (d || []).sort((a, b) => a.at - b.at)) {
+      if (s === 'connected') { C.st = 'live'; C.weak = false; clearTimeout(C.tConn); draw(); } else if (s === 'disconnected') { C.weak = true; draw(); } else if (s === 'failed') hangup('fail-rtc'); };
+    // pas de son au bout de 25 s : échec clair (et enregistré pour Speed Admin) au lieu d'un appel muet
+    C.tConn = setTimeout(() => { if (C && C.pc === pc && pc.connectionState !== 'connected') hangup('fail-rtc'); }, 25000);
+    // signalisation traitée DANS L'ORDRE : les candidats qui arrivent avant l'offre / la réponse sont gardés puis ajoutés
+    const seen = new Set(), wait = []; let q = Promise.resolve();
+    const remote = () => !!pc.remoteDescription && !!pc.remoteDescription.type;
+    const handle = async m => {
+      if (m.t === 'offer' && !offerer && !remote()) { await pc.setRemoteDescription({ type: 'offer', sdp: m.d }); const a = await pc.createAnswer(); a.sdp = tuneOpus(a.sdp); await pc.setLocalDescription(a); sig('answer', a.sdp); }
+      else if (m.t === 'answer' && offerer && !remote()) await pc.setRemoteDescription({ type: 'answer', sdp: m.d });
+      else if (m.t === 'cand') { const c = JSON.parse(m.d); if (!remote()) { wait.push(c); return; } await pc.addIceCandidate(c).catch(e => console.warn('cand', e)); }
+      if (remote() && wait.length) for (const c of wait.splice(0)) await pc.addIceCandidate(c).catch(e => console.warn('cand', e));
+    };
+    C.stopSig = st().watch('vcall/' + id + '/sig', [], d => {
+      for (const m of (d || []).sort((a, b) => a.at - b.at || (a.t === 'cand') - (b.t === 'cand'))) {
         if (seen.has(m.id) || m.by === ctx.uid()) continue; seen.add(m.id);
-        try {
-          if (m.t === 'offer' && !offerer) { await pc.setRemoteDescription({ type: 'offer', sdp: m.d }); const a = await pc.createAnswer(); a.sdp = tuneOpus(a.sdp); await pc.setLocalDescription(a); sig('answer', a.sdp); }
-          else if (m.t === 'answer' && offerer && !pc.currentRemoteDescription) await pc.setRemoteDescription({ type: 'answer', sdp: m.d });
-          else if (m.t === 'cand') await pc.addIceCandidate(JSON.parse(m.d)).catch(() => {});
-        } catch (e) { console.warn('connect', e); }
+        q = q.then(() => C && C.pc === pc ? handle(m) : null).catch(e => console.warn('connect', e));
       }
     });
     if (offerer) { const o = await pc.createOffer({ offerToReceiveAudio: true }); o.sdp = tuneOpus(o.sdp); await pc.setLocalDescription(o); sig('offer', o.sdp); }
     tick();
   }
-  function sig(t, d) { if (!C || !C.id) return; st().put('vcall/' + C.id + '/sig', 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { by: ctx.uid(), t, d: String(d).slice(0, 20000), at: Date.now() }).catch(() => {}); }
+  function sig(t, d) { if (!C || !C.id) return; st().put('vcall/' + C.id + '/sig', 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { by: ctx.uid(), t, d: String(d).slice(0, 20000), at: Date.now() }).catch(e => { console.warn('sig', e); if (t !== 'cand' && C && !C.over) hangup('fail-sig'); }); }
   // ----- compte à rebours : avertissement à 15 s de la fin, coupure à la limite (le serveur coupe aussi le relais) -----
   function tick() {
     clearInterval(C.tk); C.tk = setInterval(() => {
@@ -131,7 +142,7 @@ export function initConnect(ctx) {
   }
   function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 660; o.connect(g); g.connect(a.destination); g.gain.value = .06; o.start(); o.stop(a.currentTime + .25); } catch (e) {} }
   function cleanup() { if (!C) return; clearInterval(C.tk); clearTimeout(C.tRing); if (C.stopSig) C.stopSig(); if (stopOut) { stopOut(); stopOut = null; } if (C.pc) try { C.pc.close(); } catch (e) {} if (C.mic) C.mic.getTracks().forEach(t => t.stop()); if (C.au) C.au.remove(); ringOff(); }
-  function end(k, quick) { if (!C || C.over) return; cleanup(); const name = C.name; C = { st: 'over', msg: U(k) || U('ended'), name, over: true }; draw(); setTimeout(() => { if (C && C.over) { C = null; draw(); } }, quick ? 2600 : 1800); }
+  function end(k, quick) { if (!C || C.over) return; if (C.mic && !C.pc) C.mic.getTracks().forEach(t => t.stop()); if (C.au && !C.pc) C.au.remove(); cleanup(); const name = C.name; C = { st: 'over', msg: U(k) || U('ended'), name, over: true }; draw(); setTimeout(() => { if (C && C.over) { C = null; draw(); } }, quick ? 2600 : 1800); }
   // ----- écran d'appel -----
   function draw() {
     let el = document.getElementById('cxcall');
