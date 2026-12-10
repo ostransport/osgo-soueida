@@ -65,6 +65,15 @@ for u, path in [(re.search(r"SEC_URL = '([^']+)'", cfgjs).group(1), '/health'), 
     for host in [GH, CF]:
         s, h, _, dt, _ = get(u + '/v/send', 'OPTIONS', {'Origin': host, 'Access-Control-Request-Method': 'POST'})
         mark(s in (200, 204) and h.get('Access-Control-Allow-Origin') == host, f'{u.split("//")[1].split(".")[0]} accepte {host.split("//")[1]} (CORS {s}, {h.get("Access-Control-Allow-Origin")})')
+# ---------- inventaire DNS (à recopier tel quel chez Cloudflare avant de changer les serveurs de noms) ----------
+import subprocess
+print('\nInventaire DNS actuel de speedsweida.com (serveur 1.1.1.1)')
+names = ['speedsweida.com', 'www', 'pro', 'support', 'driver', 'store', 'fleet', 'mail', 'webmail', 'autodiscover', 'autoconfig', 'ftp', '_dmarc', 'ovhmo-selector-1._domainkey', 'ovhmo-selector-2._domainkey', '_autodiscover._tcp', '_imaps._tcp', '_submission._tcp']
+for n in names:
+    fq = n if n.endswith('speedsweida.com') else n + '.speedsweida.com'
+    for t in (['NS', 'SOA', 'A', 'AAAA', 'MX', 'TXT', 'CAA'] if n == 'speedsweida.com' else ['CNAME', 'A', 'TXT'] if not n.startswith('_') or n == '_dmarc' else ['SRV']):
+        out = subprocess.run(['dig', '+short', '@1.1.1.1', fq, t], capture_output=True, text=True).stdout.strip().replace('\n', ' | ')
+        if out: print(f'  {fq:42} {t:5} {out}')
 # ---------- 4. temps de réponse ----------
 print('\n4. Temps de réponse (machine de test GitHub, 5 essais, médiane)')
 for host in [GH, CF] + EXTRA:
