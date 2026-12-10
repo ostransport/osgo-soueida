@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-18 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-19 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -160,15 +160,12 @@ service cloud.firestore {
     // Téléphones et code de retrait d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant / magasin concerné ; l'équipe « orders »
     match /contacts/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
-      // Speed Connect : quand l'administration active le masquage (config/connect.hidePh = true, avec les appels dans l'appli),
-      // les numéros ne passent plus entre utilisateurs ; le restaurant garde le numéro des commandes qu'il a lui-même saisies
-      function phHidden() { return exists(/databases/$(db)/documents/config/connect) && get(/databases/$(db)/documents/config/connect).data.get('hidePh', false) == true; }
-      allow read: if authed() && (resource.data.cid == me() || canR('orders')
-                  || ((resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && (!phHidden() || ord().get('src', '') == 'store'))
-                  || (!phHidden() && ((ord().get('pid', '') == me() && ord().status in [1, 2, 3]) || ord().get('rid', '') == me())));
-      allow create: if authed() && request.resource.data.cid == me() && ord().cid == me();
-      allow update: if authed() && ((resource.data.cid == me() && request.resource.data.cid == me())
-                  || (ord().get('pid', '') == me() && ord().status in [1, 2] && changes(['pphone'])));
+      // Numéros de téléphone d'une commande : JAMAIS lisibles entre utilisateurs (Speed Connect : appels et messages dans l'appli).
+      // Lisibles seulement par l'équipe Speed autorisée, et par le restaurant pour les commandes qu'il a lui-même saisies (client au téléphone).
+      allow read: if canR('orders') || can('support') || can('clients')
+                  || (authed() && ord().get('src', '') == 'store' && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')));
+      allow create: if authed() && request.resource.data.cid == me() && ord().cid == me() && !('pphone' in request.resource.data);
+      allow update: if authed() && resource.data.cid == me() && request.resource.data.cid == me() && !('pphone' in request.resource.data);
       allow delete: if can('orders');
     }
     // Appel de l'admin à un chauffeur hors ligne : seulement une date (aucune donnée personnelle) ; lu sans connexion par l'appli fermée
@@ -815,7 +812,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-18';
+      allow get: if v == '2026-12-19';
     }
     // ---------- Speed Connect : appels audio (le serveur crée et termine les appels ; jamais de son enregistré) ----------
     match /vcall/{id} {

@@ -606,7 +606,7 @@ function renderClientForm() {
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
 // Speed Connect : appels et messages dans l'appli (config/connect : on = appels actifs, hidePh = numéros masqués entre utilisateurs)
 let CXC = {}, CX = null;
-const HIDEPH = () => CXC.hidePh === true, CXON = () => CXC.on === true;
+const HIDEPH = () => true, CXON = () => CXC.on === true; // numéros jamais affichés entre utilisateurs (définitif)
 // boutons « 📞 اتصال » et « 💬 مراسلة » vers une personne de la commande (w : c client, p chauffeur, r restaurant) — jamais de numéro
 const cxBtns = (o, w, who) => { if (![0, 1, 2].includes(o.status)) return ''; const lbl = who ? ' · ' + who : '';
   return `<div class="cxrow" data-cxw="${w}">${CXON() ? `<button type="button" class="cxbtn call" data-a="cxcall" data-id="${esc(o.id)}" data-w="${w}">📞 ${esc(t('cxCall'))}<small>${esc(lbl)}</small></button>` : ''}<button type="button" class="cxbtn msg" data-a="cxmsg" data-id="${esc(o.id)}" data-w="${w}">💬 ${esc(t('cxMsg'))}<small>${esc(lbl)}</small>${cxUnread(o, w) ? ' <i class="badge">●</i>' : ''}</button></div>`; };
@@ -919,9 +919,8 @@ function renderPro() {
   if (isReg('pro') && proSt === 'approved' && !!me.busy !== !!(cur.length || me.chkDue)) { me.busy = !!(cur.length || me.chkDue); saveMe(); }
   // coordonnées du client : lisibles seulement par le chauffeur accepté ; on lui donne aussi le numéro du chauffeur
   const cid0 = cur.length ? (cur.find(x => x.id === curSel) || cur[0]).id : null;
-  if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = cid0 ? store.watchDoc('contacts', cid0, d => { curCT = d; const ph = me.phone || (acct && acct.pro && acct.pro.ph) || ''; if (d && !d.pphone && ph) store.put('contacts', cid0, { pphone: ph }, true).catch(() => {}); if (view() === 'pro') renderPro(); }) : null; }
-  cur.forEach(x => { if (x.id !== cid0 && !pphDone.has(x.id)) { pphDone.add(x.id); store.put('contacts', x.id, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); } });
-  if (cid0 && !pphDone.has(cid0)) { pphDone.add(cid0); store.put('contacts', cid0, { pphone: me.phone || (acct && acct.pro && acct.pro.ph) || '' }, true).catch(() => {}); }
+  if (cid0 !== curCTid) { if (curCTstop) curCTstop(); curCT = null; curCTid = cid0; curCTstop = null; } // numéros : plus échangés (Speed Connect)
+  // (le numéro du chauffeur n'est plus écrit pour le client : appels et messages passent par Speed Connect)
   // course proposée automatiquement à ce chauffeur (taxi, repas)
   if (isReg('pro') && proSt === 'approved') countAccepted(cur);
   const inc = (!cur.length || (cur.length === 1 && cur[0].service === 'food')) && !me.chkDue && me.online && proSt === 'approved' ? orders.find(o => o.status === 0 && SV[o.service]?.k === 'now' && o.disp && o.disp.pid === UID && o.disp.until > Date.now() && (!cur.length || o.disp.stack) && !(o.disp.adm ? false : myRefused(o.id))) : null;
@@ -980,7 +979,6 @@ function renderPro() {
     ${o.stops && o.stops.length ? `<div class="stl">${o.stops.map((x, i) => `<span class="${i < (o.si || 0) ? 'ok' : i === ns ? 'on' : ''}">${i < (o.si || 0) ? '✓' : i + 1} ${esc(nm(x.v))}${(o.wl || []).find(w => w.i === i) ? ' · ⏱ ' + esc(t('minS', o.wl.find(w => w.i === i).m)) : ''}</span>`).join('')}<span class="${ns < 0 && o.status === 2 ? 'on' : ''}">🏁 ${esc(nm(o.to))}</span></div>` : ''}
     ${o.title ? `<div><b>${esc(o.title)}</b></div>` : ''}${o.desc ? `<div class="note">${esc(o.desc)}</div>` : ''}${items(o)}
     ${o.prepaid ? `<div class="note"><b>${esc(t('payPre', eur(o.fee)))}</b></div>` : o.paid !== 'wallet' && o.service === 'food' && o.sub != null ? `<div class="note"><b>${esc(t('payResto', eur(o.sub), eur(o.total)))}</b></div>` : WAL.proLine(o)}${rstLine(o)}${o.status === 1 ? readyLine(o) : ''}
-    ${o.rid && !isSample(o.rid) ? (() => { const rs0 = restos.find(x => x.id === o.rid) || {}, rb = o.bid && (rs0.branches || []).find(b => b.id === o.bid), rs = { phone: (rb && rb.ph) || rs0.phone }; return rs.phone ? `<a class="lnk" href="tel:${esc(rs.phone)}">📞 ${esc(t('callResto'))}</a>` : ''; })() : ''}
 
     ${o.wa ? `<div class="waitbox"><b data-since="${o.wa}">⏱ ${esc(t('minS', waitMin(o.wa)))}</b><span>${esc(t('wFree', WFREE()))}${WRATE() ? ' · ' + esc(t('wRate', eur(WRATE()))) : ''}</span></div>` : ''}
     ${o.service === 'taxi' && o.status === 1 && !o.wa ? `<button type="button" class="txtb arrb" data-a="pickArr" data-id="${esc(o.id)}">📍 ${esc(t('arrPick'))}</button>` : ''}
@@ -1434,7 +1432,7 @@ function renderResto() {
   $('#rmenu').innerHTML = `<datalist id="mcats">${[...new Set(rme.menu.map(x => x.cat).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>` + (rme.menu.length ? byCat(rme.menu).map(([c, L]) => (c ? `<h3 class="mcat">${esc(c)} <span class="note">${L.length}</span></h3>` : '') + L.map(m => `<div class="card mi ${m.av === false ? 'off' : ''}">${okImg(m.ph) ? `<img class="mimg" src="${esc(m.ph)}" alt="">` : `<label class="mimg nop"><input type="file" accept="image/*" hidden data-mph="${esc(m.id)}">📷</label>`}<span><b>${esc(m.n)}</b><span class="note">${eur(m.p)}</span>${okImg(m.ph) ? '' : `<small class="err">${esc(t('noPhotoWarn'))}</small>`}</span><details class="mopt"><summary>⚙️ ${esc(t('optEdit'))}${hasOpt(m) ? ' ✓' : ''}${m.stock != null && m.stock !== '' ? ` · 📦 ${esc(String(m.stock))}` : ''}</summary><div class="row"><label><span>${esc(t('mCat'))}</span><input data-mcat="${esc(m.id)}" maxlength="30" value="${esc(m.cat || '')}" list="mcats"></label><label><span>${esc(t('mStock'))}</span><input data-mstk="${esc(m.id)}" type="number" min="0" step="1" value="${m.stock ?? ''}" placeholder="∞"></label></div><label><span>🍱 ${esc(t('mCombo'))}</span><input data-mcmb="${esc(m.id)}" maxlength="160" value="${esc((m.combo || []).join(', '))}" placeholder="${esc(t('mComboPh'))}"></label><label><span>${esc(t('optSize'))}</span><textarea rows="3" data-msz="${esc(m.id)}" placeholder="${esc(t('optSzPh'))}">${esc(fmtOpts(m.sz))}</textarea></label><label><span>${esc(t('optX'))}</span><textarea rows="3" data-mx="${esc(m.id)}" placeholder="${esc(t('optXPh'))}">${esc(fmtOpts(m.x))}</textarea></label><p class="note">${esc(t('optHow'))}</p><button data-a="mopt" data-id="${esc(m.id)}">${esc(t('save'))}</button></details><button data-a="mav" data-id="${esc(m.id)}">${esc(m.av === false ? t('soldOut') : t('avail'))}</button><button data-a="mdel" data-id="${esc(m.id)}" aria-label="${esc(t('remove'))}">×</button></div>`).join('')).join('') : `<div class="empty">${esc(t('menuEmpty'))}</div>`);
 }
 let lastNew = 0;
-function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name, phone: rme.phone } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: rme.branches || [], updatedAt: rme.updatedAt }, !create); }
+function saveResto(create) { if (STF && !sp('menu')) return; rme.updatedAt = Date.now(); ls.set('osgo-resto', JSON.stringify(rme)); if (rme.name && store && isReg('resto')) put('restos', rid0(), { ...(create ? { status: 'pending' } : {}), ...(!STF && acct && acct.resto ? { owner: acct.resto.fn + ' ' + acct.resto.ln, name: rme.name } : {}), at: rme.at, cui: rme.cui || 'other', ...(restoSt === 'approved' ? { open: rme.open } : create || restoSt ? { open: false } : {}), menu: rme.menu, hours: rme.hours || {}, minOrd: +rme.minOrd || 0, busy: rme.busy || null, promo: rme.promo || null, branches: (rme.branches || []).map(({ ph, ...b }) => b), updatedAt: rme.updatedAt }, !create); }
 // L'administration n'a pas de lien : seulement l'adresse secrète ADMIN_ROUTE (voir config.js)
 // 3 plateformes : Speed Go (clients), Speed Driver (chauffeurs), Speed Store (restaurants, commerces).
 // /driver/ et /store/ (ou ?app=… dans les applis Android) ouvrent directement la bonne appli, sans passer par l'accueil.
@@ -1596,7 +1594,7 @@ const SPRO = initSpro({ $, esc, t, lang: () => lang, loc: () => LOC[lang], me: (
   isJob: o => (SV[o.service] || {}).k === 'job', svcSkills: s => (SV[s] || {}).s || [], svcName: k => (T[lang].svc || {})[k] || k, skName: k => (T[lang].sk || {})[k] || (T[lang].svc || {})[k] || k, emo: k => EMO[k] || '✨',
   dist: o => { const a = P[me.at] || P['soueida-centre'], b = pt(o, 'from'); return a && b ? haversine(a, b) : 0; }, km: d => kmf(d) + ' km', where: o => placeLabel(o, 'from'),
   net: o => net(o), commOf: o => ofBase(o) * comm / 100 * stackF(o), chatBtn: (oid, pid, l) => chatBtn(oid, pid, false, l),
-  contact: o => `<button data-spcall="${esc(o.id)}">📞 ${esc(t('call') || 'Appeler')}</button>`,
+  contact: o => cxBtns(o, 'c', t('cxWho').c),
   placeOpts: v => placeOptsHtml().replace(`value="${v || me.at}"`, `value="${v || me.at}" selected`),
   photo: (title, facing) => takePhoto({ title, hint: '', facing, txt: { shot: t('takePhoto'), retake: t('retake'), use: t('usePhoto'), close: t('closeCam'), camErr: t('camErr') } }),
   state: () => { if (!store || acct === null) return 'auth'; if (store.anon && !store.isAdmin) return 'auth'; if (store.isAdmin || !roleOk('pro')) return 'wrong'; if (!isReg('pro')) return 'form'; return proSt === 'approved' ? 'ok' : (proSt || 'pending'); },
@@ -1611,7 +1609,7 @@ const SPRO = initSpro({ $, esc, t, lang: () => lang, loc: () => LOC[lang], me: (
   quote: (o, price, msg, when) => put('offers', newId('f'), { oid: o.id, cid: o.cid, pid: UID, pname: me.name, pav: myAv || '', prate: proRate(), price, msg, ...(when ? { when } : {}), pro: true, createdAt: Date.now() }),
   saveProf: async p => { me = { ...me, ...p, atSet: true, radSet: true }; ls.set('osgo-pro', JSON.stringify(me)); await put('pros', UID, { skills: p.skills, at: p.at, rad: p.rad, bio: p.bio, updatedAt: Date.now() }, true); },
   afterEarn: () => {}, afterProfile: () => { try { renderSupport(); renderTickets(); } catch (e) {} } });
-document.addEventListener('click', async e => { const b = e.target.closest('[data-spcall]'); if (!b) return; const c = await store.get('contacts', b.dataset.spcall).catch(() => null); if (c && c.cphone) location.href = 'tel:' + String(c.cphone).replace(/[^+0-9]/g, ''); else b.textContent = '—'; });
+// (Speed Pro : l'ancien appel téléphonique du client est remplacé par Speed Connect)
 const FLEET = initFleet({ rate: () => R(), $, esc, t, native: NATIVE, lang: () => lang, store: () => store, orders: () => orders, money: n => eur2(n), net: o => net(o), where: o => placeLabel(o, 'from') + (o.to ? ' → ' + placeLabel(o, 'to') : ''),
   weekStart: ts => STM.weekStart(ts), reg: () => isReg('fleet') || !!FST, fstaff: () => FST, setFstaff: n => { FST = n; ls.set('osgo-fstaff', JSON.stringify(n)); location.reload(); }, due: o => o.status === 3 && o.paid !== 'wallet' ? ofBase(o) * comm / 100 * stackF(o) : 0, rerender: () => { if (view() === 'fleet') FLEET.render(); },
   state: () => { if (!store || acct === null) return 'auth'; if (store.anon && !store.isAdmin) return 'auth'; return store.isAdmin || !roleOk('fleet') ? 'wrong' : 'ok'; },
@@ -2410,11 +2408,11 @@ route_();
   if (STF || acctRole() === 'staff') store.watchDoc('staff', UID, d => {
     if (!d) { if (STF) { STF = null; ls.set('osgo-staff', ''); try { localStorage.removeItem('osgo-staff'); } catch (e) {} alert(t('sjGone')); location.reload(); } return; }
     const n = { rid: d.rid, perms: d.perms || [], name: d.name || '' }, ch = !STF || STF.rid !== n.rid; STF = n; ls.set('osgo-staff', JSON.stringify(n)); if (ch) startRestoWatch(n.rid); render(); });
-  store.watch('contacts', [['cid', '==', UID]], d => { CT = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'client') renderClient(); });
+  // contacts (numéros) : lisibles seulement par l'équipe Speed ; les applis n'en ont plus besoin
   CHAT.watch();
   function startRestoWatch(rid) {
   if (RW.rid === rid) return; RW.stop.forEach(f => { try { f && f(); } catch (e) {} }); RW.rid = rid; RW.stop = [];
-  RW.stop.push(store.watch('contacts', [['rid', '==', rid]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); }));
+
   RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; mergeOrders(); }));
   if (!STF) { RW.stop.push(store.watch('staff', [['rid', '==', rid]], d => { STAFF = d || []; renderStaff(); })); RW.stop.push(store.watch('sinv', [['rid', '==', rid]], d => { SINV = (d || []).filter(x => !x.used); renderStaff(); })); }
   RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null; ls.set('osgo-restost', restoSt || '');

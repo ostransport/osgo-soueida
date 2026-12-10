@@ -20,7 +20,7 @@ seed={'config':{'connect':{'on':True,'hidePh':True,'max':MAX}},
              'drvX':{'role':'pro','pro':{'fn':'Kamal','ln':'K','ph':'0990000001'}},
              'resX':{'role':'resto','resto':{'fn':'Sami','ln':'A','ph':'0990000003','rn':'Chez Sami','ra':'soueida-centre'}}},
   'pros':{'drvX':{'name':'Kamal K','status':'approved','skills':['food','taxi'],'veh':1,'at':'soueida-centre','rad':10}},
-  'restos':{'resX':{'name':'Chez Sami','status':'approved','open':True,'at':'soueida-centre','cui':'grill','menu':[{'id':'m1','n':'Shawarma','p':2,'av':True}]}},
+  'restos':{'resX':{'name':'Chez Sami','phone':'0933000111','branches':[{'id':'b1','at':'shahba','ph':'0933000222','on':True}],'status':'approved','open':True,'at':'soueida-centre','cui':'grill','menu':[{'id':'m1','n':'Shawarma','p':2,'av':True}]}},
   'contacts':{'o1':{'cid':'cliX','cphone':'0991234567','pphone':'0990000001','rid':'resX'}},
   'orders':{'o1':{'service':'food','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','rid':'resX','rname':'Chez Sami','rstatus':'ready','status':2,'from':'soueida-centre','to':'shahba','total':6,'sub':4,'fee':2,'createdAt':now-600000,'no':'201','items':[{'n':'Shawarma','q':2,'p':2}],'cphone':'0991234567','pphone':'0990000001'},
             'o2':{'service':'taxi','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','status':3,'from':'soueida-centre','to':'shahba','total':4,'createdAt':now-86400000,'doneAt':now-80000000,'no':'202'}}}
@@ -43,6 +43,10 @@ with sync_playwright() as p:
     assert '0990000001' not in C.content() and 'tel:0990' not in C.content(), 'numéro du chauffeur jamais affiché au client'
     assert '0991234567' not in D.inner_text('body') and not D.query_selector('a[href^="tel:0991"]'), 'numéro du client jamais affiché au chauffeur'
     assert D.query_selector('[data-a="cxcall"][data-w="c"]') and D.query_selector('[data-a="cxmsg"][data-w="r"]'), 'chauffeur : appeler le client, écrire au restaurant'
+    # chacun ne voit que son propre numéro (son compte), jamais celui des autres
+    for pg_,who,others in ((C,'client',('0933000111','0933000222','0990000001')),(D,'chauffeur',('0933000111','0933000222','0991234567'))):
+        html=pg_.content(); assert not any(n in html for n in others), 'aucun numéro d’un autre utilisateur ('+who+')'
+    assert not D.query_selector('#v-pro a[href^="tel:09"]') and not C.query_selector('#cmine a[href^="tel:09"]'), 'plus de lien d’appel téléphonique entre utilisateurs'
     # ---------- 2) appel client → chauffeur, coupure automatique ----------
     C.click('#cmine [data-a="cxcall"][data-id="o1"]'); C.wait_for_timeout(1200)
     assert C.is_visible('#cxcall') and 'يرن' in C.inner_text('#cxcall'), 'appel sortant : ça sonne'

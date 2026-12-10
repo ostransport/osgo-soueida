@@ -223,6 +223,17 @@ export function initAdmin(ctx) {
       <div class="tkth">${(k.msgs || []).map(m => `<div class="tkm ${m.by === 'a' ? 'u' : 'a'}"><small>${esc(m.by === 'a' ? 'Speed' : k.name || '')} · ${esc(new Date(m.at).toLocaleString())}</small><p>${esc(m.txt)}</p></div>`).join('')}</div>
       <div class="row"><input data-tkr="${esc(k.id)}" maxlength="600" placeholder="${esc(t('tk_reply'))}"><button class="pri" data-aa="tk-rep" data-id="${esc(k.id)}">${esc(t('tk_send'))}</button><button data-aa="tk-close" data-id="${esc(k.id)}">${esc(t('tk_close'))}</button></div><div class="row">${asgOpts(k)}</div></details>`).join('')}</section>`;
   }
+  // une fois par session d'administration : retire les numéros encore présents dans des données lisibles par les utilisateurs
+  // (le numéro reste dans la fiche privée de chacun, lisible par l'équipe seulement)
+  let scrubbed = false;
+  async function scrubPhones() {
+    if (scrubbed) return; scrubbed = true; const st = store();
+    if (can('restos')) for (const r of ctx.restos().filter(x => !String(x.id).startsWith('sample'))) {
+      const br = (r.branches || []).some(b => b && b.ph);
+      if (r.phone || br) await st.put('restos', r.id, { phone: '', ...(br ? { branches: r.branches.map(({ ph, ...b }) => b) } : {}) }, true).catch(() => {});
+    }
+    if (can('orders')) for (const o of ctx.orders().filter(x => x.cphone || x.pphone)) await st.put('orders', o.id, { cphone: '', pphone: '' }, true).catch(() => {});
+  }
   function supSummary() {
     if (!(can('support') || canR('orders') || can('clients'))) return '';
     const old = (S.tk || []).filter(k => k.st !== 'closed').length, n = supN;
@@ -369,12 +380,12 @@ export function initAdmin(ctx) {
   }
   function restos() {
     const f = S.f.restos, o = ctx.orders();
-    const list = ctx.restos().filter(r => (f === 'all' || (f === 'open' ? r.open && r.status === 'approved' : (r.status || 'pending') === f)) && qmatch('restos', r.name, r.owner, r.phone));
+    const list = ctx.restos().filter(r => (f === 'all' || (f === 'open' ? r.open && r.status === 'approved' : (r.status || 'pending') === f)) && qmatch('restos', r.name, r.owner, r.phone, (priv(r.id).resto || {}).ph));
     return reqList('resto', 'r-file') + `<div class="fbar">${chips('restos', [['pending', t('f_pending')], ['approved', t('f_approved')], ['open', t('f_open')], ['suspended', t('f_suspended')], ['rejected', t('f_rejected')], ['all', t('all')]])}${searchBox('restos')}</div>`
       + (list.length ? `<div class="alist">${list.map(r => {
         const sales = o.filter(x => x.rid === r.id && x.status >= 0 && ['accepted', 'ready'].includes(x.rstatus) && new Date(x.createdAt || 0).toDateString() === today()).reduce((s, x) => s + (+x.sub || 0), 0);
         return `<div class="card"><div class="oh"><span>${esc(r.name || '')}</span><span class="st ${stCls(r.status)}">${esc(stLabel(r.status))}</span></div>
-        <div class="note">${esc(r.owner || '')} · ${esc(r.phone || '')} · ${esc(nm(r.at))}</div>
+        <div class="note">${esc(r.owner || '')} · ${esc(r.phone || (priv(r.id).resto || {}).ph || '')} · ${esc(nm(r.at))}</div>
         <div class="note">${esc(r.open ? t('rOpen') : t('rClosed'))} · ${esc(t('menuN', (r.menu || []).length))} · ${esc(t('salesToday'))} ${eur(sales)}</div>
         ${(r.branches || []).length ? `<div class="note">🏬 ${esc(t('br_l', r.branches.length))}: ${r.branches.map(b => esc(nm(b.at)) + (b.on === false ? ' (✕)' : '') + (b.ph ? ' · ' + esc(b.ph) : '')).join(' — ')}</div>` : ''}
         ${dossier('r', r)}
@@ -598,7 +609,7 @@ export function initAdmin(ctx) {
     const hit = (...v) => v.some(x => String(x || '').toLowerCase().includes(q)), R = [];
     if (canR('orders')) ctx.orders().filter(o => hit(o.no, o.id, o.cname, o.pname, o.rname)).slice(0, 6).forEach(o => R.push(['orders', o.no || o.id, `#${o.no || o.id.slice(0, 6)}`, [o.cname, o.pname, o.rname].filter(Boolean).join(' · ')]));
     if (canR('drivers')) (S.allPros.length ? S.allPros : ctx.pros()).filter(p => hit(p.name, p.plate, priv(p.id).pro && priv(p.id).pro.ph)).slice(0, 5).forEach(p => R.push(['drivers', p.name, p.name, t('s_drivers')]));
-    if (canR('restos')) ctx.restos().filter(x => hit(x.name, x.phone, x.owner)).slice(0, 5).forEach(x => R.push(['restos', x.name, x.name, t('s_restos')]));
+    if (canR('restos')) ctx.restos().filter(x => hit(x.name, x.phone || (priv(x.id).resto || {}).ph, x.owner)).slice(0, 5).forEach(x => R.push(['restos', x.name, x.name, t('s_restos')]));
     if (canR('clients')) (S.privs || []).filter(x => x.client && hit(x.client.fn, x.client.ln, x.client.ph)).slice(0, 5).forEach(x => R.push(['clients', x.client.fn || '', ((x.client.fn || '') + ' ' + (x.client.ln || '')).trim(), t('s_clients')]));
     if (canR('drivers')) (S.fleets || []).filter(x => hit(x.name, x.owner, x.phone)).slice(0, 3).forEach(x => R.push(['fleets', x.name, x.name, t('s_fleets')]));
     box.hidden = false; box.innerHTML = R.length ? R.map(([k, v, a, b]) => `<button data-gs="${esc(k)}" data-gv="${esc(v)}">${ico(k)}<span><b>${esc(a)}</b> <small>${esc(b)}</small></span></button>`).join('') : `<p class="note" style="padding:12px">${esc(t('none'))}</p>`;
@@ -792,13 +803,15 @@ export function initAdmin(ctx) {
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-18').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-19').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });
     if (isOwner()) st.watch('admins', [], d => { S.admins = d; ctx.rerender(); });
     if (can('orders') || can('clients') || can('support')) st.watch('tickets', [], d => { S.tk = d || []; ctx.rerender(); });
     if (can('support') || canR('orders') || can('clients')) startDesk();
+    // numéros masqués entre utilisateurs : anciennes données nettoyées (fiches publiques des restaurants, anciennes commandes)
+    if (can('restos') || can('orders')) setTimeout(scrubPhones, 8000);
     if (can('marketing') || canR('settings')) st.watch('banners', [], d => { S.ban = d || []; ctx.rerender(); });
     if (can('marketing') || canR('finance')) st.watch('coupons', [], d => { S.cpns = d || []; ctx.rerender(); });
     if (can('orders')) st.watch('sos', [], d => { S.sos = d || []; ctx.rerender(); });

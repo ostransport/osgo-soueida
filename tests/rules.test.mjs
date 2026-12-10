@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-18').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-19').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -702,11 +702,17 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('order finished → no new message', cli.doc('chats/cx2_drv/msgs/m2').set({ from: 'cli', txt: 'x', at: 5 }), false);
   await t('order finished → history still readable', cli.collection('chats/cx2_drv/msgs').get(), true);
   // numéros de téléphone
-  await t('phones visible to the driver while masking is off', drv.doc('contacts/cx1').get(), true);
-  await W(d => d.doc('config/connect').set({ on: true, hidePh: true, max: 120 }));
-  await t('masking on: the driver can no longer read the client phone', drv.doc('contacts/cx1').get(), false);
-  await t('masking on: the restaurant cannot read the client phone of an app order', res.doc('contacts/cx1').get(), false);
-  await t('masking on: the client still reads his own data', cli.doc('contacts/cx1').get(), true);
+  // numéros masqués DÉFINITIVEMENT entre utilisateurs ; lisibles par l'équipe autorisée seulement
+  await t('the driver cannot read the client / his own published phone', drv.doc('contacts/cx1').get(), false);
+  await t('the restaurant cannot read the phones of an app order', res.doc('contacts/cx1').get(), false);
+  await t('the client cannot read the driver phone (contacts closed to users)', cli.doc('contacts/cx1').get(), false);
+  await t('nobody can list the phones', drv.collection('contacts').where('cid', '==', 'cli').get(), false);
+  await t('the driver can no longer publish his phone to the client', drv.doc('contacts/cx1').update({ pphone: '0911' }), false);
+  await t('the client cannot slip a driver phone into contacts', cli.doc('contacts/cx1').update({ pphone: '0911' }), false);
+  await t('the support team reads the phones', ag.doc('contacts/cx1').get(), true);
+  await t('the restaurant reads the phone of an order it entered itself (phone order)', res.doc('contacts/st1').get(), true);
+  await W(d => d.doc('config/connect').set({ on: true, hidePh: false, max: 120 }));
+  await t('even with the old setting off, the driver still cannot read phones', drv.doc('contacts/cx1').get(), false);
   await t('only the settings team changes Speed Connect settings', cli.doc('config/connect').set({ on: true, max: 999 }), false);
   await W(d => d.doc('config/connect').delete());
 }
