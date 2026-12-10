@@ -50,7 +50,7 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'support', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'dispatch', 'profit', 'secu', 'help', 'team', 'tech'];
+export const SECTIONS = ['dash', 'support', 'connect', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'treso', 'cash', 'growth', 'cities', 'settings', 'dispatch', 'profit', 'secu', 'help', 'team', 'tech'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
 // rôles prêts à l'emploi (les droits restent modifiables un par un) ; « audit » = lecture seule partout
 export const ROLES = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
@@ -267,3 +267,6 @@ Object.assign(ADM.en, { g_sup: 'Support', sup_t: 'Speed Support: needs attention
 Object.assign(ADM.fr, { sup_msgs: n => `message(s) non lu(s) dans ${n} conversation(s)`, team_pub: 'Nom public (Speed Support)', team_pubS: 'Affiché aux clients avec « فريق دعم Speed ». Jamais l’e-mail.' });
 Object.assign(ADM.ar, { sup_msgs: n => `رسالة غير مقروءة في ${n} محادثة`, team_pub: 'الاسم الظاهر (دعم Speed)', team_pubS: 'يظهر للزبائن مع «فريق دعم Speed». لا يظهر البريد أبداً.' });
 Object.assign(ADM.en, { sup_msgs: n => `unread message(s) in ${n} conversation(s)`, team_pub: 'Public name (Speed Support)', team_pubS: 'Shown to customers with “Speed Support team”. Never the e-mail.' });
+Object.assign(ADM.fr, { s_connect: 'Speed Connect', sd_connect: 'Appels et messages dans les applis : réglages, statistiques, quota Cloudflare, erreurs.', al_cx: p => `Speed Connect : ${p} % du quota Cloudflare` });
+Object.assign(ADM.ar, { s_connect: 'Speed Connect', sd_connect: 'المكالمات والرسائل داخل التطبيقات: الإعدادات والإحصاءات وحصة Cloudflare والأخطاء.', al_cx: p => `Speed Connect: ‏${p}٪ من حصة Cloudflare` });
+Object.assign(ADM.en, { s_connect: 'Speed Connect', sd_connect: 'In-app calls and messages: settings, statistics, Cloudflare quota, errors.', al_cx: p => `Speed Connect: ${p}% of the Cloudflare quota` });

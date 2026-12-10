@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-16').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-17').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -664,6 +664,48 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('agent cannot rewrite a message text', sup.doc('sup/s1/m/m4').update({ txt: 'autre' }), false);
   await t('the client cannot edit an agent name', cli.doc('sup/s1/m/m4').update({ aname: 'X' }), false);
   await t('support agent cannot open a conversation signed with an e-mail', sup.doc('sup/sv5').set({ ...sv, aname: 'x@y.z' }), false);
+}
+
+// ---------- Speed Connect : appels (écrits par le serveur), signalisation, messagerie par commande, numéros masqués ----------
+{
+  const W = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
+  await W(async d => {
+    await d.doc('orders/cx1').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 2, service: 'food', total: 5 });
+    await d.doc('orders/cx2').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 3, service: 'food', total: 5 });
+    await d.doc('vcall/v1').set({ from: 'cli', to: 'drv', oid: 'cx1', st: 'live', at: 1, max: 120 });
+    await d.doc('vcall/v2').set({ from: 'cli', to: 'drv', oid: 'cx1', st: 'ended', at: 1, max: 120 });
+    await d.doc('vcallsec/v1').set({ uf: 'x', ut: 'y' });
+    await d.doc('contacts/cx1').set({ cid: 'cli', cphone: '0999', pphone: '0988', rid: 'res' });
+    await d.doc('chats/cx2_drv').set({ oid: 'cx2', cid: 'cli', pid: 'drv', at: 0, last: '', by: '' });
+  });
+  const ag = as('sup');
+  await t('call: participants read it', drv.doc('vcall/v1').get(), true);
+  await t('call: a stranger cannot read it', thief.doc('vcall/v1').get(), false);
+  await t('call: apps cannot create or change a call (server only)', cli.doc('vcall/v9').set({ from: 'cli', to: 'drv', st: 'live', at: 1, max: 999 }), false);
+  await t('call: the duration limit cannot be changed by an app', cli.doc('vcall/v1').update({ max: 999 }), false);
+  await t('TURN credentials never readable by apps', cli.doc('vcallsec/v1').get(), false);
+  await t('signalling: participant sends an offer during the call', cli.doc('vcall/v1/sig/s1').set({ by: 'cli', t: 'offer', d: 'v=0', at: 2 }), true);
+  await t('signalling: a stranger cannot inject or read', thief.doc('vcall/v1/sig/s2').set({ by: 'thief', t: 'cand', d: '{}', at: 2 }), false);
+  await t('signalling: a stranger cannot read', thief.collection('vcall/v1/sig').get(), false);
+  await t('signalling: nothing after the end of the call', cli.doc('vcall/v2/sig/s3').set({ by: 'cli', t: 'offer', d: 'v=0', at: 2 }), false);
+  await t('statistics and quota: support team reads, apps cannot', ag.doc('connectusage/2026-12').get(), true);
+  await t('statistics: a client cannot read them', cli.doc('vcallstats/2026-12-10').get(), false);
+  // messagerie par commande
+  await t('client ↔ restaurant conversation during the order', cli.doc('chats/cx1_res_c').set({ oid: 'cx1', cid: 'cli', pid: 'res', at: 0, last: '', by: '' }), true);
+  await t('restaurant writes to the client (location, photo reference)', res.doc('chats/cx1_res_c/msgs/m1').set({ from: 'res', txt: '', at: 3, loc: { lat: 32.7, lon: 36.5 } }), true);
+  await t('another restaurant cannot join', thief.doc('chats/cx1_thief_c').set({ oid: 'cx1', cid: 'cli', pid: 'thief', at: 0, last: '', by: '' }), false);
+  await t('typing indicator', cli.doc('chats/cx1_res_c').update({ tc: 5 }), true);
+  await t('photo in the conversation (≤ 900 KB)', cli.doc('chats/cx1_res_c/f/f1').set({ data: 'data:image/jpeg;base64,AA', mime: 'image/jpeg', by: 'cli', at: 4 }), true);
+  await t('order finished → no new message', cli.doc('chats/cx2_drv/msgs/m2').set({ from: 'cli', txt: 'x', at: 5 }), false);
+  await t('order finished → history still readable', cli.collection('chats/cx2_drv/msgs').get(), true);
+  // numéros de téléphone
+  await t('phones visible to the driver while masking is off', drv.doc('contacts/cx1').get(), true);
+  await W(d => d.doc('config/connect').set({ on: true, hidePh: true, max: 120 }));
+  await t('masking on: the driver can no longer read the client phone', drv.doc('contacts/cx1').get(), false);
+  await t('masking on: the restaurant cannot read the client phone of an app order', res.doc('contacts/cx1').get(), false);
+  await t('masking on: the client still reads his own data', cli.doc('contacts/cx1').get(), true);
+  await t('only the settings team changes Speed Connect settings', cli.doc('config/connect').set({ on: true, max: 999 }), false);
+  await W(d => d.doc('config/connect').delete());
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

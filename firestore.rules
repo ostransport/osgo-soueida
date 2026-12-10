@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-16 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-17 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -160,8 +160,12 @@ service cloud.firestore {
     // Téléphones et code de retrait d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant / magasin concerné ; l'équipe « orders »
     match /contacts/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
-      allow read: if authed() && (resource.data.cid == me() || resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders') || canR('orders')
-                  || (ord().get('pid', '') == me() && ord().status in [1, 2, 3]) || ord().get('rid', '') == me());
+      // Speed Connect : quand l'administration active le masquage (config/connect.hidePh = true, avec les appels dans l'appli),
+      // les numéros ne passent plus entre utilisateurs ; le restaurant garde le numéro des commandes qu'il a lui-même saisies
+      function phHidden() { return exists(/databases/$(db)/documents/config/connect) && get(/databases/$(db)/documents/config/connect).data.get('hidePh', false) == true; }
+      allow read: if authed() && (resource.data.cid == me() || canR('orders')
+                  || ((resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && (!phHidden() || ord().get('src', '') == 'store'))
+                  || (!phHidden() && ((ord().get('pid', '') == me() && ord().status in [1, 2, 3]) || ord().get('rid', '') == me())));
       allow create: if authed() && request.resource.data.cid == me() && ord().cid == me();
       allow update: if authed() && ((resource.data.cid == me() && request.resource.data.cid == me())
                   || (ord().get('pid', '') == me() && ord().status in [1, 2] && changes(['pphone'])));
@@ -368,13 +372,32 @@ service cloud.firestore {
                     || (cid == request.resource.data.oid + '_' + request.resource.data.pid + '_r'
                     && ord(request.resource.data.oid).get('rid', '') == request.resource.data.cid
                     && ord(request.resource.data.oid).get('pid', '') == request.resource.data.pid
+                    && (request.resource.data.cid == me() || request.resource.data.pid == me()))
+                    // Speed Connect : client ↔ restaurant / magasin, pendant la commande
+                    || (cid == request.resource.data.oid + '_' + request.resource.data.pid + '_c'
+                    && ord(request.resource.data.oid).cid == request.resource.data.cid
+                    && ord(request.resource.data.oid).get('rid', '') == request.resource.data.pid
+                    && ord(request.resource.data.oid).status in [0, 1, 2]
                     && (request.resource.data.cid == me() || request.resource.data.pid == me())));
-      allow update: if authed() && (resource.data.cid == me() || resource.data.pid == me()) && changes(['at','last','by','rc','rp']);
+      allow update: if authed() && (resource.data.cid == me() || resource.data.pid == me()) && changes(['at','last','by','rc','rp','tc','tp']);
       match /msgs/{mid} {
         function ch() { return get(/databases/$(db)/documents/chats/$(cid)).data; }
         allow read: if authed() && (ch().cid == me() || ch().pid == me() || canR('orders'));
+        // messages seulement pendant la commande (fermés quand elle est terminée ou annulée ; l'historique reste lisible)
         allow create: if authed() && (ch().cid == me() || ch().pid == me()) && request.resource.data.from == me()
-                      && request.resource.data.txt is string && request.resource.data.txt.size() <= 500;
+                      && request.resource.data.txt is string && request.resource.data.txt.size() <= 500
+                      && get(/databases/$(db)/documents/orders/$(ch().oid)).data.status in [0, 1, 2]
+                      && request.resource.data.keys().hasOnly(['from', 'txt', 'at', 'att', 'loc'])
+                      && (!('loc' in request.resource.data) || (request.resource.data.loc.lat is number && request.resource.data.loc.lon is number));
+      }
+      // photos et messages vocaux (compressés, 900 Ko au plus)
+      match /f/{fid} {
+        function ch2() { return get(/databases/$(db)/documents/chats/$(cid)).data; }
+        allow read: if authed() && (ch2().cid == me() || ch2().pid == me() || canR('orders'));
+        allow create: if authed() && (ch2().cid == me() || ch2().pid == me()) && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+                      && get(/databases/$(db)/documents/orders/$(ch2().oid)).data.status in [0, 1, 2]
+                      && request.resource.data.keys().hasOnly(['data', 'mime', 'by', 'at']) && request.resource.data.by == me();
+        allow update, delete: if false;
       }
     }
     // Compteur des numéros de commande : 000 → 999 puis 000 (chacun ne peut qu'avancer d'un cran)
@@ -792,8 +815,25 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-16';
+      allow get: if v == '2026-12-17';
     }
+    // ---------- Speed Connect : appels audio (le serveur crée et termine les appels ; jamais de son enregistré) ----------
+    match /vcall/{id} {
+      allow read: if authed() && (resource.data.from == me() || resource.data.to == me() || staffR());
+      allow write: if false;
+      // signalisation WebRTC (offre, réponse, candidats RELAIS uniquement) : entre les deux participants, pendant l'appel
+      match /sig/{sid} {
+        function vc() { return get(/databases/$(db)/documents/vcall/$(id)).data; }
+        allow read: if authed() && (vc().from == me() || vc().to == me());
+        allow create: if authed() && (vc().from == me() || vc().to == me()) && vc().st in ['ring', 'live'] && request.resource.data.by == me()
+                      && request.resource.data.t in ['offer', 'answer', 'cand', 'bye'] && request.resource.data.d is string && request.resource.data.d.size() <= 20000
+                      && request.resource.data.at is int && request.resource.data.keys().hasOnly(['by', 't', 'd', 'at']);
+        allow update, delete: if false;
+      }
+    }
+    match /vcallsec/{id} { allow read, write: if false; }
+    match /vcallstats/{d} { allow read: if canR('settings') || canR('orders') || can('support'); allow write: if false; }
+    match /connectusage/{m} { allow read: if canR('settings') || canR('orders') || can('support'); allow write: if false; }
     match /config/{id} {
       allow read: if true;
       // maintenance : propriétaire seulement ; villes et tarifs : équipe « settings »

@@ -4,9 +4,9 @@
 // Personne ne peut donc envoyer une notification à n'importe qui.
 import { gtoken, idt, PROJECT } from '../security/core.js';
 
-const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) }
+export const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) }
   : typeof v === 'number' ? { doubleValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } } : { stringValue: String(v) };
-const dec = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue
+export const dec = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue
   : 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : 'arrayValue' in v ? (v.arrayValue.values || []).map(dec) : 'nullValue' in v ? null : null;
 
 // textes courts (arabe simple, anglais, français)
@@ -22,12 +22,14 @@ export const MSG = {
   rejected: { ar: ['المطعم ما قبل الطلب 😔', n => `الطلب رقم ${n}`], en: ['Refused by the restaurant 😔', n => `Order #${n}`], fr: ['Refusée par le restaurant 😔', n => `Commande n° ${n}`] },
   sup_a: { ar: ['رسالة من دعم Speed 💬', t => t], en: ['Message from Speed Support 💬', t => t], fr: ['Message de Speed Support 💬', t => t] },
   sup_t: { ar: ['حُوّلت إليك محادثة دعم 💬', t => t], en: ['Support conversation transferred to you 💬', t => t], fr: ['Conversation Speed Support transférée 💬', t => t] },
+  call: { ar: ['مكالمة واردة من Speed 📞', t => t], en: ['Incoming Speed call 📞', t => t], fr: ['Appel entrant Speed 📞', t => t] },
+  call_miss: { ar: ['مكالمة فائتة 📞', t => t], en: ['Missed call 📞', t => t], fr: ['Appel manqué 📞', t => t] },
   sup_u: { ar: ['رسالة جديدة للدعم 💬', t => t], en: ['New support message 💬', t => t], fr: ['Nouveau message au support 💬', t => t] },
   pay: { ar: ['رمز الشحن بإيميلك 💳', () => 'تم التحقق من دفعتك. شوف بريدك واكتب الرمز بالمحفظة.'], en: ['Top-up code sent 💳', () => 'Your payment was checked. Check your e-mail and type the code in the wallet.'], fr: ['Code de recharge envoyé 💳', () => 'Paiement vérifié : saisissez le code reçu par e-mail dans le portefeuille.'] },
   paid: { ar: ['تم شحن رصيدك 💳', () => 'رصيدك بـ Speed صار جاهز.'], en: ['Balance credited 💳', () => 'Your Speed balance was credited.'], fr: ['Solde crédité 💳', () => 'Votre solde Speed a été crédité.'] }
 };
 
-function rest(env, f) {
+export function rest(env, f) {
   const base = env.FS_BASE || `https://firestore.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/databases/(default)/documents`;
   const root = base.replace(/^https?:\/\/[^/]+\/v1\//, '');
   const H = async () => ({ Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' });
@@ -64,7 +66,7 @@ export async function sendTo(env, deps, db, uid, kind, n, data = {}) {
         const j = await r.json().catch(() => ({})); if (j.code === '80000000') sent++; else if (['80300007', '80100000'].includes(j.code)) bad.push(k);
       } else {
         const msg = { token: x.tok, notification: { title, body: text }, data: Object.fromEntries(Object.entries({ ...data, kind }).map(([a, b]) => [a, String(b)])),
-          android: { priority: 'HIGH', notification: { sound: 'default', channel_id: kind === 'offer' || kind === 'order_new' ? 'speed_orders' : 'speed_info' } },
+          android: { priority: 'HIGH', notification: { sound: 'default', channel_id: kind === 'offer' || kind === 'order_new' || kind === 'call' ? 'speed_orders' : 'speed_info' } },
           webpush: { headers: { Urgency: 'high' }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: kind + (data.id || '') }, fcm_options: { link: url } } };
         const r = await f(`https://fcm.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/messages:send`, { method: 'POST', headers: { Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) });
         if (r.ok) sent++; else { const t = await r.text(); if (/UNREGISTERED|INVALID_ARGUMENT|NOT_FOUND/.test(t)) bad.push(k); }

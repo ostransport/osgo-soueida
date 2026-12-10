@@ -12,6 +12,7 @@ import { sendMail } from '../topup/smtp.js';
 import { mime } from '../topup/mail.js';
 import { verifyHtml, resetHtml, changedHtml } from './mail.js';
 import { pushEvent } from '../push/push.js';
+import { connectEvent, turnReady } from '../connect/connect.js';
 
 export const PROJECT = 'osgo-soueida';
 export const TELDOM = '@tel.speed-sy.app';
@@ -192,7 +193,7 @@ export async function handle(req, env, deps = {}) {
   const out = (s, x) => new Response(JSON.stringify(s === 200 ? { ok: true, ...x } : { ok: false, ...(typeof x === 'string' ? { err: x } : x) }), { status: s, headers: H });
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
-  if (req.method === 'GET' && url.pathname === '/health') return out(200, { smtp: !!env.SMTP_PASS, key: !!env.CODE_KEY, sa: !!env.GCP_SA || !!env.EMU });
+  if (req.method === 'GET' && url.pathname === '/health') return out(200, { smtp: !!env.SMTP_PASS, key: !!env.CODE_KEY, sa: !!env.GCP_SA || !!env.EMU, turn: turnReady(env), cfUsage: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) });
   if (req.method !== 'POST') return out(405, 'méthode non autorisée');
   if (!okO) return out(403, 'origine non autorisée');
   let b = {}; try { b = await req.json(); } catch (e) {}
@@ -201,7 +202,7 @@ export async function handle(req, env, deps = {}) {
     const p = url.pathname;
     const [s, x] = p === '/v/send' ? await vSend(env, deps, tok, ip) : p === '/v/check' ? await vCheck(env, deps, tok, b.code, ip)
       : p === '/r/start' ? await rStart(env, deps, b.email, ip) : p === '/r/finish' ? await rFinish(env, deps, b.email, b.code, b.pw, ip)
-      : p === '/push/ev' ? await pushEvent(env, deps, tok, b) : [404, 'inconnu'];
+      : p === '/push/ev' ? await pushEvent(env, deps, tok, b) : p.startsWith('/c/') ? await connectEvent(env, deps, tok, p, b) : [404, 'inconnu'];
     return out(s, x);
   } catch (e) { return out(e.status || 500, e.status ? e.message : 'erreur du service'); }
 }
