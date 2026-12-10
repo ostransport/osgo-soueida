@@ -102,7 +102,7 @@ export function initSupport(ctx) {
     if (a === 'cli') { L.a.cli = b.dataset.id; ctx.rerender(); return; }
     if (a === 'talk') { const now = Date.now(), uid = b.dataset.id, o = ctx.orders().find(x => x.id === b.dataset.o) || {}, ex = ctx.openConv ? ctx.openConv(uid, b.dataset.o || '') : null;
       if (ex) { L.tab = 'conv'; ctx.rerender(); return; }
-      const ad = (S.admins || []).find(x => x.id === ctx.uid()) || {}, an = ad.name || ctx.myName() || 'Speed', id = 'sa' + now.toString(36) + Math.random().toString(36).slice(2, 6), c0 = clientOf(uid);
+      const an = ctx.myName(), id = 'sa' + now.toString(36) + Math.random().toString(36).slice(2, 6), c0 = clientOf(uid);
       const doc = { uid, role: 'client', name: [c0.fn, c0.ln].filter(Boolean).join(' ') || o.cname || '', oid: b.dataset.o || '', ono: o.no || '', st: 'open', at: now, upd: now, last: { txt: T('talkTxt'), by: 'a', at: now }, cU: 0, cA: 1, rU: 0, rA: 0, tU: 0, pri: 'n', app: 'go', asg: ctx.uid(), aname: an, by: ctx.uid() };
       try { await st.put('sup', id, doc); await st.put('sup/' + id + '/m', 'm' + now.toString(36), { by: 'a', txt: T('talkTxt'), at: now, aname: an, aid: ctx.uid() }); if (ctx.push) ctx.push('sup', id); L.tab = 'conv'; ctx.select && ctx.select(id); ctx.rerender(); return; }
       catch (x) { console.warn('ancienne règle : réclamation', x); }
@@ -113,7 +113,7 @@ export function initSupport(ctx) {
       const r = ctx.restos().find(x => x.id === A.rid), items = r ? (r.menu || []).filter(m => (A.items[m.id || m.n] || 0) > 0).map(m => ({ mid: m.id || '', n: m.n, q: A.items[m.id || m.n] })) : [];
       if (A.svc === 'food' && !items.length) { L.msg = T('aNoItem'); return ctx.rerender(); }
       const now = Date.now(), ad = (S.admins || []).find(x => x.id === ctx.uid()) || {}, c = clientOf(A.cli);
-      const doc = { uid: A.cli, by: ctx.uid(), byName: ad.name || 'Speed', cname: ((c.fn || '') + ' ' + (c.ln || '')).trim(), svc: A.svc, from: A.svc === 'food' ? (r && r.at) || '' : A.from || '', to: A.to || c.vil || '', note: (A.note || '').slice(0, 120), at: now, st: 'sent' };
+      const doc = { uid: A.cli, by: ctx.uid(), byName: ctx.myName() || 'Speed', cname: ((c.fn || '') + ' ' + (c.ln || '')).trim(), svc: A.svc, from: A.svc === 'food' ? (r && r.at) || '' : A.from || '', to: A.to || c.vil || '', note: (A.note || '').slice(0, 120), at: now, st: 'sent' };
       if (A.svc === 'food') { doc.rid = r.id; doc.rname = r.name; doc.items = items; }
       try { await st.put('assist', 'as' + now.toString(36), doc); L.msg = T('aSent'); L.a = { svc: 'food', items: {}, cli: '', cq: '' }; } catch (x) { L.msg = String(x.message || x); }
       ctx.rerender();

@@ -77,8 +77,9 @@ with sync_playwright() as p:
     A.add_init_script("sessionStorage.setItem('osgo-demo-admin','1')"); A.goto('http://localhost:8766/#gestion-be34863c'); A.wait_for_timeout(3000)
     nav=A.query_selector('#anav [data-asec="support"]'); assert nav, 'section Speed Support dans le menu principal'
     assert 'Assistance' in A.evaluate("document.getElementById('anav').textContent"), 'groupe du menu'
-    assert (nav.query_selector('i') and nav.query_selector('i').inner_text()=='3'), ('compteur des non lues dans le menu', nav.inner_text())
-    dsh=A.inner_text('#as-dash'); assert 'Speed Support' in dsh and 'non lue' in dsh, 'résumé du tableau de bord'
+    unr=lambda pg: sum(max(0,c.get('cU',0)-c.get('rA',0)) for c in sups(pg).values() if c.get('st')!='bot')
+    assert unr(A)==5 and nav.query_selector('i') and nav.query_selector('i').inner_text()==str(unr(A)), ('compteur = vrais messages non lus', nav.inner_text(), unr(A))
+    dsh=A.inner_text('#as-dash'); assert 'Speed Support' in dsh and 'message(s) non lu(s)' in dsh, 'résumé du tableau de bord'
     assert 'ancienne réclamation de paiement' not in dsh, 'le tableau de bord ne contient plus la boîte de réception'
     A.click('#as-dash .supsum [data-ago="support"]'); A.wait_for_timeout(800)
     t=A.inner_text('#as-support'); print(t[:500]); assert 'Boîte de réception' in t and 'Non lues' in t and 'Résolues' in t and 'Fermées' in t
@@ -121,7 +122,7 @@ with sync_playwright() as p:
     assert sups(C)[sid]['st']=='wait' and len(sups(C))==3, 'rouverte par le message, sans nouvelle conversation'
     A.click('#anav [data-asec="dash"]'); A.wait_for_timeout(400)   # l'employé est ailleurs dans Speed Admin
     sync(C,A); A.wait_for_timeout(900)
-    nv=A.query_selector('#anav [data-asec="support"] i'); assert nv and nv.inner_text()=='3', ('compteur du menu mis à jour', nv and nv.inner_text())
+    nv=A.query_selector('#anav [data-asec="support"] i'); assert nv and nv.inner_text()==str(unr(A)), ('compteur du menu mis à jour', nv and nv.inner_text(), unr(A))
     A.click('#anav [data-asec="support"]'); A.wait_for_timeout(500)
     A.click('[data-dkf="inbox"]'); A.wait_for_timeout(200); assert A.query_selector(f'.dkc[data-dkc="{sid}"]'), 'de nouveau dans la boîte de réception'
     # fermer puis rouvrir (employé)
@@ -129,7 +130,7 @@ with sync_playwright() as p:
     A.click('[data-dkf="closed"]'); A.wait_for_timeout(200); A.click(f'.dkc[data-dkc="{sid}"]'); A.wait_for_timeout(400); A.click('[data-dk="reopen"]'); A.wait_for_timeout(500); assert sups(A)[sid]['st']=='open'
     # attribution à un autre employé
     A.evaluate("()=>{const K='osgo-demo-db',d=JSON.parse(localStorage.getItem(K));d.agents=d.agents||{};d.agents.ag2={name:'Hiba',on:true,seen:Date.now()};localStorage.setItem(K,JSON.stringify(d));window.dispatchEvent(new StorageEvent('storage',{key:K,newValue:JSON.stringify(d)}))}"); A.wait_for_timeout(800)
-    A.select_option('#desk [data-dk="assign"]','ag2'); A.wait_for_timeout(500); assert sups(A)[sid]['asg']=='ag2' and sups(A)[sid]['aname']=='Hiba', 'attribuée'
+    A.select_option('#desk [data-dk="assign"]','ag2'); A.wait_for_timeout(300); A.click('#desk [data-dk="assign2"]'); A.wait_for_timeout(600); assert sups(A)[sid]['asg']=='ag2' and sups(A)[sid]['aname']=='Hiba', 'attribuée'
     # anciennes réclamations conservées et traitables
     A.click('#as-support [data-spt="inbox"]'); A.wait_for_timeout(500); assert 'ancienne réclamation de paiement' in A.evaluate("document.getElementById('as-support').textContent"), 'ancienne réclamation dans Speed Support'
     A.click('#as-support [data-spt="conv"]'); A.wait_for_timeout(500); assert A.query_selector('#as-support #desk .dklist'), 'console remise en place'; A.click('[data-dkf="inbox"]'); A.wait_for_timeout(200)

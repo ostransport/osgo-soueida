@@ -446,7 +446,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-15').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-16').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -656,6 +656,14 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('the client cannot read the driver conversation', cli.doc('sup/sd1').get(), false);
   await t('a restaurant opens its own support conversation', res.doc('sup/sr1').set({ ...sc, uid: 'res', role: 'resto', app: 'store' }), true);
   await t('the driver cannot read the restaurant conversation', drv.doc('sup/sr1').get(), false);
+  // confidentialité : jamais d'adresse e-mail d'agent dans les données lues par l'utilisateur
+  await t('agent name with an e-mail is refused (conversation)', sup.doc('sup/s1').update({ aname: 'agent@speedsweida.com' }), false);
+  await t('agent name with an e-mail is refused (message)', sup.doc('sup/s1/m/m9').set({ by: 'a', txt: 'x', at: 9, aname: 'a@b.c', aid: 'sup' }), false);
+  await t('agent public name accepted', sup.doc('sup/s1').update({ aname: 'Hiba', asg: 'sup', asgBy: 'sup', asgAt: 9 }), true);
+  await t('agent fixes an old e-mail name in a message', sup.doc('sup/s1/m/m4').update({ aname: 'Hiba' }), true);
+  await t('agent cannot rewrite a message text', sup.doc('sup/s1/m/m4').update({ txt: 'autre' }), false);
+  await t('the client cannot edit an agent name', cli.doc('sup/s1/m/m4').update({ aname: 'X' }), false);
+  await t('support agent cannot open a conversation signed with an e-mail', sup.doc('sup/sv5').set({ ...sv, aname: 'x@y.z' }), false);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

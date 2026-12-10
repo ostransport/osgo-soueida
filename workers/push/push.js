@@ -21,6 +21,7 @@ export const MSG = {
   cancel: { ar: ['انلغى الطلب ❌', n => `الطلب رقم ${n} انلغى`], en: ['Order cancelled ❌', n => `Order #${n} was cancelled`], fr: ['Commande annulée ❌', n => `La commande n° ${n} a été annulée`] },
   rejected: { ar: ['المطعم ما قبل الطلب 😔', n => `الطلب رقم ${n}`], en: ['Refused by the restaurant 😔', n => `Order #${n}`], fr: ['Refusée par le restaurant 😔', n => `Commande n° ${n}`] },
   sup_a: { ar: ['رسالة من دعم Speed 💬', t => t], en: ['Message from Speed Support 💬', t => t], fr: ['Message de Speed Support 💬', t => t] },
+  sup_t: { ar: ['حُوّلت إليك محادثة دعم 💬', t => t], en: ['Support conversation transferred to you 💬', t => t], fr: ['Conversation Speed Support transférée 💬', t => t] },
   sup_u: { ar: ['رسالة جديدة للدعم 💬', t => t], en: ['New support message 💬', t => t], fr: ['Nouveau message au support 💬', t => t] },
   pay: { ar: ['رمز الشحن بإيميلك 💳', () => 'تم التحقق من دفعتك. شوف بريدك واكتب الرمز بالمحفظة.'], en: ['Top-up code sent 💳', () => 'Your payment was checked. Check your e-mail and type the code in the wallet.'], fr: ['Code de recharge envoyé 💳', () => 'Paiement vérifié : saisissez le code reçu par e-mail dans le portefeuille.'] },
   paid: { ar: ['تم شحن رصيدك 💳', () => 'رصيدك بـ Speed صار جاهز.'], en: ['Balance credited 💳', () => 'Your Speed balance was credited.'], fr: ['Solde crédité 💳', () => 'Votre solde Speed a été crédité.'] }
@@ -104,6 +105,12 @@ export async function pushEvent(env, deps, tok, b) {
       if (await db.once(`${id}_u_${at}`, { at: now })) { const to = c.asg ? [c.asg] : (await db.query('agents', 'on', 'EQUAL', true, 20)).filter(a => now - (a.seen || 0) < 30 * 60e3).map(a => a.id);
         for (const a of to.slice(0, 10)) out.push(await sendTo(env, deps, db, a, 'sup_u', (c.name ? c.name + ' : ' : '') + txt, { id, url: '/support.html' })); }
     } else return [403, 'non autorisé'];
+  } else if (type === 'supasg') {
+    // transfert d'une conversation : seul un employé du support le déclenche ; le nouvel agent est prévenu une fois
+    if (!(await staff())) return [403, 'non autorisé'];
+    const c = await db.get('sup/' + id); if (!c) return [404, 'conversation introuvable'];
+    if (c.asg && c.asg !== me && c.asgBy === me && await db.once(`${id}_asg_${c.asg}_${c.asgAt || 0}`, { at: now }))
+      out.push(await sendTo(env, deps, db, c.asg, 'sup_t', (c.name ? c.name + (c.ono ? ' · n° ' + c.ono : '') : (c.ono ? 'n° ' + c.ono : '')) || 'Speed Support', { id, url: '/support.html' }));
   } else if (type === 'pay') {
     if (!(await staff())) return [403, 'non autorisé'];
     const q = await db.get('buyreq/' + id); if (!q) return [404, 'demande introuvable'];

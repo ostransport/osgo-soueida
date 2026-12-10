@@ -1398,3 +1398,20 @@ html.lcopen,html.lcopen body{overflow:hidden}
 .lcfoot textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lcm.me a{color:#fff}
 .tkalt{margin-top:10px}.tkalt a{font-weight:700;color:inherit}
+/* listes de commandes : onglets par état (avec nombre), recherche par numéro, filtre par service, couleurs d'état */
+.otools{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}
+.otabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.otabs::-webkit-scrollbar{display:none}
+.otabs .ot{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;white-space:nowrap}
+.otabs .ot i{font-style:normal;font-size:12px;min-width:22px;height:22px;line-height:22px;border-radius:99px;background:var(--line);text-align:center;padding:0 6px}
+.otabs .ot.on{background:var(--gold);border-color:var(--gold);color:#fff}.otabs .ot.on i{background:rgba(255,255,255,.28);color:#fff}
+.otrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.oq{flex:1 1 160px;min-width:0;min-height:42px;border-radius:12px;padding:0 12px;font-size:16px}
+.osvc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.osvc::-webkit-scrollbar{display:none}
+.osvc button{flex:0 0 auto;min-height:36px;border-radius:999px;padding:0 12px;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.osvc button.on{border-color:var(--gold);color:var(--gold);font-weight:800}
+.ono{font-size:12px;font-weight:700;color:var(--mut)}
+.st.s2{background:rgba(234,88,12,.16)}
+.ocard{border-inline-start:4px solid var(--line)}.ocard.os0{border-inline-start-color:#0a84ff}.ocard.os1{border-inline-start-color:#2563eb}.ocard.os2{border-inline-start-color:#ea580c}.ocard.os3{border-inline-start-color:#1f9d55}.ocard.os-1{border-inline-start-color:#b42318;opacity:.92}
+.hrow{flex-wrap:wrap}.hrow.os-1{opacity:.85}.hsup{width:100%}.hsup .supo{width:100%;min-height:40px;margin-top:4px}
+.rq{width:100%;margin:8px 0}.dot.x{background:#b42318}
+.rord.is-can{opacity:.8}
+@media (min-width:1100px){.rboard{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.orow.os0{border-inline-start:4px solid #0a84ff}.orow.os1{border-inline-start:4px solid #2563eb}.orow.os2{border-inline-start:4px solid #ea580c}.orow.os3{border-inline-start:4px solid #1f9d55}.orow.os-1{border-inline-start:4px solid #b42318}

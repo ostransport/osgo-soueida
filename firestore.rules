@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-15 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-16 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -231,6 +231,8 @@ service cloud.firestore {
     // sup/{id} : une conversation (utilisateur ↔ assistant automatique ↔ employés) ; m : messages ; f : pièces jointes ; notes : notes internes
     function staff() { return can('support') || can('orders') || can('clients'); }
     function staffR() { return staff() || can('audit'); }
+    // nom d'agent lisible par l'utilisateur : jamais une adresse e-mail
+    function noMail(d) { return !(d.get('aname', '') is string) || !d.get('aname', '').matches('.*@.*'); }
     match /sup/{id} {
       allow read: if authed() && (resource.data.uid == me() || staffR());
       // créée par l'utilisateur à son PREMIER message seulement (jamais vide : last = ce message), jamais attribuée par lui
@@ -238,21 +240,23 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'oid', 'ono', 'st', 'at', 'upd', 'last', 'cU', 'cA', 'rU', 'rA', 'tU', 'pri', 'app'])
                     && request.resource.data.get('cA', 0) == 0 && request.resource.data.get('rA', 0) == 0)
                     // un employé ouvre une conversation avec un utilisateur (il se l'attribue)
-                    || (staff() && request.resource.data.uid is string && request.resource.data.asg == me() && request.resource.data.st == 'open'
+                    || (staff() && request.resource.data.uid is string && request.resource.data.asg == me() && request.resource.data.st == 'open' && noMail(request.resource.data)
                         && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'oid', 'ono', 'st', 'at', 'upd', 'last', 'cU', 'cA', 'rU', 'rA', 'tU', 'tA', 'pri', 'app', 'asg', 'aname', 'by']));
       // l'utilisateur : demander un employé, écrire, lire, « en train d'écrire », terminer ; jamais l'attribution, la priorité ni les compteurs de l'équipe
       allow update: if (authed() && resource.data.uid == me() && changes(['st', 'upd', 'last', 'cU', 'rU', 'rUt', 'tU'])
                         && (request.resource.data.st == resource.data.st || request.resource.data.st == 'closed'
                             || (request.resource.data.st == 'wait' && resource.data.st in ['bot', 'closed', 'res'])))
-                    || (staff() && request.resource.data.uid == resource.data.uid);
+                    || (staff() && request.resource.data.uid == resource.data.uid && noMail(request.resource.data));
       allow delete: if false;
       function cv() { return get(/databases/$(db)/documents/sup/$(id)).data; }
       match /m/{mid} {
         allow read: if authed() && (cv().uid == me() || staffR());
         allow create: if request.resource.data.txt is string && request.resource.data.txt.size() <= 2000 && request.resource.data.at is int
-                      && ((authed() && cv().uid == me() && request.resource.data.by in ['u', 'bot', 'sys']) || (staff() && request.resource.data.by in ['a', 'sys']))
+                      && ((authed() && cv().uid == me() && request.resource.data.by in ['u', 'bot', 'sys']) || (staff() && request.resource.data.by in ['a', 'sys'] && noMail(request.resource.data)))
                       && request.resource.data.keys().hasOnly(['by', 'txt', 'at', 'att', 'aname', 'aid', 'q']);
-        allow update, delete: if false;
+        // seule correction possible : remplacer un ancien nom d'agent (adresse e-mail) par son nom public
+        allow update: if staff() && changes(['aname']) && request.resource.data.aname is string && noMail(request.resource.data);
+        allow delete: if false;
       }
       // photos, documents et messages vocaux (compressés, 900 Ko au plus)
       match /f/{fid} {
@@ -788,7 +792,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-15';
+      allow get: if v == '2026-12-16';
     }
     match /config/{id} {
       allow read: if true;
