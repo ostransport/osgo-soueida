@@ -1362,8 +1362,8 @@ async function rdSend(b) {
     items: [{ n: t('rdItem'), p: +q.sub.toFixed(4), q: 1 }], sub: +q.sub.toFixed(4), fee: +q.fee.toFixed(4), total: +(q.sub + q.fee).toFixed(4), status: 0, rstatus: 'accepted', prep: 10, prepAt: Date.now(), createdAt: Date.now(), tried: [] };
   if (q.pre) o.prepaid = true;
   const ad = $('#rdaddr').value.trim().slice(0, 120); if (ad) o.note = ad;
-  let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 6000))]); } catch (e) { no = Math.floor(Math.random() * 1000); }
-  o.no = String(no).padStart(3, '0');
+  let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 3000))]); } catch (e) { no = Math.floor(Math.random() * 10000); }
+  o.no = String(no).padStart(4, '0');
   const oid = newId('o'), ok = await put('orders', oid, o);
   if (!ok) { err.textContent = t('rdFail'); b.disabled = false; return; }
   await put('contacts', oid, { cid: UID, cphone: ph, rid: rid0() });
@@ -1968,8 +1968,8 @@ async function sendOrder() {
   let forPh = ''; { const fn = ($('#forn') || {}).value || '', fp = ($('#forp') || {}).value || ''; if (svc === 'taxi' && fn.trim() && /^[+0-9 ]{6,20}$/.test(fp.trim())) { o.forN = fn.trim().slice(0, 40); o.cname = o.forN + ' (' + t('forBy', n) + ')'; forPh = fp.trim(); } if ($('#forn')) { $('#forn').value = ''; $('#forp').value = ''; } }
   // même commande renvoyée dans la minute (réseau coupé puis revenu, retour arrière) : on ne la recrée pas
   { const sig = JSON.stringify([o.service, o.from, o.to, o.stops || 0, o.items, o.total, o.rid || '', o.title || '']); if (sig === lastSend.sig && Date.now() - lastSend.at < 60e3) { $$('#v-client .tabs button')[1].click(); return; } lastSend = { sig, at: Date.now() }; }
-  let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 6000))]); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 1000); }
-  o.no = String(no).padStart(3, '0');
+  let no; try { no = await Promise.race([store.nextNo(), new Promise((_, ko) => setTimeout(() => ko(new Error('slow')), 3000))]); } catch (e) { console.warn(e); no = Math.floor(Math.random() * 10000); }
+  o.no = String(no).padStart(4, '0');
   cstep = 'pick'; toPin = null; myPos = null; pinFrozen = false; fstep = 'list'; tstops = [];
   if (q.tip > 0) o.tip = +q.tip.toFixed(4);
   if (q.cdisc > 0 && cpn) { o.cpn = cpn.code; o.cdisc = +q.cdisc.toFixed(4); o.total = +(o.total).toFixed(4); }

@@ -5,7 +5,7 @@
 //   store.put(collection, id, data, merge) / store.del(collection, id) / store.get(collection, id)
 //   store.take(orderId, patch)  -> true si la mission était encore libre (transaction)
 //   store.batch([[collection, id, data], ...]) -> écritures groupées (tout ou rien), fusion
-//   store.nextNo()              -> numéro de commande suivant, 0 à 999 puis recommence
+//   store.nextNo()              -> numéro de commande (4 chiffres, 100 compteurs répartis)
 import { FIREBASE, DEMO_ADMIN } from './config.js?v=__V__';
 
 // SDK Firebase hébergé sur notre site (plus de dépendance à gstatic.com, lent ou bloqué selon les réseaux)
@@ -95,14 +95,23 @@ async function firebaseStore() {
         tx.update(r, patch); return true;
       });
     },
-    // Numéro de commande à 3 chiffres : 000, 001 … 999 puis 000 (compteur commun, transaction)
+    // Numéro de commande à 4 chiffres, sans document unique saturé : 100 petits compteurs (o00 … o99), un pris au hasard
+    // à chaque essai ; numéro = compteur × 100 + rang (0000 → 9999, unique sur 10 000 commandes). Avec un seul compteur,
+    // le test de charge montrait des conflits dès 100 commandes simultanées (attente de 6 s puis numéro au hasard, en double).
     async nextNo() {
-      return F.runTransaction(db, async tx => {
-        const r = F.doc(db, 'counters', 'orders'), s = await tx.get(r);
-        const n = s.exists() ? ((+s.data().n || 0) + 1) % 1000 : 0;
-        if (s.exists()) tx.update(r, { n }); else tx.set(r, { n });
-        return n;
-      });
+      let last;
+      for (let i = 0; i < 4; i++) {
+        const k = Math.floor(Math.random() * 100), id = 'o' + String(k).padStart(2, '0');
+        try {
+          return await F.runTransaction(db, async tx => {
+            const r = F.doc(db, 'counters', id), s = await tx.get(r);
+            const n = s.exists() ? ((+s.data().n || 0) + 1) % 100 : 0;
+            if (s.exists()) tx.update(r, { n }); else tx.set(r, { n });
+            return k * 100 + n;
+          }, { maxAttempts: 1 });
+        } catch (e) { last = e; }
+      }
+      throw last || new Error('compteur');
     }
   };
 }
@@ -170,7 +179,7 @@ function demoStore() {
     async page(c, filters, field, dir, lim, after) { fresh(); const sg = dir === 'asc' ? 1 : -1; let L = Object.entries(data[c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, filters) && d[field] != null).sort((a, b) => sg * (a[field] - b[field])); if (after != null) L = L.filter(d => sg * (d[field] - after) > 0); L = L.slice(0, lim || 50); mr(c, Math.max(1, L.length)); return L; },
     async query(c, filters, lim) { fresh(); const L = Object.entries(data[c] || {}).map(([id, d]) => ({ id, ...d })).filter(d => ok(d, filters)).slice(0, lim || 50); mr(c, Math.max(1, L.length)); L.forEach(d => { M.b += JSON.stringify(d).length; }); return L; },
     async get(c, id) { mr(c, 1); { const x = data[c] && data[c][id]; if (x) M.b += JSON.stringify(x).length; } fresh(); const d = data[c] && data[c][id]; return d ? { id, ...d } : null; },
-    async nextNo() { fresh(); const c = (data.counters = data.counters || {}); const cur = c.orders; const n = cur ? ((+cur.n || 0) + 1) % 1000 : 0; c.orders = { n }; save(); return n; },
+    async nextNo() { fresh(); const c = (data.counters = data.counters || {}), k = Math.floor(Math.random() * 100), id = 'o' + String(k).padStart(2, '0'); const n = c[id] ? ((+c[id].n || 0) + 1) % 100 : 0; c[id] = { n }; save(); return k * 100 + n; },
     async take(id, patch) { fresh(); const o = data.orders && data.orders[id]; if (!o || o.status !== 0) return false; data.orders[id] = { ...o, ...patch }; save(); return true; }
   };
 }

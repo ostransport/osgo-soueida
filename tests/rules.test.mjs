@@ -255,6 +255,13 @@ await t('order adds 1 to its hour (first)', cli.doc('demand/h13').set({ n: 1 }),
 await t('order adds 1 to its hour', cli.doc('demand/h13').set({ n: 2 }), true);
 await t('new hour starts at 1', drv.doc('demand/h7').set({ n: 1 }), true);
 await t('cannot jump the counter', cli.doc('demand/h13').set({ n: 50 }), false);
+// numéros de commande : 100 compteurs répartis, chacun n'avance que d'un cran
+await t('order number shard: first use starts at 0', cli.doc('counters/o42').set({ n: 0 }), true);
+await t('order number shard: +1', cli.doc('counters/o42').update({ n: 1 }), true);
+await t('order number shard: cannot jump', cli.doc('counters/o42').update({ n: 7 }), false);
+await t('order number shard: only o00 … o99', cli.doc('counters/x1').set({ n: 0 }), false);
+await t('order number shard: no extra field', cli.doc('counters/o43').set({ n: 0, x: 1 }), false);
+await t('order number shard: an anonymous visitor cannot read', env.unauthenticatedContext().firestore().doc('counters/o42').get(), false);
 await t('no other fields', cli.doc('demand/h13').set({ n: 3, x: 1 }), false);
 await t('no other docs', cli.doc('demand/z').set({ n: 1 }), false);
 await t('anyone can read demand', drv.doc('demand/h13').get(), true);
@@ -446,7 +453,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-20').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-21').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
