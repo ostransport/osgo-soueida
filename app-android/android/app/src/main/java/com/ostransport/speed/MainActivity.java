@@ -1,5 +1,7 @@
 package com.ostransport.speed;
 
+import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebSettings;
@@ -15,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         // Module natif Speed : GPS en arrière-plan sans services Google (compatible Huawei)
         registerPlugin(SpeedLocationPlugin.class);
         super.onCreate(savedInstanceState);
+        callIntent(getIntent());
         EdgeToEdge.enable(this);
         // Comportement d'appli : pas de zoom, pas d'effet « élastique », taille du texte fixe (pas de mise en page cassée)
         WebView wv = getBridge().getWebView();
@@ -38,4 +41,21 @@ public class MainActivity extends BridgeActivity {
             }
         });
     }
+
+    // Speed Connect : l'appli au premier plan fait sonner elle-même ; sinon l'écran d'appel natif s'en charge
+    @Override public void onResume() { super.onResume(); CallUi.foreground = true; }
+    @Override public void onPause() { CallUi.foreground = false; super.onPause(); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); callIntent(intent); }
+
+    /** Appel accepté depuis la notification ou l'écran d'appel : la page prend l'appel, affichée par-dessus le verrouillage */
+    private void callIntent(Intent i) {
+        if (i == null || !CallUi.ACT_ACCEPT.equals(i.getAction())) return;
+        String id = i.getStringExtra("cxId");
+        if (id == null || id.isEmpty()) return;
+        CallUi.accepted(this, id);
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+        SpeedLocationPlugin.callAccepted(id);
+    }
+    /** Fin d'appel : l'appli ne s'affiche plus par-dessus l'écran verrouillé */
+    void callOver() { if (Build.VERSION.SDK_INT >= 27) runOnUiThread(() -> { setShowWhenLocked(false); setTurnScreenOn(false); }); }
 }

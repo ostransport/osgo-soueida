@@ -604,6 +604,15 @@ function renderClientForm() {
   draw(getMap('cmap'), { from: lab(q.a, q.from, myPos && svc !== 'food'), to: q.to !== q.from || (toPin && q.b === toPin) ? lab(q.b, q.to, q.b === toPin) : null, route: q.rt.line, dots: np.map(prosPos), fitPad: [50, 30, 30, 30] }, (pinFrozen ? viewKey : (viewKey = [svc, q.from, q.to, myPos && myPos.lat, q.rt.real].join('|'))));
 }
 const avImg = (src, name) => typeof src === 'string' && src.startsWith('data:image/') ? `<img class="av" src="${esc(src)}" alt="">` : `<span class="av" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
+// Android 14+ : sans l'autorisation « notifications plein écran », l'appel n'apparaît qu'en bandeau sur l'écran verrouillé → proposition (une fois par semaine)
+Object.assign(T.fr, { fsiT: 'Pour voir les appels Speed sur l’écran verrouillé, autorisez les notifications plein écran.', fsiB: 'Autoriser' });
+Object.assign(T.ar, { fsiT: 'لتشوف مكالمات Speed والموبايل مقفول، اسمح بالإشعارات بملء الشاشة.', fsiB: 'اسمح' });
+Object.assign(T.en, { fsiT: 'To see Speed calls on the lock screen, allow full-screen notifications.', fsiB: 'Allow' });
+function fsiAsk(r) {
+  if (!r || r.fullScreen !== false || Date.now() - (+ls.get('osgo-fsi') || 0) < 7 * 864e5) return; ls.set('osgo-fsi', String(Date.now()));
+  const el = document.createElement('div'); el.className = 'annb'; el.innerHTML = `<span>📞 ${esc(t('fsiT'))}</span><button data-fsi>${esc(t('fsiB'))}</button><button aria-label="×" data-fsix>×</button>`;
+  document.body.prepend(el); el.addEventListener('click', e => { if (e.target.closest('[data-fsi]') && SL && SL.callFullScreenSettings) SL.callFullScreenSettings({}).catch(() => {}); if (e.target.closest('[data-fsi],[data-fsix]')) el.remove(); });
+}
 // Speed Connect : appels et messages dans l'appli (config/connect : on = appels actifs, hidePh = numéros masqués entre utilisateurs)
 let CXC = {}, CX = null;
 const CXON = () => CXC.on === true;
@@ -2361,8 +2370,13 @@ route_();
     CX = initConnect({ store: () => store, uid: () => UID, lang: () => lang, demo: store.mode !== 'firebase', toast: m => GUIDE && GUIDE.toast(m),
       api: async (p, b) => { const tk = await store.token(); const r = await fetch(SEC_URL + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return r.json(); },
       beacon: (p, b) => { store.token().then(tk => fetch(SEC_URL + p, { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).catch(() => {}); },
-      nativeAlert: (title, body) => { try { if (SL && SL.alert && document.hidden) SL.alert({ id: 7020, title, body }).catch(() => {}); } catch (e) {} } });
+      nativeAlert: (title, body) => { try { if (SL && SL.alert && document.hidden) SL.alert({ id: 7020, title, body }).catch(() => {}); } catch (e) {} },
+      // Android : écran d'appel natif (sonnerie, vibration, Répondre / Refuser) quand l'appli est cachée ou le téléphone verrouillé
+      ...(SL && SL.callRing ? { nativeCall: o => SL.callRing({ ...o, lang }).catch(() => SL.alert({ id: 7020, title: '📞 Speed', body: o.name || '' }).catch(() => {})), nativeStop: (id, over) => SL.callStop({ id, over: !!over }).catch(() => {}),
+        pending: () => SL.callPending({ clear: true }).then(r => (r && r.id) || '').catch(() => '') } : {}) });
     window.__speedCX = CX;
+    // appel répondu depuis l'écran d'appel natif : la page le prend ; réglages pour refuser un appel depuis l'écran verrouillé
+    if (SL && SL.callSetup && !store.anon && !store.isAdmin) { SL.callSetup({ uid: UID, url: SEC_URL, lang }).then(r => fsiAsk(r)).catch(() => {}); try { SL.addListener('callAccept', e => CX && CX.acceptId(e && e.id)); } catch (e) {} SL.callPending({ clear: true }).then(r => r && r.id && CX.acceptId(r.id)).catch(() => {}); }
     if (!store.anon) CX.watch();
     // notifications push (applis fermées) : enregistrement de l'appareil, puis nouvelle tentative si la personne autorise plus tard
     const PA = () => ({ client: 'go', pro: 'driver', resto: 'store', fleet: 'fleet', spro: 'pro' })[VW()] || 'go';

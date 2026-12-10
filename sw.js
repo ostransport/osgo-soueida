@@ -22,7 +22,10 @@ self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { notification: { title: 'Speed', body: e.data ? e.data.text() : '' } }; }
   const n = d.notification || {}, data = d.data || {};
   if (!n.title && !n.body) return;
-  e.waitUntil(self.registration.showNotification(n.title || 'Speed', { body: n.body || '', icon: n.icon || 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: (data.kind || '') + (data.id || ''), data: { url: (d.fcmOptions && d.fcmOptions.link) || data.url || './' }, vibrate: [200, 100, 200] }));
+  // appel Speed Connect : reste affiché jusqu'à la réponse et vibre longuement ; « appel manqué » remplace la même notification
+  const call = data.kind === 'call', tag = (data.kind === 'call' || data.kind === 'call_miss' ? 'call' : data.kind || '') + (data.id || '');
+  e.waitUntil(self.registration.showNotification(n.title || 'Speed', { body: n.body || '', icon: n.icon || 'icons/icon-192.png', badge: 'icons/icon-192.png', tag, renotify: call, requireInteraction: call,
+    data: { url: (d.fcmOptions && d.fcmOptions.link) || data.url || './' }, vibrate: call ? [600, 300, 600, 300, 600, 300, 600, 300, 600] : [200, 100, 200] }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const url = new URL((e.notification.data && e.notification.data.url) || './', self.location.origin).href;

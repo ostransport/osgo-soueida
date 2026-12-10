@@ -77,15 +77,28 @@ export function initConnect(ctx) {
     C.id = r.id; C.max = r.max; C.st = 'ring'; draw(); ringOn(false); follow(r.id);
     C.tRing = setTimeout(() => { if (C && C.id === r.id && C.st === 'ring') hangup('timeout'); }, 45000);
   }
+  // appel répondu depuis l'écran d'appel natif (appli en arrière-plan / téléphone verrouillé) : la page le prend dès qu'il arrive
+  let want = '';
+  function acceptId(id) { if (!id) return; if (C && C.id === id && !C.out && C.st === 'ring') accept(); else want = id; }
+  // écran d'appel natif (Android) quand la page est cachée : sonnerie, vibration, Répondre / Refuser, même écran verrouillé
+  const native = () => { if (C && !C.out && C.st === 'ring' && ctx.nativeCall) { ringOff(); ctx.nativeCall({ id: C.id, nm: C.nm || '', fr: C.fr || '', no: C.no || '', exp: (C.at0 || Date.now()) + 45000, name: C.name }); return true; } return false; };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { native(); return; }
+    // retour dans l'appli pendant la sonnerie : la page sonne de nouveau, l'écran natif s'efface (sauf s'il a été répondu)
+    const ring0 = C && !C.out && C.st === 'ring' ? C.id : '';
+    (ctx.pending ? ctx.pending() : Promise.resolve('')).then(id => { if (id) acceptId(id); else if (ring0 && C && C.id === ring0 && C.st === 'ring') { if (ctx.nativeStop) ctx.nativeStop(ring0, false); ringOn(true); } }).catch(() => {}); });
   function incoming(c) {
-    C = { t0: Date.now(), id: c.id, out: false, st: 'ring', name: c.label ? (U('with') || {})[revKind(c)] + ' · ' + c.label : (U('with') || {})[revKind(c)] || '', max: c.max, from: c.from }; draw(); ringOn(true); follow(c.id);
-    if (document.hidden && ctx.nativeAlert) ctx.nativeAlert(U('incoming'), C.name);
+    const role = (U('with') || {})[revKind(c)] || '';
+    C = { t0: Date.now(), id: c.id, out: false, st: 'ring', name: [c.nm, role, c.label].filter(Boolean).join(' · '), nm: c.nm || '', fr: c.fr || '', no: c.label || '', at0: c.at || Date.now(), max: c.max, from: c.from }; draw(); ringOn(true); follow(c.id);
+    if (want === c.id) { want = ''; accept(); return; }
+    if (ctx.pending) ctx.pending().then(id => { if (id && id === c.id) acceptId(id); }).catch(() => {});
+    if (document.hidden && !native() && ctx.nativeAlert) ctx.nativeAlert(U('incoming'), C.name);
     try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('📞 ' + U('incoming'), { body: C.name, tag: 'call' + c.id, requireInteraction: true }); } catch (e) {}
   }
   // l'appelé voit qui appelle : le rôle de l'appelant dans la commande (jamais son numéro)
   const revKind = c => c.fr || 's';
   async function accept() {
-    if (!C || C.out || C.st !== 'ring') return; ringOff(); C.st = 'conn'; C.au = unlockAudio(); draw();
+    if (!C || C.out || C.st !== 'ring') return; ringOff(); if (ctx.nativeStop) ctx.nativeStop(C.id, false); C.st = 'conn'; C.au = unlockAudio(); draw();
     C.mic = await micNow(); if (!C) return; if (!C.mic) { say(U('mic')); const id = C.id; end('mic', true); api('/c/end', { id, why: 'mic' }).catch(() => {}); return; }
     const r = await api('/c/answer', { id: C.id }).catch(() => null); if (!r || !r.ok) { end(r && r.err === 'appel terminé' ? 'missed' : 'failed'); return; }
     await media(false);
@@ -146,7 +159,7 @@ export function initConnect(ctx) {
   }
   function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 660; o.connect(g); g.connect(a.destination); g.gain.value = .06; o.start(); o.stop(a.currentTime + .25); } catch (e) {} }
   function cleanup() { if (!C) return; clearInterval(C.tk); clearTimeout(C.tRing); if (C.stopSig) C.stopSig(); if (stopOut) { stopOut(); stopOut = null; } if (C.pc) try { C.pc.close(); } catch (e) {} if (C.mic) C.mic.getTracks().forEach(t => t.stop()); if (C.au) C.au.remove(); ringOff(); }
-  function end(k, quick) { if (!C || C.over) return; if (C.mic && !C.pc) C.mic.getTracks().forEach(t => t.stop()); if (C.au && !C.pc) C.au.remove(); cleanup(); const name = C.name; C = { st: 'over', msg: U(k) || U('ended'), name, over: true }; draw(); setTimeout(() => { if (C && C.over) { C = null; draw(); } }, quick ? 2600 : 1800); }
+  function end(k, quick) { if (!C || C.over) return; if (C.mic && !C.pc) C.mic.getTracks().forEach(t => t.stop()); if (C.au && !C.pc) C.au.remove(); cleanup(); if (ctx.nativeStop && C.id) ctx.nativeStop(C.id, true); const name = C.name; C = { st: 'over', msg: U(k) || U('ended'), name, over: true }; draw(); setTimeout(() => { if (C && C.over) { C = null; draw(); } }, quick ? 2600 : 1800); }
   // ----- écran d'appel -----
   function draw() {
     let el = document.getElementById('cxcall');
@@ -171,5 +184,5 @@ export function initConnect(ctx) {
   });
   // l'appli se ferme / la page se recharge : l'appel en cours est terminé proprement (le serveur coupe de toute façon à la limite)
   window.addEventListener('pagehide', () => { if (C && C.id && !C.over) { try { ctx.beacon && ctx.beacon('/c/end', { id: C.id, why: 'close' }); } catch (e) {} } });
-  return { watch, call, isOpen, state: () => C, U, say };
+  return { watch, call, isOpen, state: () => C, U, say, acceptId };
 }

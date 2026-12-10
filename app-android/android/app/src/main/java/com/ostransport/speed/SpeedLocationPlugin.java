@@ -73,6 +73,66 @@ public class SpeedLocationPlugin extends Plugin {
         nm.createNotificationChannel(new android.app.NotificationChannel("speed_info", "Informations / معلومات", android.app.NotificationManager.IMPORTANCE_DEFAULT));
     }
 
+    // ---------- Speed Connect : appels quand l'appli est en arrière-plan, fermée ou le téléphone verrouillé ----------
+    /** Réglage : identifiant de la personne, adresse du serveur (refus depuis l'écran verrouillé), langue ; demande l'autorisation des notifications */
+    @PluginMethod
+    public void callSetup(PluginCall call) {
+        getContext().getSharedPreferences(CallUi.PREFS, Context.MODE_PRIVATE).edit()
+            .putString("uid", call.getString("uid", "")).putString("url", call.getString("url", "")).putString("lang", call.getString("lang", "ar")).apply();
+        JSObject o = callState();
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) { requestPermissionForAlias("notifications", call, "callPerm"); return; }
+        call.resolve(o);
+    }
+    @PermissionCallback
+    private void callPerm(PluginCall call) { call.resolve(callState()); }
+    private JSObject callState() {
+        JSObject o = new JSObject();
+        boolean fsi = true;
+        android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 34 && nm != null) fsi = nm.canUseFullScreenIntent();
+        o.put("fullScreen", fsi);
+        o.put("notifications", androidx.core.app.NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+        return o;
+    }
+    /** État des autorisations utiles aux appels (écran plein écran, notifications) */
+    @PluginMethod
+    public void callState(PluginCall call) { call.resolve(callState()); }
+    /** Ouvre le réglage Android 14+ « Notifications plein écran » de l'appli (appel visible sur l'écran verrouillé) */
+    @PluginMethod
+    public void callFullScreenSettings(PluginCall call) {
+        try {
+            Intent i = Build.VERSION.SDK_INT >= 34 ? new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getContext().getPackageName()))
+                : new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i);
+        } catch (Exception e) { /* réglage absent */ }
+        call.resolve();
+    }
+    /** La page a reçu un appel alors qu'elle est cachée (arrière-plan) : écran d'appel natif avec sonnerie */
+    @PluginMethod
+    public void callRing(PluginCall call) {
+        Bundle b = new Bundle();
+        for (String k : new String[] { "id", "nm", "fr", "no", "lang" }) b.putString(k, call.getString(k, ""));
+        Long exp = call.getLong("exp"); b.putString("exp", String.valueOf(exp == null ? 0 : exp));
+        CallUi.ring(getContext(), b, true);
+        call.resolve();
+    }
+    /** Fin de la sonnerie (appel répondu dans l'appli, annulé, terminé) ; fin d'appel : plus d'affichage par-dessus le verrouillage */
+    @PluginMethod
+    public void callStop(PluginCall call) {
+        CallUi.stop(getContext(), call.getString("id", ""));
+        if (Boolean.TRUE.equals(call.getBoolean("over", false)) && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).callOver();
+        call.resolve();
+    }
+    /** Appel répondu depuis la notification / l'écran d'appel, que la page doit prendre */
+    @PluginMethod
+    public void callPending(PluginCall call) {
+        JSObject o = new JSObject(); o.put("id", CallUi.pending(getContext(), Boolean.TRUE.equals(call.getBoolean("clear", true)))); call.resolve(o);
+    }
+    static void callAccepted(String id) {
+        SpeedLocationPlugin p = instance; if (p == null) return;
+        JSObject o = new JSObject(); o.put("id", id); p.notifyListeners("callAccept", o, true);
+    }
+
     /** Notifications push disponibles sur ce téléphone : Google (FCM) et/ou Huawei (Push Kit, sans services Google) */
     @PluginMethod
     public void pushInfo(PluginCall call) {

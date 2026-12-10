@@ -90,6 +90,35 @@ v = await get('vcall/' + id5); t('the employee who answered becomes the particip
 [s, j] = await ev(S1.idToken, '/c/ice', { id: id5 }); t('… and gets TURN credentials', s === 200 && j.iceServers.length, [s, j]);
 [s, j] = await ev(R.idToken, '/c/ice', { id: id5 }); t('the owner who did not answer gets none', s === 403, [s, j]);
 [s, j] = await ev(S1.idToken, '/c/end', { id: id5, why: 'fail-rtc' }); t('a technical failure is recorded with its reason', j.st === 'failed' && (await get('vcall/' + id5)).why === 'fail-rtc', [s, j]);
+// ---------- appli fermée / écran verrouillé : messages « données » d'appel, fin de sonnerie, refus depuis l'écran natif ----------
+const nat = u => put('push/' + u.localId, { t: { a1: { tok: 'a-' + u.localId, k: 'fcm', app: 'go', lang: 'ar', at: 1 } } });
+const [C6, S2] = await Promise.all(['c6@x.t', 's2@x.t'].map(user)); await Promise.all([nat(R), nat(S2), nat(C6)]);
+await put('staff/' + S2.localId, { rid: R.localId, perms: ['orders'], name: 'Employé 2' });
+await put('orders/o6', { cid: C6.localId, cname: 'Maher Haddad', rid: R.localId, service: 'food', status: 0, no: '306' });
+let n0 = sent.length;
+[s, j] = await ev(C6.idToken, '/c/start', { oid: 'o6', with: 'r' }); const id6 = j.id;
+let cp = sent.slice(n0).filter(x => x.data && x.data.kind === 'call' && x.data.id === id6);
+t('incoming call push: data for the native call screen (role, public first name, expiry, signature)', s === 200 && cp.length >= 2 && cp.every(x => x.data.fr === 'c' && x.data.nm === 'Maher' && x.data.exp > Date.now() && /^[0-9a-f]{32}$/.test(x.data.sig)), cp);
+t('no phone number in the call push', !JSON.stringify(cp).match(/09\d{6,}|\+963/), cp);
+n0 = sent.length; [s, j] = await ev(S2.idToken, '/c/answer', { id: id6 });
+t('answered by an employee → the other phones stop ringing (call_end)', s === 200 && sent.slice(n0).some(x => x.uid === R.localId && x.data && x.data.kind === 'call_end' && x.data.id === id6) && !sent.slice(n0).some(x => x.uid === S2.localId && x.data && x.data.kind === 'call_end'), sent.slice(n0));
+await ev(S2.idToken, '/c/end', { id: id6 });
+await put('orders/o7', { cid: C6.localId, cname: 'Maher', rid: R.localId, service: 'food', status: 0, no: '307' });
+await put('vcall/' + id6, { ...(await get('vcall/' + id6)), at: Date.now() - 60000 });   // pas de « 20 s entre deux appels »
+const raw = async (path, b) => { const r = await handle(new Request('https://x' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }), ENV, { sent }); return [r.status, await r.json()]; };
+[s, j] = await ev(C6.idToken, '/c/start', { oid: 'o7', with: 'r' }); const id7 = j.id, sg = (sent.filter(x => x.uid === R.localId && x.data && x.data.id === id7)[0] || { data: {} }).data.sig;
+[s, j] = await raw('/c/nd', { id: id7, uid: R.localId, sig: 'f'.repeat(32) }); t('native decline with a wrong signature: refused (no web origin needed)', s === 403, [s, j]);
+[s, j] = await raw('/c/nd', { id: id7, uid: S2.localId, sig: sg }); t('a signature only works for its own callee', s === 403, [s, j]);
+n0 = sent.length; [s, j] = await raw('/c/nd', { id: id7, uid: R.localId, sig: sg });
+t('native decline from the lock screen → declined, the other phones stop ringing', s === 200 && j.st === 'declined' && (await get('vcall/' + id7)).st === 'declined' && sent.slice(n0).some(x => x.uid === S2.localId && x.data && x.data.kind === 'call_end'), [s, j, sent.slice(n0)]);
+[s, j] = await raw('/c/start', { oid: 'o7', with: 'r' }); t('other actions still need the web origin and a session', s === 403, [s, j]);
+await put('orders/o8', { cid: C6.localId, cname: 'Maher', rid: R.localId, service: 'food', status: 0, no: '308' });
+await put('vcall/' + id7, { ...(await get('vcall/' + id7)), at: Date.now() - 60000 });
+[s, j] = await ev(C6.idToken, '/c/start', { oid: 'o8', with: 'r' }); const id8 = j.id; n0 = sent.length;
+[s, j] = await ev(C6.idToken, '/c/end', { id: id8 }); t('caller hangs up while ringing → cancelled, ringing stops everywhere', j.st === 'cancelled' && [R, S2].every(u => sent.slice(n0).some(x => x.uid === u.localId && x.data && x.data.kind === 'call_end' && x.data.id === id8)), [j, sent.slice(n0)]);
+await put('vcall/vold9', { from: C6.localId, to: R.localId, tos: [R.localId, S2.localId], oid: 'o8', kind: 'cr', fr: 'c', nm: 'Maher', label: 'n° 308', st: 'ring', at: Date.now() - 120000, max: 120 });
+n0 = sent.length; await connectCron(ENV, { sent });
+t('unanswered (45 s) → missed: ringing stops + missed-call notification with the caller name', (await get('vcall/vold9')).st === 'missed' && sent.slice(n0).some(x => x.uid === S2.localId && x.data && x.data.kind === 'call_end') && sent.slice(n0).some(x => x.uid === R.localId && x.title.includes('فائتة') && x.text.includes('Maher')), sent.slice(n0));
 // test réel de connexion (propriétaire seulement ; ici TURN simulé, statistiques non configurées)
 [s, j] = await ev(A.idToken, '/c/diag', {}); t('connection test: owner only', s === 403, [s, j]);
 await put('admins/boss', { role: 'owner' }); const B = await user('boss@x.t'); await put('admins/' + B.localId, { role: 'owner' });

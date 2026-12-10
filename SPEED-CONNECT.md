@@ -66,7 +66,37 @@ Les secrets se saisissent **uniquement dans Cloudflare**. Ne les mettez jamais d
    - essais avec l’application fermée et avec l’écran verrouillé ;
    - un essai sur Huawei et un sur iPhone si possible.
 
+## Appels avec l’appli en arrière-plan, fermée ou téléphone verrouillé
+Fonctionnement voulu : comme WhatsApp, dans les limites de chaque système.
+
+| Téléphone | Ce qui se passe |
+|---|---|
+| Android avec Google (Speed Go, Driver, Store) | Le serveur envoie un message FCM « données » prioritaire (durée de vie 45 s). L’appli affiche un **écran d’appel natif** : logo Speed, nom public et rôle de l’appelant, sonnerie répétée, vibration, bouton vert « رد » et bouton rouge « رفض ». Écran verrouillé : l’écran d’appel s’affiche par-dessus. |
+| Huawei sans Google | Même écran d’appel, par Huawei Push Kit (message « données », urgence haute). |
+| Appli simplement en arrière-plan | La page détecte l’appel et demande le même écran d’appel natif. |
+| iPhone (Speed installé sur l’écran d’accueil, iOS 16.4+) | Notification Web Push qui reste affichée et vibre. Apple n’autorise pas d’écran d’appel pour une page web : un appui ouvre Speed sur l’appel. |
+| iPhone appli native | **Non disponible** : il faut PushKit (notifications VoIP) et CallKit (écran d’appel d’iOS), donc une appli publiée avec un compte Apple Developer payant (99 $/an) et un certificat VoIP. Aucun abonnement n’a été pris. |
+
+- **Sonnerie qui s’arrête** : l’appelant raccroche, un autre employé du restaurant répond, l’appelé refuse, ou 45 s sans réponse. Le serveur envoie alors un message « fin de sonnerie » à tous les téléphones qui sonnaient.
+- **Appel manqué** : notification « مكالمة فائتة » avec le nom de l’appelant.
+- **Refus depuis l’écran verrouillé** : le refus est envoyé sans ouvrir l’appli. Il est protégé par une signature propre à l’appel et à la personne appelée.
+- **Réponse depuis l’écran verrouillé** : l’appli s’ouvre par-dessus l’écran verrouillé et prend l’appel (limite de 120 s inchangée).
+- **Jamais de numéro** : seulement le prénom (client) ou le nom (chauffeur, restaurant) et le rôle.
+
+### Condition indispensable : les fichiers de notification dans GitHub
+Sans eux, **aucune notification n’arrive appli fermée**. C’était le cas jusqu’ici : les APK étaient construits sans FCM ni Huawei Push Kit. Les deux services sont gratuits.
+1. **Android (FCM)** : Console Firebase › Paramètres du projet › Vos applications › ajouter les applis Android `com.speedsweida.go`, `com.speedsweida.driver`, `com.speedsweida.store` (et `fleet`, `pro`), puis télécharger `google-services.json`. Dans GitHub › Settings › Secrets and variables › Actions, créer le secret **GOOGLE_SERVICES_JSON** avec le contenu du fichier.
+2. **Huawei (Push Kit)** : AppGallery Connect › un projet par appli, activer Push Kit, télécharger `agconnect-services.json`.
+   - Secret GitHub **AGCONNECT_SERVICES_JSON** : `{"go": {…}, "driver": {…}, "store": {…}}`.
+   - Dans le Worker `speed-security` (Cloudflare), secret **HMS_APPS** : `{"go": {"id": "…", "secret": "…"}, …}`.
+3. Relancer « Application Android » (ou fusionner une modification de l’appli). Puis installer les nouveaux APK et ouvrir chaque appli une fois connecté : le téléphone est enregistré.
+
+### Réglages du téléphone à vérifier lors de l’essai réel
+- Android 13+ : autoriser les notifications de Speed.
+- Android 14+ : autoriser les « notifications plein écran ». L’appli le propose ; sinon l’appel s’affiche en bandeau avec les boutons.
+- Huawei / Xiaomi / Oppo : autoriser le démarrage automatique et désactiver l’optimisation de batterie pour Speed, sinon le système peut bloquer les messages appli fermée.
+- Une appli **arrêtée de force** (Paramètres › Forcer l’arrêt) ne reçoit plus rien jusqu’à sa prochaine ouverture : c’est une règle d’Android.
+
 ## Limites connues (à vérifier lors de l’essai réel)
-- **Application fermée ou téléphone verrouillé** : l’appel arrive comme une **notification push prioritaire** (FCM sur Android, Huawei Push Kit sur Huawei, Web Push sur iPhone si Speed est installé sur l’écran d’accueil). Un appui ouvre l’appli, qui affiche l’appel s’il sonne encore (45 s), sinon « appel manqué ». Il n’y a **pas d’écran d’appel natif** plein écran sur écran verrouillé (Android ConnectionService / iPhone CallKit + PushKit VoIP) : cela demande une mise à jour des applis natives et, pour l’iPhone, un certificat VoIP Apple.
 - **iPhone** : en arrière-plan, iOS peut couper le micro et le son d’une page web. L’appel est fiable appli ouverte.
 - **Haut-parleur** : sur téléphone, le navigateur ne permet pas de choisir l’écouteur ou le haut-parleur. Le bouton règle le volume. Le choix réel de la sortie demande un module natif.
