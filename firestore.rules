@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-18 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-20 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -157,18 +157,31 @@ service cloud.firestore {
             && (request.resource.data.status != 2 || resource.data.get('rid', '') == '' || resource.data.rid.matches('sample.*') || resource.data.get('rstatus', '') == 'picked'));
       allow delete: if can('orders');
     }
-    // Téléphones et code de retrait d'une commande : le client ; le chauffeur seulement APRÈS acceptation ; le restaurant / magasin concerné ; l'équipe « orders »
+    // Numéro du CLIENT et code de retrait d'une commande (contacts/{oid}) :
+    // - le client lui-même ; le restaurant / magasin de la commande (propriétaire ou employé « commandes ») ; l'équipe Speed autorisée ;
+    // - JAMAIS le chauffeur (il joint le client par Speed Connect, appels et messages dans l'appli).
+    // Le numéro du chauffeur n'est jamais écrit ici (voir dphone) ; une ancienne fiche qui le contient n'est plus lisible par le client.
     match /contacts/{oid} {
       function ord() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
-      // Speed Connect : quand l'administration active le masquage (config/connect.hidePh = true, avec les appels dans l'appli),
-      // les numéros ne passent plus entre utilisateurs ; le restaurant garde le numéro des commandes qu'il a lui-même saisies
-      function phHidden() { return exists(/databases/$(db)/documents/config/connect) && get(/databases/$(db)/documents/config/connect).data.get('hidePh', false) == true; }
-      allow read: if authed() && (resource.data.cid == me() || canR('orders')
-                  || ((resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && (!phHidden() || ord().get('src', '') == 'store'))
-                  || (!phHidden() && ((ord().get('pid', '') == me() && ord().status in [1, 2, 3]) || ord().get('rid', '') == me())));
-      allow create: if authed() && request.resource.data.cid == me() && ord().cid == me();
-      allow update: if authed() && ((resource.data.cid == me() && request.resource.data.cid == me())
-                  || (ord().get('pid', '') == me() && ord().status in [1, 2] && changes(['pphone'])));
+      allow read: if canR('orders') || can('support') || can('clients')
+                  || (authed() && resource.data.cid == me() && !('pphone' in resource.data))
+                  || (authed() && resource.data.get('rid', '') != '' && (resource.data.rid == me() || stf(resource.data.rid, 'orders')));
+      allow create: if authed() && request.resource.data.cid == me() && ord().cid == me() && !('pphone' in request.resource.data)
+                    && request.resource.data.get('rid', '') == ord().get('rid', '');
+      allow update: if authed() && resource.data.cid == me() && request.resource.data.cid == me() && !('pphone' in request.resource.data)
+                    && request.resource.data.get('rid', '') == resource.data.get('rid', '');
+      allow delete: if can('orders');
+    }
+    // Numéro du CHAUFFEUR pour le restaurant / magasin d'une commande (dphone/{oid}) : écrit par le chauffeur attribué ;
+    // lu par lui, par le restaurant de la commande (appel direct possible) et par l'équipe Speed ; JAMAIS par le client.
+    match /dphone/{oid} {
+      function ordp() { return get(/databases/$(db)/documents/orders/$(oid)).data; }
+      allow read: if canR('orders') || can('support') || can('drivers')
+                  || (authed() && (resource.data.pid == me() || resource.data.rid == me() || stf(resource.data.rid, 'orders')));
+      allow create, update: if authed() && request.resource.data.pid == me() && ordp().get('pid', '') == me() && ordp().status in [1, 2]
+                    && ordp().get('rid', '') != '' && request.resource.data.rid == ordp().rid
+                    && request.resource.data.keys().hasOnly(['pid', 'rid', 'ph', 'at'])
+                    && request.resource.data.ph is string && request.resource.data.ph.size() <= 30;
       allow delete: if can('orders');
     }
     // Appel de l'admin à un chauffeur hors ligne : seulement une date (aucune donnée personnelle) ; lu sans connexion par l'appli fermée
@@ -257,16 +270,18 @@ service cloud.firestore {
         allow read: if authed() && (cv().uid == me() || staffR());
         allow create: if request.resource.data.txt is string && request.resource.data.txt.size() <= 2000 && request.resource.data.at is int
                       && ((authed() && cv().uid == me() && request.resource.data.by in ['u', 'bot', 'sys']) || (staff() && request.resource.data.by in ['a', 'sys'] && noMail(request.resource.data)))
-                      && request.resource.data.keys().hasOnly(['by', 'txt', 'at', 'att', 'aname', 'aid', 'q']);
+                      && request.resource.data.keys().hasOnly(['by', 'txt', 'at', 'att', 'aname', 'aid', 'q'])
+                      && (!('att' in request.resource.data) || request.resource.data.att.kind in ['img', 'doc']);
         // seule correction possible : remplacer un ancien nom d'agent (adresse e-mail) par son nom public
         allow update: if staff() && changes(['aname']) && request.resource.data.aname is string && noMail(request.resource.data);
         allow delete: if false;
       }
-      // photos, documents et messages vocaux (compressés, 900 Ko au plus)
+      // photos et documents (compressés, 900 Ko au plus) ; plus de nouveaux messages vocaux (les anciens restent lisibles)
       match /f/{fid} {
         allow read: if authed() && (cv().uid == me() || staffR());
         allow create: if ((authed() && cv().uid == me()) || staff()) && request.resource.data.data is string && request.resource.data.data.size() <= 900000
-                      && request.resource.data.keys().hasOnly(['data', 'mime', 'name', 'size', 'by', 'at']);
+                      && request.resource.data.keys().hasOnly(['data', 'mime', 'name', 'size', 'by', 'at'])
+                      && !request.resource.data.get('mime', '').matches('audio/.*');
         allow update, delete: if false;
       }
       // notes internes : seulement l'équipe (jamais visibles par l'utilisateur)
@@ -388,15 +403,17 @@ service cloud.firestore {
                       && request.resource.data.txt is string && request.resource.data.txt.size() <= 500
                       && get(/databases/$(db)/documents/orders/$(ch().oid)).data.status in [0, 1, 2]
                       && request.resource.data.keys().hasOnly(['from', 'txt', 'at', 'att', 'loc'])
+                      && (!('att' in request.resource.data) || request.resource.data.att.kind == 'img')
                       && (!('loc' in request.resource.data) || (request.resource.data.loc.lat is number && request.resource.data.loc.lon is number));
       }
-      // photos et messages vocaux (compressés, 900 Ko au plus)
+      // photos seulement (compressées, 900 Ko au plus) ; plus de nouveaux messages vocaux (les anciens restent lisibles)
       match /f/{fid} {
         function ch2() { return get(/databases/$(db)/documents/chats/$(cid)).data; }
         allow read: if authed() && (ch2().cid == me() || ch2().pid == me() || canR('orders'));
         allow create: if authed() && (ch2().cid == me() || ch2().pid == me()) && request.resource.data.data is string && request.resource.data.data.size() <= 900000
                       && get(/databases/$(db)/documents/orders/$(ch2().oid)).data.status in [0, 1, 2]
-                      && request.resource.data.keys().hasOnly(['data', 'mime', 'by', 'at']) && request.resource.data.by == me();
+                      && request.resource.data.keys().hasOnly(['data', 'mime', 'by', 'at']) && request.resource.data.by == me()
+                      && request.resource.data.mime is string && request.resource.data.mime.matches('image/.*');
         allow update, delete: if false;
       }
     }
@@ -815,7 +832,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-18';
+      allow get: if v == '2026-12-20';
     }
     // ---------- Speed Connect : appels audio (le serveur crée et termine les appels ; jamais de son enregistré) ----------
     match /vcall/{id} {

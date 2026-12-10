@@ -39,9 +39,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - timeout-minutes: 8
+      - timeout-minutes: 12
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          # plus de ffmpeg (la vidéo du test QR est écrite en Python) ; le miroir apt de GitHub est parfois lent ou en panne :
+          # délais et nouveaux essais pour les paquets système du navigateur de test
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99speed-tests > /dev/null
           pip install -q playwright==1.63.0 qrcode pillow
           python -m playwright install --with-deps chromium > /dev/null
           npm i --prefix /tmp/lf leaflet@1.9.4 --no-audit --no-fund > /dev/null

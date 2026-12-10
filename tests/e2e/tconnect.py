@@ -1,5 +1,6 @@
 # Speed Connect (mode démonstration, deux « téléphones » avec micro simulé, WebRTC réel entre les deux pages) :
-# 1) boutons 📞 / 💬 sur les commandes ACTIVES seulement, aucun numéro de téléphone affiché quand le masquage est actif ;
+# 1) boutons 📞 / 💬 sur les commandes ACTIVES seulement ; numéros : chauffeur ↔ client jamais, le restaurant voit client et chauffeur,
+#    chauffeur et client voient le numéro professionnel du restaurant ; plus de SOS ni de message vocal ;
 # 2) appel client → chauffeur : sonnerie, écran d'appel entrant, accepter, son connecté, compte à rebours, avertissement,
 #    coupure automatique à la durée maximale sur LES DEUX téléphones, durée enregistrée ; refus ; appel manqué signalé ;
 # 3) messagerie de la commande : texte, position, photo, « lu », « écrit… », client ↔ restaurant, fermée après la commande ;
@@ -20,8 +21,8 @@ seed={'config':{'connect':{'on':True,'hidePh':True,'max':MAX}},
              'drvX':{'role':'pro','pro':{'fn':'Kamal','ln':'K','ph':'0990000001'}},
              'resX':{'role':'resto','resto':{'fn':'Sami','ln':'A','ph':'0990000003','rn':'Chez Sami','ra':'soueida-centre'}}},
   'pros':{'drvX':{'name':'Kamal K','status':'approved','skills':['food','taxi'],'veh':1,'at':'soueida-centre','rad':10}},
-  'restos':{'resX':{'name':'Chez Sami','status':'approved','open':True,'at':'soueida-centre','cui':'grill','menu':[{'id':'m1','n':'Shawarma','p':2,'av':True}]}},
-  'contacts':{'o1':{'cid':'cliX','cphone':'0991234567','pphone':'0990000001','rid':'resX'}},
+  'restos':{'resX':{'name':'Chez Sami','phone':'0933000111','branches':[{'id':'b1','at':'shahba','ph':'0933000222','on':True}],'status':'approved','open':True,'at':'soueida-centre','cui':'grill','menu':[{'id':'m1','n':'Shawarma','p':2,'av':True}]}},
+  'contacts':{'o1':{'cid':'cliX','cphone':'0991234567','rid':'resX'}},
   'orders':{'o1':{'service':'food','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','rid':'resX','rname':'Chez Sami','rstatus':'ready','status':2,'from':'soueida-centre','to':'shahba','total':6,'sub':4,'fee':2,'createdAt':now-600000,'no':'201','items':[{'n':'Shawarma','q':2,'p':2}],'cphone':'0991234567','pphone':'0990000001'},
             'o2':{'service':'taxi','cid':'cliX','cname':'Lina','pid':'drvX','pname':'Kamal K','status':3,'from':'soueida-centre','to':'shahba','total':4,'createdAt':now-86400000,'doneAt':now-80000000,'no':'202'}}}
 db=lambda pg: json.loads(pg.evaluate("localStorage.getItem('osgo-demo-db')"))
@@ -43,6 +44,21 @@ with sync_playwright() as p:
     assert '0990000001' not in C.content() and 'tel:0990' not in C.content(), 'numéro du chauffeur jamais affiché au client'
     assert '0991234567' not in D.inner_text('body') and not D.query_selector('a[href^="tel:0991"]'), 'numéro du client jamais affiché au chauffeur'
     assert D.query_selector('[data-a="cxcall"][data-w="c"]') and D.query_selector('[data-a="cxmsg"][data-w="r"]'), 'chauffeur : appeler le client, écrire au restaurant'
+    # chauffeur ↔ client : jamais de numéro ; numéro professionnel du restaurant visible (appel direct) par le chauffeur et le client
+    for pg_,who,others in ((C,'client',('0990000001',)),(D,'chauffeur',('0991234567',))):
+        html=pg_.content(); assert not any(n in html for n in others), 'aucun numéro chauffeur ↔ client ('+who+')'
+    assert not D.query_selector('#v-pro a[href^="tel:099"]') and not C.query_selector('#cmine a[href^="tel:099"]'), 'pas de lien d’appel téléphonique chauffeur ↔ client'
+    assert D.query_selector('a[data-tel="r"][href="tel:0933000111"]'), 'chauffeur : appel direct du restaurant'
+    assert C.query_selector('#cmine a[data-tel="r"][href="tel:0933000111"]'), 'client : numéro professionnel du restaurant'
+    # SOS supprimé, « التواصل مع الدعم » conservé ; plus de doublons (anciens boutons de discussion)
+    for pg_,who in ((C,'client'),(D,'chauffeur')):
+        assert not pg_.query_selector('[data-a="sos"]') and 'SOS' not in pg_.inner_text('body') and '🆘' not in pg_.inner_text('body'), 'plus de SOS ('+who+')'
+        assert pg_.query_selector('[data-a="supo"]') and 'التواصل مع الدعم' in pg_.inner_text('body'), 'bouton support conservé ('+who+')'
+    assert not D.query_selector('#psheet [data-a="chat"]'), 'chauffeur : plus d’anciens boutons de discussion en double'
+    assert len(C.query_selector_all('#cmine .ocard')[0].query_selector_all('[data-a="supo"]'))==1 and not C.query_selector('#cmine .supbox'), 'client : un seul accès au support par commande'
+    # le numéro du chauffeur est publié pour le restaurant seulement (jamais dans les données lisibles par le client)
+    dp=db(D).get('dphone',{}).get('o1'); assert dp and dp['ph']=='0990000001' and dp['rid']=='resX' and dp['pid']=='drvX', dp
+    assert 'pphone' not in db(D)['contacts']['o1'], 'rien ajouté dans la fiche du client'
     # ---------- 2) appel client → chauffeur, coupure automatique ----------
     C.click('#cmine [data-a="cxcall"][data-id="o1"]'); C.wait_for_timeout(1200)
     assert C.is_visible('#cxcall') and 'يرن' in C.inner_text('#cxcall'), 'appel sortant : ça sonne'
@@ -75,6 +91,8 @@ with sync_playwright() as p:
     C.wait_for_timeout(3000)
     # ---------- 2b) les trois types d'appel, dans les deux sens (client ↔ chauffeur, client ↔ restaurant, chauffeur ↔ restaurant) ----------
     R=page('resX','0990000003@t','store'); R.click('#rseg [data-rf="done"]'); R.wait_for_timeout(400)
+    assert R.query_selector('a[data-tel="c"][href="tel:0991234567"]'), 'restaurant : numéro du client'
+    assert R.query_selector('a[data-tel="p"][href="tel:0990000001"]'), 'restaurant : numéro du chauffeur (appel direct)'
     st_=lambda pg: pg.evaluate("window.__speedCX && window.__speedCX.state() && window.__speedCX.state().st")
     def callFlow(A_, B_, sel, label):
         A_.bring_to_front(); A_.wait_for_timeout(300); assert A_.query_selector(sel), 'bouton 📞 '+label
@@ -106,6 +124,7 @@ with sync_playwright() as p:
     callFlow(R, D, '[data-a="cxcall"][data-id="o1"][data-w="p"]', 'restaurant → chauffeur')
     # ---------- 3) messagerie ----------
     C.click('#cmine [data-a="cxmsg"][data-id="o1"][data-w="p"]'); C.wait_for_timeout(700)
+    assert not C.query_selector('.chatm [data-ch="mic"]') and C.query_selector('.chatm [data-chf="img"]') and C.query_selector('.chatm [data-ch="loc"]'), 'plus de message vocal ; photo et position conservées'
     C.fill('.chatm .chatf input:not([type=file])','وين صرت؟'); C.click('.chatm .chatf button.pri'); C.wait_for_timeout(600)
     C.click('.chatm [data-ch="loc"]'); C.wait_for_timeout(900)
     C.set_input_files('.chatm [data-chf="img"]','/tmp/cxphoto.png'); C.wait_for_timeout(1200)
