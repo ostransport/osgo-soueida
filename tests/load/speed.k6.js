@@ -30,6 +30,8 @@ const K = { ordOk: C('orders_ok'), ordFail: C('orders_fail'), noFallback: C('ord
   payOk: C('pay_ok'), payFail: C('pay_fail'), dupTry: C('pay_double_tap_tries'), dupBoth: C('pay_double_tap_BOTH_OK'),
   claimOk: C('claim_ok'), claimFail: C('claim_fail'), claimRetry: C('claim_retries'), cancelOk: C('cancel_ok'), refundOk: C('refund_ok'), refundFail: C('refund_fail'),
   supOk: C('support_ok'), cxOk: C('connect_ok'), cxFail: C('connect_fail'), err: C('step_errors') };
+const STEPS = ['browse', 'menu', 'order', 'push', 'cancel', 'resto', 'dispatch', 'accept', 'pay', 'gps', 'finish', 'support'];
+const SE = Object.fromEntries(STEPS.map(k => [k, C('err_' + k)]));
 const okRate = new Rate('journey_ok');
 
 export const options = {
@@ -62,17 +64,19 @@ function commit(tok, writes, name, tx, expected) { const h = tag(H(tok), name); 
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-// numéro de commande : même transaction que l'appli (compteur commun), abandon après 6 s → numéro au hasard (comme l'appli)
+// numéro de commande : même logique que la transaction du SDK web (concurrence OPTIMISTE : lecture, puis écriture
+// acceptée seulement si le document n'a pas changé entre-temps ; sinon nouvel essai, 5 au plus) ; après 6 s → numéro au hasard (comme l'appli)
 function orderNo(tok) {
   const t0 = Date.now(); let tries = 0;
   while (Date.now() - t0 < 6000 && tries < 5) {
     tries++;
-    const b = http.post(`${FS}:beginTransaction`, '{}', tag(H(tok), 'tx begin')); if (b.status !== 200) { sleep(0.05 * tries); continue; }
-    const tx = b.json().transaction, c = get(tok, 'counters/orders', tx); if (c === undefined) { sleep(0.05 * tries); continue; }
-    const n = c ? ((+c.n || 0) + 1) % 1000 : 0;
-    const r = commit(tok, [c ? merge('counters/orders', { n }) : create('counters/orders', { n })], 'tx counter', tx, true);
+    const g = http.get(`${FS}/counters/orders`, exp(tag(H(tok), 'get counters')));
+    const doc = g.status === 200 ? g.json() : null; if (g.status !== 200 && g.status !== 404) { sleep(0.05 * tries); continue; }
+    const cur = doc ? dec((doc.fields || {}).n) : null, n = doc ? ((+cur || 0) + 1) % 1000 : 0;
+    const w = doc ? { update: { name: `${DOCS}/counters/orders`, fields: { n: enc(n) } }, currentDocument: { updateTime: doc.updateTime } } : create('counters/orders', { n });
+    const r = commit(tok, [w], 'tx counter', null, true);
     if (r.status === 200) { if (tries > 1) K.noRetry.add(tries - 1); T.no.add(Date.now() - t0); return n; }
-    sleep(0.03 * tries * Math.random());
+    sleep(Math.random() * 0.1 * tries);   // attente aléatoire croissante, comme le SDK
   }
   K.noFallback.add(1); T.no.add(Date.now() - t0); return Math.floor(Math.random() * 1000);
 }
@@ -93,7 +97,7 @@ export default function (data) {
   const vu = exec.vu.idInTest - 1 + OFF, it = exec.vu.iterationInScenario;
   const c = me(U.C, vu), r = me(U.R, vu), d = me(U.D, vu), d2 = me(U.D, vu + 7), adm = U.A[0];
   [c, r, d, d2, adm].forEach(refresh);
-  let ok = true; const fail = (what, res) => { ok = false; K.err.add(1, { step: what }); if (__ENV.DEBUG && res) console.warn(what, res.status, String(res.body).slice(0, 300)); };
+  let ok = true; const fail = (what, res) => { ok = false; K.err.add(1); if (SE[what]) SE[what].add(1); if (__ENV.DEBUG && res) console.warn(what, res.status, String(res.body).slice(0, 300)); };
   const food = vu % 2 === 0;
 
   // 1) catalogue : restaurants ouverts + un menu (comme Speed Go)
@@ -191,7 +195,7 @@ export default function (data) {
 }
 
 export function handleSummary(s) {
-  const out = {}; out[`tests/load/out/summary-${STAGE}.json`] = JSON.stringify({ stage: STAGE, vus: VUS, mode: MODE, at: new Date().toISOString(), metrics: s.metrics, state: s.state });
+  const out = {}; out[`out/summary-${STAGE}.json`] = JSON.stringify({ stage: STAGE, vus: VUS, mode: MODE, at: new Date().toISOString(), metrics: s.metrics, state: s.state });
   const m = k => s.metrics[k] ? s.metrics[k].values : {};
   const line = (k, l) => { const v = m(k); return v.count ? `${l.padEnd(28)} n=${v.count}  moy=${Math.round(v.avg)} ms  p95=${Math.round(v['p(95)'])} ms  p99=${Math.round(v['p(99)'])} ms  max=${Math.round(v.max)} ms` : ''; };
   const cnt = k => (s.metrics[k] && s.metrics[k].values.count) || 0;
@@ -202,6 +206,8 @@ export function handleSummary(s) {
     `acceptations ${cnt('accept_ok')} · 2e chauffeur ACCEPTÉ (doit être 0) ${cnt('race_second_driver_WON')} / ${cnt('race_second_driver_tries')}`,
     `paiements ${cnt('pay_ok')} (échecs ${cnt('pay_fail')}) · double appui payé 2 fois (doit être 0) ${cnt('pay_double_tap_BOTH_OK')} / ${cnt('pay_double_tap_tries')}`,
     `parts chauffeur ${cnt('claim_ok')} (échecs ${cnt('claim_fail')}, reprises ${cnt('claim_retries')}) · remboursements ${cnt('refund_ok')} (échecs ${cnt('refund_fail')}) · annulations ${cnt('cancel_ok')}`,
+    'erreurs par étape : ' + STEPS.map(k => k + ' ' + cnt('err_' + k)).join(' · '),
+    'requêtes en échec par type : ' + Object.keys(s.metrics).filter(k => k.startsWith('http_req_failed{')).map(k => k + ' ' + (s.metrics[k].values.passes || 0)).join(' · '),
     `parcours réussis : ${((m('journey_ok').rate || 0) * 100).toFixed(2)} % · requêtes HTTP en échec : ${((m('http_req_failed').rate || 0) * 100).toFixed(2)} % · débit : ${(m('http_reqs').rate || 0).toFixed(1)} req/s`,
     ''].filter(Boolean).join('\n');
   return out;

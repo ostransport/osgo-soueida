@@ -36,6 +36,8 @@ R.forEach((r, k) => { W.push(set('restos/' + r.uid, { name: 'Resto ' + k, status
   W.push(set('private/' + r.uid, { role: 'resto', resto: { fn: 'R', ln: String(k), ph: '0990000' + k, rn: 'Resto ' + k, ra: 'soueida-centre' } })); });
 D.forEach((d, k) => { W.push(set('pros/' + d.uid, { name: 'Chauffeur ' + k, status: 'approved', skills: ['food', 'taxi'], veh: 1, at: 'soueida-centre', rad: 10, online: true }));
   W.push(set('private/' + d.uid, { role: 'pro', pro: { fn: 'D', ln: String(k), ph: '0991' + String(k).padStart(6, '0') } })); });
+// jetons de notification fictifs (envois simulés) pour faire travailler le service de notifications
+[...D, ...R].forEach((u, k) => W.push(set('push/' + u.uid, { t: { a1: { tok: 'fake-' + u.uid, k: 'fcm', app: 'driver', lang: 'ar', at: 1 } } })));
 C.forEach((c, k) => { W.push(set('private/' + c.uid, { role: 'client', client: { fn: 'Client', ln: String(k), ph: '0992' + String(k).padStart(6, '0'), vil: 'soueida-centre' } }));
   W.push(set('wallets/' + c.uid, { bal: BAL, op: 'seed', ref: 'seed', at: 1 })); });
 await commit(W);
