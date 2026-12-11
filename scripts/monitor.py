@@ -56,6 +56,15 @@ for h in HOSTS:
         if c3 != 200: crit.append(f'{h} : fichier principal de l’application introuvable (HTTP {c3})')
 V = live.get('https://speedsweida.com') or live.get('https://speedsweida.pages.dev') or ''
 info.append('version en ligne ' + (V or '?'))
+# 1 bis. sous-domaines servis par Cloudflare (même site) : en ligne, certificat valide (vérifié par la connexion HTTPS) et même version.
+#        Un seul essai léger par adresse ; un problème ici est un AVERTISSEMENT (jamais de retour arrière automatique pour ça).
+SUBS = [x for x in os.environ.get('MON_SUBS', 'https://www.speedsweida.com,https://driver.speedsweida.com,https://store.speedsweida.com,https://fleet.speedsweida.com,https://support.speedsweida.com').split(',') if x]
+for h in SUBS:
+    c, vj = get(h + '/v.json?d=' + str(now), tries=2)
+    try: sv = json.loads(vj).get('v', '') if c == 200 else ''
+    except Exception: sv = ''
+    if c != 200: warn.append(f'{h} ne répond pas correctement (HTTP {c}{", " + vj[:80] if not c else ""})')
+    elif V and sv != V: warn.append(f'{h} sert la version {sv or "?"} au lieu de {V}')
 
 # 2. démarrage de chaque application (SDK Firebase bloqué : jamais de lecture/écriture sur la vraie base)
 boot_fail = []

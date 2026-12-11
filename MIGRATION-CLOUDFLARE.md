@@ -28,7 +28,12 @@ Firebase Console ← Authentication ← Settings ← Authorized domains ← Add 
 - Speed Store: https://speedsweida.pages.dev/?app=store
 - فحص السرعة من سوريا: **https://speedsweida.pages.dev/diag.html**، ونقارنه بـ https://speedsweida.com/diag.html
 
-## الحالة في 11 كانون الأول 2026 (فحص آلي، قراءة فقط)
+## الحالة في 11 كانون الأول 2026 مساءً (بعد نقل النطاق)
+- ✅ النطاق speedsweida.com على Cloudflare (خوادم Cloudflare + DNSSEC مفعّل وصحيح). كل العناوين (الرئيسي، www، driver، store، fleet، pro، support) تُخدَم من Cloudflare Pages بنفس النسخة، بشهادات صالحة: 108 فحصاً ناجحاً من 108.
+- ✅ البريد يبقى عند OVH ويعمل (MX، SPF، DKIM، DMARC).
+- ⏳ ناقص: كلمة سر بريد خدمة الشحن (SMTP_PASS في speed-topup)، وحذف سجلّين قديمين من OVH (ftp و TXT «1|www…»). التفاصيل: docs/RAPPORT-HEBERGEMENT-2026-12-11.md
+
+## الحالة في 11 كانون الأول 2026 صباحاً (قبل نقل النطاق، للأرشيف)
 - ✅ Cloudflare Pages ينشر كل نسخة بعد نجاح الاختبارات: https://speedsweida.pages.dev و https://pro.speedsweida.com (نفس الملفات تماماً مثل GitHub Pages).
 - ✅ كل التطبيقات (Go، Driver، Store، Fleet، Pro، الدعم، الإدارة) تعمل على Cloudflare، وFirebase وخدمات Cloudflare (speed-security، speed-topup) تقبل هذا العنوان.
 - ⏳ **speedsweida.com و www وdriver وstore وfleet ما زالت على GitHub Pages**: النطاق ما زال عند OVH (dns17.ovh.net / ns17.ovh.net). نقل النطاق يحتاج خطوتين منك (أدناه)، لا أستطيع القيام بهما: لا وصول لي إلى حساب OVH ولا إلى لوحة Cloudflare.
