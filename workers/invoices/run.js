@@ -1,11 +1,11 @@
 // Facturation hebdomadaire automatique (tâche planifiée du service Cloudflare « speed-security », offre gratuite).
 // Fonctionne par petites étapes, à chaque passage (toutes les 2 minutes) et seulement s'il y a du travail :
-//  1. ACCUMULATION : lit une seule fois chaque commande terminée (jamais l'historique), par pages de 300, avec un curseur
+//  1. ACCUMULATION : lit une seule fois chaque commande terminée (jamais l'historique), par pages de 150, avec un curseur
 //     (heure de fin + identifiant) enregistré dans la MÊME opération que les brouillons par restaurant et par semaine
 //     (« invdraft ») : une coupure du serveur reprend exactement où elle s'était arrêtée, rien n'est perdu ni compté deux fois.
 //     Les commandes sont lues avec 2 h de décalage (synchronisation tardive d'un téléphone hors ligne).
 //  2. CLÔTURE : quand le curseur a dépassé la fin d'une semaine, crée une facture « en attente de validation » par restaurant
-//     (25 par passage), avec le solde antérieur sur la 1re facture du restaurant (repère « invprev », une seule fois).
+//     (15 par passage), avec le solde antérieur sur la 1re facture du restaurant (repère « invprev », une seule fois).
 //  3. ANCIENS SOLDES (une seule fois) : restaurants sans commande mais avec un solde Speed → facture « solde antérieur ».
 // Il n'écrit QUE inv, invlog, invprev, invdraft et l'état (invgen/state) : jamais les commandes, soldes ni paiements.
 // Offre gratuite : au plus ~12 requêtes vers Firebase par passage ; quand il n'y a rien à faire, une seule lecture
@@ -15,7 +15,7 @@ import { gtoken, PROJECT } from '../security/core.js';
 import { enc, dec } from '../push/push.js';
 import { PLD } from '../../js/places.js';
 const PN = Object.fromEntries(PLD.map(([id, fr, ar]) => [id, fr + ' · ' + ar]));
-export const LAG = 2 * 36e5, STEP = 30 * 60e3, PAGE = 300, FPAGE = 25, PREVMAX = 4, SCAN = 4, IDLE = 15 * 60e3;
+export const LAG = 2 * 36e5, STEP = 30 * 60e3, PAGE = 150, FPAGE = 15, PREVMAX = 4, SCAN = 4, IDLE = 15 * 60e3;
 const MEM = { next: 0 };
 export const resetMem = () => { MEM.next = 0; };
 

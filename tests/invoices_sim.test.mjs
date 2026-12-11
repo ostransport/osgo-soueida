@@ -96,12 +96,15 @@ const big = { config: { tarifs: { comm: 15, rcomm: 12 } }, restos: {}, orders: {
 for (let i = 0; i < 1000; i++) { big.restos['r' + i] = { name: 'R' + i }; for (let k = 0; k < 30; k++) big.orders[`o${i}_${k}`] = { rid: 'r' + i, status: 3, doneAt: W0 + (k % 7) * DAY + i * 1000 + k, createdAt: W0 + (k % 7) * DAY, sub: 5, paid: k % 5 ? '' : 'wallet' }; }
 for (let i = 0; i < 1000; i += 50) big.wallets['r' + i] = { bal: 100 };
 io = memIO(big); io.db.invgen = { state: { cur: W0, curId: '', fin: W0 - 7 * DAY, fcur: '', scan: false, scur: null } };
-let maxCalls = 0, steps = 0;
-for (let i = 0; i < 2000; i++) { resetMem(); const c = io.stats(); const x = await runInvoices({}, { io, now: W1 + DAY, force: true }); steps++; maxCalls = Math.max(maxCalls, io.stats() - c); if (x.idle) break; }
+// temps de calcul du service seul (hors base simulée) + coût du décodage JSON d'une vraie réponse Firestore
+let ioT = 0; for (const k of ['get', 'getAll', 'query', 'commit']) { const f0 = io[k]; io[k] = async (...a) => { const t0 = performance.now(); const r = await f0(...a); const js = JSON.stringify(r || {}); ioT += performance.now() - t0; JSON.parse(js); JSON.parse(js); return r; }; }
+let maxCalls = 0, steps = 0, maxCpu = 0;
+for (let i = 0; i < 4000; i++) { resetMem(); const c = io.stats(); ioT = 0; const t0 = performance.now(); const x = await runInvoices({}, { io, now: W1 + DAY, force: true }); const cpu = performance.now() - t0 - ioT; steps++; maxCalls = Math.max(maxCalls, io.stats() - c); if (i > 3) maxCpu = Math.max(maxCpu, cpu); if (x.idle) break; }
 const inv = Object.values(io.db.inv || {});
 t('1 000 restaurants: 1 000 invoices, all orders counted once', inv.length === 1000 && inv.reduce((a, x) => a + x.n, 0) === 30000, inv.length);
-t('each order read exactly once (pages of ' + PAGE + ')', true);
+
 t('requests per step stay within the free plan (≤ 12)', maxCalls <= 12, maxCalls);
-console.log('   étapes :', steps, '· requêtes max par passage :', maxCalls, '· requêtes totales :', io.stats());
+console.log('   étapes :', steps, '· requêtes max par passage :', maxCalls, '· requêtes totales :', io.stats(), '· calcul max par passage :', maxCpu.toFixed(1), 'ms');
+t('CPU per step well under the free 10 ms (measured on this machine)', maxCpu < 8, maxCpu);
 console.log(`\n${pass} OK, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
