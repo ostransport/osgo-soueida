@@ -38,7 +38,7 @@ diff = []
 for p in paths:
     a, b = get(GH + p), get(CF + p)
     # Cloudflare Web Analytics (gratuit) ajoute son petit script de mesure dans les pages du domaine : ignoré dans la comparaison
-    strip = lambda x: re.sub(rb'<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*</script>', b'', x)
+    strip = lambda x: re.sub(rb'\s+', b' ', re.sub(rb'\s*<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*</script>', b'', x))
     a, b = (a[0], a[1], strip(a[2])) + a[3:], (b[0], b[1], strip(b[2])) + b[3:]
     if a[0] != b[0] or hashlib.sha256(a[2]).hexdigest() != hashlib.sha256(b[2]).hexdigest():
         diff.append(f'{p} : GitHub {a[0]} ({len(a[2])} o) · Cloudflare {b[0]} ({len(b[2])} o)')
