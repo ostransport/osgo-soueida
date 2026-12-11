@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright==1.63.0 && python -m playwright install --with-deps chromium > /dev/null
+      - run: pip install -q playwright==1.63.0 dnspython && python -m playwright install --with-deps chromium > /dev/null
       - name: Contrôle complet après migration (domaines, TLS, DNSSEC, e-mail, services, APK)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: python3 scripts/migration_check.py

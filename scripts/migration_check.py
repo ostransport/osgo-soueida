@@ -24,6 +24,15 @@ ds = dig(DOM, 'DS'); mark(bool(ds), f'enregistrement DS publié chez le registre
 dk = dig(DOM, 'DNSKEY'); mark(bool(dk), f'clés DNSKEY publiées par Cloudflare : {len(dk)}')
 ad = sh('dig', '+dnssec', '+adflag', '@1.1.1.1', DOM, 'SOA'); adf = bool(re.search(r'flags:[^;]*\bad\b', ad))
 mark(adf, 'réponses validées DNSSEC par un résolveur (drapeau AD) ' + ('oui' if adf else 'non — validation en attente (DS absent ou propagation)'), warn=not adf)
+rr = sh('dig', '+dnssec', '@1.1.1.1', DOM, 'A'); mark('RRSIG' in rr, 'réponses signées (RRSIG présents)')
+mark('status: NOERROR' in rr, 'résolveur validant : pas d’erreur SERVFAIL (une clé DS fausse couperait le site)')
+try:
+    import dns.resolver, dns.dnssec, dns.name
+    r0 = dns.resolver.Resolver(); r0.nameservers = ['1.1.1.1']
+    keys = r0.resolve(DOM, 'DNSKEY'); dsl = r0.resolve(DOM, 'DS')
+    ok_ds = any(dns.dnssec.make_ds(dns.name.from_text(DOM), k, 'SHA256').to_text().lower() == d.to_text().lower() for k in keys for d in dsl)
+    mark(ok_ds, 'la clé DS chez le registre correspond à la clé de Cloudflare' + ('' if ok_ds else f' — DS {[d.to_text() for d in dsl]}, clés {[dns.dnssec.key_id(k) for k in keys]}'))
+except Exception as e: mark(False, f'comparaison DS / DNSKEY impossible : {e}', warn=True)
 ad8 = sh('dig', '+dnssec', '+adflag', '@8.8.8.8', DOM, 'SOA'); mark(bool(re.search(r'flags:[^;]*\bad\b', ad8)) == adf, 'même résultat chez Google (8.8.8.8)', warn=True)
 print('\n2. Domaines web, certificats, HTTPS')
 st, _, vb, _ = get(f'https://{DOM}/v.json?d={time.time()}'); V = json.loads(vb).get('v') if st == 200 else '?'
