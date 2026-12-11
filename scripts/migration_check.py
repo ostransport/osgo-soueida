@@ -1,6 +1,6 @@
 # Contrôle complet après la migration vers Cloudflare (lecture seule : aucun compte, aucune donnée, aucun secret).
 # Domaines, certificats, HTTP→HTTPS, TLS minimum, DNSSEC, e-mail OVH (MX/SPF/DKIM/DMARC), en-têtes, services Speed, APK, applis.
-import json, os, re, ssl, socket, subprocess, sys, time, urllib.request, urllib.error
+import urllib.parse, json, os, re, ssl, socket, subprocess, sys, time, urllib.request, urllib.error
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOM = 'speedsweida.com'; HOSTS = [DOM] + [f'{s}.{DOM}' for s in ('www', 'pro', 'support', 'driver', 'store', 'fleet')]
 res = []
@@ -96,6 +96,14 @@ mark('220' in o.stdout, 'serveur d’envoi OVH (ssl0.ovh.net:465) répond')
 print('\n6. Secours GitHub Pages')
 gp = json.loads(sh('gh', 'api', f'repos/{os.environ.get("GITHUB_REPOSITORY", "speedsweida/speed")}/actions/workflows/pages.yml/runs?per_page=1') or '{}').get('workflow_runs', [{}])[0]
 mark(gp.get('conclusion') in ('success', 'skipped'), f'GitHub Pages continue d’être publié (dernière : {gp.get("head_sha", "")[:8]} {gp.get("conclusion")})')
+# secours durable : la copie GitHub Pages servie par le Worker « speed-secours » sur secours.speedsweida.com (aucun certificat GitHub requis)
+s9, h9, b9, u9 = get(f'https://secours.{DOM}/v.json?d={time.time()}')
+try: v9 = json.loads(b9).get('v') if s9 == 200 else None
+except Exception: v9 = None
+direct = urllib.parse.urlparse(u9).hostname == f'secours.{DOM}' and h9.get('x-speed-secours') == '1'
+mark(s9 == 200 and direct and v9 == V, f'secours.{DOM} sert la copie GitHub Pages, version {v9} (en ligne {V})' + ('' if direct else ' — GitHub Pages garde encore le domaine speedsweida.com : à retirer (Settings › Pages)'), warn=not direct)
+s10, h10, _, _ = get(f'https://secours.{DOM}/?app=go')
+mark(s10 == 200 and 'max-age' in h10.get('strict-transport-security', ''), f'secours.{DOM} : page Speed Go {s10}, en-têtes de sécurité ' + ('présents' if h10.get('strict-transport-security') else 'absents'), warn=s10 != 200)
 bad = [r for r in res if not r[0] and not r[1]]; warn = [r for r in res if not r[0] and r[1]]
 print(f'\nRÉSULTAT : {sum(1 for r in res if r[0])} conformes, {len(warn)} en attente, {len(bad)} à corriger')
 json.dump([{'ok': r[0], 'warn': r[1], 'msg': r[2]} for r in res], open('migration_check.json', 'w'), ensure_ascii=False, indent=1)
