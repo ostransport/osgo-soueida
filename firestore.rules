@@ -151,7 +151,8 @@ service cloud.firestore {
             && ((resource.data.get('fromPos', null) != null && request.resource.data.get('toPos', null) != null
                  && request.resource.data.km >= math.sqrt(math.pow((request.resource.data.toPos.lat - resource.data.fromPos.lat) * 111.2, 2)
                                                        + math.pow((request.resource.data.toPos.lon - resource.data.fromPos.lon) * 93.6, 2)) * 0.95 - 0.2)
-                || request.resource.data.total >= resource.data.total)
+                // départ choisi par village (sans GPS) : distance non vérifiable ici → baisse limitée à 30 % par changement (5 au plus, le chauffeur voit le nouveau prix)
+                || request.resource.data.total >= resource.data.total * 0.7)
             && request.resource.data.total - request.resource.data.get('tip', 0) - request.resource.data.get('wfee', 0) + request.resource.data.get('cdisc', 0)
                >= (tf('tb', 1) + tf('tk', 0.35) * request.resource.data.km) * 0.9 - 0.05)
         // le chauffeur choisi fait avancer sa mission

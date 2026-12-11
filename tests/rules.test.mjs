@@ -770,6 +770,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('client may still raise his offer before acceptance', cli.doc('orders/fx2').update({ total: 14 }), true);
   await t('client may still cancel before acceptance', cli.doc('orders/fx2').update({ status: -1 }), true);
   await t('ATTACK refused: new destination with a fake distance (km 0)', cli.doc('orders/fx5').update({ to: 'shahba', toPos: { lat: 32.85, lon: 36.63 }, km: 0, total: 1.0, dchg: 1, dchgAt: 1 }), false);
+  await W(d => d.doc('orders/fx6').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, km: 10, service: 'taxi', from: 'soueida-centre', to: 'shahba' }));
+  await t('ATTACK refused: village pickup, new destination dividing the price', cli.doc('orders/fx6').update({ to: 'x', toPos: { lat: 32.71, lon: 36.57 }, km: 0.1, total: 1.2, dchg: 1, dchgAt: 1 }), false);
   await t('new destination with the real distance accepted', cli.doc('orders/fx5').update({ to: 'shahba', toPos: { lat: 32.85, lon: 36.63 }, km: 19, total: 20, dchg: 1, dchgAt: 1 }), true);
   await t('ATTACK refused: restaurant cancels a delivered order', res.doc('orders/fx3').update({ status: -1 }), false);
   await t('restaurant may still cancel before pickup', res.doc('orders/fx4').update({ status: -1, rstatus: 'rejected' }), true);
