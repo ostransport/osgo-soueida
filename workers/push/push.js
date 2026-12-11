@@ -26,6 +26,9 @@ export const MSG = {
   call_miss: { ar: ['مكالمة فائتة 📞', t => t], en: ['Missed call 📞', t => t], fr: ['Appel manqué 📞', t => t] },
   sup_u: { ar: ['رسالة جديدة للدعم 💬', t => t], en: ['New support message 💬', t => t], fr: ['Nouveau message au support 💬', t => t] },
   pay: { ar: ['رمز الشحن بإيميلك 💳', () => 'تم التحقق من دفعتك. شوف بريدك واكتب الرمز بالمحفظة.'], en: ['Top-up code sent 💳', () => 'Your payment was checked. Check your e-mail and type the code in the wallet.'], fr: ['Code de recharge envoyé 💳', () => 'Paiement vérifié : saisissez le code reçu par e-mail dans le portefeuille.'] },
+  inv_validated: { ar: ['فاتورة أسبوعية جديدة 📄', n => `الفاتورة ${n} متاحة في Speed Store`], en: ['New weekly invoice 📄', n => `Invoice ${n} is available in Speed Store`], fr: ['Nouvelle facture hebdomadaire 📄', n => `La facture ${n} est disponible dans Speed Store`] },
+  inv_due: { ar: ['فاتورة بانتظار الدفع 📄', n => `الفاتورة ${n}`], en: ['Invoice awaiting payment 📄', n => `Invoice ${n}`], fr: ['Facture en attente de paiement 📄', n => `Facture ${n}`] },
+  inv_paid: { ar: ['تمت تسوية الفاتورة ✅', n => `الفاتورة ${n} مدفوعة`], en: ['Invoice settled ✅', n => `Invoice ${n} is paid`], fr: ['Facture réglée ✅', n => `La facture ${n} est payée`] },
   paid: { ar: ['تم شحن رصيدك 💳', () => 'رصيدك بـ Speed صار جاهز.'], en: ['Balance credited 💳', () => 'Your Speed balance was credited.'], fr: ['Solde crédité 💳', () => 'Votre solde Speed a été crédité.'] }
 };
 
@@ -95,9 +98,14 @@ export async function pushEvent(env, deps, tok, b) {
     const k = stKind(o);
     if (k && await db.once(`${id}_st_${o.status}_${o.rstatus || ''}`, { at: now })) {
       if (o.cid && o.cid !== me) out.push(await sendTo(env, deps, db, o.cid, k, o.no || '', { id, url: '/?app=go' }));
-      if (k === 'cancel' && o.rid && o.rid !== me) out.push(await sendTo(env, deps, db, o.rid, 'cancel', o.no || '', { id, url: '/?app=store' }));
-      if (k === 'cancel' && o.pid && o.pid !== me) out.push(await sendTo(env, deps, db, o.pid, 'cancel', o.no || '', { id, url: '/?app=driver' }));
+      if (k === 'cancel' && o.rid && o.rid !== me && await db.once(`${id}_cx_r`, { at: now })) out.push(await sendTo(env, deps, db, o.rid, 'cancel', o.no || '', { id, url: '/?app=store' }));
+      if (k === 'cancel' && o.pid && o.pid !== me && await db.once(`${id}_cx_p`, { at: now })) out.push(await sendTo(env, deps, db, o.pid, 'cancel', o.no || '', { id, url: '/?app=driver' }));
     }
+  } else if (type === 'inv') {
+    // facture hebdomadaire validée / en attente de paiement / payée : le restaurant est prévenu une fois par étape (équipe finance seulement)
+    const a = await db.get('admins/' + me); if (!(a && a.active !== false && (a.role === 'owner' || (a.perms && a.perms.finance)))) return [403, 'non autorisé'];
+    const v = await db.get('inv/' + id); if (!v) return [404, 'facture introuvable'];
+    if (v.pub && ['validated', 'due', 'paid'].includes(v.status) && await db.once(`${id}_inv_${v.status}`, { at: now })) out.push(await sendTo(env, deps, db, v.rid, 'inv_' + v.status, v.no || '', { id, url: '/?app=store' }));
   } else if (type === 'sup') {
     const c = await db.get('sup/' + id); if (!c) return [404, 'conversation introuvable'];
     const txt = String((c.last && c.last.txt) || '').slice(0, 120), at = (c.last && c.last.at) || 0;

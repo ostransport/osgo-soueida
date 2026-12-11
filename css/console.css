@@ -415,3 +415,38 @@
 .sh-mi input{min-height:38px;padding:4px 8px}.sh-mi button{min-height:38px;font-size:13px}.sh-mi button[data-sh=dup]{grid-column:1/-1}
 .sh-prev{max-width:420px;width:calc(100vw - 32px);max-height:85vh;overflow:auto;text-align:start}.sh-prev header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .sh-phone{border:1px solid var(--line,#e5e7eb);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:8px}.sh-phone h3{margin:0 0 4px}
+/* ---- Speed Store : centre de notifications (suppression, tout lu, compteur) ---- */
+.sh-np{width:min(400px,calc(100vw - 24px));padding:14px}
+.sh-np header div{display:flex;flex-direction:column;gap:2px}.sh-np header b{font-size:17px}
+.sh-nc{font-size:12px;color:var(--mut)}.sh-nc.on{color:#0284c7;font-weight:700}
+.sh-nact{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.sh-nact button{min-height:36px;font-size:13px;padding:0 10px;flex:1}
+.sh-nact button.dang{color:var(--bad,#dc2626)}.sh-nact button:disabled{opacity:.45}
+.sh-np li{align-items:center;border:1px solid transparent;cursor:pointer;padding:10px}.sh-np li:hover{border-color:var(--line)}
+.sh-np li.unr{border-inline-start:3px solid #00a3e0}.sh-np li.unr b{font-weight:800}
+.sh-np li div{flex:1;min-width:0}.sh-np li b{line-height:1.35;overflow-wrap:anywhere}
+.sh-ni{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:17px}
+.sh-np li.k-can .sh-ni,.sh-np li.k-rej .sh-ni{background:color-mix(in srgb,#dc2626 14%,transparent)}.sh-np li.k-invp .sh-ni{background:color-mix(in srgb,#16a34a 14%,transparent)}
+.sh-ndel{min-height:34px;min-width:34px;padding:0;border-color:transparent;background:none;font-size:15px;opacity:.7}.sh-ndel:hover{opacity:1;border-color:var(--line)}
+.sh-nkeep{font-size:12px;color:var(--mut);margin:10px 0 0}
+/* ---- facturation hebdomadaire (Store et Admin) ---- */
+.ivst{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;vertical-align:middle;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.ivs-pending{background:#fef3c7;color:#92400e}.ivs-validated{background:#dbeafe;color:#1e40af}.ivs-due{background:#ede9fe;color:#5b21b6}.ivs-paid{background:#dcfce7;color:#166534}.ivs-dispute{background:#fee2e2;color:#991b1b}
+.ivstore h3{margin:16px 0 4px;font-size:16px}.ivbal{display:grid;gap:2px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#0b1220,#13324a);color:#fff}
+.ivbal b{font-size:26px}.ivbal .note{color:#cbd5e1;margin:0}
+.ivk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.ivk>div{display:flex;flex-direction:column;gap:2px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.ivk span{font-size:12px;color:var(--mut)}.ivk b{font-size:16px}.ivk .big{grid-column:1/-1}.ivk .big b{font-size:21px}
+.pos b,.ivamt.pos b{color:#15803d}.neg b,.ivamt.neg b{color:#b91c1c}
+.ivrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ivrow>div{min-width:0}.ivrow button{flex:0 0 auto}
+.ivnowd{margin-top:12px}
+.ivcard{padding:0;overflow:hidden}.ivhead{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px;cursor:pointer}
+.ivhead .ivamt{display:flex;flex-direction:column;text-align:end}.ivhead .ivamt b{font-size:18px}.ivhead .ivamt small{color:var(--mut);font-size:12px}
+.ivbody{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}.ivbody .acts{display:flex;flex-wrap:wrap;gap:6px}
+.ivform{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:12px}.ivpaidl{color:#15803d;font-weight:700}
+.ivlines table{width:100%;font-size:13px}.ivlog .note{padding:2px 0}
+/* document PDF */
+.ivdoc{position:relative}.ivlogo{display:flex;gap:12px;align-items:center}.ivlogo img{border-radius:12px}
+.ivparties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.ivparties>div{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.ivparties span{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.04em}.ivparties b{font-size:15px}
+.ivdoc .sttot{width:100%;margin:8px 0 0}.ivdoc .sttot div:not(.big):not(.due){border-bottom:1px solid #eee;border-radius:0}
+.ivdoc h4{margin:18px 0 6px}
+.ivpaid{position:absolute;top:34px;left:50%;transform:translateX(-50%) rotate(-10deg);border:5px solid #16a34a;color:#16a34a;font:900 46px/1 system-ui,sans-serif;padding:6px 22px;border-radius:10px;opacity:.85;letter-spacing:.06em}

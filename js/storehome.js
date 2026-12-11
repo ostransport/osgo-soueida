@@ -12,8 +12,8 @@ const S = {
     badges: 'Badges', fun: 'Objectifs et badges', funOn: 'Afficher', funOff: 'Masquer',
     b: { first: ['🥇', 'Première commande'], c10: ['🔟', '10 commandes'], c100: ['💯', '100 commandes'], c500: ['🏆', '500 commandes'], fast: ['⚡', 'Préparation rapide (≤ 15 min)'], streak: ['🔥', '7 jours actifs d’affilée'], zero: ['✅', 'Aucun refus cette semaine'] },
     kit: 'Mode cuisine', kitX: 'Quitter', kitNew: 'Nouvelles', kitCur: 'En préparation', kitRdy: 'Prêtes', kitNone: 'Rien pour le moment', late: m => `En retard de ${m} min`, left: m => `${m} min restantes`, accept: 'Accepter', ready: 'Prête',
-    notif: 'Notifications', nNone: 'Aucune notification', nNew: n => `Nouvelle commande n° ${n}`, nArr: n => `Le livreur est arrivé (n° ${n})`, nPick: n => `Commande n° ${n} remise au livreur`, nCan: n => `Commande n° ${n} annulée`,
-    nAnn: 'Annonce Speed', nSet: 'Notifications facultatives', nKinds: { arr: 'Arrivée du livreur', pick: 'Commande remise', can: 'Annulations', ann: 'Annonces Speed' },
+    nAll: 'Tout marquer comme lu', nDelAll: 'Supprimer toutes les notifications', nDelAsk: 'Supprimer toutes les notifications ? Les commandes et leur historique ne sont pas touchés.', nDel: 'Supprimer cette notification', nUnr: n => n ? `${n} non lue(s)` : 'Tout est lu', nCanP: n => `Commande n° ${n} annulée après remise au livreur`, nRej: n => `Commande n° ${n} refusée par le restaurant`, nKeep: 'Supprimer une notification ne supprime jamais la commande ni son historique.', nInv: 'Factures', notif: 'Notifications', nNone: 'Aucune notification', nNew: n => `Nouvelle commande n° ${n}`, nArr: n => `Le livreur est arrivé (n° ${n})`, nPick: n => `Commande n° ${n} remise au livreur`, nCan: n => `Commande n° ${n} annulée`,
+    nAnn: 'Annonce Speed', nSet: 'Notifications facultatives', nKinds: { arr: 'Arrivée du livreur', pick: 'Commande remise', can: 'Annulations', ann: 'Annonces Speed', inv: 'Factures' },
     search: 'Rechercher un plat', dup: 'Dupliquer', copy: ' (copie)', price: 'Prix', save: 'OK', preview: 'Aperçu dans Speed Go', previewT: 'Votre menu tel que le voient les clients', close: 'Fermer', soldOut: 'Rupture', top: 'Plus vendus (30 jours)' },
   ar: { hi: ['تصبح على خير', 'صباح الخير', 'نهارك سعيد', 'مساء الخير'], open: 'مفتوح', closed: 'مغلق', busy: 'ضغط طلبات', pending: 'بانتظار الموافقة',
     today: 'اليوم', vsY: d => d == null ? 'أمس: —' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' % مقارنة بأمس', kOrders: 'الطلبات', kSales: 'المبيعات', kNet: 'صافي الدخل', kNetS: c => `بعد عمولة Speed (${c} %)`,
@@ -24,8 +24,8 @@ const S = {
     badges: 'الأوسمة', fun: 'الأهداف والأوسمة', funOn: 'إظهار', funOff: 'إخفاء',
     b: { first: ['🥇', 'أول طلب'], c10: ['🔟', '10 طلبات'], c100: ['💯', '100 طلب'], c500: ['🏆', '500 طلب'], fast: ['⚡', 'تحضير سريع (≤ 15 د)'], streak: ['🔥', '7 أيام عمل متتالية'], zero: ['✅', 'بلا رفض هذا الأسبوع'] },
     kit: 'وضع المطبخ', kitX: 'خروج', kitNew: 'جديدة', kitCur: 'قيد التحضير', kitRdy: 'جاهزة', kitNone: 'لا شيء حالياً', late: m => `متأخر ${m} د`, left: m => `باقي ${m} د`, accept: 'قبول', ready: 'جاهز',
-    notif: 'الإشعارات', nNone: 'لا إشعارات', nNew: n => `طلب جديد رقم ${n}`, nArr: n => `وصل السائق (رقم ${n})`, nPick: n => `تم تسليم الطلب رقم ${n} للسائق`, nCan: n => `أُلغي الطلب رقم ${n}`,
-    nAnn: 'إعلان من Speed', nSet: 'إشعارات اختيارية', nKinds: { arr: 'وصول السائق', pick: 'تسليم الطلب', can: 'الإلغاءات', ann: 'إعلانات Speed' },
+    nAll: 'تعليم الكل كمقروء', nDelAll: 'حذف كل الإشعارات', nDelAsk: 'حذف كل الإشعارات؟ الطلبات وسجلّها لا تتأثر.', nDel: 'حذف هذا الإشعار', nUnr: n => n ? `${n} غير مقروء` : 'كل شيء مقروء', nCanP: n => `أُلغي الطلب رقم ${n} بعد تسليمه للسائق`, nRej: n => `رفض المطعم الطلب رقم ${n}`, nKeep: 'حذف الإشعار لا يحذف الطلب ولا سجلّه أبداً.', nInv: 'الفواتير', notif: 'الإشعارات', nNone: 'لا إشعارات', nNew: n => `طلب جديد رقم ${n}`, nArr: n => `وصل السائق (رقم ${n})`, nPick: n => `تم تسليم الطلب رقم ${n} للسائق`, nCan: n => `أُلغي الطلب رقم ${n}`,
+    nAnn: 'إعلان من Speed', nSet: 'إشعارات اختيارية', nKinds: { arr: 'وصول السائق', pick: 'تسليم الطلب', can: 'الإلغاءات', ann: 'إعلانات Speed', inv: 'الفواتير' },
     search: 'ابحث عن طبق', dup: 'نسخ', copy: ' (نسخة)', price: 'السعر', save: 'تم', preview: 'معاينة في Speed Go', previewT: 'قائمتك كما يراها الزبائن', close: 'إغلاق', soldOut: 'نفد', top: 'الأكثر مبيعاً (30 يوماً)' },
   en: { hi: ['Good night', 'Good morning', 'Good afternoon', 'Good evening'], open: 'Open', closed: 'Closed', busy: 'Busy', pending: 'Awaiting approval',
     today: 'Today', vsY: d => d == null ? 'yesterday: —' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' % vs yesterday', kOrders: 'Orders', kSales: 'Sales', kNet: 'Net revenue', kNetS: c => `after Speed commission (${c} %)`,
@@ -36,8 +36,8 @@ const S = {
     badges: 'Badges', fun: 'Goals & badges', funOn: 'Show', funOff: 'Hide',
     b: { first: ['🥇', 'First order'], c10: ['🔟', '10 orders'], c100: ['💯', '100 orders'], c500: ['🏆', '500 orders'], fast: ['⚡', 'Fast preparation (≤ 15 min)'], streak: ['🔥', '7 active days in a row'], zero: ['✅', 'No rejection this week'] },
     kit: 'Kitchen mode', kitX: 'Exit', kitNew: 'New', kitCur: 'Preparing', kitRdy: 'Ready', kitNone: 'Nothing right now', late: m => `${m} min late`, left: m => `${m} min left`, accept: 'Accept', ready: 'Ready',
-    notif: 'Notifications', nNone: 'No notifications', nNew: n => `New order #${n}`, nArr: n => `Courier arrived (#${n})`, nPick: n => `Order #${n} handed to the courier`, nCan: n => `Order #${n} cancelled`,
-    nAnn: 'Speed announcement', nSet: 'Optional notifications', nKinds: { arr: 'Courier arrival', pick: 'Order handed over', can: 'Cancellations', ann: 'Speed announcements' },
+    nAll: 'Mark all as read', nDelAll: 'Delete all notifications', nDelAsk: 'Delete all notifications? Orders and their history are not affected.', nDel: 'Delete this notification', nUnr: n => n ? `${n} unread` : 'All read', nCanP: n => `Order #${n} cancelled after hand-over to the courier`, nRej: n => `Order #${n} refused by the restaurant`, nKeep: 'Deleting a notification never deletes the order or its history.', nInv: 'Invoices', notif: 'Notifications', nNone: 'No notifications', nNew: n => `New order #${n}`, nArr: n => `Courier arrived (#${n})`, nPick: n => `Order #${n} handed to the courier`, nCan: n => `Order #${n} cancelled`,
+    nAnn: 'Speed announcement', nSet: 'Optional notifications', nKinds: { arr: 'Courier arrival', pick: 'Order handed over', can: 'Cancellations', ann: 'Speed announcements', inv: 'Invoices' },
     search: 'Search a dish', dup: 'Duplicate', copy: ' (copy)', price: 'Price', save: 'OK', preview: 'Preview in Speed Go', previewT: 'Your menu as customers see it', close: 'Close', soldOut: 'Sold out', top: 'Best sellers (30 days)' } };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('speed-store-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('speed-store-' + k, JSON.stringify(v)); } catch (e) {} } };
 const DAY = 864e5, dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -130,26 +130,45 @@ export function initStoreHome(ctx) {
   }
 
   // ---------- centre de notifications (à partir des commandes déjà chargées : aucune lecture en plus) ----------
-  const nPrefs = () => LS.get('npref', { arr: true, pick: true, can: true, ann: true });
+  const nPrefs = () => ({ arr: true, pick: true, can: true, ann: true, inv: true, ...LS.get('npref', {}) });
+  // Une notification = un événement réel, avec une clé unique (commande + type) : jamais de doublon.
+  // État final d'abord : une commande annulée ne montre plus « remise au livreur » ni « livreur arrivé » après l'annulation,
+  // et un refus du restaurant n'est pas présenté comme une annulation du client.
+  // Lu / supprimé : gardé sur cet appareil seulement (localStorage) ; les commandes et leur historique ne sont jamais touchés.
+  let gone = LS.get('ngone', {}), readK = LS.get('nread', {}), clearedAt = LS.get('nclear', 0);
   function events() {
-    const T = L(), P = nPrefs(), E = [], since = Date.now() - DAY;
-    mine().forEach(o => { const n = o.no ?? o.id.slice(0, 4);
-      if ((o.createdAt || 0) > since) E.push({ at: o.createdAt, k: 'new', txt: T.nNew(n) });
-      if (P.arr && o.ts && o.ts.arr > since) E.push({ at: o.ts.arr, k: 'arr', txt: T.nArr(n) });
-      if (P.pick && o.rstatus === 'picked' && ((o.ts && o.ts.pk) || o.doneAt || 0) > since) E.push({ at: (o.ts && o.ts.pk) || o.doneAt, k: 'pick', txt: T.nPick(n) });
-      if (P.can && o.status === -1 && (o.createdAt || 0) > since) E.push({ at: o.createdAt + 1, k: 'can', txt: T.nCan(n) }); });
-    const a = ctx.announce(); if (P.ann && a && a.on && a.txt) E.push({ at: +a.at || 0, k: 'ann', txt: T.nAnn + ' : ' + a.txt });
-    return E.filter(x => x.at).sort((x, y) => y.at - x.at).slice(0, 30);
+    const T = L(), P = nPrefs(), E = new Map(), since = Date.now() - 2 * DAY, add = (id, at, k, txt) => { if (at && at > since && !E.has(id)) E.set(id, { id, at, k, txt }); };
+    mine().forEach(o => { const n = o.no ?? o.id.slice(0, 4), ts = o.ts || {}, cx = o.status === -1, cxAt = ts.cx || 0;
+      add(o.id + ':new', o.createdAt, 'new', T.nNew(n));
+      const pkAt = ts.pk || (o.rstatus === 'picked' ? o.doneAt || 0 : 0);
+      if (cx) {
+        const rej = o.rstatus === 'rejected', afterPick = !!pkAt && (!cxAt || pkAt < cxAt);
+        if (P.arr && ts.arr && (!cxAt || ts.arr < cxAt)) add(o.id + ':arr', ts.arr, 'arr', T.nArr(n));
+        if (P.can) add(o.id + ':can', cxAt || Math.max(o.createdAt || 0, ts.arr || 0, pkAt) + 1, rej ? 'rej' : 'can', rej ? T.nRej(n) : afterPick ? T.nCanP(n) : T.nCan(n));
+        return;
+      }
+      if (P.arr && ts.arr) add(o.id + ':arr', ts.arr, 'arr', T.nArr(n));
+      if (P.pick && pkAt && ['picked'].includes(o.rstatus)) add(o.id + ':pick', pkAt, 'pick', T.nPick(n)); });
+    const a = ctx.announce(); if (P.ann && a && a.on && a.txt) add('ann:' + (+a.at || 0), +a.at || 0, 'ann', T.nAnn + ' : ' + a.txt);
+    if (P.inv && ctx.extra) (ctx.extra() || []).forEach(x => { if (x.at > since - 12 * DAY) E.set(x.id, x); });
+    return [...E.values()].filter(x => x.at && x.at > clearedAt && !gone[x.id]).sort((x, y) => y.at - x.at).slice(0, 40);
   }
+  const unread = x => x.at > lastSeen && !readK[x.id];
+  function prune() { const lim = Date.now() - 20 * DAY; for (const D of [gone, readK]) for (const k in D) if (D[k] < lim) delete D[k]; LS.set('ngone', gone); LS.set('nread', readK); }
   function bell() {
     const op = document.getElementById('ropen'); if (!op) return;
     let b = document.getElementById('rbell'); if (!b) { b = document.createElement('button'); b.id = 'rbell'; b.className = 'sh-bell'; b.dataset.sh = 'bell'; op.before(b); }
-    const E = events(), n = E.filter(x => x.at > lastSeen).length, T = L();
-    b.setAttribute('aria-label', T.notif); b.innerHTML = `🔔${n ? `<em>${n > 9 ? '9+' : n}</em>` : ''}`;
+    const E = events(), n = E.filter(unread).length, T = L();
+    b.setAttribute('aria-label', T.notif + (n ? ' · ' + T.nUnr(n) : '')); b.innerHTML = `🔔${n ? `<em>${n > 99 ? '99+' : n}</em>` : ''}`;
     let p = document.getElementById('rnotif'); if (!notifOpen) { if (p) p.hidden = true; return; }
-    if (!p) { p = document.createElement('div'); p.id = 'rnotif'; p.className = 'sh-np'; document.body.appendChild(p); }
-    p.hidden = false; const P = nPrefs(), ic = { new: '🧾', arr: '🛵', pick: '📦', can: '❌', ann: '📣' };
-    p.innerHTML = `<header><b>${esc(T.notif)}</b><button data-sh="bell" aria-label="${esc(T.close)}">✕</button></header>${E.length ? `<ul>${E.map(x => `<li class="${x.at > lastSeen ? 'unr' : ''}"><span>${ic[x.k]}</span><div><b>${esc(x.txt)}</b><small>${esc(new Date(x.at).toLocaleTimeString(ctx.loc(), { hour: '2-digit', minute: '2-digit' }))}</small></div></li>`).join('')}</ul>` : `<p class="sh-none">${esc(T.nNone)}</p>`}
+    if (!p) { p = document.createElement('div'); p.id = 'rnotif'; p.className = 'sh-np'; p.setAttribute('role', 'dialog'); document.body.appendChild(p); }
+    p.hidden = false; const P = nPrefs(), ic = { new: '🧾', arr: '🛵', pick: '📦', can: '❌', rej: '🚫', ann: '📣', inv: '📄', invp: '✅' };
+    const when = at => { const d = new Date(at), same = new Date().toDateString() === d.toDateString(); return d.toLocaleString(ctx.loc(), same ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+    p.innerHTML = `<header><div><b>${esc(T.notif)}</b><small class="sh-nc ${n ? 'on' : ''}">${esc(T.nUnr(n))}</small></div><button data-sh="bell" aria-label="${esc(T.close)}">✕</button></header>
+      ${E.length ? `<div class="sh-nact"><button data-sh="nall" ${n ? '' : 'disabled'}>✓ ${esc(T.nAll)}</button><button data-sh="ndelall" class="dang">🗑️ ${esc(T.nDelAll)}</button></div>
+      <ul>${E.map(x => `<li class="k-${x.k} ${unread(x) ? 'unr' : ''}" data-sh="nread" data-nid="${esc(x.id)}"><span class="sh-ni">${ic[x.k] || '🔔'}</span><div><b>${esc(x.txt)}</b><small>${esc(when(x.at))}</small></div>
+        <button class="sh-ndel" data-sh="ndel" data-nid="${esc(x.id)}" aria-label="${esc(T.nDel)}" title="${esc(T.nDel)}">🗑️</button></li>`).join('')}</ul>` : `<p class="sh-none">${esc(T.nNone)}</p>`}
+      <p class="sh-nkeep">${esc(T.nKeep)}</p>
       <details><summary>⚙️ ${esc(T.nSet)}</summary>${Object.entries(T.nKinds).map(([k, l]) => `<label class="chk"><input type="checkbox" data-shn="${k}" ${P[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</details>`;
   }
 
@@ -183,7 +202,11 @@ export function initStoreHome(ctx) {
     else if (a === 'kitx') { kitOpen = false; kitchen(); try { document.fullscreenElement && document.exitFullscreen(); } catch (x) {} }
     else if (a === 'fun') { LS.set('fun', !LS.get('fun', true)); home(); }
     else if (a === 'goal') { const v = prompt(T.goalAsk, String(LS.get('goal', 20))); if (v != null && +v > 0) { LS.set('goal', Math.min(999, Math.round(+v))); home(); } }
-    else if (a === 'bell') { notifOpen = !notifOpen; if (notifOpen) { lastSeen = Date.now(); LS.set('nseen', lastSeen); } bell(); }
+    else if (a === 'bell') { notifOpen = !notifOpen; bell(); }
+    else if (a === 'nall') { lastSeen = Date.now(); LS.set('nseen', lastSeen); readK = {}; LS.set('nread', readK); bell(); }
+    else if (a === 'nread') { if (e.target.closest('[data-sh="ndel"]')) return; readK[b.dataset.nid] = Date.now(); prune(); bell(); }
+    else if (a === 'ndel') { e.stopPropagation(); gone[b.dataset.nid] = Date.now(); prune(); bell(); }
+    else if (a === 'ndelall') { if (!confirm(T.nDelAsk)) return; clearedAt = Date.now(); LS.set('nclear', clearedAt); gone = {}; readK = {}; prune(); bell(); }
     else if (a === 'preview') preview(); else if (a === 'prevx') { const p = document.getElementById('rprev'); if (p) p.hidden = true; }
     else if (a === 'pset') { const i = document.querySelector(`[data-shp="${CSS.escape(b.dataset.id)}"]`); if (i && +i.value > 0) ctx.setPrice(b.dataset.id, +i.value); }
     else if (a === 'dup') ctx.dupItem(b.dataset.id, T.copy);
