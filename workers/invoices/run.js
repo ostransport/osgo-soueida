@@ -90,7 +90,7 @@ export async function runInvoices(env, deps = {}) {
       return { step: 'close', wk: wkF, made: res.made, skip: res.skip };
     }
     // ---- 3. anciens soldes des restaurants sans commande cette semaine (une seule fois) ----
-    const W = await io.query({ coll: 'wallets', where: [['bal', '>', 0]], order: ['bal', '__name__'], ...(st.scur ? { after: st.scur } : {}), limit: SCAN });
+    const W = await io.query({ coll: 'wallets', where: [['bal', '>', 0]], order: ['bal', '__name__'], ...(Array.isArray(st.scur) ? { after: st.scur } : {}), limit: SCAN });
     const res = await closeWeek(io, now, wkF, W.map(w => ({ rid: w.id, key: w.id, orders: [], onlyResto: true })));
     if (res.done < W.length) { const z = W[res.done - 1]; st.scur = z ? [z.bal, z.id] : st.scur; }
     else if (W.length < SCAN) { st.scan = true; st.fcur = ''; st.scur = null; st.fin = wkF; }

@@ -4,7 +4,7 @@ import { runInvoices, resetMem } from '../workers/invoices/run.js';
 import { computeInvoice, weekStart, verify, NEXT, rateFn, fingerprint } from '../js/invcalc.js';
 const P = 'speed-inv', FS = `http://127.0.0.1:8080/v1/projects/${P}/databases/(default)/documents`, H = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 let pass = 0, fail = 0; const t = (n, ok, x = '') => { ok ? pass++ : fail++; console.log(ok ? '✓' : '✗', n, ok ? '' : JSON.stringify(x).slice(0, 300)); };
-const enc = v => typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'number' ? { doubleValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } :
+const enc = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'number' ? { doubleValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } :
   v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } } : { stringValue: String(v) };
 const put = (p, o) => fetch(`${FS}/${p}`, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }) });
 const get = async p => { const r = await fetch(`${FS}/${p}`, { headers: H }); return r.status === 404 ? null : (await r.json()).fields; };
