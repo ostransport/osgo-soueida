@@ -108,7 +108,7 @@ Object.assign(TX.en, { cashIn: 'Cash already collected by the restaurant', calc:
   coLogo: 'Logo (PNG or JPEG)', coLogoOk: '✓ Logo ready: used on new invoices', coBig: 'Image too large or unreadable.' });
 
 const MODES = ['cash', 'sham', 'bank', 'other'];
-const PDFLIB = ['js/vendor/pdf/html2canvas.min.js', 'js/vendor/pdf/jspdf.umd.min.js'], PDF_LOGO = 'icons/icon.svg';   // logo officiel de la plateforme Speed (cyan et blanc)
+const PDFLIB = ['js/vendor/pdf/html2canvas.min.js', 'js/vendor/pdf/jspdf.umd.min.js'], PDF_LOGO = 'icons/speed-logo-512.png';   // logo officiel de la plateforme (icons/icon.svg rendu en image, cyan et blanc)
 
 export function initInvoices(ctx) {
   const esc = ctx.esc, L = () => TX[ctx.lang()] || TX.fr, s = (k, ...a) => { const v = L()[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...a) : v; };
