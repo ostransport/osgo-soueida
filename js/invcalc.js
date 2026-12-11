@@ -51,7 +51,9 @@ export function rateFn(rid, resto, tarifs, log = []) {
 export const prevOf = (balC, claimedSinceC) => Math.max(0, Math.round((+balC || 0) - (+claimedSinceC || 0)));
 
 // orders : commandes (celles des autres restaurants sont ignorées) ; rate : commission fixe en %, ou rateAt(o) ; adj : ajustements [{ amtC, why }]
-export function computeInvoice({ rid, wk, orders, rate, rateAt, adj = [], resto = {}, prevC = 0 }) {
+// prevC : solde antérieur sur le solde Speed (1re facture) ; prevDueC : commissions en espèces antérieures encore dues (1re facture) ;
+// wdbackC : anciennes demandes de retrait refusées après la 1re facture (l'argent est revenu sur le solde) ; adj : ajustements
+export function computeInvoice({ rid, wk, orders, rate, rateAt, adj = [], resto = {}, prevC = 0, prevDueC = 0, wdbackC = 0 }) {
   const end = wk + 7 * DAY, R = rateAt || (() => rate);
   const done = (orders || []).filter(o => o && o.rid === rid && o.status === 3 && (o.doneAt || 0) >= wk && (o.doneAt || 0) < end)
     .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0) || String(a.id).localeCompare(String(b.id)));
@@ -65,16 +67,20 @@ export function computeInvoice({ rid, wk, orders, rate, rateAt, adj = [], resto 
   const cashC = S(l => l.pay === 'cash' ? l.subC : 0), elecC = S(l => l.pay === 'wallet' ? l.subC : 0);
   const walC = S(l => l.pay === 'wallet' ? l.subC - l.commC : 0), cashCommC = S(l => l.pay === 'cash' ? l.commC : 0);
   const A = (adj || []).filter(a => a && Number.isInteger(a.amtC) && a.amtC !== 0), adjC = A.reduce((a, x) => a + x.amtC, 0);
-  const rates = [...new Set(lines.filter(l => !l.direct).map(l => l.rate))].sort((a, b) => a - b), pc = Math.max(0, Math.round(+prevC || 0));
+  const rates = [...new Set(lines.filter(l => !l.direct).map(l => l.rate))].sort((a, b) => a - b), pc = Math.max(0, Math.round(+prevC || 0)), pd = Math.max(0, Math.round(+prevDueC || 0)), wb = Math.max(0, Math.round(+wdbackC || 0));
   return { rid, wk, wkEnd: end, no: invNo(wk, rid), rname: resto.name || '', rate: rates.length ? rates[rates.length - 1] : (rateAt ? R({ createdAt: wk }) : rate), rates,
     n: lines.length, nDirect: lines.filter(l => l.direct).length,
-    salesC, commC, directC, cashC, elecC, walC, cashCommC, prevC: pc, adj: A, adjC, netC: walC + pc - cashCommC + adjC, lines };
+    salesC, commC, directC, cashC, elecC, walC, cashCommC, prevC: pc, prevDueC: pd, wdbackC: wb, adj: A, adjC, netC: walC + pc + wb - cashCommC - pd + adjC, lines };
 }
 // contrôle : les montants enregistrés correspondent-ils au recalcul ? (liste des écarts, vide si tout est juste)
-export const KEYS = ['n', 'salesC', 'commC', 'cashC', 'elecC', 'walC', 'cashCommC', 'prevC', 'adjC', 'netC'];
+export const KEYS = ['n', 'salesC', 'commC', 'cashC', 'elecC', 'walC', 'cashCommC', 'prevC', 'prevDueC', 'wdbackC', 'adjC', 'netC'];
+// part retirée du solde Speed au règlement / commission en espèces réglée au règlement
+export const shareOf = i => (i.walC || 0) + (i.prevC || 0) + (i.wdbackC || 0);
+export const cashDueOf = i => (i.cashCommC || 0) + (i.prevDueC || 0);
+export const netOf = i => shareOf(i) - cashDueOf(i) + (i.adjC || 0);
 export function verify(inv, fresh) {
   const d = KEYS.filter(k => (inv[k] || 0) !== (fresh[k] || 0)).map(k => ({ k, saved: inv[k] || 0, now: fresh[k] || 0 }));
-  const f = (inv.walC || 0) + (inv.prevC || 0) - (inv.cashCommC || 0) + (inv.adjC || 0);
+  const f = netOf(inv);
   if (f !== (inv.netC || 0)) d.push({ k: 'formule', saved: inv.netC, now: f });
   return d;
 }

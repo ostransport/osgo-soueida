@@ -745,7 +745,9 @@ export function initAdmin(ctx) {
     if (a === 'wd-rej') {
       const x = S.wds.find(y => y.id === id); if (!x || x.status !== 'pending') return;
       b.disabled = true; const wl = await st.get('wallets', x.uid).catch(() => null);
-      await st.batch([['wd', id, { status: 'rejected', doneAt: Date.now() }], ['wallets', x.uid, { bal: ((wl && +wl.bal) || 0) + x.amt, op: 'adm', ref: id, at: Date.now() }]]).catch(e => console.warn(e));
+      // retrait d'un restaurant refusé : l'argent revient sur son solde et sera repris une seule fois sur sa prochaine facture
+      const isR = ctx.restos().some(r => r.id === x.uid);
+      await st.batch([['wd', id, { status: 'rejected', doneAt: Date.now(), ...(isR ? { inv: '' } : {}) }], ['wallets', x.uid, { bal: ((wl && +wl.bal) || 0) + x.amt, op: 'adm', ref: id, at: Date.now() }]]).catch(e => console.warn(e));
     }
     if (a === 'f-ok') await ctx.put('fleets', id, { status: 'approved', okAt: Date.now() }, true);
     if (a === 'f-no') await ctx.put('fleets', id, { status: 'suspended' }, true);
@@ -857,6 +859,6 @@ export function initAdmin(ctx) {
     const rs = ctx.restos().filter(r => !String(r.id).startsWith('sample')).map(r => ({ id: r.id, role: 'resto', name: r.name || '', phone: r.phone || (priv(r.id).resto || {}).ph || '' }));
     return [...pr, ...rs];
   }
-  return { resp: () => S.resp || [], wals: () => S.wals || [], render, watch, can, canR, isOwner, people, priv: id => priv(id), billing: () => (S.conf || {}).billing || null, ordersFrom: () => Date.now() - 90 * 864e5,
+  return { resp: () => S.resp || [], wals: () => S.wals || [], wdsAll: () => S.wds || [], cashAll: () => S.cash || [], render, watch, can, canR, isOwner, people, priv: id => priv(id), billing: () => (S.conf || {}).billing || null, ordersFrom: () => Date.now() - 90 * 864e5,
     walC: rid => { const w = (S.wals || []).find(x => x.id === rid); return (w && +w.bal) || 0; } };
 }

@@ -44,7 +44,7 @@ with sync_playwright() as p:
     assert 'Coordonnées de Speed' in A.inner_text('#ahead h2'), A.inner_text('#ahead h2')
     C = '#as-company '
     for k, v in [('name', 'Speed'), ('legal', 'Speed Livraison SARL'), ('addr', 'Rue principale 12'), ('city', 'Soueïda, Syrie'), ('ph', '+963 16 000 000'), ('tid', 'SY-2026-00451')]: A.fill(C + f'[data-ivc="{k}"]', v)
-    A.set_input_files(C + 'input[data-iv="logo"]', '/tmp/logo-test.png'); A.wait_for_timeout(600)
+    A.set_input_files(C + 'input[data-iv="logo"]', os.path.join(os.getcwd(), 'icons', 'icon-512.png'))   # logo officiel Speed
     A.click(C + '[data-iv="csave"]'); A.wait_for_timeout(700)
     D = db(A); B = D['config']['billing']; assert B['tid'] == 'SY-2026-00451' and B['legal'] == 'Speed Livraison SARL' and B['logo'] in D['brand'], B
     LOGO_H = B['logo']; print('logo', LOGO_H)
@@ -123,6 +123,14 @@ with sync_playwright() as p:
         P = A.evaluate("window.__lastInvPdf"); T = P['text']
         assert mark in T and inv['no'] in T and 'Chez Sami' in T and 'SY-2026-00451' in T and 'Speed Livraison SARL' in T and 'CHANGÉ' not in T, (lg, T[:400])
         assert inv['fp'] in T, 'empreinte imprimée'
+        assert P['real'] == 1, ('une seule page', P.get('real'))
+        WHO = {'fr': 'Speed verse au restaurant', 'ar': 'تدفع Speed للمطعم', 'en': 'Speed pays the restaurant'}[lg]; assert WHO in T, ('qui paie qui', lg)
+        assert 'SC-778899' in T and ('$22.00' in T), ('référence et montant final en dollars', T[-500:])
+        assert T.count('$') == 1, ('un seul montant en dollars', T.count('$'))
+        for z in {'fr': ['Commissions en espèces antérieures', 'Anciennes demandes de retrait'], 'ar': ['عمولات نقدية سابقة'], 'en': ['Earlier cash commissions']}[lg]: assert z not in T, ('ligne à zéro masquée', z)
+        with A.expect_download(timeout=30000) as dl2: A.click(F + f'[data-iv="stmt"][data-id="{iid}"]')
+        dl2.value.save_as(f'{PDFDIR}/releve-{lg}.pdf'); P2 = A.evaluate("window.__lastInvPdf")
+        assert P2['real'] == 1 and '201' in P2['text'] and '204' in P2['text'], ('relevé détaillé', P2.get('real'))
         raw = open(path, 'rb').read(); assert raw[:5] == b'%PDF-' and len(raw) > 30000, (lg, len(raw))
         print('PDF', lg, dl.value.suggested_filename, len(raw), 'octets')
         if SH: A.evaluate("(h)=>{const d=document.createElement('div');d.id='pv';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#888;overflow:auto';d.innerHTML=h;document.body.appendChild(d)}", A.evaluate("()=>window.__lastInvHtml")); A.screenshot(path=f'/tmp/inv-pdf-{lg}.png'); A.evaluate("document.getElementById('pv').remove()")
@@ -142,7 +150,9 @@ with sync_playwright() as p:
     with R.expect_download(timeout=30000) as dl: R.click(f'#r-fin [data-iv="pdf"][data-id="{iid}"]')
     dl.value.save_as(f'{PDFDIR}/facture-store-fr.pdf'); P = R.evaluate("window.__lastInvPdf")
     assert 'PAYÉE' in P['text'] and 'SC-778899' in P['text'] and 'Solde antérieur' in P['text'] and inv['fp'] in P['text'], P['text'][:300]
-    assert open(f'{PDFDIR}/facture-store-fr.pdf', 'rb').read()[:5] == b'%PDF-'
+    assert open(f'{PDFDIR}/facture-store-fr.pdf', 'rb').read()[:5] == b'%PDF-' and P['real'] == 1
+    with R.expect_download(timeout=30000) as dl: R.click(f'#r-fin [data-iv="stmt"][data-id="{iid}"]')
+    dl.value.save_as(f'{PDFDIR}/releve-store-fr.pdf'); P = R.evaluate("window.__lastInvPdf"); assert P['real'] == 1 and 'Relevé détaillé' in P['text'], P['text'][:200]
     # centre de notifications
     R.click('#rbell'); R.wait_for_timeout(400); n = R.inner_text('#rnotif'); print(n.replace('\n', ' | ')[:700])
     if SH: R.screenshot(path='/tmp/inv-store-notif.png')

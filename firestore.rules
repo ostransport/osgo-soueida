@@ -706,7 +706,7 @@ service cloud.firestore {
       // règlement d'une facture hebdomadaire : la part électronique de la semaine sort du solde, une seule fois, quand la facture passe « payée »
       function iq() { return /databases/$(db)/documents/inv/$(nd().ref); }
       function admInv() { return nd().op == 'inv' && exists(iq()) && get(iq()).data.status == 'due' && getAfter(iq()).data.status == 'paid'
-                             && get(iq()).data.rid == uid && nd().bal == ob() - get(iq()).data.walC - get(iq()).data.get('prevC', 0); }
+                             && get(iq()).data.rid == uid && nd().bal == ob() - get(iq()).data.walC - get(iq()).data.get('prevC', 0) - get(iq()).data.get('wdbackC', 0); }
       function admLedger() { return nd().op in ['refund', 'rev'] && !exists(lq()) && existsAfter(lq()) && getAfter(lq()).data.uid == uid && nd().bal == ob() + getAfter(lq()).data.amtc; }
       allow read: if authed() && (uid == me() || canR('finance'));
       allow create, update: if (authed() && uid == me() && nd().keys().hasOnly(['bal', 'op', 'ref', 'at']) && nd().bal is int && nd().bal >= 0
@@ -794,7 +794,13 @@ service cloud.firestore {
                     && !exists(/databases/$(db)/documents/restos/$(me()))
                     && getAfter(/databases/$(db)/documents/wallets/$(me())).data.ref == id
                     && getAfter(/databases/$(db)/documents/wallets/$(me())).data.op == 'wd';
-      allow update, delete: if can('finance');
+      // traitement par l'équipe « finance » : une seule fois (versé ou refusé) ; un retrait refusé d'un restaurant est ensuite
+      // imputé une seule fois sur sa facture hebdomadaire (champ « inv » : vide → numéro de facture)
+      allow update: if can('finance') && ((resource.data.status == 'pending' && request.resource.data.status in ['done', 'rejected']
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt', 'inv', 'by']) && request.resource.data.get('inv', '') == '')
+                    || (resource.data.status == 'rejected' && resource.data.get('inv', null) == '' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inv'])
+                        && request.resource.data.inv is string && request.resource.data.inv.size() > 0));
+      allow delete: if false;
     }
     // Factures hebdomadaires des restaurants (créées par le service planifié, ou par l'équipe « finance » en secours).
     // Une facture par restaurant et par semaine (identifiant imposé) ; chaque changement est inscrit dans « invlog » (numéro de
@@ -806,21 +812,25 @@ service cloud.firestore {
       function lgp() { return /databases/$(db)/documents/invlog/$(id + '_' + string(nv().rev)); }
       function pvp() { return /databases/$(db)/documents/invprev/$(nv().rid); }
       function walp() { return /databases/$(db)/documents/wallets/$(ov().rid); }
-      function sumOk() { return nv().netC is int && nv().walC is int && nv().cashCommC is int && nv().adjC is int && nv().get('prevC', 0) is int && nv().get('prevC', 0) >= 0
-                           && nv().netC == nv().walC + nv().get('prevC', 0) - nv().cashCommC + nv().adjC; }
-      function same() { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['n', 'salesC', 'commC', 'directC', 'nDirect', 'cashC', 'elecC', 'walC', 'cashCommC', 'prevC', 'adj', 'adjC', 'netC', 'lines', 'rate', 'rates', 'rid', 'wk', 'no', 'seller', 'buyer', 'logo']); }
+      function sumOk() { return nv().netC is int && nv().walC is int && nv().cashCommC is int && nv().adjC is int
+                           && nv().get('prevC', 0) is int && nv().get('prevC', 0) >= 0 && nv().get('prevDueC', 0) is int && nv().get('prevDueC', 0) >= 0
+                           && nv().get('wdbackC', 0) is int && nv().get('wdbackC', 0) >= 0
+                           && nv().netC == nv().walC + nv().get('prevC', 0) + nv().get('wdbackC', 0) - nv().cashCommC - nv().get('prevDueC', 0) + nv().adjC; }
+      function same() { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['n', 'salesC', 'commC', 'directC', 'nDirect', 'cashC', 'elecC', 'walC', 'cashCommC', 'prevC', 'prevDueC', 'wdbackC', 'adj', 'adjC', 'netC', 'lines', 'rate', 'rates', 'rid', 'wk', 'no', 'seller', 'buyer', 'logo']); }
       function logOk() { return !exists(lgp()) && existsAfter(lgp()) && getAfter(lgp()).data.by == me() && getAfter(lgp()).data.inv == id
                            && getAfter(lgp()).data.rev == nv().rev && getAfter(lgp()).data.to == nv().status; }
-      // solde antérieur : une seule fois par restaurant (repère « invprev » créé dans la même opération), jamais plus que le solde réel
-      function prevOk() { return nv().get('prevC', 0) == 0 || (!exists(pvp()) && existsAfter(pvp()) && getAfter(pvp()).data.inv == id
-                            && getAfter(pvp()).data.prevC == nv().prevC && exists(/databases/$(db)/documents/wallets/$(nv().rid))
-                            && nv().prevC <= get(/databases/$(db)/documents/wallets/$(nv().rid)).data.bal); }
-      function shareC() { return ov().walC + ov().get('prevC', 0); }
+      // solde antérieur : une seule fois par restaurant (repère « invprev » créé dans la même opération) ; il peut inclure des parts
+      // anciennes pas encore reçues : le règlement reste bloqué tant que le solde réel ne les contient pas
+      function prevOk() { return (nv().get('prevC', 0) == 0 && nv().get('prevDueC', 0) == 0) || (!exists(pvp()) && existsAfter(pvp()) && getAfter(pvp()).data.inv == id
+                            && getAfter(pvp()).data.prevC == nv().get('prevC', 0) && getAfter(pvp()).data.get('prevDueC', 0) == nv().get('prevDueC', 0)
+                            && nv().get('prevC', 0) <= 100000000 && nv().get('prevDueC', 0) <= 100000000); }
+      function shareC() { return ov().walC + ov().get('prevC', 0) + ov().get('wdbackC', 0); }
       allow read: if authed() && ((resource.data.rid == me() && resource.data.get('pub', false) == true) || canR('finance'));
       allow create: if can('finance') && id == 'i_' + string(nv().wk) + '_' + nv().rid && nv().status == 'pending' && nv().pub == false && nv().rev == 1
                     && sumOk() && logOk() && getAfter(lgp()).data.act == 'gen' && prevOk();
       allow update: if can('finance') && ov().status != 'paid' && nv().rev == ov().rev + 1 && logOk() && getAfter(lgp()).data.from == ov().status
                     && sumOk() && nv().rid == ov().rid && nv().wk == ov().wk && nv().no == ov().no && nv().get('prevC', 0) == ov().get('prevC', 0)
+                    && nv().get('prevDueC', 0) == ov().get('prevDueC', 0) && nv().get('wdbackC', 0) == ov().get('wdbackC', 0)
                     && nv().get('pub', false) == (ov().get('pub', false) || nv().status in ['validated', 'due'])
                     && ((ov().status == 'pending' && nv().status == 'pending')
                       || (same() && ((ov().status == 'pending' && nv().status in ['validated', 'dispute'])
@@ -830,7 +840,7 @@ service cloud.firestore {
                         || (ov().status == 'due' && nv().status == 'paid' && nv().paidC == ov().netC && nv().payAt is int && nv().payMode in ['cash', 'sham', 'bank', 'other']
                             && nv().fp is string && nv().fp.size() == 64
                             && (shareC() <= 0 || (getAfter(walp()).data.op == 'inv' && getAfter(walp()).data.ref == id))
-                            && (ov().cashCommC <= 0 || (!exists(/databases/$(db)/documents/cashset/$('inv_' + id)) && existsAfter(/databases/$(db)/documents/cashset/$('inv_' + id))))))));
+                            && (ov().cashCommC + ov().get('prevDueC', 0) <= 0 || (!exists(/databases/$(db)/documents/cashset/$('inv_' + id)) && existsAfter(/databases/$(db)/documents/cashset/$('inv_' + id))))))));
       allow delete: if false;
     }
     // historique des factures : ajout seulement, jamais modifié ni effacé
@@ -842,7 +852,8 @@ service cloud.firestore {
     // repère « solde antérieur déjà facturé » : un par restaurant, jamais modifié ni effacé (pas de double prise en compte)
     match /invprev/{rid} {
       allow read: if canR('finance');
-      allow create: if can('finance') && request.resource.data.inv is string && request.resource.data.prevC is int && request.resource.data.prevC > 0
+      allow create: if can('finance') && request.resource.data.inv is string && request.resource.data.prevC is int && request.resource.data.prevC >= 0
+                    && request.resource.data.get('prevDueC', 0) is int && request.resource.data.get('prevDueC', 0) >= 0
                     && existsAfter(/databases/$(db)/documents/inv/$(request.resource.data.inv)) && getAfter(/databases/$(db)/documents/inv/$(request.resource.data.inv)).data.rid == rid;
       allow update, delete: if false;
     }

@@ -802,7 +802,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
 // --- facturation hebdomadaire des restaurants : statuts, historique obligatoire, pas de double facture ni double règlement ---
 {
   const fin = as('fin'), fin2 = as('fin2'), aud = as('aud'), WK = 1795986000000, ID = 'i_' + WK + '_res', FP = 'a'.repeat(64);
-  const base = { rid: 'res', wk: WK, no: 'SPD-20261130-RES', rate: 10, rates: [10], n: 2, salesC: 3000, commC: 300, directC: 0, nDirect: 0, cashC: 1000, elecC: 2000, walC: 1800, cashCommC: 100, prevC: 0, adj: [], adjC: 0, netC: 1700, lines: [] };
+  const base = { rid: 'res', wk: WK, no: 'SPD-20261130-RES', rate: 10, rates: [10], n: 2, salesC: 3000, commC: 300, directC: 0, nDirect: 0, cashC: 1000, elecC: 2000, walC: 1800, cashCommC: 100, prevC: 0, prevDueC: 0, wdbackC: 0, adj: [], adjC: 0, netC: 1700, lines: [] };
   await env.withSecurityRulesDisabled(async c => { const f = c.firestore();
     await f.doc('admins/fin2').set({ role: 'staff', active: true, perms: { finance: true } });
     await f.doc('wallets/res').set({ bal: 2500, op: 'x', ref: 'x', at: 1 });
@@ -894,6 +894,27 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('driver cannot touch the restaurant balance', as('drv2').doc('wallets/res3').set({ bal: 0, op: 'wd', ref: 'wd_d1', at: 9 }), false);
   await t('an account that is also a restaurant cannot withdraw', wdr(as('hyb'), 'hyb', 'wd_h1', 100, 400), false);
   { const b = res.batch(); b.set(res.doc('wd/wr1'), { uid: 'res', amt: 100, to: '09', status: 'pending', at: 8 }); b.set(res.doc('wallets/res'), { bal: 0, op: 'wd', ref: 'wr1', at: 8 }, { merge: true }); await t('restaurant cannot request a withdrawal any more', b.commit(), false); }
+  // anciennes demandes de retrait : traitées une seule fois, jamais effacées ; un retrait refusé de restaurant est imputé une seule fois
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('wd/old1').set({ uid: 'res2', amt: 300, to: '09', status: 'pending', at: 1 }); });
+  { const b = fin.batch(); b.set(fin.doc('wd/old1'), { status: 'rejected', doneAt: 2, inv: '' }, { merge: true }); b.set(fin.doc('wallets/res2'), { bal: 1200, op: 'adm', ref: 'old1', at: 2 }, { merge: true });
+    await t('old withdrawal refused once (money back on the balance)', b.commit(), true); }
+  await t('a processed withdrawal cannot be processed again', fin.doc('wd/old1').set({ status: 'done', doneAt: 3 }, { merge: true }), false);
+  await t('withdrawal amount cannot be changed', fin.doc('wd/old1').set({ amt: 1 }, { merge: true }), false);
+  await t('withdrawal requests cannot be deleted', fin.doc('wd/old1').delete(), false);
+  await t('refused withdrawal applied to an invoice', fin.doc('wd/old1').set({ inv: 'i_x_res2' }, { merge: true }), true);
+  await t('refused withdrawal cannot be applied twice', fin.doc('wd/old1').set({ inv: 'i_y_res2' }, { merge: true }), false);
+  // 1re facture avec commissions en espèces antérieures et retrait refusé repris : montants figés, règlement complet
+  { const ID3 = 'i_' + WK + '_res2', b3 = { ...base, rid: 'res2', walC: 0, cashCommC: 0, prevC: 900, prevDueC: 200, wdbackC: 0, netC: 700 };
+    const b = fin.batch(); b.set(fin.doc('inv/' + ID3), { ...b3, status: 'pending', pub: false, rev: 1 }); b.set(fin.doc('invlog/' + ID3 + '_1'), { inv: ID3, rev: 1, act: 'gen', from: '', to: 'pending', by: 'fin', at: 1 }); b.set(fin.doc('invprev/res2'), { inv: ID3, prevC: 900, prevDueC: 200, at: 1 });
+    await t('first invoice with earlier cash commissions due', b.commit(), true);
+    const b2 = fin.batch(); b2.set(fin.doc('inv/' + ID3), { prevDueC: 0, netC: 900, rev: 2 }, { merge: true }); b2.set(fin.doc('invlog/' + ID3 + '_2'), { inv: ID3, rev: 2, act: 'recalc', from: 'pending', to: 'pending', by: 'fin', at: 2 });
+    await t('earlier commissions cannot be removed afterwards', b2.commit(), false);
+    const bw = fin.batch(); bw.set(fin.doc('inv/' + ID3), { wdbackC: 300, netC: 1000, rev: 2 }, { merge: true }); bw.set(fin.doc('invlog/' + ID3 + '_2'), { inv: ID3, rev: 2, act: 'recalc', from: 'pending', to: 'pending', by: 'fin', at: 2 });
+    await t('refused-withdrawal amount cannot be added after creation', bw.commit(), false); }
+  // chaque restaurant ne voit que ses propres factures
+  await t('a restaurant cannot list all invoices', res.collection('inv').get(), false);
+  await t('a restaurant cannot list another restaurant’s invoices', res.collection('inv').where('rid', '==', 'res2').where('pub', '==', true).get(), false);
+  await t('a restaurant cannot read invoice history', res.collection('invlog').get(), false);
   // commande annulée : le restaurant ne peut plus la marquer « remise au livreur »
   await t('cancelled order cannot be marked picked by the restaurant', res.doc('orders/cx1').update({ rstatus: 'picked' }), false);
 }
