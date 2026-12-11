@@ -421,7 +421,7 @@ export function initAdmin(ctx) {
   }
   // ---------- portefeuille Speed : cartes en dollars, retraits ----------
   const usd = c => '$' + ((+c || 0) / 100).toFixed(2);
-  const who = id => { const p = priv(id); const x = p.pro || p.resto || p.client || {}; return x.rn || ((x.fn || '') + ' ' + (x.ln || '')).trim() || id.slice(0, 8); };
+  const who = id => { if (!id) return '—'; const p = priv(id); const x = p.pro || p.resto || p.client || {}; return x.rn || ((x.fn || '') + ' ' + (x.ln || '')).trim() || id.slice(0, 8); };
   // codes de recharge envoyés par e-mail : suivi de livraison, utilisation, renvoi du MÊME code, historique
   function topupSent() {
     const L = S.buys.filter(x => x.status === 'coded').slice(0, 40);

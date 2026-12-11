@@ -7,6 +7,7 @@ ALL = ['tprep','tmimg','tlivechat','tdispatch','tsupport','tguide','ttrack','tse
 names = sys.argv[1:] or ALL
 for f in os.listdir(HERE):
     if f.endswith('.py'): shutil.copy(os.path.join(HERE, f), '/tmp/' + f)   # les scénarios s'appellent entre eux par /tmp
+ALL.append('tadmwho')   # tickets #8 et #9 (même liste que names quand aucun scénario n'est donné)
 # serveur de test isolé : ni service worker actif ni SDK Firebase (les tests ne touchent jamais la vraie base)
 SRV = r'''
 import http.server, functools
