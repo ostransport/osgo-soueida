@@ -918,6 +918,37 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   // commande annulée : le restaurant ne peut plus la marquer « remise au livreur »
   await t('cancelled order cannot be marked picked by the restaurant', res.doc('orders/cx1').update({ rstatus: 'picked' }), false);
 }
+// --- équipe Speed Admin : le rôle choisi est enregistré tel quel, jamais de privilège administratif non autorisé ---
+{
+  const PR = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
+  const ALL = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
+  const permsOf = k => Object.fromEntries(ALL.map(p => [p, PR[k].includes(p)]));
+  for (const k of Object.keys(PR)) await t(`owner creates a team member with the role « ${k} »`, boss.doc('admins/tm_' + k).set({ role: 'staff', name: k, perms: permsOf(k), preset: k, active: true, createdAt: 1 }), true);
+  await t('owner changes a member role (finance → support) and it is saved', boss.doc('admins/tm_finance').set({ role: 'staff', perms: permsOf('support'), preset: 'support' }, { merge: true }), true);
+  await env.withSecurityRulesDisabled(async c => { const d = (await c.firestore().doc('admins/tm_finance').get()).data(); t2('role stored exactly as chosen', d.preset === 'support' && d.perms.support && !d.perms.finance && d.role === 'staff', d); });
+  await boss.doc('admins/tm_finance').set({ perms: permsOf('finance'), preset: 'finance' }, { merge: true });
+  await t('a member can never be made owner from the app', boss.doc('admins/tm_x').set({ role: 'owner', perms: {}, active: true }), false);
+  await t('a member without role (would be owner) refused', boss.doc('admins/tm_y').set({ name: 'x', perms: { orders: true }, active: true }), false);
+  await t('unknown right refused', boss.doc('admins/tm_z').set({ role: 'staff', perms: { orders: true, superadmin: true }, active: true }), false);
+  await t('unknown role preset refused', boss.doc('admins/tm_z').set({ role: 'staff', perms: { orders: true }, preset: 'god', active: true }), false);
+  await t('a team member cannot change his own role', as('tm_dispatch').doc('admins/tm_dispatch').set({ perms: permsOf('region'), preset: 'region' }, { merge: true }), false);
+  await t('a team member cannot change another member', as('tm_region').doc('admins/tm_audit').set({ perms: permsOf('finance') }, { merge: true }), false);
+  await t('a team member cannot create an admin', as('tm_support').doc('admins/tm_new').set({ role: 'staff', perms: permsOf('finance'), active: true }), false);
+  await t('owner cannot delete himself', boss.doc('admins/boss').delete(), false);
+  // chaque rôle n'a que ses propres droits
+  const can = async (k, name, p, ok) => t(`role « ${k} » ${ok ? 'can' : 'cannot'} ${name}`, p, ok);
+  await can('finance', 'read balances', as('tm_finance').doc('wallets/res').get(), true);
+  await can('finance', 'edit prices', as('tm_finance').doc('config/tarifs').set({ comm: 99 }, { merge: true }), false);
+  await can('dispatch', 'read balances', as('tm_dispatch').doc('wallets/res').get(), false);
+  await can('dispatch', 'read orders', as('tm_dispatch').collection('orders').limit(1).get(), true);
+  await can('region', 'read balances', as('tm_region').doc('wallets/res').get(), false);
+  await can('sales', 'read balances', as('tm_sales').doc('wallets/res').get(), false);
+  await can('support', 'record a refund responsibility', as('tm_support').doc('refresp/rp_cx9').set({ oid: 'cx9', amtC: 1, why: 'xxx', inv: '', bearer: 'speed', who: '', by: 'tm_support', at: 1 }), false);
+  await can('marketing', 'edit prices', as('tm_marketing').doc('config/tarifs').set({ comm: 1 }, { merge: true }), false);
+  await can('audit', 'read balances', as('tm_audit').doc('wallets/res').get(), true);
+  await can('audit', 'change a balance', as('tm_audit').doc('wallets/res').set({ bal: 1, op: 'adm', ref: 'x', at: 1 }), false);
+  await can('audit', 'manage the team', as('tm_audit').doc('admins/tm_audit').set({ perms: permsOf('finance') }, { merge: true }), false);
+}
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

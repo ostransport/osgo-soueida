@@ -44,7 +44,8 @@ with sync_playwright() as p:
     assert 'Coordonnées de Speed' in A.inner_text('#ahead h2'), A.inner_text('#ahead h2')
     C = '#as-company '
     for k, v in [('name', 'Speed'), ('legal', 'Speed Livraison SARL'), ('addr', 'Rue principale 12'), ('city', 'Soueïda, Syrie'), ('ph', '+963 16 000 000'), ('tid', 'SY-2026-00451')]: A.fill(C + f'[data-ivc="{k}"]', v)
-    A.set_input_files(C + 'input[data-iv="logo"]', os.path.join(os.getcwd(), 'icons', 'icon-512.png'))   # logo officiel Speed
+    L0 = ctx.new_page(); L0.set_viewport_size({'width': 512, 'height': 512}); L0.goto('http://localhost:8766/icons/icon.svg'); L0.screenshot(path='/tmp/logo-speed.png', omit_background=True); L0.close()
+    A.set_input_files(C + 'input[data-iv="logo"]', '/tmp/logo-speed.png')   # logo officiel de la plateforme (icons/icon.svg)
     A.click(C + '[data-iv="csave"]'); A.wait_for_timeout(700)
     D = db(A); B = D['config']['billing']; assert B['tid'] == 'SY-2026-00451' and B['legal'] == 'Speed Livraison SARL' and B['logo'] in D['brand'], B
     LOGO_H = B['logo']; print('logo', LOGO_H)

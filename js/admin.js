@@ -540,17 +540,30 @@ export function initAdmin(ctx) {
       + `<button class="pri" data-aa="csv">${esc(t('fin_csv'))}</button>` + ledgerHtml() + walletAdmin() + (sm ? sm.adminHtml(ppl) : '');
   }
   function team() {
-    const permBoxes = (perms, idp) => `<label class="rolesel"><span>${esc(t('role_l'))}</span><select data-role="${esc(idp)}"><option value="">${esc(t('role_custom'))}</option>${Object.keys(ROLES).map(k => `<option value="${k}">${esc(t('role_' + k))}</option>`).join('')}</select></label><div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>`;
+    // rôle affiché = celui choisi (en cours de modification), sinon celui enregistré, sinon celui qui correspond exactement aux droits
+    const presetOf = (perms, idp, saved) => { const e = S.edit[idp]; if (e && '__preset' in e) return e.__preset; if (saved && ROLES[saved]) return saved;
+      const on = PERMS.filter(p => perms && perms[p]); return Object.keys(ROLES).find(k => ROLES[k].length === on.length && ROLES[k].every(p => on.includes(p))) || ''; };
+    const permBoxes = (perms, idp, saved) => { const cur = presetOf(perms, idp, saved); return `<label class="rolesel"><span>${esc(t('role_l'))}</span><select data-role="${esc(idp)}"><option value="" ${cur ? '' : 'selected'}>${esc(t('role_custom'))}</option>${Object.keys(ROLES).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(t('role_' + k))}</option>`).join('')}</select></label><div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>` };
     const list = S.admins.map(a => {
       const owner = a.role === 'owner' || !a.role;
       return `<div class="card"><div class="oh"><span>${esc(a.name || a.nom || '')}${a.email ? ' · <span class="note">' + esc(a.email) + '</span>' : ''}</span><span class="st ${owner ? 's3' : a.active === false ? 's9' : 's1'}">${esc(owner ? t('team_owner') : (a.job || '') + ' · ' + (a.active === false ? t('team_inactive') : t('team_active')))}</span></div>
       <div class="row tpub"><label><span>${esc(t('team_pub'))}</span><input data-tpub="${esc(a.id)}" maxlength="30" value="${esc(a.pub || '')}" placeholder="${esc(pubName({ name: a.name }))}"></label><button data-aa="t-pub" data-id="${esc(a.id)}">${esc(t('save'))}</button></div><p class="note">${esc(t('team_pubS'))}</p>
-      ${owner ? '' : permBoxes(a.perms, a.id) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
+      ${owner ? '' : permBoxes(a.perms, a.id, a.preset) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
     }).join('');
     if (S.listOnly) return list;
     const alog = isOwner() ? `<div class="card"><b>${esc(t('al_t'))}</b><p class="note">${esc(t('al_s'))}</p><div class="alog">${(S.alog || []).length ? S.alog.slice(0, 150).map(l => `<div class="alr"><span class="note">${esc(new Date(l.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}</span> <b>${esc(l.em || l.by)}</b> · ${esc(l.act)} <code>${esc(l.c)}/${esc(l.id)}</code><small>${esc(l.v || '')}</small></div>`).join('') : `<p class="note">${esc(t('al_none'))}</p>`}</div></div>` : '';
     const perf = isOwner() ? `<div class="card"><b>${esc(t('pf_t'))}</b><p class="note">${esc(t('pf_s'))}</p><div class="alog">${(S.perf || []).length ? S.perf.map(r => `<div class="alr"><span class="note">${esc(new Date(r.at).toLocaleString(lang() === 'ar' ? 'ar-SY' : lang()))}</span> <b>${esc((r.tot / 1000).toFixed(1))} s</b> · ${esc(r.app)} · ${esc(r.net)} · html ${esc((r.html / 1000).toFixed(1))} s<small>${esc(r.s)}</small><small>${esc(r.ua)}</small></div>`).join('') : `<p class="note">${esc(t('pf_none'))}</p>`}</div></div>` : '';
-    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>${perf}${alog}
+    // contrôle des comptes de l'équipe (affichage seulement : aucune permission n'est modifiée automatiquement)
+    const AN = S.admins.filter(a => a.id !== ctx.uid()).map(a => { const P = a.perms || {}, on = PERMS.filter(p => P[p]), W = [];
+      if (!a.role) W.push(t('an_norole')); else if (a.role !== 'staff' && a.role !== 'owner') W.push(t('an_badrole', a.role));
+      if (a.role === 'owner') W.push(t('an_owner'));
+      const unk = Object.keys(P).filter(k => !PERMS.includes(k)); if (unk.length) W.push(t('an_unk', unk.join(', ')));
+      if (a.role === 'staff' && !on.length && a.active !== false) W.push(t('an_none'));
+      if (a.preset && ROLES[a.preset] && !(ROLES[a.preset].length === on.length && ROLES[a.preset].every(p => on.includes(p)))) W.push(t('an_mismatch', t('role_' + a.preset)));
+      if (P.audit && on.some(p => p !== 'audit' && p !== 'tech')) W.push(t('an_audit'));
+      return W.length ? `<div class="alr"><b>${esc(a.name || a.email || a.id)}</b> · ${W.map(esc).join(' · ')}</div>` : ''; }).filter(Boolean);
+    const anom = `<div class="card tanom"><b>🛡️ ${esc(t('an_t'))}</b><p class="note">${esc(t('an_s'))}</p>${AN.length ? `<div class="alog">${AN.join('')}</div>` : `<p class="note">✓ ${esc(t('an_ok'))}</p>`}</div>`;
+    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>${anom}${perf}${alog}
       <div class="card" id="tnew"><b>${esc(t('team_add'))}</b>
       <div class="row"><label><span>${esc(t('team_name'))}</span><input id="tnm" maxlength="60"></label><label><span>${esc(t('team_job'))}</span><select id="tjob">${T[lang()].jobs.map(j => `<option>${esc(j)}</option>`).join('')}</select></label></div>
       <div class="row"><label><span>${esc(t('em'))}</span><input id="tem" type="email" autocomplete="off"></label><label><span>${esc(t('team_pw'))}</span><input id="tpw" autocomplete="off"></label></div>
@@ -619,7 +632,10 @@ export function initAdmin(ctx) {
   }
 
   // ---------- actions ----------
-  document.addEventListener('change', e => { const c = e.target.closest('#v-admin [data-perm]'); if (c) { (S.edit[c.dataset.pid] = S.edit[c.dataset.pid] || {})[c.dataset.perm] = c.checked; } });
+  document.addEventListener('change', e => { const c = e.target.closest('#v-admin [data-perm]'); if (c) { const E = (S.edit[c.dataset.pid] = S.edit[c.dataset.pid] || {}); E[c.dataset.perm] = c.checked;
+    const on = PERMS.filter(p => (document.querySelector(`[data-perm="${p}"][data-pid="${CSS.escape(c.dataset.pid)}"]`) || {}).checked), sel = document.querySelector(`select[data-role="${CSS.escape(c.dataset.pid)}"]`);
+    const k = Object.keys(ROLES).find(r => ROLES[r].length === on.length && ROLES[r].every(p => on.includes(p))) || '';   // droits = un rôle prédéfini ? sinon « Personnalisé »
+    E.__preset = k; if (sel) sel.value = k; } });
   // recherche globale : commandes, chauffeurs, restaurants, clients, flottes (dans les données déjà chargées : aucune lecture Firebase en plus)
   function gsearch(q) {
     const box = $('#agr'); if (!box) return; q = String(q || '').trim().toLowerCase(); if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
@@ -637,7 +653,7 @@ export function initAdmin(ctx) {
   document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-rcm]'); if (!f || !can('restos')) return; const v = f.value.trim(), n = +v;
     if (v !== '' && !(n >= 0 && n <= 50)) { f.value = ''; return; } const r0 = ctx.restos().find(x => x.id === f.dataset.rcm) || {}, was = r0.comm ?? null;
     store().put('restos', f.dataset.rcm, { comm: v === '' ? null : n, updatedAt: Date.now() }).then(() => { if (window.__commLog) window.__commLog('resto', was, v === '' ? null : n, f.dataset.rcm); }).catch(err => alert(err.message || err)); });
-  document.addEventListener('change', e => { const r = e.target.closest('#v-admin [data-role]'); if (r && ROLES[r.value]) { const pid = r.dataset.role; S.edit[pid] = Object.fromEntries(PERMS.map(p => [p, ROLES[r.value].includes(p)])); $$(`[data-perm][data-pid="${CSS.escape(pid)}"]`).forEach(c => { c.checked = ROLES[r.value].includes(c.dataset.perm); }); } });
+  document.addEventListener('change', e => { const r = e.target.closest('#v-admin select[data-role]'); if (r) (S.edit[r.dataset.role] = S.edit[r.dataset.role] || {}).__preset = ROLES[r.value] ? r.value : ''; if (r && ROLES[r.value]) { const pid = r.dataset.role; S.edit[pid] = { ...Object.fromEntries(PERMS.map(p => [p, ROLES[r.value].includes(p)])), __preset: r.value }; $$(`[data-perm][data-pid="${CSS.escape(pid)}"]`).forEach(c => { c.checked = ROLES[r.value].includes(c.dataset.perm); }); } });
   document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-df]'); if (f) { S.df = S.df || {}; S.df[f.dataset.df] = f.dataset.df === 'per' ? +f.value : f.value; render(); } });
   document.addEventListener('change', async e => { const f = e.target.closest('#v-admin [data-clim]'); if (!f || !can('drivers')) return; const v = f.value.trim(); await store().put('pros', f.dataset.clim, { cashMax: v === '' ? null : Math.max(0, +v) }, true).catch(x => alert(x.message || x)); });
   document.addEventListener('change', e => { const f = e.target.closest('#v-admin [data-afs]'); if (f) { S.f[f.dataset.afs] = f.value; render(); } });
@@ -790,7 +806,9 @@ export function initAdmin(ctx) {
     const perms = pid => Object.fromEntries(PERMS.map(p => [p, !!(document.querySelector(`[data-perm="${p}"][data-pid="${pid}"]`) || {}).checked]));
     if (a === 't-pub' && isOwner()) { const i = document.querySelector(`[data-tpub="${CSS.escape(id)}"]`), v = (i ? i.value : '').trim().slice(0, 30);
       if (/@|https?:|www\./i.test(v)) { alert(t('team_pubS')); return; } if (await ctx.put('admins', id, { pub: v }, true)) S.msg = t('team_saved'); render(); return; }
-    if (a === 't-save') { if (await ctx.put('admins', id, { perms: perms(id) }, true)) { delete S.edit[id]; S.msg = t('team_saved'); } }
+    const presetSel = pid => { const v = ((document.querySelector(`select[data-role="${CSS.escape(pid)}"]`) || {}).value) || ''; return ROLES[v] ? v : ''; };
+    if (a === 't-save') { const x = S.admins.find(y => y.id === id); if (!x || x.role === 'owner' || !x.role) return;   // le propriétaire ne se modifie pas ici
+      if (await ctx.put('admins', id, { role: 'staff', perms: perms(id), preset: presetSel(id), updAt: Date.now() }, true)) { delete S.edit[id]; S.msg = t('team_saved'); ctx.log && ctx.log('team-save', id, { preset: presetSel(id) }); } }
     if (a === 't-act') { const x = S.admins.find(y => y.id === id); await ctx.put('admins', id, { active: x && x.active === false }, true); }
     if (a === 't-del') { S.confirm = null; await st.del('admins', id).catch(() => {}); }
     if (a === 't-new') {
@@ -801,7 +819,7 @@ export function initAdmin(ctx) {
       b.disabled = true; err.textContent = '';
       try {
         const uid = await st.createUser(email, pw);
-        await st.put('admins', uid, { role: 'staff', name, email, job, perms: perms('new'), active: true, createdAt: Date.now() });
+        await st.put('admins', uid, { role: 'staff', name, email, job, perms: perms('new'), preset: presetSel('new'), active: true, createdAt: Date.now() });
         S.msg = t('team_created', email, pw); delete S.edit.new; ['tnm', 'tem', 'tpw'].forEach(i => $('#' + i).value = ''); $$('[data-pid="new"]').forEach(c => c.checked = false);
       } catch (x) {
         console.warn(x); const c = (x && x.code) || '';

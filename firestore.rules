@@ -998,7 +998,12 @@ service cloud.firestore {
     // Équipe : chacun lit son propre document ; seul le propriétaire gère l'équipe.
     match /admins/{uid} {
       allow read: if authed() && (uid == me() || isOwner());
-      allow write: if isOwner();
+      // le propriétaire gère l'équipe : un membre est toujours « staff » (jamais propriétaire depuis l'appli), avec seulement des droits
+      // connus et un rôle prédéfini connu (ou personnalisé) ; aucun autre compte ne peut écrire ici (pas d'élévation de privilèges)
+      allow create, update: if isOwner() && (uid == me() || (request.resource.data.get('role', '') == 'staff'
+                    && request.resource.data.get('perms', {}).keys().hasOnly(['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'])
+                    && request.resource.data.get('preset', '') in ['', 'region', 'finance', 'dispatch', 'sales', 'support', 'marketing', 'audit']));
+      allow delete: if isOwner() && uid != me();
     }
   }
 }

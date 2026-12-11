@@ -281,3 +281,12 @@ Object.assign(ADM.en, { s_billing: 'Weekly invoicing', sd_billing: 'Each restaur
 Object.assign(ADM.fr, { s_company: 'Coordonnées de Speed', sd_company: 'Nom officiel, logo, adresse, téléphone et identifiant fiscal utilisés sur les factures.' });
 Object.assign(ADM.ar, { s_company: 'بيانات Speed', sd_company: 'الاسم الرسمي والشعار والعنوان والهاتف والرقم الضريبي المستعملة في الفواتير.' });
 Object.assign(ADM.en, { s_company: 'Speed details', sd_company: 'Official name, logo, address, phone and tax ID used on invoices.' });
+Object.assign(ADM.fr, { an_t: 'Contrôle des comptes de l’équipe', an_s: 'Vérification automatique des rôles et droits. Rien n’est modifié automatiquement : corrigez vous-même si besoin.', an_ok: 'Aucune anomalie : chaque membre a le rôle « équipe » et seulement les droits cochés.',
+  an_norole: 'aucun rôle enregistré : traité comme PROPRIÉTAIRE (tous les droits)', an_badrole: r => `rôle inconnu « ${r} »`, an_owner: 'compte propriétaire (tous les droits)', an_unk: k => `droits inconnus : ${k}`, an_none: 'aucun droit (ne voit aucune rubrique)',
+  an_mismatch: r => `droits différents du rôle « ${r} »`, an_audit: 'auditeur avec des droits de modification' });
+Object.assign(ADM.ar, { an_t: 'فحص حسابات الفريق', an_s: 'فحص تلقائي للأدوار والصلاحيات. لا يُعدَّل أي شيء تلقائياً: صحّح بنفسك عند الحاجة.', an_ok: 'لا توجد مشكلة: لكل عضو دور «فريق» والصلاحيات المحددة فقط.',
+  an_norole: 'لا يوجد دور مسجّل: يُعامل كمالك (كل الصلاحيات)', an_badrole: r => `دور غير معروف «${r}»`, an_owner: 'حساب مالك (كل الصلاحيات)', an_unk: k => `صلاحيات غير معروفة: ${k}`, an_none: 'بلا صلاحيات (لا يرى أي قسم)',
+  an_mismatch: r => `صلاحيات مختلفة عن دور «${r}»`, an_audit: 'مدقق لديه صلاحيات تعديل' });
+Object.assign(ADM.en, { an_t: 'Team accounts check', an_s: 'Automatic check of roles and rights. Nothing is changed automatically: fix it yourself if needed.', an_ok: 'No anomaly: each member has the “team” role and only the ticked rights.',
+  an_norole: 'no role saved: treated as OWNER (all rights)', an_badrole: r => `unknown role “${r}”`, an_owner: 'owner account (all rights)', an_unk: k => `unknown rights: ${k}`, an_none: 'no rights (sees no section)',
+  an_mismatch: r => `rights differ from the “${r}” role`, an_audit: 'auditor with editing rights' });
