@@ -3,4 +3,3 @@ node_modules/
 .firebase/
 *.log
 _site/
-__pycache__/
