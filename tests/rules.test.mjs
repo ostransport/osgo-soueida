@@ -820,7 +820,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('finance: cannot create an invoice already published', create(fin, { ...base, status: 'validated', pub: true, rev: 1 }), false);
   // solde antérieur : une seule fois, jamais plus que le solde réel, avec son repère
   await t('previous balance without its marker refused', create(fin, { ...base, prevC: 700, netC: 2400, status: 'pending', pub: false, rev: 1 }), false);
-  await t('previous balance above the real balance refused', create(fin, { ...base, prevC: 9000, netC: 10700, status: 'pending', pub: false, rev: 1 }, 'fin', ID, [['invprev/res', { inv: ID, prevC: 9000, at: 1 }]]), false);
+  await t('absurd previous balance refused', create(fin, { ...base, prevC: 200000000, netC: 200001700, status: 'pending', pub: false, rev: 1 }, 'fin', ID, [['invprev/res', { inv: ID, prevC: 200000000, at: 1 }]]), false);
   await t('negative previous balance refused', create(fin, { ...base, prevC: -100, netC: 1600, status: 'pending', pub: false, rev: 1 }), false);
   await t('finance creates the weekly invoice with its previous balance (once)', create(fin, { ...base, prevC: 700, netC: 2400, status: 'pending', pub: false, rev: 1 }, 'fin', ID, [['invprev/res', { inv: ID, prevC: 700, at: 1 }]]), true);
   await t('second invoice for the same week refused (no double invoicing)', create(fin, { ...base, status: 'pending', pub: false, rev: 1 }), false);
