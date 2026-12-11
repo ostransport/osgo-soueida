@@ -50,7 +50,7 @@ export const ADM = {
   }
 };
 // Sections et droits (l'équipe est réservée au propriétaire)
-export const SECTIONS = ['dash', 'support', 'connect', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'billing', 'treso', 'cash', 'growth', 'cities', 'settings', 'dispatch', 'profit', 'secu', 'help', 'team', 'tech'];
+export const SECTIONS = ['dash', 'support', 'connect', 'map', 'orders', 'drivers', 'fleets', 'restos', 'clients', 'finance', 'billing', 'treso', 'cash', 'growth', 'cities', 'company', 'settings', 'dispatch', 'profit', 'secu', 'help', 'team', 'tech'];
 export const PERMS = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
 // rôles prêts à l'emploi (les droits restent modifiables un par un) ; « audit » = lecture seule partout
 export const ROLES = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
@@ -278,3 +278,6 @@ Object.assign(ADM.en, { co_t: 'Estimated technical cost (per month)', co_s: 'Com
 Object.assign(ADM.fr, { s_billing: 'Facturation hebdomadaire', sd_billing: 'Factures de chaque restaurant, chaque semaine : vérification, validation, règlement et PDF. Aucun paiement automatique.' });
 Object.assign(ADM.ar, { s_billing: 'الفوترة الأسبوعية', sd_billing: 'فواتير كل مطعم أسبوعياً: تحقق، اعتماد، تسوية وPDF. لا دفع تلقائي.' });
 Object.assign(ADM.en, { s_billing: 'Weekly invoicing', sd_billing: 'Each restaurant’s weekly invoices: check, validate, settle and PDF. No automatic payment.' });
+Object.assign(ADM.fr, { s_company: 'Coordonnées de Speed', sd_company: 'Nom officiel, logo, adresse, téléphone et identifiant fiscal utilisés sur les factures.' });
+Object.assign(ADM.ar, { s_company: 'بيانات Speed', sd_company: 'الاسم الرسمي والشعار والعنوان والهاتف والرقم الضريبي المستعملة في الفواتير.' });
+Object.assign(ADM.en, { s_company: 'Speed details', sd_company: 'Official name, logo, address, phone and tax ID used on invoices.' });

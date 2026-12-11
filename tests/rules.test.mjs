@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
 let pass = 0, fail = 0;
+function t2(name, c, x) { c ? pass++ : fail++; console.log(c ? '✓' : '✗', name, c ? '' : JSON.stringify(x)); }
 async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFails(p)); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n')[0]); } }
 await env.withSecurityRulesDisabled(async c => {
   const d = c.firestore();
@@ -454,7 +455,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-24').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/v24-2026-12-11').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -800,44 +801,102 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
 
 // --- facturation hebdomadaire des restaurants : statuts, historique obligatoire, pas de double facture ni double règlement ---
 {
-  const fin = as('fin'), aud = as('aud'), WK = 1795986000000, ID = 'i_' + WK + '_res', base = { rid: 'res', wk: WK, no: 'SPD-20261130-RES', rate: 10, n: 2, salesC: 3000, commC: 300, directC: 0, nDirect: 0, cashC: 1000, elecC: 2000, walC: 1800, cashCommC: 100, adj: [], adjC: 0, netC: 1700, lines: [] };
-  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('wallets/res').set({ bal: 2500, op: 'x', ref: 'x', at: 1 }); await f.doc('orders/cx1').set({ cid: 'cli', rid: 'res', status: -1, rstatus: 'accepted', service: 'food', total: 5, sub: 4 }); });
-  const step = (db, upd, rev, from, to, extra = [], act = to) => { const b = db.batch(); b.set(db.doc('inv/' + ID), { ...upd, rev }, { merge: true }); b.set(db.doc('invlog/' + ID + '_' + rev), { inv: ID, rev, act, from, to, by: db === fin ? 'fin' : 'x', at: rev }); extra.forEach(([p, d, o]) => b.set(db.doc(p), d, o || {})); return b.commit(); };
-  const create = (db, data, by = 'fin', id = ID) => { const b = db.batch(); b.set(db.doc('inv/' + id), data); b.set(db.doc('invlog/' + id + '_1'), { inv: id, rev: 1, act: 'gen', from: '', to: 'pending', by, at: 1 }); return b.commit(); };
+  const fin = as('fin'), fin2 = as('fin2'), aud = as('aud'), WK = 1795986000000, ID = 'i_' + WK + '_res', FP = 'a'.repeat(64);
+  const base = { rid: 'res', wk: WK, no: 'SPD-20261130-RES', rate: 10, rates: [10], n: 2, salesC: 3000, commC: 300, directC: 0, nDirect: 0, cashC: 1000, elecC: 2000, walC: 1800, cashCommC: 100, prevC: 0, adj: [], adjC: 0, netC: 1700, lines: [] };
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore();
+    await f.doc('admins/fin2').set({ role: 'staff', active: true, perms: { finance: true } });
+    await f.doc('wallets/res').set({ bal: 2500, op: 'x', ref: 'x', at: 1 });
+    await f.doc('orders/cx1').set({ cid: 'cli', rid: 'res', pid: 'drv', status: -1, rstatus: 'accepted', service: 'food', total: 5, sub: 4 });
+    await f.doc('orders/rf1').set({ cid: 'cli', rid: 'res', pid: 'drv', status: 3, rstatus: 'picked', service: 'food', total: 12, sub: 10, no: '771' });
+    await f.doc('orders/rf2').set({ cid: 'cli', rid: 'res', pid: 'drv', status: 3, rstatus: 'picked', service: 'food', total: 9, sub: 7, no: '772' });
+    await f.doc('orders/rf3').set({ cid: 'cli', rid: 'res', pid: 'drv', status: 3, rstatus: 'picked', service: 'food', total: 9, sub: 7, no: '773' });
+    await f.doc('restos/res2').set({ name: 'Autre', status: 'approved' }); await f.doc('wallets/res2').set({ bal: 900, op: 'x', ref: 'x', at: 1 }); });
+  const lg = (db, by, rev, from, to, act = to) => [db.doc('invlog/' + ID + '_' + rev), { inv: ID, rev, act, from, to, by, at: rev }];
+  const step = (db, upd, rev, from, to, extra = [], act = to, by = db === fin ? 'fin' : db === fin2 ? 'fin2' : 'x') => { const b = db.batch(); b.set(db.doc('inv/' + ID), { ...upd, rev }, { merge: true }); const [r, d] = lg(db, by, rev, from, to, act); b.set(r, d); extra.forEach(([p, d2, o]) => b.set(db.doc(p), d2, o || {})); return b.commit(); };
+  const create = (db, data, by = 'fin', id = ID, extra = []) => { const b = db.batch(); b.set(db.doc('inv/' + id), data); b.set(db.doc('invlog/' + id + '_1'), { inv: id, rev: 1, act: 'gen', from: '', to: 'pending', by, at: 1 }); extra.forEach(([p, d]) => b.set(db.doc(p), d)); return b.commit(); };
   await t('restaurant cannot create its own invoice', create(res, { ...base, status: 'pending', pub: false, rev: 1 }, 'res'), false);
   await t('finance: invoice id must be week + restaurant', create(fin, { ...base, status: 'pending', pub: false, rev: 1 }, 'fin', 'i_1_res'), false);
   await t('finance: wrong total refused', create(fin, { ...base, netC: 9999, status: 'pending', pub: false, rev: 1 }), false);
   await t('finance: cannot create an invoice already published', create(fin, { ...base, status: 'validated', pub: true, rev: 1 }), false);
-  await t('finance creates the weekly invoice (with its history line)', create(fin, { ...base, status: 'pending', pub: false, rev: 1 }), true);
+  // solde antérieur : une seule fois, jamais plus que le solde réel, avec son repère
+  await t('previous balance without its marker refused', create(fin, { ...base, prevC: 700, netC: 2400, status: 'pending', pub: false, rev: 1 }), false);
+  await t('previous balance above the real balance refused', create(fin, { ...base, prevC: 9000, netC: 10700, status: 'pending', pub: false, rev: 1 }, 'fin', ID, [['invprev/res', { inv: ID, prevC: 9000, at: 1 }]]), false);
+  await t('negative previous balance refused', create(fin, { ...base, prevC: -100, netC: 1600, status: 'pending', pub: false, rev: 1 }), false);
+  await t('finance creates the weekly invoice with its previous balance (once)', create(fin, { ...base, prevC: 700, netC: 2400, status: 'pending', pub: false, rev: 1 }, 'fin', ID, [['invprev/res', { inv: ID, prevC: 700, at: 1 }]]), true);
   await t('second invoice for the same week refused (no double invoicing)', create(fin, { ...base, status: 'pending', pub: false, rev: 1 }), false);
+  { const ID2 = 'i_' + (WK + 7 * 864e5) + '_res'; const b = fin.batch(); b.set(fin.doc('inv/' + ID2), { ...base, wk: WK + 7 * 864e5, prevC: 700, netC: 2400, status: 'pending', pub: false, rev: 1 }); b.set(fin.doc('invlog/' + ID2 + '_1'), { inv: ID2, rev: 1, act: 'gen', from: '', to: 'pending', by: 'fin', at: 1 }); b.set(fin.doc('invprev/res'), { inv: ID2, prevC: 700, at: 2 });
+    await t('previous balance can never be invoiced a second time', b.commit(), false); }
+  await t('previous-balance marker cannot be removed', fin.doc('invprev/res').delete(), false);
+  await t('previous balance frozen afterwards', step(fin, { prevC: 0, netC: 1700 }, 2, 'pending', 'pending', [], 'recalc'), false);
   await t('restaurant cannot read an invoice awaiting validation', res.doc('inv/' + ID).get(), false);
   await t('auditor reads invoices', aud.doc('inv/' + ID).get(), true);
-  await t('change without history line refused', fin.doc('inv/' + ID).set({ adjC: -200, netC: 1500, adj: [{ amtC: -200, why: 'remb.' }], rev: 2 }, { merge: true }), false);
-  await t('adjustment while pending (with history)', step(fin, { adj: [{ amtC: -200, why: 'Remboursement' }], adjC: -200, netC: 1500 }, 2, 'pending', 'pending', [], 'adj'), true);
-  await t('cannot pay before validation', step(fin, { status: 'paid', paidC: 1500, payAt: 1, payMode: 'cash' }, 3, 'pending', 'paid'), false);
-  await t('validate (published to the restaurant)', step(fin, { status: 'validated', pub: true }, 3, 'pending', 'validated'), true);
+  await t('change without history line refused', fin.doc('inv/' + ID).set({ adjC: -200, netC: 2200, rev: 2 }, { merge: true }), false);
+  // remboursements : qui les prend en charge
+  const rp = (db, oid, d) => db.doc('refresp/rp_' + oid).set({ oid, amtC: 500, why: 'plat oublié', inv: '', by: db === fin ? 'fin' : 'x', at: 1, ...d });
+  await t('refund borne by the restaurant recorded', rp(fin, 'rf1', { bearer: 'resto', who: 'res' }), true);
+  await t('refund borne by the driver recorded', rp(fin, 'rf2', { bearer: 'driver', who: 'drv' }), true);
+  await t('refund borne by Speed recorded', rp(fin, 'rf3', { bearer: 'speed', who: '' }), true);
+  await t('refund charged to someone not on the order refused', rp(fin, 'cx1', { bearer: 'resto', who: 'res2' }), false);
+  await t('refund above the order price refused', fin.doc('refresp/rp_cx1').set({ oid: 'cx1', amtC: 9999, why: 'trop', inv: '', bearer: 'speed', who: '', by: 'fin', at: 1 }), false);
+  await t('one refund record per order', rp(fin, 'rf1', { bearer: 'speed', who: '' }), false);
+  await t('restaurant cannot record a refund', rp(res, 'cx1', { bearer: 'speed', who: '' }), false);
+  await t('driver reads the refunds charged to him', drv.collection('refresp').where('who', '==', 'drv').get(), true);
+  await t('refund applied to the pending invoice (same operation as the adjustment)', step(fin, { adj: [{ amtC: -500, why: 'Remboursement 771', rp: 'rp_rf1' }], adjC: -500, netC: 1900 }, 2, 'pending', 'pending', [['refresp/rp_rf1', { inv: ID, invAt: 2 }, { merge: true }]], 'adj'), true);
+  await t('refund cannot be applied twice', step(fin, { adj: [{ amtC: -500 }, { amtC: -500 }], adjC: -1000, netC: 1400 }, 3, 'pending', 'pending', [['refresp/rp_rf1', { inv: 'i_1_res', invAt: 3 }, { merge: true }]], 'adj'), false);
+  await t('refund cannot be applied without updating the invoice', fin.doc('refresp/rp_rf1').set({ inv: 'autre', invAt: 4 }, { merge: true }), false);
+  await t('cannot pay before validation', step(fin, { status: 'paid', paidC: 1900, payAt: 1, payMode: 'cash', fp: FP }, 3, 'pending', 'paid'), false);
+  // deux validations en même temps (deux employés) : une seule réussit
+  { const r = await Promise.allSettled([step(fin, { status: 'validated', pub: true }, 3, 'pending', 'validated'), step(fin2, { status: 'validated', pub: true }, 3, 'pending', 'validated')]);
+    t2('two simultaneous validations: exactly one succeeds', r.filter(x => x.status === 'fulfilled').length === 1, r.map(x => x.status)); }
   await t('restaurant reads its validated invoice', res.doc('inv/' + ID).get(), true);
   await t('restaurant lists its published invoices', res.collection('inv').where('rid', '==', 'res').where('pub', '==', true).get(), true);
   await t('other restaurant cannot read it', thief.doc('inv/' + ID).get(), false);
-  await t('amounts frozen after validation', step(fin, { status: 'due', netC: 99999, walC: 99999 + 100 }, 4, 'validated', 'due'), false);
+  await t('amounts frozen after validation', step(fin, { status: 'due', netC: 99999, walC: 99999 + 100 - 700 + 500 }, 4, 'validated', 'due'), false);
   await t('cannot unpublish', step(fin, { status: 'due', pub: false }, 4, 'validated', 'due'), false);
   await t('awaiting payment', step(fin, { status: 'due' }, 4, 'validated', 'due'), true);
   await t('history line cannot be rewritten', fin.doc('invlog/' + ID + '_4').set({ inv: ID, rev: 4, act: 'x', from: 'a', to: 'b', by: 'fin', at: 9 }), false);
-  await t('paid without taking the electronic share from the balance refused', step(fin, { status: 'paid', paidC: 1500, payAt: 5, payMode: 'sham' }, 5, 'due', 'paid', [['cashset/inv_' + ID, { who: 'res', kind: 'r', amt: 1, by: 'fin', at: 5 }]]), false);
-  await t('balance taken twice the share refused', step(fin, { status: 'paid', paidC: 1500, payAt: 5, payMode: 'sham' }, 5, 'due', 'paid', [['wallets/res', { bal: 2500 - 3600, op: 'inv', ref: ID, at: 5 }], ['cashset/inv_' + ID, { who: 'res', kind: 'r', amt: 1, by: 'fin', at: 5 }]]), false);
-  await t('paid amount must equal the net', step(fin, { status: 'paid', paidC: 1700, payAt: 5, payMode: 'sham' }, 5, 'due', 'paid', [['wallets/res', { bal: 700, op: 'inv', ref: ID, at: 5 }], ['cashset/inv_' + ID, { who: 'res', kind: 'r', amt: 1, by: 'fin', at: 5 }]]), false);
-  await t('auditor cannot record a payment', step(aud, { status: 'paid', paidC: 1500, payAt: 5, payMode: 'sham' }, 5, 'due', 'paid', [['wallets/res', { bal: 700, op: 'inv', ref: ID, at: 5 }], ['cashset/inv_' + ID, { who: 'res', kind: 'r', amt: 1, by: 'aud', at: 5 }]]), false);
-  await t('payment recorded (balance −share, cash commission settled, history)', step(fin, { status: 'paid', paidC: 1500, payAt: 5, payMode: 'sham', payRef: 'SC-1' }, 5, 'due', 'paid', [['wallets/res', { bal: 700, op: 'inv', ref: ID, at: 5 }], ['cashset/inv_' + ID, { who: 'res', kind: 'r', amt: 1, by: 'fin', at: 5 }]]), true);
+  const PAY = { status: 'paid', paidC: 1900, payAt: 5, payMode: 'sham', payRef: 'SC-1', fp: FP }, share = 1800 + 700;
+  const ok = (by = 'fin') => [['wallets/res', { bal: 2500 - share, op: 'inv', ref: ID, at: 5 }], ['cashset/inv_' + ID, { who: 'res', kind: 'r', amt: 1, by, at: 5 }]];
+  await t('paid without taking the share (week + previous balance) from the balance refused', step(fin, PAY, 5, 'due', 'paid', [ok()[1]]), false);
+  await t('balance taken only for the week (previous balance forgotten) refused', step(fin, PAY, 5, 'due', 'paid', [['wallets/res', { bal: 2500 - 1800, op: 'inv', ref: ID, at: 5 }], ok()[1]]), false);
+  await t('balance would become negative: refused', step(fin, PAY, 5, 'due', 'paid', [['wallets/res', { bal: -1, op: 'inv', ref: ID, at: 5 }], ok()[1]]), false);
+  await t('paid amount must equal the net', step(fin, { ...PAY, paidC: 1700 }, 5, 'due', 'paid', ok()), false);
+  await t('paid without document fingerprint refused', step(fin, { ...PAY, fp: '' }, 5, 'due', 'paid', ok()), false);
+  await t('auditor cannot record a payment', step(aud, PAY, 5, 'due', 'paid', ok('aud')), false);
+  // deux règlements en même temps : un seul passe ; le solde n'est débité qu'une fois
+  { const r = await Promise.allSettled([step(fin, PAY, 5, 'due', 'paid', ok()), step(fin2, PAY, 5, 'due', 'paid', ok('fin2'))]);
+    t2('two simultaneous payments: exactly one succeeds', r.filter(x => x.status === 'fulfilled').length === 1, r.map(x => x.status)); }
+  await env.withSecurityRulesDisabled(async c => { const w = (await c.firestore().doc('wallets/res').get()).data(); t2('balance debited once (25,00 − 18,00 − 7,00 = 0)', w.bal === 0 && w.op === 'inv', w); });
+  // reprise après coupure : le même règlement renvoyé une 2e fois est refusé (rien n'est doublé)
+  await t('payment sent again after a connection cut: refused', step(fin, PAY, 6, 'due', 'paid', ok()), false);
   await t('paid invoice cannot be modified', step(fin, { payRef: 'autre' }, 6, 'paid', 'paid'), false);
   await t('paid invoice cannot go back to dispute', step(fin, { status: 'dispute', dispute: 'x' }, 6, 'paid', 'dispute'), false);
-  await t('no second payment on the balance with the same invoice', fin.doc('wallets/res').set({ bal: 700 - 1800, op: 'inv', ref: ID, at: 7 }), false);
+  await t('no second payment on the balance with the same invoice', fin.doc('wallets/res').set({ bal: 0, op: 'inv', ref: ID, at: 7 }), false);
   await t('invoices cannot be deleted', fin.doc('inv/' + ID).delete(), false);
-  // retraits : plus depuis Speed Store
-  { const b = res.batch(); b.set(res.doc('wd/wr1'), { uid: 'res', amt: 100, to: '09', status: 'pending', at: 8 }); b.set(res.doc('wallets/res'), { bal: 600, op: 'wd', ref: 'wr1', at: 8 }, { merge: true }); await t('restaurant cannot request a withdrawal any more', b.commit(), false); }
+  // historique des commissions
+  await t('commission change logged by the settings team', boss.doc('commlog/c1').set({ k: 'rcomm', from: 12, v: 20, at: 5, by: 'boss' }), true);
+  await t('commission history cannot be rewritten', boss.doc('commlog/c1').set({ k: 'rcomm', from: 12, v: 5, at: 5, by: 'boss' }), false);
+  await t('finance alone cannot log a commission change', fin.doc('commlog/c2').set({ k: 'rcomm', from: 12, v: 20, at: 5, by: 'fin' }), false);
+  // coordonnées et logo de Speed
+  await t('finance edits Speed official details', fin.doc('config/billing').set({ name: 'Speed', tid: 'SY-1' }, { merge: true }), true);
+  await t('a restaurant cannot edit Speed details', res.doc('config/billing').set({ name: 'X' }, { merge: true }), false);
+  await t('logo stored once under its fingerprint', fin.doc('brand/h1').set({ d: 'data:image/png;base64,AAAA', at: 1 }), true);
+  await t('logo cannot be replaced (old invoices keep theirs)', fin.doc('brand/h1').set({ d: 'data:image/png;base64,BBBB', at: 2 }), false);
+  await t('only images as logo', fin.doc('brand/h2').set({ d: 'data:text/html;base64,AAAA', at: 1 }), false);
+  // comptes chauffeur et restaurant : soldes séparés ; retrait du chauffeur seulement
+  const wdr = (db, u, id, amt, bal) => { const b = db.batch(); b.set(db.doc('wd/' + id), { uid: u, amt, to: '09', status: 'pending', at: 8 }); b.set(db.doc('wallets/' + u), { bal, op: 'wd', ref: id, at: 8 }, { merge: true }); return b.commit(); };
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('private/drv2').set({ role: 'pro', pro: { fn: 'Ali' } }); await f.doc('wallets/drv2').set({ bal: 1000, op: 'x', ref: 'x', at: 1 });
+    await f.doc('private/res3').set({ role: 'resto', resto: { fn: 'Ali' } }); await f.doc('restos/res3').set({ name: 'Ali Food' }); await f.doc('wallets/res3').set({ bal: 4000, op: 'x', ref: 'x', at: 1 });
+    await f.doc('private/hyb').set({ role: 'pro', pro: { fn: 'H' } }); await f.doc('restos/hyb').set({ name: 'Mélange' }); await f.doc('wallets/hyb').set({ bal: 500, op: 'x', ref: 'x', at: 1 }); });
+  await t('driver account withdraws its earnings', wdr(as('drv2'), 'drv2', 'wd_d1', 300, 700), true);
+  await t('restaurant account of the same person cannot withdraw', wdr(as('res3'), 'res3', 'wd_r1', 300, 3700), false);
+  await t('driver cannot withdraw from the restaurant balance', wdr(as('drv2'), 'res3', 'wd_x1', 300, 3700), false);
+  await t('driver cannot touch the restaurant balance', as('drv2').doc('wallets/res3').set({ bal: 0, op: 'wd', ref: 'wd_d1', at: 9 }), false);
+  await t('an account that is also a restaurant cannot withdraw', wdr(as('hyb'), 'hyb', 'wd_h1', 100, 400), false);
+  { const b = res.batch(); b.set(res.doc('wd/wr1'), { uid: 'res', amt: 100, to: '09', status: 'pending', at: 8 }); b.set(res.doc('wallets/res'), { bal: 0, op: 'wd', ref: 'wr1', at: 8 }, { merge: true }); await t('restaurant cannot request a withdrawal any more', b.commit(), false); }
   // commande annulée : le restaurant ne peut plus la marquer « remise au livreur »
   await t('cancelled order cannot be marked picked by the restaurant', res.doc('orders/cx1').update({ rstatus: 'picked' }), false);
 }
-
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

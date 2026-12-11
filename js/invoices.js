@@ -3,8 +3,9 @@
 // • Statuts : en attente de validation → validée (visible par le restaurant) → en attente de paiement → payée ; litige à tout moment avant « payée ».
 // • AUCUN paiement n'est déclenché automatiquement : l'administrateur enregistre un règlement réellement effectué.
 // • Chaque changement est inscrit dans « invlog » (jamais modifié ni effacé) ; une facture payée ne se modifie plus (règles Firebase).
-// • PDF généré dans le navigateur à partir de la facture figée (aucun stockage payant) : identique à chaque téléchargement.
-import { computeInvoice, verify, weekStart, nextSettle, invId, invNo, rateOf, NEXT, DAY, TZ } from './invcalc.js?v=__V__';
+// • PDF généré dans le navigateur (bibliothèques hébergées avec Speed) à partir de la facture figée : coordonnées, logo, taux
+//   et montants enregistrés dans la facture, empreinte SHA-256 du document payé : identique à chaque téléchargement, sans stockage payant.
+import { computeInvoice, verify, weekStart, nextSettle, invId, rateFn, prevOf, fingerprint, sellerOf, SELK, NEXT, DAY, TZ } from './invcalc.js?v=__V__';
 const TX = {
   fr: { sec: 'Facturation hebdomadaire', inv: 'Facture', no: 'N° de facture', per: 'Période', from: (a, b) => `du ${a} au ${b}`, rst: 'Restaurant', seller: 'Émetteur', buyer: 'Client (restaurant)',
     st: { pending: 'En attente de validation', validated: 'Validée', due: 'En attente de paiement', paid: 'Payée', dispute: 'Litige' }, all: 'Toutes',
@@ -75,8 +76,33 @@ const TX = {
     nInv: n => `New invoice ${n} available`, nPaid: n => `Invoice ${n} paid`, nDue: n => `Invoice ${n} awaiting payment`,
     cSpeed: 'Speed details on invoices', cName: 'Name', cAddr: 'Address', cPh: 'Phone', cMail: 'E-mail', cId: 'Tax / registry ID (optional)', cSave: 'Save', cSaved: '✓ Saved (used for the next invoices)',
     err: 'Operation refused. Try again.', fWk: 'Week', owner: 'Manager', phone: 'Phone', zone: 'Area', total: 'Total', count: n => `${n} invoice(s)` } };
-export const SELLER0 = { name: 'Speed', addr: 'Soueïda, Syrie', ph: '', em: 'support@speedsweida.com', web: 'speedsweida.com', tid: '' };
+Object.assign(TX.fr, { tidL: 'Identifiant fiscal', regL: 'Registre du commerce', prev: 'Solde antérieur (avant la facturation hebdomadaire)', fp: 'Empreinte du document', rateL: 'Taux', rates: r => `Commission : ${r.join(' % / ')} % (taux en vigueur au moment de chaque commande)`,
+  nPaid: n => `Facture ${n} payée — PDF définitif disponible`, rp: 'Remboursements : qui les prend en charge ?', rpS: 'Choisissez qui supporte chaque remboursement selon la responsabilité : Speed, le restaurant (déduit de sa facture) ou le chauffeur (ajouté à la commission qu’il doit à Speed).',
+  rpOrd: 'N° de commande', rpAmt: 'Montant remboursé', rpWho: 'Pris en charge par', rpWhy: 'Motif / responsabilité', rpGo: 'Enregistrer', rpB: { speed: 'Speed', resto: 'Le restaurant', driver: 'Le chauffeur' },
+  rpBad: 'Commande introuvable, montant invalide (au plus le prix de la commande) ou motif manquant.', rpDup: 'Un remboursement est déjà enregistré pour cette commande.', rpNoDrv: 'Aucun chauffeur sur cette commande.',
+  rpWait: n => `${n} remboursement(s) à la charge du restaurant à imputer avant validation`, rpImp: 'Imputer sur cette facture', rpDone: inv => `imputé sur ${inv}`, rpPend: 'en attente d’imputation', rpLine: (no, w) => `Remboursement commande n° ${no} (à la charge du restaurant) — ${w}`,
+  hist2: 'Factures payées / anciennes', wkSel: 'Semaine', busy: 'Opération en cours…', retry: 'Connexion interrompue : rien n’a été enregistré. Vérifiez puis réessayez.', already: 'Cette facture a déjà été traitée sur un autre écran.',
+  co: 'Coordonnées officielles de Speed', coS: 'Utilisées sur les nouvelles factures. Les factures déjà validées gardent les coordonnées et le logo de leur date.', coLegal: 'Raison sociale', coCity: 'Ville / pays', coWeb: 'Site internet', coReg: 'Registre du commerce (facultatif)',
+  coLogo: 'Logo (PNG ou JPEG)', coLogoOk: '✓ Logo prêt : il sera utilisé sur les nouvelles factures', coBig: 'Image trop grande ou illisible.' });
+Object.assign(TX.ar, { tidL: 'الرقم الضريبي', regL: 'السجل التجاري', prev: 'الرصيد السابق (قبل الفوترة الأسبوعية)', fp: 'بصمة المستند', rateL: 'النسبة', rates: r => `العمولة: ${r.join(' % / ')} % (النسبة السارية وقت كل طلب)`,
+  nPaid: n => `الفاتورة ${n} مدفوعة — ملف PDF النهائي متاح`, rp: 'المبالغ المستردة: من يتحمّلها؟', rpS: 'اختر من يتحمّل كل استرداد حسب المسؤولية: Speed، أو المطعم (يُخصم من فاتورته)، أو السائق (يُضاف إلى العمولة المستحقة عليه).',
+  rpOrd: 'رقم الطلب', rpAmt: 'المبلغ المسترد', rpWho: 'على حساب', rpWhy: 'السبب / المسؤولية', rpGo: 'تسجيل', rpB: { speed: 'Speed', resto: 'المطعم', driver: 'السائق' },
+  rpBad: 'الطلب غير موجود، أو المبلغ غير صالح (لا يتجاوز سعر الطلب)، أو السبب ناقص.', rpDup: 'يوجد استرداد مسجّل مسبقاً لهذا الطلب.', rpNoDrv: 'لا يوجد سائق على هذا الطلب.',
+  rpWait: n => `${n} استرداد على حساب المطعم يجب إدراجه قبل الاعتماد`, rpImp: 'إدراج في هذه الفاتورة', rpDone: inv => `مُدرج في ${inv}`, rpPend: 'بانتظار الإدراج', rpLine: (no, w) => `استرداد الطلب رقم ${no} (على حساب المطعم) — ${w}`,
+  hist2: 'الفواتير المدفوعة / السابقة', wkSel: 'الأسبوع', busy: 'جارٍ التنفيذ…', retry: 'انقطع الاتصال: لم يُسجَّل شيء. تحقّق ثم أعد المحاولة.', already: 'عولجت هذه الفاتورة من شاشة أخرى.',
+  co: 'البيانات الرسمية لـ Speed', coS: 'تُستعمل في الفواتير الجديدة. الفواتير المعتمدة تحتفظ ببياناتها وشعارها في تاريخها.', coLegal: 'الاسم التجاري', coCity: 'المدينة / البلد', coWeb: 'الموقع الإلكتروني', coReg: 'السجل التجاري (اختياري)',
+  coLogo: 'الشعار (PNG أو JPEG)', coLogoOk: '✓ الشعار جاهز وسيُستعمل في الفواتير الجديدة', coBig: 'الصورة كبيرة جداً أو غير مقروءة.' });
+Object.assign(TX.en, { tidL: 'Tax ID', regL: 'Trade register', prev: 'Previous balance (before weekly invoicing)', fp: 'Document fingerprint', rateL: 'Rate', rates: r => `Commission: ${r.join(' % / ')} % (rate in force when each order was placed)`,
+  nPaid: n => `Invoice ${n} paid — final PDF available`, rp: 'Refunds: who bears them?', rpS: 'Choose who bears each refund according to responsibility: Speed, the restaurant (deducted from its invoice) or the driver (added to the commission owed to Speed).',
+  rpOrd: 'Order no.', rpAmt: 'Refunded amount', rpWho: 'Borne by', rpWhy: 'Reason / responsibility', rpGo: 'Save', rpB: { speed: 'Speed', resto: 'The restaurant', driver: 'The driver' },
+  rpBad: 'Order not found, invalid amount (at most the order price) or missing reason.', rpDup: 'A refund is already recorded for this order.', rpNoDrv: 'No driver on this order.',
+  rpWait: n => `${n} refund(s) borne by the restaurant to apply before validation`, rpImp: 'Apply to this invoice', rpDone: inv => `applied to ${inv}`, rpPend: 'awaiting application', rpLine: (no, w) => `Refund order #${no} (borne by the restaurant) — ${w}`,
+  hist2: 'Paid / older invoices', wkSel: 'Week', busy: 'In progress…', retry: 'Connection lost: nothing was recorded. Check and try again.', already: 'This invoice was already handled on another screen.',
+  co: 'Speed official details', coS: 'Used on new invoices. Validated invoices keep the details and logo of their date.', coLegal: 'Company name', coCity: 'City / country', coWeb: 'Website', coReg: 'Trade register (optional)',
+  coLogo: 'Logo (PNG or JPEG)', coLogoOk: '✓ Logo ready: used on new invoices', coBig: 'Image too large or unreadable.' });
+
 const MODES = ['cash', 'sham', 'bank', 'other'];
+const PDFLIB = ['js/vendor/pdf/html2canvas.min.js', 'js/vendor/pdf/jspdf.umd.min.js'];
 
 export function initInvoices(ctx) {
   const esc = ctx.esc, L = () => TX[ctx.lang()] || TX.fr, s = (k, ...a) => { const v = L()[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...a) : v; };
@@ -85,53 +111,73 @@ export function initInvoices(ctx) {
   const m = c => ((+c || 0) < 0 ? '− ' : '') + ctx.money(Math.abs(+c || 0) / 100), span = inv => s('from', dfmt(inv.wk), dfmt(inv.wk + 6 * DAY));
   const netTxt = c => c > 0 ? s('toR') : c < 0 ? s('toS') : s('zero');
   const chip = st => `<span class="ivst ivs-${esc(st)}">${esc(L().st[st] || st)}</span>`;
-  let F = {}, INV = [], LOG = {}, open = null, flt = 'all', msg = '', busy = false, stopW = null, stopL = null, payF = null, adjF = null;
+  let F = {}, OPEN = [], HIST = [], LOGS = {}, COMMLOG = [], open = null, flt = 'all', msg = '', busy = '', stopW = null, stopH = null, stopL = null, stopC = null, payF = null, adjF = null, hwk = null, rpMsg = '', logoTmp = null;
+  const INV = () => { const m0 = new Map(); [...HIST, ...OPEN].forEach(i => m0.set(i.id, i)); return [...m0.values()].sort((a, b) => b.wk - a.wk || (a.rname || '').localeCompare(b.rname || '')); };
+  const LOGO = {};   // logos chargés (empreinte → image)
 
-  // ---------- données ----------
-  function watchStore(rid) { if (stopW || !ctx.store()) return; stopW = ctx.store().watch('inv', [['rid', '==', rid], ['pub', '==', true]], d => { INV = (d || []).sort((a, b) => b.wk - a.wk); ctx.rerender(); }); }
+  // ---------- données (lectures limitées) ----------
+  let STORE = [];
+  function watchStore(rid) { if (stopW || !ctx.store()) return; stopW = ctx.store().watch('inv', [['rid', '==', rid], ['pub', '==', true]], d => { STORE = (d || []).sort((a, b) => b.wk - a.wk); ctx.rerender(); }); }
+  // Speed Admin : seulement les factures ouvertes (en attente, validées, à payer, en litige) ; les anciennes par semaine, à la demande
   function watchAdmin() { if (stopW || !ctx.store()) return; const st = ctx.store();
-    stopW = st.watch('inv', [['wk', '>=', weekStart(Date.now()) - 16 * 7 * DAY]], d => { INV = (d || []).sort((a, b) => b.wk - a.wk || (a.rname || '').localeCompare(b.rname || '')); ctx.rerender(); });
-    stopL = st.watch('invlog', [['at', '>=', Date.now() - 120 * DAY]], d => { LOG = {}; (d || []).forEach(x => (LOG[x.inv] = LOG[x.inv] || []).push(x)); Object.values(LOG).forEach(a => a.sort((x, y) => x.rev - y.rev)); ctx.rerender(); }); }
-  const list = () => INV;
+    stopW = st.watch('inv', [['status', 'in', ['pending', 'validated', 'due', 'dispute']]], d => { OPEN = d || []; ctx.rerender(); });
+    stopC = st.watch('commlog', [], d => { COMMLOG = d || []; }); }
+  function watchHist(wk) { if (stopH) stopH(); hwk = wk; HIST = []; stopH = ctx.store().watch('inv', [['wk', '==', wk]], d => { HIST = d || []; ctx.rerender(); }); }
+  function watchLog(id) { if (stopL) stopL(); stopL = id ? ctx.store().watch('invlog', [['inv', '==', id]], d => { LOGS[id] = (d || []).sort((a, b) => a.rev - b.rev); ctx.rerender(); }) : null; }
 
   // ---------- document (HTML → PDF) ----------
-  function docHtml(inv) {
-    const lg = ctx.lang(), sel = { ...SELLER0, ...(inv.seller || {}) }, b = inv.buyer || {}, paid = inv.status === 'paid';
-    const rows = (inv.lines || []).map(l => `<tr><td>${esc(dfmt(l.at))}</td><td>${esc(l.no)}</td><td class="n">${esc(m(l.subC))}</td><td class="n">${esc(m(l.commC))}</td><td>${esc(l.pay === 'wallet' ? s('mWal') : s('mCash'))}${l.direct ? ' · ' + esc(s('dir')) : ''}</td></tr>`).join('');
-    const r = (k, v, c = '') => `<div class="${c}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
-    return `<div class="stdoc ivdoc" dir="${lg === 'ar' ? 'rtl' : 'ltr'}" lang="${lg}">${paid ? `<div class="ivpaid">${esc(s('paidMark'))}</div>` : ''}
-      <div class="sth"><div class="ivlogo"><img src="icons/icon-192.png" alt="" width="52" height="52"><div><div class="stlogo">Speed</div><div class="stsub">${esc(sel.web || '')}</div></div></div>
-        <div class="stt"><b>${esc(s('doc'))}</b><span>${esc(s('no'))} : ${esc(inv.no)}</span><span>${esc(s('per'))} : ${esc(span(inv))}</span></div></div>
-      <div class="ivparties"><div><span>${esc(s('seller'))}</span><b>${esc(sel.name)}</b>${[sel.addr, sel.ph, sel.em, sel.tid].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}</div>
-        <div><span>${esc(s('buyer'))}</span><b>${esc(b.name || inv.rname || '—')}</b>${[b.owner, b.zone, b.ph].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}</div></div>
-      <div class="sttot ivtot">${r(s('n'), String(inv.n))}${r(s('sales'), m(inv.salesC))}${r(s('comm') + ' (' + inv.rate + ' %)', '− ' + m(inv.commC))}${r(s('cash'), m(inv.cashC))}${r(s('elec'), m(inv.elecC))}
-        ${inv.nDirect ? r(s('direct'), inv.nDirect + ' · ' + m(inv.directC)) : ''}${r(s('wal'), m(inv.walC))}${r(s('cashComm'), '− ' + m(inv.cashCommC))}
-        ${(inv.adj || []).map(a => r(s('adj') + ' : ' + a.why, (a.amtC > 0 ? '+ ' : '− ') + m(Math.abs(a.amtC)))).join('')}
-        ${r(s('net') + ' — ' + netTxt(inv.netC), m(Math.abs(inv.netC)), 'big')}
-        ${paid ? r(s('settle'), s('payDone', dfmt(inv.payAt), L().pm[inv.payMode] || inv.payMode) + (inv.payRef ? ' · ' + inv.payRef : ''), 'due') : ''}</div>
-      ${rows ? `<h4>${esc(s('lines'))}</h4><table><thead><tr><th>${esc(s('date'))}</th><th>${esc(s('ord'))}</th><th>${esc(s('amt'))}</th><th>${esc(s('comm'))}</th><th>${esc(s('mode'))}</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
-      <p class="stfoot">${esc(s('foot'))}<br>${esc(s('rate', inv.rate))}</p></div>`;
+  async function logoSrc(h) { if (!h) return 'icons/icon-192.png'; if (LOGO[h]) return LOGO[h]; try { const d = await ctx.store().get('brand', h); if (d && d.d) return (LOGO[h] = d.d); } catch (e) {} return 'icons/icon-192.png'; }
+  function docHtml(inv, logo) {
+    // montants en caractères latins (SYP / $) et numéros isolés de gauche à droite : rendu correct aussi en arabe dans le PDF
+    const lg = ctx.lang(), sel = sellerOf(inv.seller), b = inv.buyer || {}, paid = inv.status === 'paid', rt = inv.rates && inv.rates.length ? inv.rates : [inv.rate];
+    const M = c => ((+c || 0) < 0 ? '− ' : '') + (ctx.moneyDoc || ctx.money)(Math.abs(+c || 0) / 100), N = v => `<span dir="ltr" class="ltr">${esc(v)}</span>`;
+    const adjTxt = a => a.kind === 'refund' ? s('rpLine', a.no || '', a.why0 || a.why) : a.why;
+    const rows = (inv.lines || []).map(l => `<tr><td>${esc(dfmt(l.at))}</td><td>${N(l.no)}</td><td class="n">${N(M(l.subC))}</td><td class="n">${l.direct ? '—' : N((l.rate ?? inv.rate) + ' %')}</td><td class="n">${N(M(l.commC))}</td><td>${esc(l.pay === 'wallet' ? s('mWal') : s('mCash'))}${l.direct ? ' · ' + esc(s('dir')) : ''}</td></tr>`).join('');
+    const r = (k, v, c = '') => `<div class="${c}"><span>${esc(k)}</span><b>${N(v)}</b></div>`;
+    const info = (lbl, v) => v ? (lbl ? `<div class="ivlbl">${esc(lbl)}</div>` : '') + `<div dir="ltr" class="ltr">${esc(v)}</div>` : '';
+    return `<div class="stdoc ivdoc" dir="${lg === 'ar' ? 'rtl' : 'ltr'}" lang="${lg}">
+      <div class="sth"><div class="ivlogo"><img src="${esc(logo || 'icons/icon-192.png')}" alt="" width="56" height="56"><div><div class="stlogo">${esc(sel.name)}</div><div class="stsub">${esc(sel.web || '')}</div></div></div>
+        <div class="stt"><b>${esc(s('doc'))}</b><span>${esc(s('no'))} : ${N(inv.no)}</span><span>${esc(s('per'))} : ${esc(span(inv))}</span></div></div>
+      <div class="ivparties"><div><span class="ivcap">${esc(s('seller'))}</span><b>${esc(sel.legal || sel.name)}</b>${[sel.addr, sel.city].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${info('', sel.ph)}${info('', sel.em)}${info(sel.tid && s('tidL'), sel.tid)}${info(sel.reg && s('regL'), sel.reg)}</div>
+        <div><span class="ivcap">${esc(s('buyer'))}</span><b>${esc(b.name || inv.rname || '—')}</b>${[b.owner, b.zone].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${info('', b.ph)}</div></div>
+      <div class="sttot ivtot">${r(s('n'), String(inv.n))}${r(s('sales'), M(inv.salesC))}${r(s('comm'), '− ' + M(inv.commC))}${r(s('cash'), M(inv.cashC))}${r(s('elec'), M(inv.elecC))}
+        ${inv.nDirect ? r(s('direct'), inv.nDirect + ' · ' + M(inv.directC)) : ''}${r(s('wal'), M(inv.walC))}${inv.prevC ? r(s('prev'), M(inv.prevC)) : ''}${r(s('cashComm'), '− ' + M(inv.cashCommC))}
+        ${(inv.adj || []).map(a => r(s('adj') + ' : ' + adjTxt(a), (a.amtC > 0 ? '+ ' : '− ') + M(Math.abs(a.amtC)))).join('')}
+        ${r(s('net') + ' — ' + netTxt(inv.netC), M(Math.abs(inv.netC)), 'big')}
+        ${paid ? `<div class="due"><span>${esc(s('settle'))}</span><b>${esc(s('payDone', dfmt(inv.payAt), L().pm[inv.payMode] || inv.payMode))}${inv.payRef ? ' · ' + N(inv.payRef) : ''}</b></div>` : ''}</div>
+      ${paid ? `<div class="ivpaidw"><span class="ivpaid">${esc(s('paidMark'))}</span></div>` : ''}
+      ${rows ? `<h4>${esc(s('lines'))}</h4><table><thead><tr><th>${esc(s('date'))}</th><th>${esc(s('ord'))}</th><th>${esc(s('amt'))}</th><th>${esc(s('rateL'))}</th><th>${esc(s('comm'))}</th><th>${esc(s('mode'))}</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+      <p class="stfoot">${esc(s('foot'))}<br>${esc(s('rates', rt))}${inv.fp ? `<br>${esc(s('fp'))} :<br><span dir="ltr" class="ivfp">${esc(inv.fp)}</span>` : ''}</p></div>`;
   }
-  const load = src => new Promise((ok, ko) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
-  async function pdf(inv, btn) {
+  const load = src => new Promise((ok, ko) => { if (document.querySelector(`script[src="${src}"]`) && (src.includes('html2canvas') ? window.html2canvas : window.jspdf)) return ok(); const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
+  // PDF à partir de la facture enregistrée ; renvoie { name, blob } (téléchargé ou partagé selon l'appareil)
+  async function pdf(inv, btn, opt = {}) {
     const old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = s('wait'); }
-    const host = document.createElement('div'); host.className = 'sthost'; host.innerHTML = docHtml(inv); document.body.appendChild(host);
-    const name = `Speed-facture-${inv.no}.pdf`;
+    const host = document.createElement('div'); host.className = 'sthost'; host.innerHTML = docHtml(inv, await logoSrc(inv.logo)); document.body.appendChild(host);
+    const name = `Speed-facture-${inv.no}${inv.status === 'paid' ? '-payee' : ''}.pdf`;
     try {
-      if (ctx.pdfStub) { window.__lastInvPdf = { name, text: host.innerText }; window.__lastInvHtml = host.innerHTML; return; }   // tests : contenu vérifié sans télécharger les bibliothèques
-      await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
-      await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      window.__lastInvPdf = { name, text: host.innerText }; window.__lastInvHtml = host.innerHTML;
+      if (ctx.pdfStub) return;
+      for (const src of PDFLIB) await load(src);
       await (document.fonts ? document.fonts.ready : Promise.resolve());
       await Promise.all([...host.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
-      const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff' });
-      const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, ph = cv.width * H / W;
-      for (let y = 0, i = 0; y < cv.height; y += ph, i++) {
-        const part = document.createElement('canvas'); part.width = cv.width; part.height = Math.min(ph, cv.height - y);
-        part.getContext('2d').drawImage(cv, 0, y, cv.width, part.height, 0, 0, cv.width, part.height);
-        if (i) doc.addPage(); doc.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, part.height * W / cv.width);
+      const root = host.firstElementChild, top0 = root.getBoundingClientRect().top, SC = 2;
+      // coupures de page seulement entre deux lignes (jamais au milieu d'un texte ou d'un montant)
+      const cuts = [...root.querySelectorAll('.sth,.ivparties,.sttot>div,.ivpaidw,h4,thead,tr,.stfoot')].map(e => (e.getBoundingClientRect().bottom - top0) * SC).sort((a, b) => a - b);
+      const cv = await window.html2canvas(root, { scale: SC, backgroundColor: '#ffffff' });
+      const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true }), W = 210, H = 297, ph = Math.floor(cv.width * H / W);
+      for (let y = 0, i = 0; y < cv.height - 4; i++) {
+        const mt = i ? 8 : 0, room = Math.floor(ph * (H - mt - (i ? 6 : 0)) / H);   // pages suivantes : marges haut et bas
+        let h = Math.min(room, cv.height - y); if (y + h < cv.height) { const c = cuts.filter(v => v > y + 40 && v <= y + room).pop(); if (c) h = Math.ceil(c - y); }
+        const part = document.createElement('canvas'); part.width = cv.width; part.height = h;
+        const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, h); g.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+        if (i) doc.addPage(); doc.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', 0, mt, W, h * W / cv.width);
+        y += h;
       }
-      doc.setProperties({ title: `${s('doc')} ${inv.no}`, author: 'Speed' });
+      doc.setProperties({ title: `${s('doc')} ${inv.no}`, author: sellerOf(inv.seller).name, subject: inv.fp || '', creator: 'Speed' });
+      if (opt.blob) return { name, blob: doc.output('blob') };
       if (ctx.native && ctx.native()) await ctx.native()({ name, data: doc.output('datauristring').split(',')[1] }); else doc.save(name);
+      return { name };
     } catch (e) { console.warn(e); alert(s('fail')); }
     finally { host.remove(); if (btn) { btn.disabled = false; btn.textContent = old; } }
   }
@@ -141,7 +187,7 @@ export function initInvoices(ctx) {
     watchStore(rid);
     const now = Date.now(), wk = weekStart(now), rate = ctx.rate(), cur = computeInvoice({ rid, wk, orders: ctx.orders(), rate });
     const k = (lbl, v, c = '') => `<div class="${c}"><span>${esc(lbl)}</span><b>${esc(v)}</b></div>`;
-    const hist = INV.map(i => `<div class="ivrow"><div><b>${esc(i.no)}</b> ${chip(i.status)}<div class="note">${esc(span(i))} · ${esc(s('n'))} ${i.n}</div><div class="ivamt ${i.netC >= 0 ? 'pos' : 'neg'}">${esc(netTxt(i.netC))} : <b>${esc(m(Math.abs(i.netC)))}</b>${i.status === 'paid' ? ` · ${esc(s('payDone', dfmt(i.payAt), L().pm[i.payMode] || i.payMode))}` : ''}</div></div>
+    const hist = STORE.map(i => `<div class="ivrow"><div><b>${esc(i.no)}</b> ${chip(i.status)}<div class="note">${esc(span(i))} · ${esc(s('n'))} ${i.n}</div><div class="ivamt ${i.netC >= 0 ? 'pos' : 'neg'}">${esc(netTxt(i.netC))} : <b>${esc(m(Math.abs(i.netC)))}</b>${i.status === 'paid' ? ` · ${esc(s('payDone', dfmt(i.payAt), L().pm[i.payMode] || i.payMode))}` : ''}</div></div>
       <button data-iv="pdf" data-id="${esc(i.id)}">⬇️ ${esc(s('pdf'))}</button></div>`).join('');
     return `<div class="card ivstore"><div class="ivbal"><span>💳 ${esc(s('bal'))}</span><b>${esc(m(ctx.balC()))}</b><p class="note">${esc(s('balS'))}</p></div>
       <h3>${esc(s('cur'))} <span class="note">${esc(span({ wk }))}</span></h3><p class="note">${esc(s('curS'))}</p>
@@ -153,120 +199,205 @@ export function initInvoices(ctx) {
   }
   // notifications du centre de Speed Store (aucune lecture en plus : factures déjà suivies)
   function events() {
-    const E = []; INV.forEach(i => {
+    const E = []; STORE.forEach(i => {
       if (i.pubAt) E.push({ id: i.id + ':pub', at: i.pubAt, k: 'inv', txt: s('nInv', i.no) });
       if (i.dueAt && i.status !== 'paid') E.push({ id: i.id + ':due', at: i.dueAt, k: 'inv', txt: s('nDue', i.no) });
       if (i.status === 'paid' && i.payRec) E.push({ id: i.id + ':paid', at: i.payRec, k: 'invp', txt: s('nPaid', i.no) }); });
     return E;
   }
 
-  // ---------- Speed Admin : rubrique « Facturation hebdomadaire » ----------
+  // ---------- Speed Admin ----------
   function buyerOf(rid) { const r = ctx.restos().find(x => x.id === rid) || {}, p = ctx.priv(rid) || {}; const x = p.resto || {};
     return { name: r.name || x.rn || '', owner: [x.fn, x.ln].filter(Boolean).join(' ') || r.owner || '', zone: ctx.place(r.at) || '', ph: x.ph || r.phone || '' }; }
+  const rateAt = rid => rateFn(rid, ctx.restos().find(x => x.id === rid) || {}, ctx.tarifs(), COMMLOG);
   function fresh(inv) { const r = ctx.restos().find(x => x.id === inv.rid) || {};
-    return computeInvoice({ rid: inv.rid, wk: inv.wk, orders: ctx.orders(), rate: rateOf(inv.rid, r, ctx.tarifs()), adj: inv.adj || [], resto: r }); }
+    return computeInvoice({ rid: inv.rid, wk: inv.wk, orders: ctx.orders(), rateAt: rateAt(inv.rid), adj: inv.adj || [], resto: r, prevC: inv.prevC || 0 }); }
   const loaded = wk => ctx.ordersFrom() <= wk;
+  const billing = () => ctx.billing() || {};
+  // remboursements à la charge du restaurant pas encore imputés
+  const respWait = rid => (ctx.resp() || []).filter(x => x.bearer === 'resto' && x.who === rid && !x.inv);
   async function logged(inv, upd, act, extra = {}) {
     const { ops = [], ...ex } = extra, st = ctx.store(), rev = (inv.rev || 1) + 1, to = upd.status || inv.status, now = Date.now();
     const log = { inv: inv.id, no: inv.no, rid: inv.rid, rev, act, from: inv.status, to, by: ctx.uid(), byName: ctx.name(), at: now, netC: upd.netC ?? inv.netC, ...ex };
     await st.batch([['inv', inv.id, { ...upd, rev, upd: now }], ['invlog', inv.id + '_' + rev, log], ...ops]);
     if (['validated', 'due', 'paid'].includes(to) && to !== inv.status && ctx.push) ctx.push('inv', inv.id);
   }
-  // création (secours manuel ; le service planifié fait la même chose chaque lundi) : jamais deux fois la même facture
+  // solde antérieur d'un restaurant : solde actuel − parts déjà reçues pour des commandes terminées depuis le début de la semaine facturée
+  async function prevFor(rid, wk) {
+    const st = ctx.store(); if (st.get) { try { if (await st.get('invprev', rid)) return 0; } catch (e) {} }
+    const w0 = await st.get('wallets', rid).catch(() => null), bal = (w0 && +w0.bal) || 0; if (bal <= 0) return 0;
+    const since = ctx.orders().filter(o => o.rid === rid && o.paid === 'wallet' && (o.doneAt || 0) >= wk); let got = 0;
+    for (const o of since) { const t = await st.get('tx', o.id).catch(() => null); if (t && t.cl && t.cl[rid] && t.sh && t.sh[rid] != null) got += +t.sh[rid]; }
+    const w1 = await st.get('wallets', rid).catch(() => null); if (((w1 && +w1.bal) || 0) !== bal) return prevFor(rid, wk);   // part reçue pendant le calcul : on recommence
+    return prevOf(bal, got);
+  }
+  // création (secours manuel ; le service planifié fait la même chose) : jamais deux fois la même facture, solde antérieur une seule fois
   async function generate(wk) {
-    const st = ctx.store(), seller = { ...SELLER0, ...(ctx.billing() || {}) }; let made = 0, skip = 0;
-    const rids = [...new Set(ctx.orders().filter(o => o.rid && !String(o.rid).startsWith('sample') && o.status === 3 && (o.doneAt || 0) >= wk && (o.doneAt || 0) < wk + 7 * DAY).map(o => o.rid))];
+    const st = ctx.store(), seller = sellerOf(billing()), logo = billing().logo || ''; let made = 0, skip = 0;
+    const withOrders = ctx.orders().filter(o => o.rid && !String(o.rid).startsWith('sample') && o.status === 3 && (o.doneAt || 0) >= wk && (o.doneAt || 0) < wk + 7 * DAY).map(o => o.rid);
+    const withBal = (ctx.wals() || []).filter(w => (+w.bal || 0) > 0 && ctx.restos().some(r => r.id === w.id)).map(w => w.id);   // restaurants sans commande mais avec un ancien solde
+    const rids = [...new Set([...withOrders, ...withBal])];
     for (const rid of rids) {
-      const id = invId(wk, rid); if (INV.some(x => x.id === id)) { skip++; continue; }
+      const id = invId(wk, rid); if (INV().some(x => x.id === id)) { skip++; continue; }
       if (st.get) { try { if (await st.get('inv', id)) { skip++; continue; } } catch (e) {} }
-      const r = ctx.restos().find(x => x.id === rid) || {}, c = computeInvoice({ rid, wk, orders: ctx.orders(), rate: rateOf(rid, r, ctx.tarifs()), resto: r });
-      if (!c.n) continue; const now = Date.now();
-      const inv = { ...c, id, seller, buyer: buyerOf(rid), status: 'pending', pub: false, rev: 1, at: now, upd: now, gen: 'admin' };
-      try { await st.batch([['inv', id, inv], ['invlog', id + '_1', { inv: id, no: c.no, rid, rev: 1, act: 'gen', from: '', to: 'pending', by: ctx.uid(), byName: ctx.name(), at: now, netC: c.netC }]]); made++; }
+      const r = ctx.restos().find(x => x.id === rid) || {}, prevC = await prevFor(rid, wk);
+      const c = computeInvoice({ rid, wk, orders: ctx.orders(), rateAt: rateAt(rid), resto: r, prevC });
+      if (!c.n && !c.prevC) continue; const now = Date.now();
+      const inv = { ...c, id, seller, logo, buyer: buyerOf(rid), status: 'pending', pub: false, rev: 1, at: now, upd: now, gen: 'admin' };
+      try { await st.batch([['inv', id, inv], ['invlog', id + '_1', { inv: id, no: c.no, rid, rev: 1, act: 'gen', from: '', to: 'pending', by: ctx.uid(), byName: ctx.name(), at: now, netC: c.netC }], ...(c.prevC ? [['invprev', rid, { inv: id, prevC: c.prevC, at: now }]] : [])]); made++; }
       catch (e) { console.warn('inv', e); skip++; }
     }
     return { made, skip, any: rids.length };
   }
+  function card(i) {
+    const ro = !ctx.can('finance'), isO = open === i.id, f = isO && loaded(i.wk) ? fresh(i) : null, d = f ? verify(i, f) : null, nx = NEXT[i.status] || [];
+    const bal = ctx.walC(i.rid), share = (i.walC || 0) + (i.prevC || 0), lowBal = share > 0 && bal < share, wait = i.status === 'pending' ? respWait(i.rid) : [], B = busy === i.id;
+    return `<div class="card ivcard ${isO ? 'on' : ''}"><div class="ivhead" data-iv="open" data-id="${esc(i.id)}"><div><b>${esc(i.rname || buyerOf(i.rid).name || i.rid)}</b> ${chip(i.status)}<div class="note">${esc(i.no)} · ${esc(span(i))} · ${esc(s('n'))} ${i.n}</div></div>
+      <div class="ivamt ${i.netC >= 0 ? 'pos' : 'neg'}"><small>${esc(netTxt(i.netC))}</small><b>${esc(m(Math.abs(i.netC)))}</b></div></div>
+      ${isO ? `<div class="ivbody">
+        <div class="ivk">${[['sales', i.salesC], ['comm', i.commC], ['cash', i.cashC], ['elec', i.elecC], ['wal', i.walC], ...(i.prevC ? [['prev', i.prevC]] : []), ['cashComm', i.cashCommC], ['adj', i.adjC]].map(([k, v]) => `<div><span>${esc(s(k))}</span><b>${esc(m(v))}</b></div>`).join('')}</div>
+        <p class="note">${esc(s('rates', i.rates && i.rates.length ? i.rates : [i.rate]))}</p>
+        <p class="note"><b>${esc(s('check'))} :</b> ${d == null ? esc(s('checkNa')) : d.length ? `<span class="err">${esc(s('checkKo'))} ${d.map(x => esc(x.k + ' ' + m(x.saved) + ' → ' + m(x.now))).join(' · ')}</span>` : esc(s('checkOk'))}</p>
+        ${(i.adj || []).length ? `<div class="note">${(i.adj || []).map(a => `• ${esc(a.why)} : ${esc((a.amtC > 0 ? '+' : '−') + m(Math.abs(a.amtC)))} <small>(${esc(a.byName || '')})</small>`).join('<br>')}</div>` : ''}
+        ${wait.length ? `<div class="ivwarn">⚠️ ${esc(s('rpWait', wait.length))}${ro ? '' : wait.map(x => `<div>${esc(s('rpLine', x.no || x.oid, x.why))} : <b>${esc(m(x.amtC))}</b> <button data-iv="imp" data-id="${esc(i.id)}" data-rp="${esc(x.id)}" ${B ? 'disabled' : ''}>${esc(s('rpImp'))}</button></div>`).join('')}</div>` : ''}
+        ${i.status === 'paid' ? `<p class="ivpaidl">✓ ${esc(s('payDone', dfmt(i.payAt), L().pm[i.payMode] || i.payMode))}${i.payRef ? ' · ' + esc(i.payRef) : ''} · ${esc(i.payByName || '')}</p>${i.fp ? `<p class="note">${esc(s('fp'))} : <code>${esc(i.fp.slice(0, 16))}…</code></p>` : ''}` : ''}
+        ${i.dispute && i.status === 'dispute' ? `<p class="err">⚠️ ${esc(i.dispute)}</p>` : ''}
+        ${B ? `<p class="note">⏳ ${esc(s('busy'))}</p>` : ''}
+        ${ro ? `<div class="acts"><button data-iv="pdf" data-id="${esc(i.id)}">⬇️ ${esc(s('pdf'))}</button></div>` : `<div class="acts">
+          ${i.status === 'pending' && d && d.length ? `<button data-iv="recalc" data-id="${esc(i.id)}" ${B ? 'disabled' : ''}>${esc(s('recalc'))}</button>` : ''}
+          ${nx.includes('validated') ? `<button class="pri" data-iv="validated" data-id="${esc(i.id)}" ${(d && d.length) || wait.length || B ? 'disabled' : ''}>✓ ${esc(s('validate'))}</button>` : ''}
+          ${nx.includes('due') ? `<button class="pri" data-iv="due" data-id="${esc(i.id)}" ${B ? 'disabled' : ''}>${esc(s('toDue'))}</button>` : ''}
+          ${nx.includes('paid') ? `<button class="pri" data-iv="payf" data-id="${esc(i.id)}" ${B ? 'disabled' : ''}>💵 ${esc(s('pay'))}</button>` : ''}
+          ${nx.includes('pending') ? `<button data-iv="pending" data-id="${esc(i.id)}" ${B ? 'disabled' : ''}>${esc(i.status === 'dispute' ? s('undisp') : s('unvalidate'))}</button>` : ''}
+          ${nx.includes('dispute') ? `<button class="txtb" data-iv="dispute" data-id="${esc(i.id)}" ${B ? 'disabled' : ''}>⚠️ ${esc(s('disp'))}</button>` : ''}
+          ${i.status === 'pending' ? `<button data-iv="adjf" data-id="${esc(i.id)}">± ${esc(s('adjAdd'))}</button>` : ''}
+          <button data-iv="pdf" data-id="${esc(i.id)}">⬇️ ${esc(s('pdf'))}</button></div>`}
+        ${adjF === i.id ? `<div class="ivform"><label><span>${esc(s('adjAmt'))}</span><input type="number" step="any" data-ivf="adjAmt" value="${esc(F.adjAmt || '')}"></label><label><span>${esc(s('adjWhy'))}</span><input maxlength="120" data-ivf="adjWhy" value="${esc(F.adjWhy || '')}"></label><button class="pri" data-iv="adj" data-id="${esc(i.id)}">${esc(s('adjGo'))}</button></div>` : ''}
+        ${payF === i.id ? `<div class="ivform"><b>${esc(s('payT'))}</b>${lowBal ? `<p class="err">${esc(s('payLow'))}</p>` : ''}
+          <label><span>${esc(s('payMode'))}</span><select data-ivf="payMode">${MODES.map(k => `<option value="${k}" ${(F.payMode || 'cash') === k ? 'selected' : ''}>${esc(L().pm[k])}</option>`).join('')}</select></label>
+          <label><span>${esc(s('payRef'))}</span><input maxlength="80" data-ivf="payRef" value="${esc(F.payRef || '')}"></label><label><span>${esc(s('payDate'))}</span><input type="date" data-ivf="payDate" value="${esc(F.payDate || new Date().toISOString().slice(0, 10))}"></label>
+          <button class="pri" data-iv="paid" data-id="${esc(i.id)}" ${lowBal || B ? 'disabled' : ''}>${esc(s('payGo'))}</button></div>` : ''}
+        <details class="ivlines"><summary>${esc(s('lines'))} (${(i.lines || []).length})</summary><table class="stack"><tbody>${(i.lines || []).map(l => `<tr><td>${esc(dfmt(l.at))}</td><td>${esc(l.no)}</td><td class="n">${esc(m(l.subC))}</td><td class="n">${l.direct ? '—' : esc((l.rate ?? i.rate) + ' %')}</td><td class="n">${esc(m(l.commC))}</td><td>${esc(l.pay === 'wallet' ? s('mWal') : s('mCash'))}${l.direct ? ' · ' + esc(s('dir')) : ''}</td></tr>`).join('')}</tbody></table></details>
+        <details class="ivlog" open><summary>${esc(s('hist'))}</summary>${(LOGS[i.id] || []).map(x => `<div class="note">${esc(new Date(x.at).toLocaleString(loc()))} · <b>${esc(L().act[x.act] || x.act)}</b> · ${esc(x.byName || x.by || '')}${x.why ? ' · ' + esc(x.why) : ''}</div>`).join('') || '<div class="note">—</div>'}</details>
+      </div>` : ''}</div>`;
+  }
+  function respHtml() {
+    const ro = !ctx.can('finance'), R = (ctx.resp() || []).slice().sort((a, b) => b.at - a.at).slice(0, 30);
+    return `<details class="card ivrp" ${rpMsg ? 'open' : ''}><summary>↩️ ${esc(s('rp'))}</summary><p class="note">${esc(s('rpS'))}</p>
+      ${ro ? '' : `<div class="ivform"><label><span>${esc(s('rpOrd'))}</span><input data-ivf="rpNo" maxlength="12" value="${esc(F.rpNo || '')}"></label><label><span>${esc(s('rpAmt'))}</span><input type="number" step="any" data-ivf="rpAmt" value="${esc(F.rpAmt || '')}"></label>
+        <label><span>${esc(s('rpWho'))}</span><select data-ivf="rpWho">${['speed', 'resto', 'driver'].map(k => `<option value="${k}" ${(F.rpWho || 'speed') === k ? 'selected' : ''}>${esc(L().rpB[k])}</option>`).join('')}</select></label>
+        <label><span>${esc(s('rpWhy'))}</span><input data-ivf="rpWhy" maxlength="200" value="${esc(F.rpWhy || '')}"></label><button class="pri" data-iv="rp">${esc(s('rpGo'))}</button>${rpMsg ? `<p class="note" aria-live="polite">${esc(rpMsg)}</p>` : ''}</div>`}
+      ${R.map(x => `<div class="note">n° ${esc(x.no || x.oid)} · <b>${esc(m(x.amtC))}</b> · ${esc(L().rpB[x.bearer])} · ${esc(x.why)}${x.bearer === 'resto' ? ' · ' + esc(x.inv ? s('rpDone', (INV().find(v => v.id === x.inv) || {}).no || x.inv) : s('rpPend')) : ''}</div>`).join('')}</details>`;
+  }
   function adminHtml() {
     watchAdmin();
-    const ro = !ctx.can('finance'), w0 = weekStart(Date.now()), last = w0 - 7 * DAY;
-    const L0 = INV.filter(i => flt === 'all' || i.status === flt), cnt = st => INV.filter(i => i.status === st).length;
-    const card = i => { const isO = open === i.id, f = isO && loaded(i.wk) ? fresh(i) : null, d = f ? verify(i, f) : null, nx = NEXT[i.status] || [];
-      const bal = ctx.walC(i.rid), lowBal = i.walC > 0 && bal < i.walC;
-      return `<div class="card ivcard ${isO ? 'on' : ''}"><div class="ivhead" data-iv="open" data-id="${esc(i.id)}"><div><b>${esc(i.rname || buyerOf(i.rid).name || i.rid)}</b> ${chip(i.status)}<div class="note">${esc(i.no)} · ${esc(span(i))} · ${esc(s('n'))} ${i.n}</div></div>
-        <div class="ivamt ${i.netC >= 0 ? 'pos' : 'neg'}"><small>${esc(netTxt(i.netC))}</small><b>${esc(m(Math.abs(i.netC)))}</b></div></div>
-        ${isO ? `<div class="ivbody">
-          <div class="ivk">${[['sales', i.salesC], ['comm', i.commC], ['cash', i.cashC], ['elec', i.elecC], ['wal', i.walC], ['cashComm', i.cashCommC], ['adj', i.adjC]].map(([k, v]) => `<div><span>${esc(s(k))}</span><b>${esc(m(v))}</b></div>`).join('')}</div>
-          <p class="note"><b>${esc(s('check'))} :</b> ${d == null ? esc(s('checkNa')) : d.length ? `<span class="err">${esc(s('checkKo'))} ${d.map(x => esc(x.k + ' ' + m(x.saved) + ' → ' + m(x.now))).join(' · ')}</span>` : esc(s('checkOk'))}</p>
-          ${(i.adj || []).length ? `<div class="note">${(i.adj || []).map(a => `• ${esc(a.why)} : ${esc((a.amtC > 0 ? '+' : '−') + m(Math.abs(a.amtC)))} <small>(${esc(a.byName || '')})</small>`).join('<br>')}</div>` : ''}
-          ${i.status === 'paid' ? `<p class="ivpaidl">✓ ${esc(s('payDone', dfmt(i.payAt), L().pm[i.payMode] || i.payMode))}${i.payRef ? ' · ' + esc(i.payRef) : ''} · ${esc(i.payByName || '')}</p>` : ''}
-          ${i.dispute && i.status === 'dispute' ? `<p class="err">⚠️ ${esc(i.dispute)}</p>` : ''}
-          ${ro ? '' : `<div class="acts">
-            ${i.status === 'pending' && d && d.length ? `<button data-iv="recalc" data-id="${esc(i.id)}">${esc(s('recalc'))}</button>` : ''}
-            ${nx.includes('validated') ? `<button class="pri" data-iv="validated" data-id="${esc(i.id)}" ${d && d.length ? 'disabled' : ''}>✓ ${esc(s('validate'))}</button>` : ''}
-            ${nx.includes('due') ? `<button class="pri" data-iv="due" data-id="${esc(i.id)}">${esc(s('toDue'))}</button>` : ''}
-            ${nx.includes('paid') ? `<button class="pri" data-iv="payf" data-id="${esc(i.id)}">💵 ${esc(s('pay'))}</button>` : ''}
-            ${nx.includes('pending') ? `<button data-iv="pending" data-id="${esc(i.id)}">${esc(i.status === 'dispute' ? s('undisp') : s('unvalidate'))}</button>` : ''}
-            ${nx.includes('dispute') ? `<button class="txtb" data-iv="dispute" data-id="${esc(i.id)}">⚠️ ${esc(s('disp'))}</button>` : ''}
-            ${i.status === 'pending' ? `<button data-iv="adjf" data-id="${esc(i.id)}">± ${esc(s('adjAdd'))}</button>` : ''}
-            <button data-iv="pdf" data-id="${esc(i.id)}">⬇️ ${esc(s('pdf'))}</button></div>`}
-          ${adjF === i.id ? `<div class="ivform"><label><span>${esc(s('adjAmt'))}</span><input type="number" step="any" data-ivf="adjAmt" value="${esc(F.adjAmt || '')}"></label><label><span>${esc(s('adjWhy'))}</span><input maxlength="120" data-ivf="adjWhy" value="${esc(F.adjWhy || '')}"></label><button class="pri" data-iv="adj" data-id="${esc(i.id)}">${esc(s('adjGo'))}</button></div>` : ''}
-          ${payF === i.id ? `<div class="ivform"><b>${esc(s('payT'))}</b>${lowBal ? `<p class="err">${esc(s('payLow'))}</p>` : ''}
-            <label><span>${esc(s('payMode'))}</span><select data-ivf="payMode">${MODES.map(k => `<option value="${k}" ${(F.payMode || 'cash') === k ? 'selected' : ''}>${esc(L().pm[k])}</option>`).join('')}</select></label>
-            <label><span>${esc(s('payRef'))}</span><input maxlength="80" data-ivf="payRef" value="${esc(F.payRef || '')}"></label><label><span>${esc(s('payDate'))}</span><input type="date" data-ivf="payDate" value="${esc(F.payDate || new Date().toISOString().slice(0, 10))}"></label>
-            <button class="pri" data-iv="paid" data-id="${esc(i.id)}" ${lowBal ? 'disabled' : ''}>${esc(s('payGo'))}</button></div>` : ''}
-          <details class="ivlines"><summary>${esc(s('lines'))} (${(i.lines || []).length})</summary><table class="stack"><tbody>${(i.lines || []).map(l => `<tr><td>${esc(dfmt(l.at))}</td><td>${esc(l.no)}</td><td class="n">${esc(m(l.subC))}</td><td class="n">${esc(m(l.commC))}</td><td>${esc(l.pay === 'wallet' ? s('mWal') : s('mCash'))}${l.direct ? ' · ' + esc(s('dir')) : ''}</td></tr>`).join('')}</tbody></table></details>
-          <details class="ivlog" open><summary>${esc(s('hist'))}</summary>${(LOG[i.id] || []).map(x => `<div class="note">${esc(new Date(x.at).toLocaleString(loc()))} · <b>${esc(L().act[x.act] || x.act)}</b> · ${esc(x.byName || x.by || '')}${x.why ? ' · ' + esc(x.why) : ''}</div>`).join('') || '<div class="note">—</div>'}</details>
-        </div>` : ''}</div>`; };
-    const B = ctx.billing() || {}, sel = { ...SELLER0, ...B };
+    const ro = !ctx.can('finance'), w0 = weekStart(Date.now()), last = w0 - 7 * DAY, ALL = INV();
+    const L0 = ALL.filter(i => (flt === 'all' ? i.status !== 'paid' || i.wk === hwk : flt === 'hist' ? i.wk === hwk : i.status === flt)), cnt = st => OPEN.filter(i => i.status === st).length;
+    const weeks = Array.from({ length: 12 }, (_, k) => last - k * 7 * DAY);
     return `<section class="apanel ivadm"><p class="note">${esc(s('auto'))}</p>
-      ${ro ? '' : `<div class="acts"><button class="pri" data-iv="gen" data-wk="${last}" ${busy ? 'disabled' : ''}>${esc(s('genWk', s('from', dfmt(last), dfmt(last + 6 * DAY))))}</button></div>`}
+      ${ro ? '' : `<div class="acts"><button class="pri" data-iv="gen" data-wk="${last}" ${busy === 'gen' ? 'disabled' : ''}>${esc(s('genWk', s('from', dfmt(last), dfmt(last + 6 * DAY))))}</button></div>`}
       ${msg ? `<p class="note" aria-live="polite">${esc(msg)}</p>` : ''}
-      <div class="fchips">${['all', 'pending', 'validated', 'due', 'paid', 'dispute'].map(k => `<button data-iv="flt" data-k="${k}" class="${flt === k ? 'on' : ''}">${esc(k === 'all' ? s('all') : L().st[k])}${k === 'all' ? '' : ' · ' + cnt(k)}</button>`).join('')}</div>
+      <div class="fchips">${['all', 'pending', 'validated', 'due', 'dispute'].map(k => `<button data-iv="flt" data-k="${k}" class="${flt === k ? 'on' : ''}">${esc(k === 'all' ? s('all') : L().st[k])}${k === 'all' ? '' : ' · ' + cnt(k)}</button>`).join('')}
+        <label class="ivwk">${esc(s('hist2'))} <select data-iv="hwk"><option value="">—</option>${weeks.map(w => `<option value="${w}" ${hwk === w ? 'selected' : ''}>${esc(dfmt(w))}</option>`).join('')}</select></label></div>
       ${L0.length ? L0.map(card).join('') : `<div class="empty">${esc(s('none'))}</div>`}
-      ${ro ? '' : `<details class="card"><summary>🏢 ${esc(s('cSpeed'))}</summary>${[['name', 'cName'], ['addr', 'cAddr'], ['ph', 'cPh'], ['em', 'cMail'], ['tid', 'cId']].map(([k, l]) => `<label><span>${esc(s(l))}</span><input maxlength="120" data-ivc="${k}" value="${esc(sel[k] || '')}"></label>`).join('')}<button class="pri" data-iv="csave">${esc(s('cSave'))}</button></details>`}</section>`;
+      ${respHtml()}</section>`;
   }
+  // ---------- Speed Admin › Coordonnées de Speed (sans toucher au code) ----------
+  function companyHtml() {
+    const ro = !(ctx.can('finance') || ctx.can('settings')), b = billing(), sel = sellerOf(b), lg = logoTmp ? logoTmp.d : b.logo ? LOGO[b.logo] : null;
+    if (b.logo && !LOGO[b.logo]) logoSrc(b.logo).then(() => ctx.rerender());
+    const f = (k, l) => `<label><span>${esc(s(l))}</span><input maxlength="120" data-ivc="${k}" value="${esc(F['c_' + k] ?? (b[k] != null ? b[k] : sel[k]) ?? '')}" ${ro ? 'disabled' : ''}></label>`;
+    return `<section class="apanel ivco"><p class="note">${esc(s('coS'))}</p>
+      <div class="ivcol"><img src="${esc(lg || 'icons/icon-192.png')}" alt="" width="72" height="72">${ro ? '' : `<label class="btn"><input type="file" accept="image/png,image/jpeg,image/webp" data-iv="logo" hidden>🖼️ ${esc(s('coLogo'))}</label>`}${logoTmp ? `<span class="note">${esc(s('coLogoOk'))}</span>` : ''}</div>
+      ${f('name', 'cName')}${f('legal', 'coLegal')}${f('addr', 'cAddr')}${f('city', 'coCity')}${f('ph', 'cPh')}${f('em', 'cMail')}${f('web', 'coWeb')}${f('tid', 'cId')}${f('reg', 'coReg')}
+      ${ro ? '' : `<button class="pri" data-iv="csave">${esc(s('cSave'))}</button>`}${msg && msg === s('cSaved') ? `<p class="note">${esc(msg)}</p>` : ''}</section>`;
+  }
+  async function readLogo(file) {
+    const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const d = c.toDataURL('image/png'); if (d.length > 290000) throw new Error('big');
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(d)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+    return { h, d };
+  }
+
   const val = k => { const e = document.querySelector(`[data-ivf="${k}"]`); return String(e ? e.value : F[k] || '').trim(); };
-  const keepF = e => { const i = e.target.closest && e.target.closest('[data-ivf]'); if (i) F[i.dataset.ivf] = i.value; };
-  document.addEventListener('input', keepF); document.addEventListener('change', keepF);
+  const keepF = e => { const i = e.target.closest && e.target.closest('[data-ivf]'); if (i) F[i.dataset.ivf] = i.value; const c = e.target.closest && e.target.closest('[data-ivc]'); if (c) F['c_' + c.dataset.ivc] = c.value; };
+  document.addEventListener('input', keepF);
+  document.addEventListener('change', async e => { keepF(e);
+    const h = e.target.closest && e.target.closest('select[data-iv="hwk"]'); if (h) { if (h.value) { watchHist(+h.value); flt = 'hist'; } else { hwk = null; HIST = []; flt = 'all'; } return ctx.rerender(); }
+    const lf = e.target.closest && e.target.closest('input[data-iv="logo"]'); if (lf && lf.files && lf.files[0]) { try { logoTmp = await readLogo(lf.files[0]); LOGO[logoTmp.h] = logoTmp.d; } catch (x) { alert(s('coBig')); } ctx.rerender(); } });
+  // relit la facture après une coupure : l'opération a-t-elle été enregistrée ?
+  async function reread(id) { try { return await ctx.store().get('inv', id); } catch (e) { return null; } }
   async function act(a, b) {
-    const id = b.dataset.id, inv = INV.find(x => x.id === id);
+    const id = b.dataset.id, inv = INV().find(x => x.id === id) || STORE.find(x => x.id === id);
     if (a === 'pdf') { if (inv) pdf(inv, b); return; }
-    if (a === 'open') { open = open === id ? null : id; payF = adjF = null; return ctx.rerender(); }
+    if (a === 'open') { open = open === id ? null : id; payF = adjF = null; watchLog(open); return ctx.rerender(); }
     if (a === 'flt') { flt = b.dataset.k; return ctx.rerender(); }
+    if (a === 'csave') {
+      if (!(ctx.can('finance') || ctx.can('settings'))) return; const d = {}; SELK.forEach(k => { const i = document.querySelector(`[data-ivc="${k}"]`); if (i) d[k] = i.value.trim().slice(0, 120); });
+      try { if (logoTmp) { await ctx.store().put('brand', logoTmp.h, { d: logoTmp.d, at: Date.now() }, 'set').catch(() => {}); d.logo = logoTmp.h; }
+        await ctx.store().put('config', 'billing', { ...d, at: Date.now(), by: ctx.uid() }, 'set'); logoTmp = null; F = {}; msg = s('cSaved'); } catch (x) { alert(s('err')); }
+      return ctx.rerender();
+    }
     if (!ctx.can('finance')) return;
+    if (a === 'rp') return refund();
+    if (busy) return;
     try {
-      if (a === 'gen') { busy = true; ctx.rerender(); const r = await generate(+b.dataset.wk); msg = r.any ? s('genOk', r.made, r.skip) : s('genNone'); busy = false; return ctx.rerender(); }
-      if (a === 'csave') { const d = {}; document.querySelectorAll('[data-ivc]').forEach(i => d[i.dataset.ivc] = i.value.trim().slice(0, 120)); await ctx.store().put('config', 'billing', { ...d, at: Date.now(), by: ctx.uid() }, 'set'); msg = s('cSaved'); return ctx.rerender(); }
+      if (a === 'gen') { busy = 'gen'; ctx.rerender(); const r = await generate(+b.dataset.wk); msg = r.any ? s('genOk', r.made, r.skip) : s('genNone'); busy = ''; return ctx.rerender(); }
       if (!inv) return;
       if (a === 'payf') { payF = payF === id ? null : id; adjF = null; F = {}; return ctx.rerender(); }
       if (a === 'adjf') { adjF = adjF === id ? null : id; payF = null; F = {}; return ctx.rerender(); }
-      if (a === 'recalc' && inv.status === 'pending') { const f = fresh(inv); await logged(inv, { n: f.n, salesC: f.salesC, commC: f.commC, directC: f.directC, nDirect: f.nDirect, cashC: f.cashC, elecC: f.elecC, walC: f.walC, cashCommC: f.cashCommC, adj: f.adj, adjC: f.adjC, netC: f.netC, lines: f.lines, rate: f.rate }, 'recalc'); return; }
-      if (a === 'adj' && inv.status === 'pending') {
+      busy = id; ctx.rerender();
+      if (a === 'recalc' && inv.status === 'pending') { const f = fresh(inv);
+        await logged(inv, { n: f.n, salesC: f.salesC, commC: f.commC, directC: f.directC, nDirect: f.nDirect, cashC: f.cashC, elecC: f.elecC, walC: f.walC, cashCommC: f.cashCommC, adj: f.adj, adjC: f.adjC, netC: f.netC, lines: f.lines, rate: f.rate, rates: f.rates,
+          seller: sellerOf(billing()), logo: billing().logo || '' }, 'recalc'); }
+      else if (a === 'adj' && inv.status === 'pending') {
         const amtC = Math.round(+String(val('adjAmt')).replace(',', '.') * 100) || 0, why = val('adjWhy').slice(0, 120);
-        if (!amtC || why.length < 3) { alert(s('adjBad')); return; }
+        if (!amtC || why.length < 3) { alert(s('adjBad')); busy = ''; return ctx.rerender(); }
         const adj = [...(inv.adj || []), { amtC, why, by: ctx.uid(), byName: ctx.name(), at: Date.now() }], adjC = adj.reduce((x, y) => x + y.amtC, 0);
-        await logged(inv, { adj, adjC, netC: inv.walC - inv.cashCommC + adjC }, 'adj', { why, amtC }); adjF = null; F = {}; return;
-      }
-      if (['validated', 'due', 'pending'].includes(a) && (NEXT[inv.status] || []).includes(a)) {
+        await logged(inv, { adj, adjC, netC: inv.walC + (inv.prevC || 0) - inv.cashCommC + adjC }, 'adj', { why, amtC }); adjF = null; F = {}; }
+      else if (a === 'imp' && inv.status === 'pending') {
+        const x = respWait(inv.rid).find(r => r.id === b.dataset.rp); if (!x) { busy = ''; return ctx.rerender(); }
+        const adj = [...(inv.adj || []), { amtC: -x.amtC, why: s('rpLine', x.no || x.oid, x.why), why0: x.why, no: x.no || x.oid, kind: 'refund', rp: x.id, oid: x.oid, by: ctx.uid(), byName: ctx.name(), at: Date.now() }], adjC = adj.reduce((p, y) => p + y.amtC, 0);
+        await logged(inv, { adj, adjC, netC: inv.walC + (inv.prevC || 0) - inv.cashCommC + adjC }, 'adj', { why: x.why, amtC: -x.amtC, ops: [['refresp', x.id, { inv: inv.id, invAt: Date.now() }]] }); }
+      else if (['validated', 'due', 'pending'].includes(a) && (NEXT[inv.status] || []).includes(a)) {
+        if (a === 'validated' && respWait(inv.rid).length) { busy = ''; return ctx.rerender(); }
         const now = Date.now(), up = { status: a, pub: !!inv.pub || a === 'validated' || a === 'due' };
         if (a === 'validated') { up.valAt = now; up.valBy = ctx.uid(); up.valByName = ctx.name(); if (!inv.pubAt) up.pubAt = now; }
         if (a === 'due') up.dueAt = now;
-        await logged(inv, up, a); return;
-      }
-      if (a === 'dispute' && (NEXT[inv.status] || []).includes('dispute')) { const w = (prompt(s('why')) || '').trim().slice(0, 200); if (w.length < 3) return; await logged(inv, { status: 'dispute', dispute: w }, 'dispute', { why: w }); return; }
-      if (a === 'paid' && inv.status === 'due') {
-        const mode = val('payMode'), ref = val('payRef').slice(0, 80), dt = val('payDate'); if (!MODES.includes(mode) || !dt) return;
-        if (!confirm(s('payAsk', inv.no))) return;
-        const now = Date.now(), payAt = new Date(dt + 'T12:00:00Z').getTime() - TZ, ops = [];
-        if (inv.walC > 0) { const bal = await ctx.walFresh(inv.rid); if (bal < inv.walC) { alert(s('payLow')); return; } ops.push(['wallets', inv.rid, { bal: bal - inv.walC, op: 'inv', ref: inv.id, at: now }]); }
+        await logged(inv, up, a); }
+      else if (a === 'dispute' && (NEXT[inv.status] || []).includes('dispute')) { const w = (prompt(s('why')) || '').trim().slice(0, 200); if (w.length >= 3) await logged(inv, { status: 'dispute', dispute: w }, 'dispute', { why: w }); }
+      else if (a === 'paid' && inv.status === 'due') {
+        const mode = val('payMode') || 'cash', ref = val('payRef').slice(0, 80), dt = val('payDate'); if (!MODES.includes(mode) || !dt) { busy = ''; return ctx.rerender(); }
+        if (!confirm(s('payAsk', inv.no))) { busy = ''; return ctx.rerender(); }
+        const now = Date.now(), payAt = new Date(dt + 'T12:00:00Z').getTime() - TZ, ops = [], share = (inv.walC || 0) + (inv.prevC || 0);
+        if (share > 0) { const bal = await ctx.walFresh(inv.rid); if (bal < share) { alert(s('payLow')); busy = ''; return ctx.rerender(); } ops.push(['wallets', inv.rid, { bal: bal - share, op: 'inv', ref: inv.id, at: now }]); }
         if (inv.cashCommC > 0) ops.push(['cashset', 'inv_' + inv.id, { who: inv.rid, kind: 'r', name: inv.rname || '', amt: inv.cashCommC / 100, exp: inv.cashCommC / 100, gap: false, ref: inv.no, st: 'recorded', inv: inv.id, by: ctx.uid(), byName: ctx.name(), at: now }]);
-        b.disabled = true;
-        await logged(inv, { status: 'paid', paidC: inv.netC, payAt, payRec: now, payMode: mode, payRef: ref, payBy: ctx.uid(), payByName: ctx.name() }, 'paid', { mode, ref, ops });
-        payF = null; F = {}; return;
+        const pay = { status: 'paid', paidC: inv.netC, payAt, payRec: now, payMode: mode, payRef: ref, payBy: ctx.uid(), payByName: ctx.name() };
+        pay.fp = await fingerprint({ ...inv, ...pay });
+        await logged(inv, pay, 'paid', { mode, ref, fp: pay.fp, ops });
+        payF = null; F = {};
       }
-    } catch (e) { console.warn('inv', e); busy = false; alert(s('err')); }
+    } catch (e) {
+      console.warn('inv', e);
+      // coupure ou opération concurrente : on relit l'état réel avant de dire quoi que ce soit
+      const now = await reread(id); alert(now && inv && now.rev !== inv.rev ? s('already') : s('retry'));
+    }
+    busy = ''; ctx.rerender();
   }
-  document.addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b) return; act(b.dataset.iv, b); });
-  return { startAdmin: watchAdmin, t: s, storeHtml, adminHtml, events, list, pdf, docHtml, generate, key: () => INV.map(i => i.id + i.rev + i.status).join() + (LOG && Object.keys(LOG).length) + flt + open + payF + adjF + msg + busy };
+  async function refund() {
+    const no = val('rpNo').replace(/^#|^n°\s*/i, ''), amtC = Math.round(+String(val('rpAmt')).replace(',', '.') * 100) || 0, who = val('rpWho') || 'speed', why = val('rpWhy').slice(0, 200);
+    const o = ctx.orders().find(x => String(x.no) === no || x.id === no);
+    if (!o || !(amtC > 0) || amtC > Math.round((+o.total || 0) * 100) + 1 || why.length < 3) { rpMsg = s('rpBad'); return ctx.rerender(); }
+    if ((ctx.resp() || []).some(x => x.oid === o.id)) { rpMsg = s('rpDup'); return ctx.rerender(); }
+    const w = who === 'resto' ? o.rid || '' : who === 'driver' ? o.pid || '' : '';
+    if (who !== 'speed' && !w) { rpMsg = s('rpNoDrv'); return ctx.rerender(); }
+    try { await ctx.store().put('refresp', 'rp_' + o.id, { oid: o.id, no: String(o.no || ''), amtC, bearer: who, who: w, why, inv: '', by: ctx.uid(), byName: ctx.name(), at: Date.now() }, 'set'); F = {}; rpMsg = '✓'; }
+    catch (e) { rpMsg = s('err'); }
+    ctx.rerender();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.tagName === 'SELECT' || b.type === 'file') return; act(b.dataset.iv, b); });
+  return { startAdmin: watchAdmin, t: s, storeHtml, adminHtml, companyHtml, events, list: () => OPEN, pdf, docHtml, generate,
+    key: () => STORE.map(i => i.id + i.rev + i.status).join() + OPEN.length + flt + open + payF + adjF + msg + busy };
 }
