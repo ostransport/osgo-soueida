@@ -12,8 +12,9 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function adminDoc() { return get(/databases/$(db)/documents/admins/$(me())).data; }
     function isAdmin() { return authed() && exists(/databases/$(db)/documents/admins/$(me())) && adminDoc().get('active', true) != false; }
-    function isOwner() { return isAdmin() && adminDoc().get('role', 'owner') == 'owner'; }
-    function can(p) { return isAdmin() && (adminDoc().get('role', 'owner') == 'owner' || adminDoc().get('perms', {}).get(p, false) == true); }
+    // seul un compte explicitement « owner » est propriétaire ; un compte sans rôle ou au rôle inconnu n'a AUCUN droit
+    function isOwner() { return isAdmin() && adminDoc().get('role', '') == 'owner'; }
+    function can(p) { return isAdmin() && (adminDoc().get('role', '') == 'owner' || (adminDoc().get('role', '') == 'staff' && adminDoc().get('perms', {}).get(p, false) == true)); }
     // employé d'un restaurant : droit p (« orders », « menu », « stats ») donné par le propriétaire
     function stf(rid, p) { return authed() && rid != '' && exists(/databases/$(db)/documents/staff/$(me()))
       && get(/databases/$(db)/documents/staff/$(me())).data.rid == rid && p in get(/databases/$(db)/documents/staff/$(me())).data.get('perms', []); }
@@ -997,13 +998,25 @@ service cloud.firestore {
     }
     // Équipe : chacun lit son propre document ; seul le propriétaire gère l'équipe.
     match /admins/{uid} {
+      function nd() { return request.resource.data; }
+      function tl() { return /databases/$(db)/documents/teamlog/$(uid + '_' + string(nd().get('updAt', 0))); }
       allow read: if authed() && (uid == me() || isOwner());
-      // le propriétaire gère l'équipe : un membre est toujours « staff » (jamais propriétaire depuis l'appli), avec seulement des droits
-      // connus et un rôle prédéfini connu (ou personnalisé) ; aucun autre compte ne peut écrire ici (pas d'élévation de privilèges)
-      allow create, update: if isOwner() && (uid == me() || (request.resource.data.get('role', '') == 'staff'
-                    && request.resource.data.get('perms', {}).keys().hasOnly(['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'])
-                    && request.resource.data.get('preset', '') in ['', 'region', 'finance', 'dispatch', 'sales', 'support', 'marketing', 'audit']));
+      // le propriétaire garde toujours son rôle (il ne peut ni se rétrograder ni se supprimer) ; il peut modifier son nom affiché
+      allow update: if isOwner() && uid == me() && nd().get('role', '') == 'owner' && nd().get('active', true) != false;
+      // membres : toujours « staff », droits et rôle connus ; chaque changement est inscrit dans « teamlog » (même opération)
+      allow create, update: if isOwner() && uid != me() && nd().get('role', '') == 'staff'
+                    && nd().get('perms', {}).keys().hasOnly(['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'])
+                    && nd().get('preset', '') in ['', 'region', 'finance', 'dispatch', 'sales', 'support', 'marketing', 'audit']
+                    && nd().updAt is int && (resource == null || nd().updAt > resource.data.get('updAt', 0))
+                    && !exists(tl()) && existsAfter(tl()) && getAfter(tl()).data.by == me() && getAfter(tl()).data.uid == uid;
       allow delete: if isOwner() && uid != me();
+    }
+    // historique des rôles et permissions de l'équipe : ajout seulement, par le propriétaire
+    match /teamlog/{id} {
+      allow read: if isOwner();
+      allow create: if isOwner() && request.resource.data.by == me() && request.resource.data.uid is string && request.resource.data.at is int
+                    && id == request.resource.data.uid + '_' + string(request.resource.data.at);
+      allow update, delete: if false;
     }
   }
 }

@@ -918,23 +918,49 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   // commande annulée : le restaurant ne peut plus la marquer « remise au livreur »
   await t('cancelled order cannot be marked picked by the restaurant', res.doc('orders/cx1').update({ rstatus: 'picked' }), false);
 }
-// --- équipe Speed Admin : le rôle choisi est enregistré tel quel, jamais de privilège administratif non autorisé ---
+// --- équipe Speed Admin : le rôle choisi est enregistré tel quel, historique obligatoire, aucun privilège non autorisé ---
 {
   const PR = { region: ['orders', 'drivers', 'restos', 'clients'], finance: ['finance'], dispatch: ['orders'], sales: ['restos', 'drivers'], support: ['support', 'clients', 'orders'], marketing: ['marketing'], audit: ['audit'] };
   const ALL = ['orders', 'drivers', 'restos', 'clients', 'finance', 'settings', 'marketing', 'support', 'audit', 'tech'];
   const permsOf = k => Object.fromEntries(ALL.map(p => [p, PR[k].includes(p)]));
-  for (const k of Object.keys(PR)) await t(`owner creates a team member with the role « ${k} »`, boss.doc('admins/tm_' + k).set({ role: 'staff', name: k, perms: permsOf(k), preset: k, active: true, createdAt: 1 }), true);
-  await t('owner changes a member role (finance → support) and it is saved', boss.doc('admins/tm_finance').set({ role: 'staff', perms: permsOf('support'), preset: 'support' }, { merge: true }), true);
-  await env.withSecurityRulesDisabled(async c => { const d = (await c.firestore().doc('admins/tm_finance').get()).data(); t2('role stored exactly as chosen', d.preset === 'support' && d.perms.support && !d.perms.finance && d.role === 'staff', d); });
-  await boss.doc('admins/tm_finance').set({ perms: permsOf('finance'), preset: 'finance' }, { merge: true });
-  await t('a member can never be made owner from the app', boss.doc('admins/tm_x').set({ role: 'owner', perms: {}, active: true }), false);
-  await t('a member without role (would be owner) refused', boss.doc('admins/tm_y').set({ name: 'x', perms: { orders: true }, active: true }), false);
-  await t('unknown right refused', boss.doc('admins/tm_z').set({ role: 'staff', perms: { orders: true, superadmin: true }, active: true }), false);
-  await t('unknown role preset refused', boss.doc('admins/tm_z').set({ role: 'staff', perms: { orders: true }, preset: 'god', active: true }), false);
-  await t('a team member cannot change his own role', as('tm_dispatch').doc('admins/tm_dispatch').set({ perms: permsOf('region'), preset: 'region' }, { merge: true }), false);
-  await t('a team member cannot change another member', as('tm_region').doc('admins/tm_audit').set({ perms: permsOf('finance') }, { merge: true }), false);
-  await t('a team member cannot create an admin', as('tm_support').doc('admins/tm_new').set({ role: 'staff', perms: permsOf('finance'), active: true }), false);
+  let T0 = 1000;
+  const tw = (db, by, uid, data, opt = {}) => { const at = ++T0, b = db.batch(); b.set(db.doc('admins/' + uid), { ...data, updAt: at }, { merge: true });
+    if (!opt.nolog) b.set(db.doc('teamlog/' + uid + '_' + at), { uid, by, at, act: 'x' }); return b.commit(); };
+  for (const k of Object.keys(PR)) await t(`owner creates a team member with the role « ${k} »`, tw(boss, 'boss', 'tm_' + k, { role: 'staff', name: k, perms: permsOf(k), preset: k, active: true }), true);
+  await t('owner changes a member role (finance → support) and it is saved', tw(boss, 'boss', 'tm_finance', { role: 'staff', perms: permsOf('support'), preset: 'support' }), true);
+  await env.withSecurityRulesDisabled(async c => { const d = (await c.firestore().doc('admins/tm_finance').get()).data(); t2('role stored exactly as chosen', d.preset === 'support' && d.perms.support && !d.perms.finance && d.role === 'staff', d);
+    const L = await c.firestore().collection('teamlog').where('uid', '==', 'tm_finance').get(); t2('every role change kept in the history', L.size === 2, L.size); });
+  await tw(boss, 'boss', 'tm_finance', { role: 'staff', perms: permsOf('finance'), preset: 'finance' });
+  await t('role change without history line refused', tw(boss, 'boss', 'tm_sales', { role: 'staff', perms: permsOf('region'), preset: 'region' }, { nolog: true }), false);
+  await t('history cannot be rewritten', boss.doc('teamlog/tm_finance_1001').set({ uid: 'tm_finance', by: 'boss', at: 1001, act: 'y' }), false);
+  await t('history cannot be deleted', boss.doc('teamlog/tm_finance_1001').delete(), false);
+  await t('a member can never be made owner from the app', tw(boss, 'boss', 'tm_x', { role: 'owner', perms: {}, active: true }), false);
+  await t('a member without role refused', tw(boss, 'boss', 'tm_y', { name: 'x', perms: { orders: true }, active: true }), false);
+  await t('unknown right refused', tw(boss, 'boss', 'tm_z', { role: 'staff', perms: { orders: true, superadmin: true }, active: true }), false);
+  await t('unknown role preset refused', tw(boss, 'boss', 'tm_z', { role: 'staff', perms: { orders: true }, preset: 'god', active: true }), false);
+  await t('a team member cannot change his own role', tw(as('tm_dispatch'), 'tm_dispatch', 'tm_dispatch', { role: 'staff', perms: permsOf('region'), preset: 'region' }), false);
+  await t('a team member cannot change another member', tw(as('tm_region'), 'tm_region', 'tm_audit', { role: 'staff', perms: permsOf('finance') }), false);
+  await t('a team member cannot create an admin', tw(as('tm_support'), 'tm_support', 'tm_new', { role: 'staff', perms: permsOf('finance'), active: true }), false);
+  await t('a team member cannot write the history', as('tm_audit').doc('teamlog/tm_audit_5').set({ uid: 'tm_audit', by: 'tm_audit', at: 5 }), false);
+  // le propriétaire garde ses accès
   await t('owner cannot delete himself', boss.doc('admins/boss').delete(), false);
+  await t('owner cannot demote himself', boss.doc('admins/boss').set({ role: 'staff' }, { merge: true }), false);
+  await t('owner cannot deactivate himself', boss.doc('admins/boss').set({ active: false }, { merge: true }), false);
+  await t('owner can update his public name', boss.doc('admins/boss').set({ pub: 'Équipe Speed' }, { merge: true }), true);
+  await t('owner keeps full access (prices)', boss.doc('config/tarifs').set({ comm: 10 }, { merge: true }), true);
+  await t('owner keeps full access (balances)', boss.doc('wallets/res').get(), true);
+  // comptes sans rôle ou au rôle inconnu : AUCUN droit (la faille « sans rôle = propriétaire » est fermée)
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('admins/norole').set({ name: 'ancien', active: true }); await f.doc('admins/badrole').set({ role: 'superadmin', active: true, perms: { finance: true } });
+    await f.doc('admins/permsnorole').set({ active: true, perms: { finance: true, settings: true } }); });
+  for (const [u, lbl] of [['norole', 'without role'], ['badrole', 'with an unknown role'], ['permsnorole', 'with rights but no role']]) {
+    await t(`account ${lbl}: cannot read balances`, as(u).doc('wallets/res').get(), false);
+    await t(`account ${lbl}: cannot change prices`, as(u).doc('config/tarifs').set({ comm: 1 }, { merge: true }), false);
+    await t(`account ${lbl}: cannot manage the team`, tw(as(u), u, 'tm_hack', { role: 'staff', perms: permsOf('finance'), active: true }), false);
+    await t(`account ${lbl}: cannot give itself the owner role`, as(u).doc('admins/' + u).set({ role: 'owner' }, { merge: true }), false);
+  }
+  await t('owner assigns a role to an account without role (unblocks it)', tw(boss, 'boss', 'norole', { role: 'staff', perms: permsOf('dispatch'), preset: 'dispatch' }), true);
+  await t('…then it gets only that role’s rights', as('norole').collection('orders').limit(1).get(), true);
+  await t('…and still no balances', as('norole').doc('wallets/res').get(), false);
   // chaque rôle n'a que ses propres droits
   const can = async (k, name, p, ok) => t(`role « ${k} » ${ok ? 'can' : 'cannot'} ${name}`, p, ok);
   await can('finance', 'read balances', as('tm_finance').doc('wallets/res').get(), true);
@@ -947,7 +973,14 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await can('marketing', 'edit prices', as('tm_marketing').doc('config/tarifs').set({ comm: 1 }, { merge: true }), false);
   await can('audit', 'read balances', as('tm_audit').doc('wallets/res').get(), true);
   await can('audit', 'change a balance', as('tm_audit').doc('wallets/res').set({ bal: 1, op: 'adm', ref: 'x', at: 1 }), false);
-  await can('audit', 'manage the team', as('tm_audit').doc('admins/tm_audit').set({ perms: permsOf('finance') }, { merge: true }), false);
+  // modification des droits personnalisés effectivement appliquée
+  await tw(boss, 'boss', 'tm_marketing', { role: 'staff', perms: { ...permsOf('marketing'), settings: true }, preset: '' });
+  await can('marketing + settings (custom)', 'edit prices', as('tm_marketing').doc('config/tarifs').set({ comm: 10 }, { merge: true }), true);
+  await tw(boss, 'boss', 'tm_marketing', { role: 'staff', perms: permsOf('marketing'), preset: 'marketing' });
+  await can('marketing (right removed again)', 'edit prices', as('tm_marketing').doc('config/tarifs').set({ comm: 10 }, { merge: true }), false);
+  // membre désactivé : plus aucun droit
+  await tw(boss, 'boss', 'tm_audit', { role: 'staff', active: false, perms: permsOf('audit'), preset: 'audit' });
+  await can('audit (deactivated)', 'read balances', as('tm_audit').doc('wallets/res').get(), false);
 }
 console.log(`\n${pass} OK, ${fail} FAIL`);
 await env.cleanup();

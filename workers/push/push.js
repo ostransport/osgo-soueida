@@ -86,7 +86,7 @@ export async function pushEvent(env, deps, tok, b) {
   const f = deps.fetch || fetch, u = await idt(env, f).me(tok); if (!u) return [401, 'connexion requise'];
   const me = u.localId, db = rest(env, f), type = String(b.type || ''), id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return [400, 'identifiant invalide'];
   const now = Date.now(), out = [];
-  const staff = async () => { const a = await db.get('admins/' + me); return !!(a && a.active !== false && (a.role === 'owner' || (a.perms && (a.perms.support || a.perms.orders || a.perms.clients || a.perms.finance)))); };
+  const staff = async () => { const a = await db.get('admins/' + me); return !!(a && a.active !== false && (a.role === 'owner' || (a.role === 'staff' && a.perms && (a.perms.support || a.perms.orders || a.perms.clients || a.perms.finance)))); };
   if (type === 'order') {
     const o = await db.get('orders/' + id); if (!o) return [404, 'commande introuvable'];
     const parties = [o.cid, o.pid, o.rid].filter(Boolean); if (!parties.includes(me) && !(await staff())) return [403, 'non autorisé'];
@@ -103,7 +103,7 @@ export async function pushEvent(env, deps, tok, b) {
     }
   } else if (type === 'inv') {
     // facture hebdomadaire validée / en attente de paiement / payée : le restaurant est prévenu une fois par étape (équipe finance seulement)
-    const a = await db.get('admins/' + me); if (!(a && a.active !== false && (a.role === 'owner' || (a.perms && a.perms.finance)))) return [403, 'non autorisé'];
+    const a = await db.get('admins/' + me); if (!(a && a.active !== false && (a.role === 'owner' || (a.role === 'staff' && a.perms && a.perms.finance)))) return [403, 'non autorisé'];
     const v = await db.get('inv/' + id); if (!v) return [404, 'facture introuvable'];
     if (v.pub && ['validated', 'due', 'paid'].includes(v.status) && await db.once(`${id}_inv_${v.status}`, { at: now })) out.push(await sendTo(env, deps, db, v.rid, 'inv_' + v.status, v.no || '', { id, url: '/?app=store' }));
   } else if (type === 'sup') {

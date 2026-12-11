@@ -131,6 +131,9 @@ with sync_playwright() as p:
         with A.expect_download(timeout=30000) as dl2: A.click(F + f'[data-iv="stmt"][data-id="{iid}"]')
         dl2.value.save_as(f'{PDFDIR}/releve-{lg}.pdf'); P2 = A.evaluate("window.__lastInvPdf")
         assert P2['real'] == 1 and '201' in P2['text'] and '204' in P2['text'], ('relevé détaillé', P2.get('real'))
+        if lg == 'fr':
+            assert 'ne comprend pas 1 commande' in T, 'écart chiffre d’affaires / relevé expliqué sur la facture'
+            assert 'dont 1 commande(s) directe(s) sans commission' in P2['text'] and 'Chiffre d’affaires de la facture' in P2['text'], 'écart expliqué dans le relevé'
         raw = open(path, 'rb').read(); assert raw[:5] == b'%PDF-' and len(raw) > 30000, (lg, len(raw))
         print('PDF', lg, dl.value.suggested_filename, len(raw), 'octets')
         if SH: A.evaluate("(h)=>{const d=document.createElement('div');d.id='pv';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#888;overflow:auto';d.innerHTML=h;document.body.appendChild(d)}", A.evaluate("()=>window.__lastInvHtml")); A.screenshot(path=f'/tmp/inv-pdf-{lg}.png'); A.evaluate("document.getElementById('pv').remove()")

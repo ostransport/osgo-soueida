@@ -43,8 +43,10 @@ export function initAdmin(ctx) {
   }
   function supBadge() { const b = document.querySelector('#anav [data-asec="support"]'); if (!b) return; let i = b.querySelector('i'); const n = supN.msgs || 0; if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('i'); b.appendChild(i); } i.textContent = String(n); }
   const adm = () => (store() && store().admin) || null;
-  const isOwner = () => { const a = adm(); return !!a && (a.role === 'owner' || !a.role); };
-  const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; return p === 'dash' || !!(a.perms && a.perms[p]); };
+  // seul un compte au rôle explicite « owner » est propriétaire ; « staff » n'a que ses droits ; sans rôle (ou rôle inconnu) : aucun droit
+  const isOwner = () => { const a = adm(); return !!a && a.role === 'owner'; };
+  const legacy = () => { const a = adm(); return !!a && a.role !== 'owner' && a.role !== 'staff'; };
+  const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; if (a.role !== 'staff') return false; return p === 'dash' || !!(a.perms && a.perms[p]); };
   // auditeur : voit tout, ne peut rien modifier (vérifié aussi dans les règles Firestore)
   const hasA = p => { const a = adm(); return !!a && !!(a.perms && a.perms[p]); };
   const canR = p => can(p) || hasA('audit');
@@ -545,7 +547,7 @@ export function initAdmin(ctx) {
       const on = PERMS.filter(p => perms && perms[p]); return Object.keys(ROLES).find(k => ROLES[k].length === on.length && ROLES[k].every(p => on.includes(p))) || ''; };
     const permBoxes = (perms, idp, saved) => { const cur = presetOf(perms, idp, saved); return `<label class="rolesel"><span>${esc(t('role_l'))}</span><select data-role="${esc(idp)}"><option value="" ${cur ? '' : 'selected'}>${esc(t('role_custom'))}</option>${Object.keys(ROLES).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(t('role_' + k))}</option>`).join('')}</select></label><div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>` };
     const list = S.admins.map(a => {
-      const owner = a.role === 'owner' || !a.role;
+      const owner = a.role === 'owner';
       return `<div class="card"><div class="oh"><span>${esc(a.name || a.nom || '')}${a.email ? ' · <span class="note">' + esc(a.email) + '</span>' : ''}</span><span class="st ${owner ? 's3' : a.active === false ? 's9' : 's1'}">${esc(owner ? t('team_owner') : (a.job || '') + ' · ' + (a.active === false ? t('team_inactive') : t('team_active')))}</span></div>
       <div class="row tpub"><label><span>${esc(t('team_pub'))}</span><input data-tpub="${esc(a.id)}" maxlength="30" value="${esc(a.pub || '')}" placeholder="${esc(pubName({ name: a.name }))}"></label><button data-aa="t-pub" data-id="${esc(a.id)}">${esc(t('save'))}</button></div><p class="note">${esc(t('team_pubS'))}</p>
       ${owner ? '' : permBoxes(a.perms, a.id, a.preset) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
@@ -563,13 +565,13 @@ export function initAdmin(ctx) {
       if (P.audit && on.some(p => p !== 'audit' && p !== 'tech')) W.push(t('an_audit'));
       return W.length ? `<div class="alr"><b>${esc(a.name || a.email || a.id)}</b> · ${W.map(esc).join(' · ')}</div>` : ''; }).filter(Boolean);
     const anom = `<div class="card tanom"><b>🛡️ ${esc(t('an_t'))}</b><p class="note">${esc(t('an_s'))}</p>${AN.length ? `<div class="alog">${AN.join('')}</div>` : `<p class="note">✓ ${esc(t('an_ok'))}</p>`}</div>`;
-    return `<p class="note">${esc(t('team_note'))}</p><div id="tlist" class="alist">${list}</div>${anom}${perf}${alog}
+    return `<p class="note">${esc(t('team_note'))}</p>${S.msg || S.terr ? `<p class="tbanner ${S.terr ? 'err' : 'ok'}" role="status">${esc(S.terr || S.msg)}</p>` : ''}<div id="tlist" class="alist">${list}</div>${anom}${perf}${alog}
       <div class="card" id="tnew"><b>${esc(t('team_add'))}</b>
       <div class="row"><label><span>${esc(t('team_name'))}</span><input id="tnm" maxlength="60"></label><label><span>${esc(t('team_job'))}</span><select id="tjob">${T[lang()].jobs.map(j => `<option>${esc(j)}</option>`).join('')}</select></label></div>
       <div class="row"><label><span>${esc(t('em'))}</span><input id="tem" type="email" autocomplete="off"></label><label><span>${esc(t('team_pw'))}</span><input id="tpw" autocomplete="off"></label></div>
       <button data-aa="t-gen">${esc(t('team_gen'))}</button>
       <div style="font-weight:600;font-size:14px">${esc(t('team_perms'))}</div>${permBoxes({}, 'new')}
-      <p class="err" id="terr" role="alert"></p><p class="note" id="tmsg" aria-live="polite">${esc(S.msg)}</p>
+      <p class="err" id="terr" role="alert">${esc(S.terr || '')}</p><p class="note" id="tmsg" aria-live="polite">${esc(S.msg)}</p>
       <button class="pri" data-aa="t-new">${esc(t('team_create'))}</button></div>`;
   }
 
@@ -601,7 +603,12 @@ export function initAdmin(ctx) {
 
   // ---------- rendu ----------
   let posStop = null, posSync = () => {};
+  function legacyScreen() {
+    $('#anav').innerHTML = ''; $$('.asec').forEach(e => e.hidden = true); const n = $('#anoacc'); n.hidden = false;
+    n.innerHTML = `<div class="card"><b>🛡️ ${esc(t('lg_t'))}</b><p class="note">${esc(t('lg_s'))}</p><button class="pri" data-aa="own-confirm">${esc(t('lg_btn'))}</button><p class="note" id="lgmsg" aria-live="polite">${esc(S.lgmsg || '')}</p></div>`;
+  }
   function render() {
+    if (legacy()) return legacyScreen();
     const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash'; try { posSync(); } catch (e) {}
     const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
     const pendFin = S.buys.filter(x => x.status === 'pending').length + S.wds.filter(x => x.status === 'pending').length, pendDash = todoItems().reduce((a, x) => a + x.n, 0) + S.alerts.filter(x => !x.seen).length;
@@ -800,17 +807,37 @@ export function initAdmin(ctx) {
       const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), l = document.createElement('a');
       l.href = u; l.download = `speed-comptabilite-${S.f.per}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return;
     }
+    if (a === 'own-confirm' && legacy()) {
+      S.lgmsg = t('lg_wait'); legacyScreen();
+      try { const others = await new Promise(ok => { const stop = st.watch('admins', [['role', '==', 'owner']], d => { setTimeout(() => stop && stop(), 0); ok((d || []).filter(x => x.id !== ctx.uid())); }); setTimeout(() => ok(null), 8000); });
+        if (others === null) throw new Error('lecture');
+        if (others.length) { S.lgmsg = t('lg_other'); return legacyScreen(); }
+        const now = Date.now(); await st.put('admins', ctx.uid(), { role: 'owner', updAt: now }, true);
+        st.put('adminlog', 'l' + now.toString(36), { by: ctx.uid(), em: st.email || '', act: 'owner-confirm', c: 'team', id: ctx.uid(), v: '{}', at: now }).catch(() => {});
+        S.lgmsg = t('lg_ok'); legacyScreen(); setTimeout(() => location.reload(), 1500);
+      } catch (x) { console.warn(x); S.lgmsg = t('lg_fail'); legacyScreen(); }
+      return;
+    }
     // équipe (propriétaire seulement)
     if (a.startsWith('t-') && !isOwner()) return;
     if (a === 't-gen') { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#%'; const r = crypto.getRandomValues(new Uint32Array(14)); $('#tpw').value = [...r].map(x => c[x % c.length]).join(''); return; }
     const perms = pid => Object.fromEntries(PERMS.map(p => [p, !!(document.querySelector(`[data-perm="${p}"][data-pid="${pid}"]`) || {}).checked]));
+    // chaque changement d'un membre : écrit avec sa ligne d'historique « teamlog » dans la même opération (exigé par les règles)
+    const teamWrite = async (uid, data, act) => { const now = Date.now(), x = S.admins.find(y => y.id === uid) || {};
+      const snap = v => ({ role: v.role || '', preset: v.preset || '', perms: v.perms || {}, active: v.active !== false });
+      await st.batch([['admins', uid, { ...data, updAt: now }], ['teamlog', uid + '_' + now, { uid, by: ctx.uid(), byName: (adm() || {}).name || '', at: now, act, before: snap(x), after: snap({ ...x, ...data }) }]]); };
+    const teamErr = x => { const c = String((x && x.code) || x || ''); return /permission/i.test(c) ? t('team_errRules') : t('refused') + (c ? ' (' + c.slice(0, 60) + ')' : ''); };
+    const teamDo = async (fn, okMsg) => { S.terr = ''; try { await fn(); S.msg = okMsg; } catch (x) { console.warn(x); S.msg = ''; S.terr = teamErr(x); } render(); };
     if (a === 't-pub' && isOwner()) { const i = document.querySelector(`[data-tpub="${CSS.escape(id)}"]`), v = (i ? i.value : '').trim().slice(0, 30);
-      if (/@|https?:|www\./i.test(v)) { alert(t('team_pubS')); return; } if (await ctx.put('admins', id, { pub: v }, true)) S.msg = t('team_saved'); render(); return; }
+      if (/@|https?:|www\./i.test(v)) { alert(t('team_pubS')); return; }
+      return teamDo(() => id === ctx.uid() ? st.put('admins', id, { pub: v }, true) : teamWrite(id, { role: 'staff', pub: v }, 'pub'), t('team_saved')); }
     const presetSel = pid => { const v = ((document.querySelector(`select[data-role="${CSS.escape(pid)}"]`) || {}).value) || ''; return ROLES[v] ? v : ''; };
-    if (a === 't-save') { const x = S.admins.find(y => y.id === id); if (!x || x.role === 'owner' || !x.role) return;   // le propriétaire ne se modifie pas ici
-      if (await ctx.put('admins', id, { role: 'staff', perms: perms(id), preset: presetSel(id), updAt: Date.now() }, true)) { delete S.edit[id]; S.msg = t('team_saved'); ctx.log && ctx.log('team-save', id, { preset: presetSel(id) }); } }
-    if (a === 't-act') { const x = S.admins.find(y => y.id === id); await ctx.put('admins', id, { active: x && x.active === false }, true); }
-    if (a === 't-del') { S.confirm = null; await st.del('admins', id).catch(() => {}); }
+    if (a === 't-save') { const x = S.admins.find(y => y.id === id); if (!x || x.role === 'owner' || id === ctx.uid()) return;   // le propriétaire ne se modifie pas ici ; un compte sans rôle reçoit ici son rôle « équipe »
+      const P = perms(id), k = presetSel(id); return teamDo(async () => { await teamWrite(id, { role: 'staff', perms: P, preset: k }, x.role === 'staff' ? 'role' : 'assign'); delete S.edit[id]; }, t('team_savedRole', k ? t('role_' + k) : t('role_custom'))); }
+    if (a === 't-act') { const x = S.admins.find(y => y.id === id); if (!x || x.role === 'owner' || id === ctx.uid()) return;
+      return teamDo(() => teamWrite(id, { role: 'staff', active: x.active === false, perms: x.perms || {}, preset: x.preset || '' }, x.active === false ? 'activate' : 'deactivate'), t('team_saved')); }
+    if (a === 't-del') { S.confirm = null; const x = S.admins.find(y => y.id === id) || {}; if (x.role === 'owner' || id === ctx.uid()) return;
+      return teamDo(async () => { const now = Date.now(); await st.put('teamlog', id + '_' + now, { uid: id, by: ctx.uid(), at: now, act: 'remove', before: { role: x.role || '', preset: x.preset || '', perms: x.perms || {} } }); await st.del('admins', id); }, t('team_saved')); }
     if (a === 't-new') {
       const name = $('#tnm').value.trim(), email = $('#tem').value.trim().toLowerCase(), pw = $('#tpw').value, job = $('#tjob').value, err = $('#terr');
       if (!name) { err.textContent = t('team_errName'); $('#tnm').focus(); return; }
@@ -819,12 +846,12 @@ export function initAdmin(ctx) {
       b.disabled = true; err.textContent = '';
       try {
         const uid = await st.createUser(email, pw);
-        await st.put('admins', uid, { role: 'staff', name, email, job, perms: perms('new'), preset: presetSel('new'), active: true, createdAt: Date.now() });
+        await teamWrite(uid, { role: 'staff', name, email, job, perms: perms('new'), preset: presetSel('new'), active: true, createdAt: Date.now() }, 'create');
         S.msg = t('team_created', email, pw); delete S.edit.new; ['tnm', 'tem', 'tpw'].forEach(i => $('#' + i).value = ''); $$('[data-pid="new"]').forEach(c => c.checked = false);
       } catch (x) {
         console.warn(x); const c = (x && x.code) || '';
         err.textContent = c === 'auth/email-already-in-use' ? t('team_errExists') : c === 'auth/weak-password' ? t('team_errPw') : c === 'auth/invalid-email' ? t('team_errEmail')
-          : c === 'auth/operation-not-allowed' ? t('team_errProvider') : c === 'permission-denied' ? t('team_errRules') : t('refused') + (c ? ' (' + c + ')' : '');
+          : c === 'auth/operation-not-allowed' ? t('team_errProvider') : teamErr(x);
       }
       finally { b.disabled = false; }
     }
