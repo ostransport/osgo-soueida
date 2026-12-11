@@ -37,8 +37,15 @@ print(f'\n1. Fichiers comparés : {len(paths)}')
 diff = []
 for p in paths:
     a, b = get(GH + p), get(CF + p)
+    # Cloudflare Web Analytics (gratuit) ajoute son petit script de mesure dans les pages du domaine : ignoré dans la comparaison
+    strip = lambda x: re.sub(rb'\s+', b' ', re.sub(rb'\s*<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*</script>', b'', x))
+    a, b = (a[0], a[1], strip(a[2])) + a[3:], (b[0], b[1], strip(b[2])) + b[3:]
     if a[0] != b[0] or hashlib.sha256(a[2]).hexdigest() != hashlib.sha256(b[2]).hexdigest():
         diff.append(f'{p} : GitHub {a[0]} ({len(a[2])} o) · Cloudflare {b[0]} ({len(b[2])} o)')
+        if p == '/':
+            import difflib
+            d = [l for l in difflib.unified_diff(a[2].decode('utf-8', 'ignore').splitlines(), b[2].decode('utf-8', 'ignore').splitlines(), lineterm='', n=0) if l[:1] in '+-' and l[:3] not in ('+++', '---')]
+            diff.extend('   ' + l[:220] for l in d[:8])
     ta, tb = (a[1].get('Content-Type') or '').split(';')[0], (b[1].get('Content-Type') or '').split(';')[0]
     if ta != tb and not (p.endswith('.rules') or p.endswith('.webmanifest')): diff.append(f'{p} : type GitHub {ta} · Cloudflare {tb}')
 mark(not diff, 'contenu identique sur les deux hébergements' if not diff else 'différences :\n      ' + '\n      '.join(diff))

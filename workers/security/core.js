@@ -16,7 +16,7 @@ import { connectEvent, turnReady } from '../connect/connect.js';
 
 export const PROJECT = 'osgo-soueida';
 export const TELDOM = '@tel.speed-sy.app';
-const ORIGINS = /^https:\/\/((www\.|pro\.)?speedsweida\.com|([a-z0-9-]+\.)?speedsweida\.pages\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const ORIGINS = /^https:\/\/(([a-z0-9-]+\.)?speedsweida\.com|([a-z0-9-]+\.)?speedsweida\.pages\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 export const LIM = { ttl: 5 * 60000, gap: 60000, sendsPerHour: 5, tries: 5, ipStart: 10, ipCheck: 30, ipWin: 3600000 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
