@@ -928,8 +928,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
     if (!opt.nolog) b.set(db.doc('teamlog/' + uid + '_' + at), { uid, by, at, act: 'x' }); return b.commit(); };
   for (const k of Object.keys(PR)) await t(`owner creates a team member with the role « ${k} »`, tw(boss, 'boss', 'tm_' + k, { role: 'staff', name: k, perms: permsOf(k), preset: k, active: true }), true);
   await t('owner changes a member role (finance → support) and it is saved', tw(boss, 'boss', 'tm_finance', { role: 'staff', perms: permsOf('support'), preset: 'support' }), true);
-  await env.withSecurityRulesDisabled(async c => { const d = (await c.firestore().doc('admins/tm_finance').get()).data(); t2('role stored exactly as chosen', d.preset === 'support' && d.perms.support && !d.perms.finance && d.role === 'staff', d);
-    const L = await c.firestore().collection('teamlog').where('uid', '==', 'tm_finance').get(); t2('every role change kept in the history', L.size === 2, L.size); });
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(), d = (await f.doc('admins/tm_finance').get()).data(); t2('role stored exactly as chosen', d.preset === 'support' && d.perms.support && !d.perms.finance && d.role === 'staff', d);
+    const L = await f.collection('teamlog').where('uid', '==', 'tm_finance').get(); t2('every role change kept in the history', L.size === 2, L.size); });
   await tw(boss, 'boss', 'tm_finance', { role: 'staff', perms: permsOf('finance'), preset: 'finance' });
   await t('role change without history line refused', tw(boss, 'boss', 'tm_sales', { role: 'staff', perms: permsOf('region'), preset: 'region' }, { nolog: true }), false);
   await t('history cannot be rewritten', boss.doc('teamlog/tm_finance_1001').set({ uid: 'tm_finance', by: 'boss', at: 1001, act: 'y' }), false);
