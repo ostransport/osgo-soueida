@@ -204,7 +204,7 @@ export async function handle(req, env, deps = {}) {
   const out = (s, x) => new Response(JSON.stringify(s === 200 ? { ok: true, ...x } : { ok: false, ...(typeof x === 'string' ? { err: x } : x) }), { status: s, headers: H });
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
-  if (req.method === 'GET' && url.pathname === '/health') return out(200, { smtp: !!env.SMTP_PASS, key: !!env.CODE_KEY, sa: !!env.GCP_SA || !!env.EMU, turn: turnReady(env), cfUsage: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) });
+  if (req.method === 'GET' && url.pathname === '/health') return out(200, { smtp: !!env.SMTP_PASS, key: !!env.CODE_KEY, sa: !!env.GCP_SA || !!env.EMU, turn: turnReady(env), cfUsage: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN), ntfy: !!env.NTFY_TOPIC, invoices: true });
   if (req.method !== 'POST') return out(405, 'méthode non autorisée');
   if (!okO) return out(403, 'origine non autorisée');
   const ip = req.headers.get('CF-Connecting-IP') || req.headers.get('X-Test-IP') || '0';
