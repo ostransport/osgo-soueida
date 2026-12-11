@@ -2,7 +2,7 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8').replace(/function ownerUid\(\) \{ return '[^']*'; \}/, "function ownerUid() { return 'boss'; }"), host: '127.0.0.1', port: 8080 } });
 let pass = 0, fail = 0;
 function t2(name, c, x) { c ? pass++ : fail++; console.log(c ? '✓' : '✗', name, c ? '' : JSON.stringify(x)); }
 async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFails(p)); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n')[0]); } }
@@ -949,6 +949,11 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('owner can update his public name', boss.doc('admins/boss').set({ pub: 'Équipe Speed' }, { merge: true }), true);
   await t('owner keeps full access (prices)', boss.doc('config/tarifs').set({ comm: 10 }, { merge: true }), true);
   await t('owner keeps full access (balances)', boss.doc('wallets/res').get(), true);
+  // « owner » écrit sur une autre fiche que celle du propriétaire identifié par son UID : aucun droit
+  await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('admins/fakeowner').set({ role: 'owner', active: true }); });
+  await t('fake owner (role owner, other UID): cannot read balances', as('fakeowner').doc('wallets/res').get(), false);
+  await t('fake owner: cannot manage the team', tw(as('fakeowner'), 'fakeowner', 'tm_hack2', { role: 'staff', perms: permsOf('finance'), active: true }), false);
+  await t('fake owner: cannot change prices', as('fakeowner').doc('config/tarifs').set({ comm: 1 }, { merge: true }), false);
   // comptes sans rôle ou au rôle inconnu : AUCUN droit (la faille « sans rôle = propriétaire » est fermée)
   await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('admins/norole').set({ name: 'ancien', active: true }); await f.doc('admins/badrole').set({ role: 'superadmin', active: true, perms: { finance: true } });
     await f.doc('admins/permsnorole').set({ active: true, perms: { finance: true, settings: true } }); });

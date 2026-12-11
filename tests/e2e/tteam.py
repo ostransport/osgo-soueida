@@ -56,7 +56,7 @@ with sync_playwright() as p:
         v = db(A)['admins'][u3]; assert v['preset'] == k and on(v['perms']) == sorted(ROLES[k]) and v['role'] == 'staff', (k, v)
     # contrôle des comptes : l'ancien compte sans rôle est signalé, sans être modifié
     T = A.inner_text('.tanom'); print(T.replace('\n', ' | ')[:300])
-    assert 'Ancien compte' in T and 'BLOQUÉ' in T
+    assert 'Ancien compte' in T and 'BLOQUÉ' in T and 'Propriétaire' in T and 'PAS le compte propriétaire' in T
     assert 'role' not in db(A)['admins']['legacy1'], 'compte existant jamais modifié automatiquement'
     assert 'Membre ' not in T, 'membres corrects : aucune alerte'
     A.close()
@@ -68,15 +68,19 @@ with sync_playwright() as p:
         M = admin(ids[k], team=False); secs = set(M.eval_on_selector_all('#anav [data-asec]', 'l=>l.map(x=>x.dataset.asec)')); M.close()
         assert yes <= secs and not (no & secs), (k, secs)
     print('rubriques par rôle OK')
-    # compte sans rôle : bloqué, aucune rubrique ; un propriétaire existe déjà → confirmation refusée
+    # compte sans rôle : bloqué, aucune rubrique, aucun bouton pour se donner des droits ; son UID est affiché
     M = admin('legacy1', team=False); secs = M.eval_on_selector_all('#anav [data-asec]', 'l=>l.map(x=>x.dataset.asec)')
-    assert not secs and 'Compte sans rôle' in M.inner_text('#anoacc'), secs
-    M.click('[data-aa="own-confirm"]'); M.wait_for_timeout(1200); assert 'déjà confirmé' in M.inner_text('#anoacc') and 'role' not in db(M)['admins']['legacy1'], M.inner_text('#anoacc')
+    assert not secs and 'Compte sans droits' in M.inner_text('#anoacc') and 'legacy1' in M.inner_text('#anoacc'), secs
+    assert not M.query_selector('#anoacc button'), 'aucun bouton « Je suis le propriétaire »'
     M.close()
-    # sans autre propriétaire (transition) : le compte propriétaire sans rôle se confirme lui-même, une seule fois
-    s1 = ctx.new_page(); route(s1); s1.goto('http://localhost:8766/legal.html'); s1.evaluate("()=>{const d=JSON.parse(localStorage.getItem('osgo-demo-db'));delete d.admins.owner1;localStorage.setItem('osgo-demo-db',JSON.stringify(d))}"); s1.close()
-    M = admin('legacy1', team=False); M.click('[data-aa="own-confirm"]'); M.wait_for_timeout(2500)
-    assert db(M)['admins']['legacy1']['role'] == 'owner', 'propriétaire confirmé'
-    M.close(); M = admin('legacy1', team=False); assert 'team' in M.eval_on_selector_all('#anav [data-asec]', 'l=>l.map(x=>x.dataset.asec)'), 'accès propriétaire'
+    # « owner » écrit sur une fiche qui n'est pas celle du propriétaire identifié (UID) : aucun droit
+    M = ctx.new_page(); route(M); M.add_init_script("sessionStorage.setItem('osgo-demo-admin','1');sessionStorage.setItem('osgo-demo-uid','owner1');window.__demoOwner='vrai-proprietaire'")
+    M.goto('http://localhost:8766/#gestion-be34863c'); M.wait_for_timeout(2300)
+    assert not M.eval_on_selector_all('#anav [data-asec]', 'l=>l.map(x=>x.dataset.asec)') and 'Compte sans droits' in M.inner_text('#anoacc'), 'faux propriétaire bloqué'
+    M.close()
+    # le vrai propriétaire (UID identifié) garde tous ses accès
+    M = ctx.new_page(); route(M); M.add_init_script("sessionStorage.setItem('osgo-demo-admin','1');sessionStorage.setItem('osgo-demo-uid','owner1');window.__demoOwner='owner1'")
+    M.goto('http://localhost:8766/#gestion-be34863c'); M.wait_for_timeout(2300)
+    S2 = set(M.eval_on_selector_all('#anav [data-asec]', 'l=>l.map(x=>x.dataset.asec)')); assert {'team', 'finance', 'billing', 'settings', 'tech'} <= S2, S2
     M.close(); b.close()
 print('errs', errs) if errs else print('OK tteam')

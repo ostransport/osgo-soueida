@@ -92,7 +92,7 @@ v = await get('vcall/' + id5); t('the employee who answered becomes the particip
 [s, j] = await ev(S1.idToken, '/c/end', { id: id5, why: 'fail-rtc' }); t('a technical failure is recorded with its reason', j.st === 'failed' && (await get('vcall/' + id5)).why === 'fail-rtc', [s, j]);
 // test réel de connexion (propriétaire seulement ; ici TURN simulé, statistiques non configurées)
 [s, j] = await ev(A.idToken, '/c/diag', {}); t('connection test: owner only', s === 403, [s, j]);
-await put('admins/boss', { role: 'owner' }); const B = await user('boss@x.t'); await put('admins/' + B.localId, { role: 'owner' });
+await put('admins/boss', { role: 'owner' }); const B = await user('boss@x.t'); await put('admins/' + B.localId, { role: 'owner' }); globalThis.__SPEED_OWNER = B.localId;   // le propriétaire identifié par son UID
 [s, j] = await ev(B.idToken, '/c/diag', {}); t('connection test: TURN credentials generated then revoked, no secret returned', s === 200 && j.turn.ok && j.turn.revoked && j.cf.set === false && !JSON.stringify(j).includes('credential'), [s, j]);
 console.log(`\n${pass} OK, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

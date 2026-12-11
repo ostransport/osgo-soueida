@@ -1,6 +1,7 @@
 // Portail d'administration : sections, droits par membre de l'équipe, gestion complète
 import { baseLayers, carIcon } from './maps.js?v=__V__';
 import { SECTIONS, PERMS, ROLES } from './admin-i18n.js?v=__V__';
+import { OWNER_UID } from './config.js?v=__V__';
 import { newCode, hashCode, cents } from './wallet.js?v=__V__';
 import { initTreso } from './treso.js?v=__V__';
 import { initHelpAdmin } from './helpadmin.js?v=__V__';
@@ -44,8 +45,12 @@ export function initAdmin(ctx) {
   function supBadge() { const b = document.querySelector('#anav [data-asec="support"]'); if (!b) return; let i = b.querySelector('i'); const n = supN.msgs || 0; if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('i'); b.appendChild(i); } i.textContent = String(n); }
   const adm = () => (store() && store().admin) || null;
   // seul un compte au rôle explicite « owner » est propriétaire ; « staff » n'a que ses droits ; sans rôle (ou rôle inconnu) : aucun droit
-  const isOwner = () => { const a = adm(); return !!a && a.role === 'owner'; };
-  const legacy = () => { const a = adm(); return !!a && a.role !== 'owner' && a.role !== 'staff'; };
+  // propriétaire = l'identifiant Firebase fixé (OWNER_UID) ET le rôle « owner » ; « owner » sur une autre fiche ne donne rien
+  // démonstration (tests) : le propriétaire de démo, ou celui fixé par le test ; en ligne : uniquement OWNER_UID
+  const demo = () => !!(store() && store().mode === 'demo');
+  const ownerId = () => demo() ? (window.__demoOwner || ctx.uid()) : OWNER_UID;
+  const isOwner = () => { const a = adm(); return !!a && a.role === 'owner' && !!ownerId() && ctx.uid() === ownerId() && !/^__OWNER/.test(ownerId()); };
+  const legacy = () => { const a = adm(); return !!a && !isOwner() && a.role !== 'staff'; };
   const can = p => { const a = adm(); if (!a) return false; if (isOwner()) return true; if (a.role !== 'staff') return false; return p === 'dash' || !!(a.perms && a.perms[p]); };
   // auditeur : voit tout, ne peut rien modifier (vérifié aussi dans les règles Firestore)
   const hasA = p => { const a = adm(); return !!a && !!(a.perms && a.perms[p]); };
@@ -547,7 +552,7 @@ export function initAdmin(ctx) {
       const on = PERMS.filter(p => perms && perms[p]); return Object.keys(ROLES).find(k => ROLES[k].length === on.length && ROLES[k].every(p => on.includes(p))) || ''; };
     const permBoxes = (perms, idp, saved) => { const cur = presetOf(perms, idp, saved); return `<label class="rolesel"><span>${esc(t('role_l'))}</span><select data-role="${esc(idp)}"><option value="" ${cur ? '' : 'selected'}>${esc(t('role_custom'))}</option>${Object.keys(ROLES).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(t('role_' + k))}</option>`).join('')}</select></label><div class="chips">${PERMS.map(p => { const e = S.edit[idp] && p in S.edit[idp] ? S.edit[idp][p] : perms && perms[p]; return `<label><input type="checkbox" data-perm="${p}" data-pid="${esc(idp)}" ${e ? 'checked' : ''}>${esc(t('s_' + p))}</label>`; }).join('')}</div>` };
     const list = S.admins.map(a => {
-      const owner = a.role === 'owner';
+      const owner = a.role === 'owner' && a.id === ownerId();
       return `<div class="card"><div class="oh"><span>${esc(a.name || a.nom || '')}${a.email ? ' · <span class="note">' + esc(a.email) + '</span>' : ''}</span><span class="st ${owner ? 's3' : a.active === false ? 's9' : 's1'}">${esc(owner ? t('team_owner') : (a.job || '') + ' · ' + (a.active === false ? t('team_inactive') : t('team_active')))}</span></div>
       <div class="row tpub"><label><span>${esc(t('team_pub'))}</span><input data-tpub="${esc(a.id)}" maxlength="30" value="${esc(a.pub || '')}" placeholder="${esc(pubName({ name: a.name }))}"></label><button data-aa="t-pub" data-id="${esc(a.id)}">${esc(t('save'))}</button></div><p class="note">${esc(t('team_pubS'))}</p>
       ${owner ? '' : permBoxes(a.perms, a.id, a.preset) + `<div class="acts"><button class="pri" data-aa="t-save" data-id="${esc(a.id)}">${esc(t('team_save'))}</button><button data-aa="t-act" data-id="${esc(a.id)}">${esc(a.active === false ? t('team_act') : t('team_deact'))}</button>${S.confirm === 't' + a.id ? `<button class="danger" data-aa="t-del" data-id="${esc(a.id)}">${esc(t('a_confirm'))}</button>` : `<button data-aa="ask" data-k="t" data-id="${esc(a.id)}">${esc(t('team_remove'))}</button>`}</div>`}</div>`;
@@ -558,7 +563,7 @@ export function initAdmin(ctx) {
     // contrôle des comptes de l'équipe (affichage seulement : aucune permission n'est modifiée automatiquement)
     const AN = S.admins.filter(a => a.id !== ctx.uid()).map(a => { const P = a.perms || {}, on = PERMS.filter(p => P[p]), W = [];
       if (!a.role) W.push(t('an_norole')); else if (a.role !== 'staff' && a.role !== 'owner') W.push(t('an_badrole', a.role));
-      if (a.role === 'owner') W.push(t('an_owner'));
+      if (a.role === 'owner') W.push(a.id === ownerId() ? t('an_owner') : t('an_fakeowner'));
       const unk = Object.keys(P).filter(k => !PERMS.includes(k)); if (unk.length) W.push(t('an_unk', unk.join(', ')));
       if (a.role === 'staff' && !on.length && a.active !== false) W.push(t('an_none'));
       if (a.preset && ROLES[a.preset] && !(ROLES[a.preset].length === on.length && ROLES[a.preset].every(p => on.includes(p)))) W.push(t('an_mismatch', t('role_' + a.preset)));
@@ -605,7 +610,7 @@ export function initAdmin(ctx) {
   let posStop = null, posSync = () => {};
   function legacyScreen() {
     $('#anav').innerHTML = ''; $$('.asec').forEach(e => e.hidden = true); const n = $('#anoacc'); n.hidden = false;
-    n.innerHTML = `<div class="card"><b>🛡️ ${esc(t('lg_t'))}</b><p class="note">${esc(t('lg_s'))}</p><button class="pri" data-aa="own-confirm">${esc(t('lg_btn'))}</button><p class="note" id="lgmsg" aria-live="polite">${esc(S.lgmsg || '')}</p></div>`;
+    n.innerHTML = `<div class="card"><b>🛡️ ${esc(t('lg_t'))}</b><p class="note">${esc(t('lg_s'))}</p><p>${esc(t('lg_uid'))} <code dir="ltr">${esc(ctx.uid())}</code></p></div>`;
   }
   function render() {
     if (legacy()) return legacyScreen();
@@ -806,17 +811,6 @@ export function initAdmin(ctx) {
       const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
       const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), l = document.createElement('a');
       l.href = u; l.download = `speed-comptabilite-${S.f.per}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return;
-    }
-    if (a === 'own-confirm' && legacy()) {
-      S.lgmsg = t('lg_wait'); legacyScreen();
-      try { const others = await new Promise(ok => { const stop = st.watch('admins', [['role', '==', 'owner']], d => { setTimeout(() => stop && stop(), 0); ok((d || []).filter(x => x.id !== ctx.uid())); }); setTimeout(() => ok(null), 8000); });
-        if (others === null) throw new Error('lecture');
-        if (others.length) { S.lgmsg = t('lg_other'); return legacyScreen(); }
-        const now = Date.now(); await st.put('admins', ctx.uid(), { role: 'owner', updAt: now }, true);
-        st.put('adminlog', 'l' + now.toString(36), { by: ctx.uid(), em: st.email || '', act: 'owner-confirm', c: 'team', id: ctx.uid(), v: '{}', at: now }).catch(() => {});
-        S.lgmsg = t('lg_ok'); legacyScreen(); setTimeout(() => location.reload(), 1500);
-      } catch (x) { console.warn(x); S.lgmsg = t('lg_fail'); legacyScreen(); }
-      return;
     }
     // équipe (propriétaire seulement)
     if (a.startsWith('t-') && !isOwner()) return;
