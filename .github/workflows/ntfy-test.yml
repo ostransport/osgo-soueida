@@ -1,0 +1,18 @@
+# Essai ponctuel du canal d'alerte ntfy (aucune information confidentielle envoyée). Branche d'essai seulement, jamais fusionnée.
+name: "Alertes : notification de test"
+on:
+  push:
+    branches: ['verif/ntfy']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer une notification de test
+        env:
+          T: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -z "$T" ]; then echo "::error::secret NTFY_TOPIC absent"; exit 1; fi
+          C=$(curl -s -o /dev/null -w '%{http_code}' -H "Title: Speed - test" -H "Priority: default" -H "Tags: white_check_mark" -d "🧪 Test Speed : les alertes de surveillance et de sécurité arrivent bien sur ce téléphone." "https://ntfy.sh/$T")
+          echo "ntfy → HTTP $C"; [ "$C" = "200" ]
