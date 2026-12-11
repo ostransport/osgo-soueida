@@ -35,14 +35,21 @@ out = {'_at': now, '_days': DAYS}
 for c in ['private', 'pros', 'restos', 'fleets', 'staff', 'fstaff']: out[c] = all_docs(c)
 # soldes et argent
 for c in ['wallets', 'wd', 'cashset', 'buyreq', 'vouchers', 'coupons', 'config']: out[c] = all_docs(c)
+# facturation hebdomadaire (factures, historique, anciens soldes, remboursements, commissions, état du service)
+for c in ['inv', 'invlog', 'invprev', 'refresp', 'commlog', 'invgen']: out[c] = all_docs(c)
 # trésorerie du propriétaire (apports, dépenses, remboursements) et justificatifs : sauvegardés en entier, chaque jour
 for c in ['treso', 'tresoproof']: out[c] = all_docs(c)
 # commandes et opérations récentes
-out['orders'] = since('orders', 'createdAt', DAYS)
-for c in ['ledger', 'tx']: out[c] = since(c, 'at', DAYS)
+# BACKUP_ALL=1 (avant une publication touchant les finances) : tout l'historique des commandes, paiements et écritures
+if os.environ.get('BACKUP_ALL') == '1':
+    for c in ['orders', 'ledger', 'tx']: out[c] = all_docs(c)
+    out['_days'] = 'all'
+else:
+    out['orders'] = since('orders', 'createdAt', DAYS)
+    for c in ['ledger', 'tx']: out[c] = since(c, 'at', DAYS)
 
 os.makedirs('backup', exist_ok=True)
-name = f"backup/speed-{time.strftime('%Y-%m-%d')}{'-complet' if DAYS > 3 else ''}"
+name = f"backup/speed-{time.strftime('%Y-%m-%d')}{'-tout' if out['_days'] == 'all' else '-complet' if DAYS > 3 else ''}"
 raw = gzip.compress(json.dumps(out, ensure_ascii=False).encode())
 subprocess.run(['openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '200000', '-salt', '-pass', 'env:SPEED_BACKUP_KEY', '-out', name + '.enc'], input=raw, check=True)
 n = sum(len(v) for v in out.values() if isinstance(v, list))

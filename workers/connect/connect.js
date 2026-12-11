@@ -8,6 +8,9 @@
 //    à l'expiration, Cloudflare arrête de relayer (coupure côté serveur), puis ils sont révoqués à la fin de l'appel ;
 //  - compte la durée réelle (côté serveur) et estime les données consommées ; suspend les nouveaux appels à 95 % du quota.
 // Rien n'est enregistré : ni le son, ni les numéros de téléphone. Les données d'appel (vcall) ne contiennent que les identifiants Speed.
+import { OWNER_UID } from '../../js/config.js';
+// propriétaire : identifiant Firebase fixé (js/config.js) ; les tests de l'émulateur le remplacent par leur compte de test
+const OWNER = () => globalThis.__SPEED_OWNER || OWNER_UID;
 import { idt, gtoken } from '../security/core.js';
 import { rest, enc, sendTo } from '../push/push.js';
 
@@ -55,7 +58,7 @@ async function turnRevoke(env, f, username) {
 
 // ---------- qui peut appeler qui ----------
 const ACTIVE = [0, 1, 2];
-async function staffOf(db, uid) { const a = await db.get('admins/' + uid).catch(() => null); return !!(a && a.active !== false && (a.role === 'owner' || !a.role || (a.perms && (a.perms.support || a.perms.orders || a.perms.clients)))); }
+async function staffOf(db, uid) { const a = await db.get('admins/' + uid).catch(() => null); return !!(a && a.active !== false && ((a.role === 'owner' && uid === OWNER()) || (a.role === 'staff' && a.perms && (a.perms.support || a.perms.orders || a.perms.clients)))); }
 async function restoMember(db, uid, rid) { if (!rid) return false; if (uid === rid) return true; const s = await db.get('staff/' + uid).catch(() => null); return !!(s && s.rid === rid && (s.perms || []).includes('orders')); }
 // rôle de chacun dans la commande : 'c' client, 'p' chauffeur, 'r' restaurant
 async function roleIn(db, o, uid) { return o.cid === uid ? 'c' : o.pid === uid ? 'p' : (o.rid && !String(o.rid).startsWith('sample') && await restoMember(db, uid, o.rid)) ? 'r' : ''; }
@@ -172,7 +175,7 @@ async function cfUsage(env, f, from, to) {
 // test réel (propriétaire seulement) : génère des identifiants TURN de 30 s puis les révoque, et lit la consommation du mois.
 // Aucun secret n'est renvoyé : seulement « ça marche » ou le message d'erreur de Cloudflare.
 export async function connectDiag(env, f, db, me) {
-  const a = await db.get('admins/' + me).catch(() => null); if (!(a && a.active !== false && (a.role === 'owner' || !a.role))) return [403, 'propriétaire seulement'];
+  const a = await db.get('admins/' + me).catch(() => null); if (!(a && a.active !== false && a.role === 'owner' && me === OWNER())) return [403, 'propriétaire seulement'];
   const out = { at: Date.now(), turn: { set: turnReady(env) }, cf: { set: !!(env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) } };
   if (out.turn.set) { try { const T = await turnCreds(env, f, 30); out.turn.ok = true; out.turn.relays = T.iceServers.reduce((n, x) => n + x.urls.length, 0); out.turn.proto = [...new Set(T.iceServers.flatMap(x => x.urls.map(u => u.split(':')[0] + (/transport=tcp/.test(u) ? '/tcp' : /transport=udp/.test(u) ? '/udp' : ''))))]; await turnRevoke(env, f, T.username); out.turn.revoked = true; }
     catch (e) { out.turn.ok = false; out.turn.err = String(e.message).slice(0, 200); } }

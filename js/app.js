@@ -26,6 +26,7 @@ import { initConnect } from './connect.js?v=__V__';
 import { ordTools, CATS, setOrdChange } from './ordtabs.js?v=__V__';
 import { prnCfg, prnSave, prnSupport, printTicket, pairPrinter } from './print.js?v=__V__';
 import { initStoreHome } from './storehome.js?v=__V__';
+import { initInvoices } from './invoices.js?v=__V__';
 try { window.__bm && __bm('modules'); } catch (e) {}
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -103,9 +104,9 @@ Object.assign(T.en, { gvYes: 'Visible in Speed Go: customers can order.', gvNo: 
 Object.assign(T.fr, { mntT: 'Maintenance en cours', mntS: 'Speed revient dans quelques minutes. Merci de votre patience.' });
 Object.assign(T.ar, { mntT: 'صيانة جارية', mntS: 'يعود Speed خلال دقائق. شكراً لصبركم.' });
 Object.assign(T.en, { mntT: 'Maintenance in progress', mntS: 'Speed will be back in a few minutes. Thank you for your patience.' });
-Object.assign(T.fr, { rFinT: 'Finances', rFinS: 'Solde, versements, règlements avec Speed et relevés.', rRevT: 'Avis clients', rTeamT: 'Équipe', rSetT: 'Paramètres', rsbS: 'Portail marchand' });
-Object.assign(T.ar, { rFinT: 'المالية', rFinS: 'الرصيد والسحوبات والتسويات مع Speed والكشوف.', rRevT: 'تقييمات الزبائن', rTeamT: 'الفريق', rSetT: 'الإعدادات', rsbS: 'بوابة التاجر' });
-Object.assign(T.en, { rFinT: 'Finances', rFinS: 'Balance, payouts, settlements with Speed and statements.', rRevT: 'Customer reviews', rTeamT: 'Team', rSetT: 'Settings', rsbS: 'Merchant portal' });
+Object.assign(T.fr, { rFinT: 'Finances', rFinS: 'Solde, ventes de la semaine, factures hebdomadaires et règlements avec Speed.', rRevT: 'Avis clients', rTeamT: 'Équipe', rSetT: 'Paramètres', rsbS: 'Portail marchand' });
+Object.assign(T.ar, { rFinT: 'المالية', rFinS: 'الرصيد ومبيعات الأسبوع والفواتير الأسبوعية والتسويات مع Speed.', rRevT: 'تقييمات الزبائن', rTeamT: 'الفريق', rSetT: 'الإعدادات', rsbS: 'بوابة التاجر' });
+Object.assign(T.en, { rFinT: 'Finances', rFinS: 'Balance, week’s sales, weekly invoices and settlements with Speed.', rRevT: 'Customer reviews', rTeamT: 'Team', rSetT: 'Settings', rsbS: 'Merchant portal' });
 Object.assign(T.fr, { mCombo: 'Menu combiné : contenu', mComboPh: 'ex. Shawarma, Frites, Pepsi', comboIn: 'Comprend', rsT: 'Règlements avec Speed', rsS: 'Commissions Speed sur les commandes payées en espèces, et versements enregistrés par l’équipe Speed. Les commandes payées avec le solde sont réglées automatiquement (voir le solde).', rsDue: 'Commissions dues', rsPaid: 'Déjà réglé', rsBal: 'Reste à régler', rsNone: 'Aucun règlement enregistré.', rsRev: 'annulation' });
 Object.assign(T.ar, { mCombo: 'وجبة مجمّعة: المحتوى', mComboPh: 'مثلاً: شاورما، بطاطا، بيبسي', comboIn: 'تتضمن', rsT: 'التسويات مع Speed', rsS: 'عمولات Speed على الطلبات المدفوعة نقداً، والمبالغ التي سجّلها فريق Speed. الطلبات المدفوعة من الرصيد تُسوّى تلقائياً (انظر الرصيد).', rsDue: 'العمولات المستحقة', rsPaid: 'المسدّد', rsBal: 'الباقي', rsNone: 'لا توجد تسويات مسجّلة.', rsRev: 'إلغاء' });
 Object.assign(T.en, { mCombo: 'Combo meal: contents', mComboPh: 'e.g. Shawarma, Fries, Pepsi', comboIn: 'Includes', rsT: 'Settlements with Speed', rsS: 'Speed commissions on cash orders, and payments recorded by the Speed team. Orders paid with the balance are settled automatically (see the balance).', rsDue: 'Commissions due', rsPaid: 'Settled', rsBal: 'Remaining', rsNone: 'No settlement recorded yet.', rsRev: 'reversal' });
@@ -1096,8 +1097,8 @@ function onPos(lat, lon, x) {
 const ARR = {};
 let lastPros = null, SHR = [], shrStop = null, POSOK = null;
 // espèces : commission due à Speed sur les courses payées en espèces, moins les versements enregistrés par l'équipe ; au-delà de la limite, plus de nouvelles courses
-let CASHS = [], myCashMax = null;
-function cashState() { const due = orders.filter(o => o.pid === UID && o.status === 3 && o.paid !== 'wallet').reduce((a, o) => a + ofBase(o) * comm / 100 * stackF(o), 0), paid = CASHS.reduce((a, x) => a + (+x.amt || 0), 0), lim = myCashMax != null ? myCashMax : +(cfg.cashMax || 0), bal = due - paid; return { bal, lim, over: lim > 0 && bal > lim }; }
+let CASHS = [], RESP = [], myCashMax = null;
+function cashState() { const due = orders.filter(o => o.pid === UID && o.status === 3 && o.paid !== 'wallet').reduce((a, o) => a + ofBase(o) * comm / 100 * stackF(o), 0), paid = CASHS.reduce((a, x) => a + (+x.amt || 0), 0) - RESP.reduce((a, x) => a + (+x.amtC || 0) / 100, 0), lim = myCashMax != null ? myCashMax : +(cfg.cashMax || 0), bal = due - paid; return { bal, lim, over: lim > 0 && bal > lim }; }
 function sendPos(now) {
   const L = live; if (!L) return;
   const act = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2)), vis = [...new Set(act.flatMap(o => [o.cid, o.rid && o.status === 1 ? o.rid : null]).filter(Boolean))].slice(0, 6);
@@ -1393,7 +1394,9 @@ function renderStaff() {
 function renderResto() {
   renderRdlv(); renderRset(); renderPrn(); renderRevs(); renderRSett();
   if (isReg('resto') && sp('stats')) walBox('#rstm', STM.listHtml(rid0(), 'resto'), 's' + lang + STM.key() + orders.filter(o => o.rid === rid0() && o.status === 3).length);
-  if (isReg('resto') && !STF) walBox('#rwal', WAL.proCard(), 'r' + lang + WAL.bal() + JSON.stringify(WALk()));
+  if (isReg('resto') && !STF) { const W = WAL.wds ? WAL.wds() : [];
+    walBox('#rwal', INVC.storeHtml(rid0()) + (W.length ? `<details class="card"><summary>${esc(INVC.t('oldWd'))}</summary><div class="note">${W.slice(0, 12).map(x => `${new Date(x.at).toLocaleDateString(LOC[lang])} · ${esc(eur2(x.amt / 100))} · ${esc(x.status)}`).join('<br>')}</div></details>` : ''),
+      'r' + lang + WAL.bal() + JSON.stringify(WALk()) + INVC.key() + orders.filter(o => o.rid === rid0() && o.status === 3).length + rcomm(rid0())); }
   renderStaff();
   if (isReg('resto') && !STF) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
@@ -1455,7 +1458,7 @@ let lastNew = 0;
 // ---------- Speed Store : accueil, mode cuisine, notifications, catalogue (js/storehome.js) ----------
 let ANNC = null, SHinit = false, SHnew = 0;
 const goRTab = id => { const tb = document.querySelector(`#v-resto .tabs [data-t="${id}"]`); if (tb && tb.getAttribute('aria-selected') !== 'true') tb.click(); };
-const SH = initStoreHome({ lang: () => lang, esc, eur: x => eur(x), rid: () => rid0(), orders: () => orders, rcomm: () => rcomm(rid0()), view: () => view(), loc: () => LOC[lang],
+const SH = initStoreHome({ extra: () => INVC.events(), lang: () => lang, esc, eur: x => eur(x), rid: () => rid0(), orders: () => orders, rcomm: () => rcomm(rid0()), view: () => view(), loc: () => LOC[lang],
   resto: () => ({ ...(restos.find(r => r.id === rid0()) || {}), ...rme }), rmenu: () => rme.menu, status: () => restoSt, announce: () => ANNC, mImg: m => mImg(m),
   owner: () => (acct && acct.resto && acct.resto.fn) || '', toLocal: p => (+p || 0) * R(), go: id => goRTab(id),
   setPrice: (id, v) => { if (STF && !sp('menu')) return; const m = rme.menu.find(x => x.id === id); if (!m || !(v > 0)) return; m.p = +(v / R()).toFixed(4); saveResto(); renderResto(); },
@@ -1645,7 +1648,7 @@ function renderPartner() {
   document.title = (ptnKind === 'store' ? 'Speed Store' : 'Speed Driver') + ' – ' + (lang === 'ar' ? 'السويداء' : 'Soueïda');
 }
 // ---------- portail d'administration ----------
-const ADMIN = initAdmin({ connect: () => ({ on: () => CXON(), call: (id, name) => CX && CX.call({ sup: id, name }), cfg: () => CXC }), cfg: () => cfg, uid: () => UID, $, $$, esc, t, eur, nm, T, P, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
+const ADMIN = initAdmin({ inv: () => INVC, connect: () => ({ on: () => CXON(), call: (id, name) => CX && CX.call({ sup: id, name }), cfg: () => CXC }), cfg: () => cfg, uid: () => UID, $, $$, esc, t, eur, nm, T, P, SV, SKS, lang: () => lang, store: () => store, comm: () => comm, rcomm, stm: () => STM, orders: () => orders, pros: () => pros, restos: () => restos, put, rerender: () => { if (view() === 'admin') renderAdmin(); } });
 const WAL = initWallet({ $, esc, eur2: n => eur2(n), lang: () => lang, store: () => store, comm: () => comm, rcomm, isSample: r => isSample(r), orders: () => orders, SUP: () => SUP, view: () => view(),
   clientName: () => { const c = (acct && acct.client) || {}; return ((c.fn || '') + ' ' + (c.ln || '')).trim() || (lockedId('pro') || lockedId('resto') || {}).name || ''; },
   clientPhone: () => ((acct && acct.client) || {}).ph || (lockedId('pro') || lockedId('resto') || {}).phone || (store && store.email && store.email.endsWith(TELDOM) ? '0' + store.email.slice(0, -TELDOM.length) : (store && store.email) || ''),
@@ -1681,6 +1684,14 @@ const FLEET = initFleet({ rate: () => R(), $, esc, t, native: NATIVE, lang: () =
   state: () => { if (!store || acct === null) return 'auth'; if (store.anon && !store.isAdmin) return 'auth'; return store.isAdmin || !roleOk('fleet') ? 'wrong' : 'ok'; },
   authHtml: am => authHtml(am), stmHtml: people => STM.adminHtml(people),
   wrongHtml: () => `<div class="pend"><div class="pendico">🔒</div><h2>${esc(t('wrongT'))}</h2><p class="note">${esc(store && store.isAdmin ? t('wrongA') : t('wrongS', (T[lang].roleN || T.fr.roleN)[acctRole()], (T[lang].roleN || T.fr.roleN).fleet))}</p>${store && store.isAdmin ? '' : `<div class="note">${esc(idShow(store && store.email))}</div>`}<button class="pri" data-acc-out style="min-height:54px">${esc(t('wrongOut'))}</button></div>` });
+// Facturation hebdomadaire (Speed Store › Finances et Speed Admin › Facturation hebdomadaire) : un seul module, un seul calcul
+const INVC = initInvoices({ esc, lang: () => lang, store: () => store, money: n => eur2(n), moneyDoc: n => eur2(n).replace('ل.س', 'SYP'), syp: n => Math.round((+n || 0) * (+cfg.rate || 1) * OLD).toLocaleString('fr-FR') + ' SYP', usd: n => '$' + (Math.round((+n || 0) * 100) / 100).toFixed(2), orders: () => orders, rate: () => rcomm(rid0()), balC: () => WAL.bal(),
+  native: () => NATIVE ? o => CAP.nativePromise('SpeedLocation', 'savePdf', o) : null, uid: () => UID, name: () => (store && store.admin && (store.admin.name || store.admin.em)) || '',
+  can: p => !!(store && store.isAdmin && ADMIN.can(p)), restos: () => restos, priv: id => ADMIN.priv ? ADMIN.priv(id) : {}, place: id => id ? nm(id) : '', tarifs: () => cfg || {},
+  resp: () => ADMIN.resp ? ADMIN.resp() : [], wals: () => ADMIN.wals ? ADMIN.wals() : [], wds: () => ADMIN.wdsAll ? ADMIN.wdsAll() : [], cash: () => ADMIN.cashAll ? ADMIN.cashAll() : [],
+  billing: () => ADMIN.billing ? ADMIN.billing() : null, ordersFrom: () => ADMIN.ordersFrom ? ADMIN.ordersFrom() : 0, walC: rid => ADMIN.walC ? ADMIN.walC(rid) : 0,
+  walFresh: async rid => { const w = await store.get('wallets', rid).catch(() => null); return (w && +w.bal) || 0; }, push: (type, id) => pushEv(type, id), pdfStub: !!window.__pdfStub,
+  rerender: () => { if (view() === 'resto') { renderResto(); try { SH.render(); } catch (e) {} } else if (view() === 'admin') renderAdmin(); } });
 const WALk_ = 0; const WALk = () => (WAL.wds ? WAL.wds() : []).map(x => x.status);
 function walBox(id, html, key) {
   const el = $(id); if (!el || el.dataset.k === key) return;
@@ -1860,7 +1871,9 @@ document.addEventListener('click', async e => {
   if (a === 'rhand') {
     const v = ($('#hc-' + id).value || '').trim(), c = RC[id];
     if (!c || !c.pcode || v !== String(c.pcode)) { $('#he-' + id).textContent = t('badCode'); $('#hc-' + id).focus(); return; }
-    put('orders', id, { rstatus: 'picked' }, true);
+    // commande annulée entre-temps : ne jamais la marquer « remise au livreur » (évite les notifications contradictoires)
+    const o0 = orders.find(x => x.id === id) || {}; if (o0.status === -1) { $('#he-' + id).textContent = t('cancelled'); return; }
+    put('orders', id, { rstatus: 'picked', ts: { ...(o0.ts || {}), pk: Date.now() } }, true);
   }
   if (a === 'scanqr') { scanQR(id); return; }
   if (a === 'tshare') { const o = orders.find(x => x.id === id); if (!o) return; b.disabled = true;
@@ -2330,6 +2343,10 @@ $('#scqr').addEventListener('change', async e => {
 $$('[data-sc]').forEach(i => i.addEventListener('change', () => { SUP = { ...SUP, [i.dataset.sc]: i.value.trim().slice(0, 80) }; delete SUP.id; put('config', 'support', SUP); renderSupport(); WAL.refresh(); }));
 $('#blk').addEventListener('change', () => { cfg.blk = $('#blk').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 300); put('config', 'tarifs', { ...cfg, comm }); render(); });
 $('#stackp').addEventListener('change', () => { const v = +$('#stackp').value; if (v >= 10 && v <= 100) { cfg.stackPct = v; put('config', 'tarifs', { ...cfg, comm }); } });
+const commLog = (k, from, v, rid) => { if (!store || !store.isAdmin || from === v) return; store.put('commlog', 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { k, from: from ?? null, v: v ?? null, ...(rid ? { rid } : {}), at: Date.now(), by: UID }).catch(e => console.warn('commlog', e)); };
+let commWas = null; $('#rcomm').addEventListener('focus', () => { commWas = cfg.rcomm ?? null; }); $('#rcomm').addEventListener('change', () => { const v = +$('#rcomm').value; if (v >= 0 && v <= 50) commLog('rcomm', commWas, v); commWas = v; });
+let commWas2 = null; $('#comm').addEventListener('focus', () => { commWas2 = comm; }); $('#comm').addEventListener('change', () => commLog('comm', commWas2, Math.min(50, Math.max(0, +$('#comm').value || 0))));
+window.__commLog = commLog;
 $('#rcomm').addEventListener('input', () => { const v = +$('#rcomm').value; if (v >= 0 && v <= 50) { cfg.rcomm = v; put('config', 'tarifs', { ...cfg, comm }); render(); } });
 $('#comm').addEventListener('input', () => { comm = Math.min(50, Math.max(0, +$('#comm').value || 0)); ls.set('osgo-comm', comm); put('config', 'tarifs', { ...cfg, comm }); render(); });
 
@@ -2506,7 +2523,7 @@ route_();
   sync(true, store.mode === 'demo' ? 'demo' : 'syncFb');
   store.watch('orders', [['cid', '==', UID]], d => { W.mine = d; mergeOrders(); });
   // missions libres : lisibles seulement par un chauffeur validé (règle Firestore) → écoute lancée à la validation
-  window.__speedOpenWatch = () => { if (!offStop && proSt === 'approved') { offStop = store.watch('orders', [['disp.pid', '==', UID]], d => { W.offd = d; mergeOrders(); }); store.watch('cashset', [['who', '==', UID]], d => { CASHS = d || []; renderPro(); }); } nearTick(); }; window.__speedOpenWatch();
+  window.__speedOpenWatch = () => { if (!offStop && proSt === 'approved') { offStop = store.watch('orders', [['disp.pid', '==', UID]], d => { W.offd = d; mergeOrders(); }); store.watch('cashset', [['who', '==', UID]], d => { CASHS = d || []; renderPro(); }); store.watch('refresp', [['who', '==', UID]], d => { RESP = d || []; renderPro(); }); } nearTick(); }; window.__speedOpenWatch();
   store.watch('orders', [['pid', '==', UID]], d => { W.pro = d; mergeOrders(); });
   // équipe : commandes des 90 derniers jours (plus ancien : exports et relevés), au lieu de « tout » limité à 300
   if (store.isAdmin && (ADMIN.canR('orders') || ADMIN.canR('finance'))) { store.watch('orders', [['createdAt', '>=', Date.now() - 90 * 864e5]], d => { W.all = d; window.__admOrdAt = Date.now(); mergeOrders(); }, 20000);

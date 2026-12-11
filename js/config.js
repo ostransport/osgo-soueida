@@ -59,3 +59,6 @@ export const DEMO_ADMIN = { email: 'admin@osgo.demo', passSha256: '020e769ef9405
 export const TOPUP_URL = 'https://speed-topup.maherkareeshe.workers.dev';
 // service de sécurité des comptes (confirmation d'e-mail, mot de passe oublié) : noreply@speedsweida.com
 export const SEC_URL = 'https://speed-security.maherkareeshe.workers.dev';
+// Identifiant Firebase unique (UID) du propriétaire de Speed : le même que dans firestore.rules (ownerUid).
+// Seul ce compte, avec le rôle « owner », a tous les droits dans Speed Admin.
+export const OWNER_UID = 'fR2BDxSjx6hP5JDmZs4l9LXd7Ws1';

@@ -28,7 +28,7 @@ export function initDesk(root, ctx) {
   const conv = () => S.convs.find(c => c.id === S.sel) || null;
   // nom public de l'agent (Speed Admin › Équipe) : jamais l'adresse e-mail, ni dans l'écran, ni dans les données lues par l'utilisateur
   const meName = () => pubName(ctx.me() || {});
-  const isAgent = a => a && a.active !== false && (a.role === 'owner' || !a.role || (a.perms && (a.perms.support || a.perms.orders || a.perms.clients)));
+  const isAgent = a => a && a.active !== false && (a.role === 'owner' || (a.role === 'staff' && a.perms && (a.perms.support || a.perms.orders || a.perms.clients)));
   // liste des agents autorisés à recevoir une conversation : fiches de présence + équipe (propriétaire), sans doublon
   const team = () => { const m = new Map(); (S.agents || []).forEach(a => m.set(a.id, { id: a.id, name: safeName(a.name) || T('team'), on: isOn(a) }));
     (ctx.staff ? ctx.staff() : []).filter(isAgent).forEach(a => { if (!m.has(a.id)) m.set(a.id, { id: a.id, name: pubName(a), on: false }); else if (!safeName((S.agents.find(x => x.id === a.id) || {}).name)) m.get(a.id).name = pubName(a); });
