@@ -5,8 +5,8 @@
 // Pas de double facturation : chaque facture est créée avec la condition « n'existe pas encore » (sinon ignorée).
 // Coût : 1 lecture du repère par passage dans la fenêtre du lundi (au plus ~170 par semaine) + une seule lecture des commandes de la semaine.
 import { computeInvoice, weekStart, invId, rateOf, DAY, TZ } from '../../js/invcalc.js';
-import { gtoken, fsdb, PROJECT } from '../security/core.js';
-import { enc, dec } from '../push/push.js';
+import { gtoken, PROJECT } from '../security/core.js';
+import { enc, dec, rest } from '../push/push.js';
 import { PLD } from '../../js/places.js';
 const PN = Object.fromEntries(PLD.map(([id, fr, ar]) => [id, fr + ' · ' + ar]));
 
@@ -16,10 +16,14 @@ const SELLER0 = { name: 'Speed', addr: 'Soueïda, Syrie', ph: '', em: 'support@s
 export async function runInvoices(env, deps = {}) {
   const f = deps.fetch || fetch, now = deps.now || Date.now();
   if (!deps.force && !inWindow(now)) return { skipped: 'hors fenêtre' };
-  const db = fsdb(env, f), wk = weekStart(now) - 7 * DAY;
-  if (await db.get('invgen/' + wk)) return { skipped: 'déjà fait', wk };
-  const base = env.FS_BASE || `https://firestore.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/databases/(default)/documents`;
+  // lecture / écriture avec cartes et listes complètes (lignes, coordonnées, ajustements)
+  const R = rest(env, f), base = env.FS_BASE || `https://firestore.googleapis.com/v1/projects/${env.PROJECT || PROJECT}/databases/(default)/documents`, root = base.replace(/^https?:\/\/[^/]+\/v1\//, '');
   const H = { Authorization: 'Bearer ' + await gtoken(env, f), 'Content-Type': 'application/json' };
+  const db = { get: async p => { const d = await R.get(p); return d ? { data: d } : null; },
+    commit: async W => { const r = await f(base.replace(/\/documents$/, '/documents:commit'), { method: 'POST', headers: H, body: JSON.stringify({ writes: W.map(w => ({ update: { name: `${root}/${w.path}`, fields: Object.fromEntries(Object.entries(w.data).map(([k, v]) => [k, enc(v)])) }, ...(w.pre ? { currentDocument: w.pre } : {}) })) }) });
+      if (!r.ok) throw new Error('écriture refusée ' + r.status); } };
+  const wk = weekStart(now) - 7 * DAY;
+  if (await db.get('invgen/' + wk)) return { skipped: 'déjà fait', wk };
   // commandes terminées pendant la semaine (une seule requête, filtre sur la date de fin)
   const q = { structuredQuery: { from: [{ collectionId: 'orders' }], where: { compositeFilter: { op: 'AND', filters: [
     { fieldFilter: { field: { fieldPath: 'doneAt' }, op: 'GREATER_THAN_OR_EQUAL', value: enc(wk) } },
