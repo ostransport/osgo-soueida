@@ -1,0 +1,28 @@
+# Vérification de Speed Store sur 4 formats d'appareil × 3 langues × 2 thèmes, avec Chromium (Android, ordinateur)
+# et WebKit (moteur de Safari, comme sur iPhone). Mode démonstration : jamais la vraie base. Ne publie rien.
+name: Vérifier Speed Store sur appareils
+on:
+  push:
+    branches: ['verif/store-appareils']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  devices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright==1.63.0 && python -m playwright install --with-deps ${{ matrix.engine }} > /dev/null
+      - name: Store (accueil, cuisine, notifications, catalogue) × appareils × langues × thèmes
+        env: { ENGINE: '${{ matrix.engine }}' }
+        run: python tests/e2e/run.py tstoredev
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'captures-${{ matrix.engine }}', path: '/tmp/stdev-*.png', retention-days: 7 }
