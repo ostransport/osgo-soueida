@@ -1,6 +1,7 @@
 // Tests des règles Firestore (portefeuille, verrouillage des infos) : lancés sur GitHub Actions avec l'émulateur
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
 let pass = 0, fail = 0;
 async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFails(p)); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n')[0]); } }
@@ -255,6 +256,13 @@ await t('order adds 1 to its hour (first)', cli.doc('demand/h13').set({ n: 1 }),
 await t('order adds 1 to its hour', cli.doc('demand/h13').set({ n: 2 }), true);
 await t('new hour starts at 1', drv.doc('demand/h7').set({ n: 1 }), true);
 await t('cannot jump the counter', cli.doc('demand/h13').set({ n: 50 }), false);
+// numéros de commande : 100 compteurs répartis, chacun n'avance que d'un cran
+await t('order number shard: first use starts at 0', cli.doc('counters/o42').set({ n: 0 }), true);
+await t('order number shard: +1', cli.doc('counters/o42').update({ n: 1 }), true);
+await t('order number shard: cannot jump', cli.doc('counters/o42').update({ n: 7 }), false);
+await t('order number shard: only o00 … o99', cli.doc('counters/x1').set({ n: 0 }), false);
+await t('order number shard: no extra field', cli.doc('counters/o43').set({ n: 0, x: 1 }), false);
+await t('order number shard: an anonymous visitor cannot read', env.unauthenticatedContext().firestore().doc('counters/o42').get(), false);
 await t('no other fields', cli.doc('demand/h13').set({ n: 3, x: 1 }), false);
 await t('no other docs', cli.doc('demand/z').set({ n: 1 }), false);
 await t('anyone can read demand', drv.doc('demand/h13').get(), true);
@@ -446,7 +454,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-20').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-23').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -743,6 +751,50 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('photo message still allowed', cli.doc('chats/cx1_res_c/msgs/m8').set({ from: 'cli', txt: '', at: 6, att: { fid: 'f1', kind: 'img' } }), true);
   await t('only the settings team changes Speed Connect settings', cli.doc('config/connect').set({ on: true, max: 999 }), false);
   await W(d => d.doc('config/connect').delete());
+}
+
+// --- sécurité financière (audit décembre 2026) : chaque attaque trouvée doit être refusée ---
+{ const W = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
+  await W(async d => { await d.doc('orders/fx1').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, service: 'taxi', pname: 'Karim A' });
+    await d.doc('orders/fx2').set({ cid: 'cli', status: 0, total: 12.5, km: 10, service: 'taxi', tried: [] });
+    await d.doc('orders/fx3').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 3, rstatus: 'picked', total: 15, sub: 12, fee: 3, service: 'food' });
+    await d.doc('orders/fx4').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 1, total: 15, sub: 12, fee: 3, service: 'food', rstatus: 'ready' });
+    await d.doc('orders/fx5').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, km: 10, service: 'taxi', from: 'soueida-centre', fromPos: { lat: 32.70, lon: 36.56 }, to: 'shahba' }); });
+  const neg = { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: 2, total: 1.6, rid: 'sample1', sub: -10000, tried: [] };
+  await t('ATTACK refused: order with a negative sub-total', mko(cli, 'cli', 'fxa', neg), false);
+  await t('ATTACK refused: discount without a promo code', mko(cli, 'cli', 'fxb', { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: 2, total: 0, cdisc: 10, tried: [] }), false);
+  await t('ATTACK refused: negative distance', mko(cli, 'cli', 'fxc', { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: -50, total: 0.1, tried: [] }), false);
+  await t('ATTACK refused: client takes the driver slot of an accepted order', cli.doc('orders/fx1').update({ pid: 'cli' }), false);
+  await t('ATTACK refused: client renames the driver of an accepted order', cli.doc('orders/fx1').update({ pname: 'X' }), false);
+  await t('ATTACK refused: client lowers the price before acceptance', cli.doc('orders/fx2').update({ total: 0.01 }), false);
+  await t('client may still raise his offer before acceptance', cli.doc('orders/fx2').update({ total: 14 }), true);
+  await t('client may still cancel before acceptance', cli.doc('orders/fx2').update({ status: -1 }), true);
+  await t('ATTACK refused: new destination with a fake distance (km 0)', cli.doc('orders/fx5').update({ to: 'shahba', toPos: { lat: 32.85, lon: 36.63 }, km: 0, total: 1.0, dchg: 1, dchgAt: 1 }), false);
+  await W(d => d.doc('orders/fx6').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, km: 10, service: 'taxi', from: 'soueida-centre', to: 'shahba' }));
+  await t('ATTACK refused: village pickup, new destination dividing the price', cli.doc('orders/fx6').update({ to: 'x', toPos: { lat: 32.71, lon: 36.57 }, km: 0.1, total: 1.2, dchg: 1, dchgAt: 1 }), false);
+  await t('new destination with the real distance accepted', cli.doc('orders/fx5').update({ to: 'shahba', toPos: { lat: 32.85, lon: 36.63 }, km: 19, total: 20, dchg: 1, dchgAt: 1 }), true);
+  await t('ATTACK refused: restaurant cancels a delivered order', res.doc('orders/fx3').update({ status: -1 }), false);
+  await t('restaurant may still cancel before pickup', res.doc('orders/fx4').update({ status: -1, rstatus: 'rejected' }), true);
+  await W(d => d.doc('orders/fx4').update({ status: 1, rstatus: 'ready' }));
+  await W(d => d.doc('wallets/cli').set({ bal: 5000 }, { merge: true }));
+  const payX = (oid, amt, sh, fee, bal) => { const b = cli.batch(); b.set(cli.doc('tx/' + oid), { cid: 'cli', oid, amt, sh, to: Object.keys(sh), fee, c: 10, cl: {}, at: 4 }); b.set(cli.doc('wallets/cli'), { bal, op: 'pay', ref: oid, at: 4 }, { merge: true }); b.set(cli.doc('orders/' + oid), { paid: 'wallet' }, { merge: true }); return b.commit(); };
+  await t('ATTACK refused: wallet payment that leaves out the restaurant', payX('fx4', 1500, { drv: 1350 }, 150, 3500), false);
+  await t('ATTACK refused: driver raises his own cash-debt limit', drv.doc('pros/drv').update({ cashMax: 999999 }), false);
+}
+
+// --- photos des plats hors de la fiche restaurant (mimg/{sha256}) ---
+{ const img = 'data:image/webp;base64,' + 'UklGRkAAAABXRUJQVlA4'.repeat(50), h = createHash('sha256').update(img).digest('hex'), now = Date.now();
+  const other = 'data:image/jpeg;base64,/9j/4AAQ', ho = createHash('sha256').update(other).digest('hex');
+  await t('restaurant stores a dish photo under its content hash', res.doc('mimg/' + h).set({ d: img, rid: 'res', at: now }), true);
+  await t('anyone reads a dish photo', env.unauthenticatedContext().firestore().doc('mimg/' + h).get(), true);
+  await t('dish photos cannot be listed', cli.collection('mimg').get(), false);
+  await t('a dish photo cannot be replaced', res.doc('mimg/' + h).set({ d: img, rid: 'res', at: now + 1 }), false);
+  await t('the id must be the hash of the photo', res.doc('mimg/' + ho).set({ d: img, rid: 'res', at: now }), false);
+  await t('a client cannot store photos', cli.doc('mimg/' + ho).set({ d: other, rid: 'cli', at: now }), false);
+  await t('a restaurant cannot store a photo for another restaurant', thief.doc('mimg/' + ho).set({ d: other, rid: 'res', at: now }), false);
+  await t('only images are accepted', res.doc('mimg/' + createHash('sha256').update('data:text/html;base64,PGI+').digest('hex')).set({ d: 'data:text/html;base64,PGI+', rid: 'res', at: now }), false);
+  await t('no extra fields on a dish photo', res.doc('mimg/' + ho).set({ d: other, rid: 'res', at: now, x: 1 }), false);
+  await t('a restaurant employee with « menu » stores a photo', as('stfm').doc('mimg/' + ho).set({ d: other, rid: 'res', at: now }), true);
 }
 
 console.log(`\n${pass} OK, ${fail} FAIL`);

@@ -1,5 +1,5 @@
 rules_version = '2';
-// VERSION DES RÈGLES : 2026-12-20 (la même date doit apparaître sur speedsweida.com/rules.html)
+// VERSION DES RÈGLES : 2026-12-23 (la même date doit apparaître sur speedsweida.com/rules.html)
 // Règles de sécurité Speed.
 // - Chaque téléphone est connecté de façon anonyme (un identifiant unique).
 // - L'équipe d'administration se connecte par e-mail + mot de passe et doit avoir un document admins/{uid} :
@@ -42,8 +42,13 @@ service cloud.firestore {
       function cty(o) { return exists(/databases/$(db)/documents/config/cities) ? get(/databases/$(db)/documents/config/cities).data.get(o.get('from', '-'), {}) : {}; }
       function ctf(o, k, d) { return cty(o).get(k, null) is number ? cty(o).get(k, 0) : tf(k, d); }
       function cityOn(o) { return cty(o).get('on', true) != false; }
+      // (sécurité financière) aucun montant négatif ; réduction « cdisc » seulement avec un vrai code promo ;
+      // code promo réservé aux comptes inscrits (un compte anonyme créé à la chaîne ne peut pas le réutiliser)
+      function amtOk(o) { return o.get('sub', 0) is number && o.get('sub', 0) >= 0 && o.get('fee', 0) is number && o.get('fee', 0) >= 0
+          && o.get('km', 0) is number && o.get('km', 0) >= 0 && o.get('cdisc', 0) is number && o.get('cdisc', 0) >= 0
+          && (('cpn' in o) || o.get('cdisc', 0) == 0) && (!('cpn' in o) || request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous'); }
       function priceOk(o) { let km = o.get('km', 0); let tip = o.get('tip', 0); let tot = o.total + o.get('cdisc', 0) - tip;
-        return cdOk(o) && cityOn(o) && tip is number && tip >= 0 && tip <= o.total * 0.2 && (o.get('service', '') != 'taxi' || tot >= (ctf(o, 'tb', 1) + ctf(o, 'tk', 0.35) * km) * 0.9 - 0.05)
+        return amtOk(o) && cdOk(o) && cityOn(o) && tip is number && tip >= 0 && tip <= o.total * 0.2 && (o.get('service', '') != 'taxi' || tot >= (ctf(o, 'tb', 1) + ctf(o, 'tk', 0.35) * km) * 0.9 - 0.05)
             && (o.get('service', '') != 'food' || (o.fee is number && o.sub is number && o.fee >= (ctf(o, 'fb', 0.5) + ctf(o, 'fk', 0.15) * km) * 0.9 - 0.05
                                          && tot >= o.sub + o.fee - 0.05 && tot <= o.sub + o.fee + 0.05)); }
       function myFleet() { return get(/databases/$(db)/documents/pros/$(me())).data.get('fleet', ''); }
@@ -81,14 +86,17 @@ service cloud.firestore {
         || (authed() && resource.data.cid == me() && changes(['status','pid','pname','pveh','pav','total','rating','disp','tried','paid','offer','rev','appt'])
             // rendez-vous Speed Pro : seulement la date proposée dans le devis choisi
             && (request.resource.data.get('appt', 0) == resource.data.get('appt', 0) || (resource.data.status == 0 && request.resource.data.status == 1 && request.resource.data.appt == get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.get('when', -1)))
-            && (resource.data.status == 0 || request.resource.data.get('total', 0) == resource.data.get('total', 0))
+            && (request.resource.data.get('total', 0) == resource.data.get('total', 0)
+                || (resource.data.status == 0 && (request.resource.data.status == 1 || (request.resource.data.total is number && request.resource.data.total >= resource.data.total))))
             // le client annule, ou choisit une vraie offre (même prestataire, même prix) ; il ne peut ni terminer ni attribuer lui-même
             && (request.resource.data.status == resource.data.status || (request.resource.data.status == -1 && resource.data.status == 0)
                 || (resource.data.status == 0 && request.resource.data.status == 1
                     && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.oid == id
                     && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.pid == request.resource.data.pid
                     && get(/databases/$(db)/documents/offers/$(request.resource.data.offer)).data.price == request.resource.data.total))
-            && (request.resource.data.get('pid', '') == resource.data.get('pid', '') || request.resource.data.status == 1)
+            && ((request.resource.data.get('pid', '') == resource.data.get('pid', '') && request.resource.data.get('pname', '') == resource.data.get('pname', '')
+                 && request.resource.data.get('pveh', 0) == resource.data.get('pveh', 0) && request.resource.data.get('pav', '') == resource.data.get('pav', ''))
+                || (resource.data.status == 0 && request.resource.data.status == 1))
             && (request.resource.data.get('rating', 0) == resource.data.get('rating', 0) || (resource.data.status == 3 && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5))
             && (request.resource.data.get('paid', '') == resource.data.get('paid', '')
                 || (request.resource.data.paid == 'wallet' && existsAfter(/databases/$(db)/documents/tx/$(id)))))
@@ -114,7 +122,7 @@ service cloud.firestore {
         || (authed() && resource.data.get('pid', '') == me() && changes(['fleet']) && request.resource.data.fleet == myFleet())
         // le restaurant accepte, refuse ou signale « prêt »
         || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && changes(['rstatus','prep','prepAt','status','rreason','rrtxt','ts'])
-            && (!('rrtxt' in request.resource.data) || (request.resource.data.rrtxt is string && request.resource.data.rrtxt.size() <= 120)) && (request.resource.data.status == resource.data.status || request.resource.data.status == -1)
+            && (!('rrtxt' in request.resource.data) || (request.resource.data.rrtxt is string && request.resource.data.rrtxt.size() <= 120)) && (request.resource.data.status == resource.data.status || (request.resource.data.status == -1 && resource.data.status in [0, 1]))
             && request.resource.data.get('prep', 0) <= 45)
         // le restaurant (ou son employé « orders ») envoie la commande acceptée au livreur le plus proche (comme l'appli du client)
         || (authed() && (resource.data.get('rid', '') == me() || stf(resource.data.get('rid', ''), 'orders')) && resource.data.status == 0
@@ -140,6 +148,11 @@ service cloud.firestore {
         || (authed() && resource.data.cid == me() && resource.data.status in [1, 2] && resource.data.get('service', '') == 'taxi' && resource.data.get('paid', '') != 'wallet'
             && changes(['to','toPos','km','total','dchg','dchgAt']) && request.resource.data.dchg == resource.data.get('dchg', 0) + 1 && request.resource.data.dchg <= 5
             && request.resource.data.km is number && request.resource.data.km >= 0 && request.resource.data.total is number
+            && ((resource.data.get('fromPos', null) != null && request.resource.data.get('toPos', null) != null
+                 && request.resource.data.km >= math.sqrt(math.pow((request.resource.data.toPos.lat - resource.data.fromPos.lat) * 111.2, 2)
+                                                       + math.pow((request.resource.data.toPos.lon - resource.data.fromPos.lon) * 93.6, 2)) * 0.95 - 0.2)
+                // départ choisi par village (sans GPS) : distance non vérifiable ici → baisse limitée à 30 % par changement (5 au plus, le chauffeur voit le nouveau prix)
+                || request.resource.data.total >= resource.data.total * 0.7)
             && request.resource.data.total - request.resource.data.get('tip', 0) - request.resource.data.get('wfee', 0) + request.resource.data.get('cdisc', 0)
                >= (tf('tb', 1) + tf('tk', 0.35) * request.resource.data.km) * 0.9 - 0.05)
         // le chauffeur choisi fait avancer sa mission
@@ -418,6 +431,12 @@ service cloud.firestore {
       }
     }
     // Compteur des numéros de commande : 000 → 999 puis 000 (chacun ne peut qu'avancer d'un cran)
+    // 100 compteurs répartis (o00 … o99) : chacun ne peut qu'avancer d'un cran (0 → 99 puis 0)
+    match /counters/{cid} {
+      allow read: if authed() && cid.matches('o[0-9][0-9]');
+      allow create: if authed() && cid.matches('o[0-9][0-9]') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 0;
+      allow update: if authed() && cid.matches('o[0-9][0-9]') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == (resource.data.n + 1) % 100;
+    }
     match /counters/orders {
       allow read: if authed();
       allow create: if authed() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 0;
@@ -450,7 +469,8 @@ service cloud.firestore {
       function fleetOk(d) { return d.get('fleet', '') == resource.data.get('fleet', '') || d.get('fleet', '') == ''
                                    || get(/databases/$(db)/documents/fleetcodes/$(d.get('fleetCode', '-'))).data.fleet == d.fleet; }
       allow update: if can('drivers') || (authed() && uid == me() && request.resource.data.status == resource.data.status
-                        && request.resource.data.get('name', '') == resource.data.get('name', '') && fleetOk(request.resource.data))
+                        && request.resource.data.get('name', '') == resource.data.get('name', '') && fleetOk(request.resource.data)
+                        && request.resource.data.get('cashMax', null) == resource.data.get('cashMax', null))
                     || (authed() && resource.data.get('fleet', '') == me() && changes(['fleet', 'fleetName', 'fleetCode', 'fleetVeh'])
                         && request.resource.data.get('fleet', '') in ['', me()])
                     // employé de la flotte (droit « drivers ») : seulement le véhicule attribué
@@ -611,6 +631,21 @@ service cloud.firestore {
                         && request.resource.data.get('menu', []).size() <= 60);
       allow delete: if can('restos');
     }
+    // Photos des plats, hors de la fiche restaurant (économie de lectures et de transfert) :
+    // l'identifiant EST l'empreinte SHA-256 du contenu → une photo ne peut ni être modifiée ni remplacée par une autre.
+    // Lecture publique une par une (pas de liste) ; seul le restaurant (ou son employé « menu », ou l'équipe) en ajoute.
+    match /mimg/{h} {
+      allow get: if true;
+      allow create: if authed() && h.matches('[0-9a-f]{64}')
+                    && request.resource.data.keys().hasOnly(['d', 'rid', 'at'])
+                    && request.resource.data.d is string && request.resource.data.d.size() <= 200000
+                    && request.resource.data.d.matches('data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+')
+                    && hashing.sha256(request.resource.data.d).toHexString().lower() == h
+                    && request.resource.data.rid is string && request.resource.data.at is int
+                    && ((request.resource.data.rid == me() && exists(/databases/$(db)/documents/restos/$(me())))
+                        || stf(request.resource.data.rid, 'menu') || can('restos'));
+      allow delete: if can('restos');
+    }
     // Alertes zones fermées : la personne crée une alerte à son nom, seule l'équipe la lit et la marque vue
     match /alerts/{id} {
       allow create: if authed() && request.resource.data.uid == me() && request.resource.data.seen == false
@@ -688,7 +723,8 @@ service cloud.firestore {
           && d.sh.keys().hasAll([o.pid]) && d.sh.keys().hasOnly([o.pid, o.get('rid', '-')]) && d.to.toSet() == d.sh.keys().toSet()
           && d.cl.size() == 0 && d.fee is int && d.fee >= 0
           && d.sh[o.pid] is int && d.sh[o.pid] >= 0 && d.sh[o.pid] + d.sh.get(o.get('rid', '-'), 0) + d.fee == d.amt
-          && (!(o.get('rid', '-') in d.sh) || (d.sh[o.rid] is int && d.sh[o.rid] >= o.get('sub', 0) * (100 - rcm()) - 1 && d.sh[o.rid] <= o.get('sub', 0) * (100 - rcm()) + 1))
+          && (o.get('rid', '') == '' || o.rid.matches('sample.*') || o.rid in d.sh)
+          && (!(o.get('rid', '-') in d.sh) || (d.sh[o.rid] is int && d.sh[o.rid] >= 0 && d.sh[o.rid] >= o.get('sub', 0) * (100 - rcm()) - 1 && d.sh[o.rid] <= o.get('sub', 0) * (100 - rcm()) + 1))
           // pourboire : 100 % au chauffeur, sans commission
           && d.fee >= (d.amt - (o.get('rid', '-') in d.sh ? o.get('sub', 0) * 100 : 0) - o.get('tip', 0) * 100) * cmm() / 100 + (o.get('rid', '-') in d.sh ? o.get('sub', 0) * rcm() : 0) - 2
           && wal().ref == oid && wal().op == 'pay';
@@ -832,7 +868,7 @@ service cloud.firestore {
     }
     // marqueur de version : l'admin vérifie que les règles publiées sont les dernières (lecture refusée = règles anciennes)
     match /rulesv/{v} {
-      allow get: if v == '2026-12-20';
+      allow get: if v == '2026-12-23';
     }
     // ---------- Speed Connect : appels audio (le serveur crée et termine les appels ; jamais de son enregistré) ----------
     match /vcall/{id} {

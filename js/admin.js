@@ -10,6 +10,7 @@ import { sortOrders } from './ordtabs.js?v=__V__';
 import { initConnectAdmin } from './connectadmin.js?v=__V__';
 import { initDispatchAdmin } from './dispatchadmin.js?v=__V__';
 import { TOPUP_URL, SEC_URL } from './config.js?v=__V__';
+import { estimate as costEst, activity as costAct, budget as costBud, alerts as costAlerts } from './costs.js?v=__V__';
 
 export function initAdmin(ctx) {
   const { $, $$, esc, t, eur, nm, T, SV, SKS } = ctx;
@@ -164,12 +165,28 @@ export function initAdmin(ctx) {
       <section class="apanel"><h3>🕘 ${esc(t('sc_log'))} (${Lg.length})</h3>${chips('secl', [['all', t('all')], ['verify', t('sc_fv')], ['reset', t('sc_fr')], ['bad', t('sc_fb')]])}
       ${lg.length ? `<div class="scroll"><table class="stack"><tbody>${lg.map(x => `<tr class="${bad(x.op) ? 'warnrow' : ''}"><td class="note">${esc(fdt(x.at))}</td><td>${bad(x.op) ? '⚠️ ' : ''}${esc(opL[x.op] || x.op)}</td><td dir="ltr">${esc(x.em || '')}</td><td class="note">${esc((t('sc_why')[x.why] || x.why || '') + (x.err ? ' · ' + x.err : ''))}</td></tr>`).join('')}</tbody></table></div>` : `<p class="note">${esc(t('none'))}</p>`}</section>`;
   }
+  // ---------- coût technique estimé (aucune lecture en plus : calcul sur les données déjà chargées) ----------
+  const costNow = () => { const a = costAct(ctx.orders(), S.allPros.length ? S.allPros : ctx.pros(), ctx.restos()); return { a, e: costEst(a) }; };
+  function costHtml() {
+    const { a } = costNow(), sim = S.costSim != null ? { ...a, perDay: S.costSim, drivers: Math.max(a.drivers, S.costSim / 20), restos: Math.max(a.restos, S.costSim / 60) } : a, e = costEst(sim), $u = x => x < 0.005 ? '0' : x.toFixed(2), pc = x => Math.round(x * 100);
+    const row = (k, v) => `<tr><td>${esc(t(k))}</td><td class="n">${$u(v)} $</td></tr>`, q = (k, v) => `<div class="tile ${v > 1 ? 'bad' : v > .8 ? 'gold' : ''}"><span>${esc(t(k))}</span><strong>${pc(v)} %</strong></div>`;
+    return `<section class="apanel" id="costp"><h3>💰 ${esc(t('co_t'))}</h3><p class="note">${esc(t('co_s'))}</p>
+      <p class="note">${esc(t('co_act', Math.round(a.perDay), a.drivers, a.restos))}</p>
+      <div class="row"><label><span>${esc(t('co_simN'))}</span><input id="cosim" type="number" min="0" step="500" value="${S.costSim != null ? S.costSim : ''}" placeholder="${Math.round(a.perDay)}"></label><button data-aa="co-sim">${esc(t('co_sim'))}</button></div>
+      <div class="scroll"><table><thead><tr><th>${esc(t('co_svc'))}</th><th class="n">${esc(t('co_m'))}</th></tr></thead><tbody>
+        ${row('co_r', e.c.reads)}${row('co_w', e.c.writes)}${row('co_eg', e.c.egress)}${row('co_st', e.c.storage)}${row('co_wk', e.c.worker)}
+        <tr><td class="note">${esc(t('co_free'))}</td><td class="n">0 $</td></tr>
+        <tr><th>${esc(t('co_tot'))}</th><th class="n">${$u(e.total)} $</th></tr><tr><td>${esc(t('co_po'))}</td><td class="n">${(e.perOrder * 100).toFixed(3)} ¢</td></tr></tbody></table></div>
+      <h4>${esc(t('co_q'))}</h4><div class="tiles">${q('co_r', e.spark.r)}${q('co_w', e.spark.w)}${q('co_eg', e.spark.eg)}</div><p class="note">${esc(t('co_qS'))}</p>
+      <div class="row"><label><span>${esc(t('co_b'))}</span><input id="cobud" type="number" min="0" step="5" value="${costBud.get() || ''}"></label><button data-aa="co-bud">${esc(t('save'))}</button></div><p class="note">${esc(t('co_bS'))}</p></section>`;
+  }
   function tech() {
     const M = (S.conf && S.conf.maint) || {}, m = window.__fsm || null, apps = [['all', t('tc_all')], ['go', 'Speed Go'], ['driver', 'Speed Driver'], ['store', 'Speed Store'], ['fleet', 'Speed Fleet']];
     const E = (window.__errs || []).slice(-30).reverse(), n = k => (ctx[k] ? ctx[k]() : []).length;
     return bugsHtml() + `<section class="apanel"><h3>🛠️ ${esc(t('tc_mt'))}</h3><p class="note">${esc(t('tc_ms'))}</p>
         <div class="fperms">${apps.map(([k, l]) => `<label class="chk"><input type="checkbox" data-mnt="${k}" ${M[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
         <label><span>${esc(t('tc_msg'))}</span><input id="mntmsg" maxlength="160" value="${esc(M.msg || '')}"></label><button class="pri" data-aa="mnt-save">${esc(t('save'))}</button><p class="note" id="mntok"></p></section>
+      ${costHtml()}
       <section class="apanel"><h3>📊 ${esc(t('tc_use'))}</h3><p class="note">${esc(t('tc_useS'))}</p>
         <div class="tiles"><div class="tile"><span>${esc(t('tc_r'))}</span><strong>${m ? m.r : '—'}</strong></div><div class="tile"><span>${esc(t('tc_w'))}</span><strong>${m ? m.w : '—'}</strong></div><div class="tile"><span>${esc(t('tc_ord'))}</span><strong>${ctx.orders().length}</strong></div><div class="tile"><span>${esc(t('tc_pros'))}</span><strong>${n('pros')}</strong></div></div>
         <p class="note">${esc(t('tc_quota'))}</p></section>
@@ -243,7 +260,8 @@ export function initAdmin(ctx) {
     const isT = x => new Date(x.createdAt || 0).toDateString() === today(), doneT = o.filter(x => x.status === 3 && day(x).toDateString() === today());
     const tile = (l, v, go, cls) => `<button class="tile ${cls || ''}" ${go ? `data-ago="${go}"` : 'disabled'}><span>${esc(t(l))}</span><strong>${esc(v)}</strong></button>`;
     const al = S.alerts.filter(x => !x.seen).sort((a, b) => b.at - a.at), td = todoItems();
-    let h0 = (S.rulesOld ? `<section class="apanel" style="border-color:#ef4444!important"><h3>⚠️ ${esc(t('rv_old'))}</h3><p>${esc(t('rv_oldS'))}</p><a class="btn pri" href="rules.html" target="_blank" rel="noopener">rules.html</a></section>` : '') + dashTop() + (canR('drivers') || canR('orders') || canR('clients') ? riskHtml() : '');
+    let hc = ''; if (isOwner()) { try { const { e } = costNow(), L = costAlerts(e); if (L.length) hc = `<section class="apanel" style="border-color:#f5b400!important"><h3>💰 ${esc(t('co_al'))}</h3>${L.map(([k, v, m]) => `<p>${esc(k === 'budget' ? t('co_alB', v.toFixed(0), m) : t('co_alQ', t(k === 'reads' ? 'co_r' : k === 'writes' ? 'co_w' : 'co_eg'), Math.round(v / m * 100)))}</p>`).join('')}<button data-asec="tech">${esc(t('s_tech'))}</button></section>`; } catch (x) {} }
+    let h0 = hc + (S.rulesOld ? `<section class="apanel" style="border-color:#ef4444!important"><h3>⚠️ ${esc(t('rv_old'))}</h3><p>${esc(t('rv_oldS'))}</p><a class="btn pri" href="rules.html" target="_blank" rel="noopener">rules.html</a></section>` : '') + dashTop() + (canR('drivers') || canR('orders') || canR('clients') ? riskHtml() : '');
     let h = `<section class="apanel"><h3>${esc(t('todo'))}</h3>${td.length || al.length ? `<div class="todo">${td.map(x => `<button class="tdrow" data-ago="${x.go}"><span>${esc(t(x.key))}</span><b class="cnt">${x.n}</b><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : `<p class="allok">✓ ${esc(t('todoNone'))}</p>`}
       ${al.length ? `<div class="alerts"><div class="alh">${esc(t('td_al'))} <b class="cnt warn">${al.length}</b></div>${al.map(x => `<div class="alrow"><div><b>${esc(x.kind === 'reg' ? t('al_reg') : x.kind === 'connect' ? (x.lvl === 'stop' ? '⛔ ' : x.lvl === 'urgent' ? '🚨 ' : '⚠️ ') + t('al_cx', x.pct) : t('al_order'))} · ${esc(x.vname || x.vil || '')}</b><div class="note">${esc(x.name || '')}${x.ph ? ' · ' + esc(x.ph) : ''}${x.role ? ' · ' + esc(t('al_r_' + x.role)) : ''}${x.service ? ' · ' + esc((T[lang()].svc || {})[x.service] || x.service) : ''} · ${esc(fdt(x.at))}</div></div><button data-aa="al-seen" data-id="${esc(x.id)}">${esc(t('al_seen'))}</button></div>`).join('')}</div>` : ''}</section>`;
     // Alertes SOS non traitées (en haut, en rouge) et demandes de suppression de compte
@@ -568,8 +586,9 @@ export function initAdmin(ctx) {
   setInterval(() => { if (S.sec === 'map' && document.getElementById('amap')) drawMap(); }, 20000);
 
   // ---------- rendu ----------
+  let posStop = null, posSync = () => {};
   function render() {
-    const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash';
+    const ss = secs(); if (!ss.includes(S.sec)) S.sec = ss[0] || 'dash'; try { posSync(); } catch (e) {}
     const pendD = S.allPros.filter(p => (p.status || 'pending') === 'pending').length, pendR = ctx.restos().filter(r => (r.status || 'pending') === 'pending').length, pendF = S.fleets.filter(x => (x.status || 'pending') === 'pending').length;
     const pendFin = S.buys.filter(x => x.status === 'pending').length + S.wds.filter(x => x.status === 'pending').length, pendDash = todoItems().reduce((a, x) => a + x.n, 0) + S.alerts.filter(x => !x.seen).length;
     const badge = { dash: pendDash, drivers: pendD, restos: pendR, fleets: pendF, finance: pendFin, support: supN.msgs || 0 };
@@ -647,6 +666,8 @@ export function initAdmin(ctx) {
       const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n'), l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); l.download = `speed-comptabilite-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(l); l.click(); l.remove(); return; }
     if (a === 'mnt-save' && isOwner()) { const M = { msg: ($('#mntmsg').value || '').trim().slice(0, 160), by: ctx.uid(), at: Date.now() }; document.querySelectorAll('[data-mnt]').forEach(x => { M[x.dataset.mnt] = x.checked; });
       const ok = await ctx.put('config', 'maint', M, false); const m = $('#mntok'); if (m) m.textContent = ok ? '✓ ' + t('saved') : t('refused'); return; }
+    if (a === 'co-sim') { const v = ($('#cosim') || {}).value; S.costSim = v === '' ? null : Math.max(0, +v || 0); render(); return; }
+    if (a === 'co-bud' && isOwner()) { costBud.set(($('#cobud') || {}).value); render(); return; }
     if (a === 'bk-json' && isOwner()) { const D = { at: new Date().toISOString(), orders: ctx.orders(), pros: S.allPros, restos: ctx.restos(), fleets: S.fleets, private: S.privs, wallets: S.wals, ledger: S.ledger, cashset: S.cash, admins: S.admins, config: S.conf };
       const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 1)], { type: 'application/json' })); a2.download = `speed-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a2); a2.click(); a2.remove(); return; }
     if (a === 'ar-go' || a === 'ar-more') { const A = S.arch; A.open = true; A.from = $('#arf').value; A.to = $('#art').value; A.q = $('#arq').value.trim();
@@ -793,13 +814,18 @@ export function initAdmin(ctx) {
     // positions précises : collection pos (seulement l'équipe, la flotte et le client de la course peuvent la lire)
     const mix = () => { S.allPros = (S.prosRaw || []).map(p => { const q = S.pos && S.pos[p.id]; return q && q.on !== false && q.lat != null ? { ...p, lat: q.lat, lon: q.lon, hd: q.hd, gpsAt: q.at } : p; }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); ctx.rerender(); };
     if (can('drivers')) st.watch('pros', [], d => { S.prosRaw = d; mix(); });
-    if (can('drivers') || can('orders')) st.watch('pos', [['on', '==', true]], d => { S.pos = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+    // positions GPS précises : écoutées seulement quand la carte est affichée (chaque position envoyée par un chauffeur en course
+    // = 1 lecture par onglet d'administration qui l'écoute ; ailleurs, la position approchée des fiches chauffeurs suffit)
+    if (can('drivers') || can('orders')) { const sync = () => { const on = S.sec === 'map' && !document.hidden;
+        if (on && !posStop) posStop = st.watch('pos', [['on', '==', true]], d => { S.pos = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+        if (!on && posStop) { posStop(); posStop = null; S.pos = {}; mix(); } };
+      posSync = sync; document.addEventListener('visibilitychange', sync); sync(); }
     if (can('clients') || can('drivers') || can('restos')) st.watch('private', [], d => { S.privs = d; ctx.rerender(); });
     if (can('finance')) { st.watch('vouchers', [], d => { S.vch = d; ctx.rerender(); }); st.watch('wd', [], d => { S.wds = d.sort((a, b) => b.at - a.at); ctx.rerender(); }); st.watch('wallets', [], d => { S.wals = d; ctx.rerender(); }); st.watch('buyreq', [], d => { S.buys = d.sort((a, b) => b.at - a.at); topupAlert(S.buys); ctx.rerender(); }); st.watch('topuplog', [], d => { S.tplog = d.sort((a, b) => b.at - a.at); ctx.rerender(); }, 300); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
     if (can('drivers')) st.watch('fleets', [], d => { S.fleets = d; ctx.rerender(); });
     st.watch('alerts', [], d => { S.alerts = d; ctx.rerender(); });
     // règles Firebase publiées à jour ? (lecture du marqueur refusée = anciennes règles : écritures refusées dans les applis)
-    if (isOwner() && st.get) st.get('rulesv', '2026-12-20').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
+    if (isOwner() && st.get) st.get('rulesv', '2026-12-23').then(() => { S.rulesOld = false; }).catch(e => { if (/permission/i.test(String((e && e.code) || e))) { S.rulesOld = true; ctx.rerender(); } });
     st.watch('config', [], d => { S.conf = Object.fromEntries((d || []).map(x => [x.id, x])); ctx.rerender(); });
     if (can('drivers') || can('orders')) st.watch('reviews', [], d => { S.revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
     if (can('drivers') || can('restos')) st.watch('chreq', [], d => { S.reqs = d; ctx.rerender(); });

@@ -103,7 +103,7 @@ function copyTxt(txt) {
 export function initFleet(ctx) {
   const { $, esc } = ctx; __fl = () => ctx.lang();
   const f = (k, ...x) => { const v = (TX[ctx.lang()] || TX.fr)[k] ?? TX.fr[k]; return typeof v === 'function' ? v(...x) : v; };
-  let F = null, drivers = [], revs = [], tab = 0, map = null, marks = {}, uid = null;
+  let F = null, drivers = [], revs = [], tab = 0, map = null, marks = {}, uid = null, fposSync = () => {};
   const st = () => ctx.store();
   // employé de la flotte : seulement les onglets de ses droits ; le propriétaire voit tout
   const own = () => !(ctx.fstaff && ctx.fstaff());
@@ -119,7 +119,11 @@ export function initFleet(ctx) {
     if (own()) { st().watch('fstaff', [['fleet', '==', uid]], d => { STAFF = d || []; ctx.rerender(); }); st().watch('fsinv', [['fleet', '==', uid]], d => { INV = (d || []).filter(x => !x.used && x.until > Date.now()); ctx.rerender(); }); }
     let raw = [], POS = {}; const mix = () => { drivers = raw.map(d => { const q = POS[d.id]; return q && q.on !== false && q.lat != null ? { ...d, lat: q.lat, lon: q.lon, hd: q.hd, gpsAt: q.at } : d; }); ctx.rerender(); };
     st().watch('pros', [['fleet', '==', uid]], d => { raw = d; mix(); });
-    if (P('map')) st().watch('pos', [['fleet', '==', uid]], d => { POS = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+    // positions GPS précises : seulement quand la carte de la flotte est affichée (chaque position = 1 lecture tant qu'on écoute)
+    if (P('map')) { let ps = null; fposSync = () => { const on = tab === 2 && !document.hidden;
+        if (on && !ps) ps = st().watch('pos', [['fleet', '==', uid]], d => { POS = Object.fromEntries((d || []).map(x => [x.id, x])); mix(); });
+        if (!on && ps) { ps(); ps = null; POS = {}; mix(); } };
+      document.addEventListener('visibilitychange', () => fposSync()); fposSync(); }
     st().watch('reviews', [['fleet', '==', uid]], d => { revs = d.sort((a, b) => b.at - a.at); ctx.rerender(); });
   }
   const net = o => ctx.net(o);
@@ -274,7 +278,7 @@ export function initFleet(ctx) {
         <div id="fpane" class="fpane"></div><div id="fmapw" class="fpanel" hidden><div id="fmap"></div><p class="note" id="fmapn"></p></div></main></div>`;
       box.dataset.k = 'dash' + ctx.lang() + (own() ? '' : (ctx.fstaff().perms || []).join());
     }
-    if (!tabOk(tab)) tab = 0;
+    if (!tabOk(tab)) tab = 0; try { fposSync(); } catch (e) {}
     { const h = $('#fttl'); if (h) h.textContent = f('tabs')[tab] || ''; }
     box.querySelectorAll('[data-ft]').forEach(b => b.classList.toggle('on', +b.dataset.ft === tab));
     $('#fmapw').hidden = tab !== 2;
