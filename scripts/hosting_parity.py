@@ -49,7 +49,7 @@ for name in ['SpeedGo', 'SpeedDriver', 'SpeedStore', 'SpeedFleet', 'SpeedPro', '
 r = get(CF + '/index.html', follow=False); print(f'  /index.html sur Cloudflare : {r[0]} {r[1].get("Location", "")} (Cloudflare retire « .html » : liens internes à vérifier)')
 r = get(CF + '/rules.html', follow=False); print(f'  /rules.html sur Cloudflare : {r[0]} {r[1].get("Location", "")}')
 r = get(CF + '/page-inexistante.js'); mark(r[0] == 404, f'fichier inexistant : {r[0]} (doit être 404, pas la page d’accueil)')
-sec = get(CF + '/')[1]; print('  En-têtes de sécurité Cloudflare : ' + ', '.join(f'{k}={sec.get(k)}' for k in ['Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy'] if sec.get(k)) or '  (aucun)')
+sec = {k.lower(): v for k, v in get(CF + '/')[1].items()}; mark(all(sec.get(k) for k in ['strict-transport-security', 'x-content-type-options', 'referrer-policy', 'x-frame-options']), 'en-têtes de sécurité présents'); print('  En-têtes de sécurité Cloudflare : ' + ', '.join(f'{k}={sec.get(k.lower())}' for k in ['Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy'] if sec.get(k.lower())) or '  (aucun)')
 # ---------- 3. Firebase et services ----------
 print('\n3. Firebase et services')
 cfgjs = get(CF + f'/js/config.js?v={V}')[2].decode()

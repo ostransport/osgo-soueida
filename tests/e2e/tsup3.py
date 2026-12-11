@@ -10,6 +10,9 @@ import json, time
 def route(pg):
     for u in ['**/www.gstatic.com/**','**/vendor/firebase/**','**/server.arcgisonline.com/**','**/tile.openstreetmap.org/**','**/router.project-osrm.org/**','**/routing.openstreetmap.de/**','**/nominatim**']: pg.route(u, lambda r: r.abort())
 now=int(time.time()*1000)
+# « commande annulée du jour » : il y a 1 h, sans passer avant minuit (le test échouait entre 0 h et 1 h)
+import datetime as _dt
+day0=int(_dt.datetime.combine(_dt.date.today(), _dt.time()).timestamp()*1000); h1=max(now-3600000, min(now-1000, day0+1000))
 O=lambda **k: {'cid':'cliX','cname':'Lina','from':'soueida-centre','to':'shahba','total':5,'sub':3,'fee':2,**k}
 seed={'private':{'cliX':{'role':'client','client':{'fn':'Lina','ln':'Haddad','ph':'0991234567','vil':'shahba'}},
                  'drvX':{'role':'pro','pro':{'fn':'Kamal','ln':'K','ph':'0990000001'}},
@@ -22,7 +25,7 @@ seed={'private':{'cliX':{'role':'client','client':{'fn':'Lina','ln':'Haddad','ph
   'orders':{'o1':O(service='food',rid='resX',rname='Chez Sami',rstatus='new',status=0,no='101',createdAt=now-60000,items=[{'n':'Shawarma','q':1,'p':2}]),
             'o2':O(service='taxi',status=2,pid='drvX',pname='Kamal K',no='102',createdAt=now-600000),
             'o3':O(service='parcel',status=3,pid='drvX',pname='Kamal K',no='103',createdAt=now-86400000,doneAt=now-80000000),
-            'o4':O(service='food',rid='resX',rname='Chez Sami',rstatus='rejected',rreason='busy',status=-1,no='104',createdAt=now-3600000),
+            'o4':O(service='food',rid='resX',rname='Chez Sami',rstatus='rejected',rreason='busy',status=-1,no='104',createdAt=h1),
             'o5':O(service='food',rid='resX',rname='Chez Sami',rstatus='accepted',status=1,pid='drvX',pname='Kamal K',no='105',createdAt=now-1200000,items=[{'n':'Shawarma','q':2,'p':2}]),
             'o6':O(service='taxi',status=-1,pid='drvX',pname='Kamal K',no='106',createdAt=now-7200000)},
   # anciennes données : nom d'agent = adresse e-mail (doit disparaître de ce que l'utilisateur lit)
