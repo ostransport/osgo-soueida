@@ -1,0 +1,16 @@
+[test] Android 14 · Google Play Services : 0 paquet(s)
+[test] installation release : Success
+[test] versionCode=30 minSdk=26 targetSdk=37
+[test] versionName=1.0.30
+[test] release lancée, processus : 2224
+[test] plantages release : 0
+[test] installation test : Success
+[test] page : https://speedsweida.com/?app=driver | Speed Driver – Soueïda | natif : True
+[test] version : {'versionCode': 30, 'versionName': '1.0.30', 'id': 'com.speedsweida.driver'} | via le site : {'versionCode': 30, 'versionName': '1.0.30', 'id': 'com.speedsweida.driver'}
+[test] position ponctuelle : {'lat': 32.709, 'lon': 36.566, 'acc': 5, 'speed': 0, 'heading': 0, 'at': 1797031625171}
+[test] démarrage du service : {'started': True}
+[test] notification du service affichée : True
+[test] positions reçues : 9 dont 8 pendant écran verrouillé · dernière = dernier point envoyé : True
+[test] arrêt : {'running': False}
+[test] RÉSULTAT : OK
+[test] plantages test : 0

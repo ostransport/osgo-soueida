@@ -1,0 +1,200 @@
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{9434ef7 com.android.federatedcompute.services/10132} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{dc21164 com.android.networkstack.tethering.emulator/10031} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{4460fcd com.android.internal.emulation.pixel_3a_xl/10006} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{336082 com.android.internal.emulation.pixel_6_pro/10013} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{3d3e393 com.android.internal.emulation.pixel_7_pro/10040} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{740dfd0 com.android.internal.emulation.pixel_8_pro/10029} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{5b0dbc9 com.android.internal.emulation.pixel_3a/10047} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{5bb02ce com.android.internal.emulation.pixel_4a/10000} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{4cf25ef com.android.internal.emulation.pixel_6a/10044} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{f9c28fc com.android.internal.emulation.pixel_7a/10025} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{8e26b85 com.android.safetycenter.resources/10119} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{3087dda com.android.simappdialog/10078} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{192320b com.android.connectivity.resources/10121} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{600d8e8 com.android.internal.display.cutout.emulation.hole/10019} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{be33b01 com.android.internal.display.cutout.emulation.tall/10038} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{f809da6 com.android.modulemetadata/10097} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{e2fe3e7 com.android.internal.systemui.navbar.threebutton/10037} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{d7e9b94 com.android.wifi.dialog/10134} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{ac7863d com.android.contacts/10095} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{208ee32 com.android.camera2/10104} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{30cd783 com.android.launcher3/10113} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{873dd00 com.android.systemui.auto_generated_rro_vendor__/10056} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{4ab4939 com.android.internal.systemui.navbar.twobutton/10030} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{853bb7e com.android.settings.intelligence/10093} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{3b68df com.android.calendar/10099} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{eb9c92c com.android.internal.systemui.navbar.gestural_extra_wide_back/10012} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{46e3ff5 com.android.systemui.emulation.pixel_3/10048} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{6ec118a com.android.systemui.emulation.pixel_4/10049} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{a97b3fb com.android.systemui.emulation.pixel_5/10046} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{a904c18 com.android.systemui.emulation.pixel_6/10008} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{92fe671 com.android.systemui.emulation.pixel_7/10036} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{e01bc56 com.android.systemui.emulation.pixel_8/10043} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{ea394d7 com.android.printspooler/10077} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{84a11c4 com.android.dreams.basic/10086} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{a8b78ad com.android.rkpdapp/10138} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{ef547e2 com.android.internal.emulation.pixel_3/10011} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{522a773 com.android.internal.emulation.pixel_4/10022} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{4b88630 com.android.internal.emulation.pixel_5/10009} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{493f2a9 com.android.internal.emulation.pixel_6/10017} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{ea4002e com.android.internal.emulation.pixel_7/10003} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{57647cf com.android.internal.emulation.pixel_8/10001} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{657d55c com.android.musicfx/10074} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{7901065 com.android.providers.settings.auto_generated_rro_vendor__/10051} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{73f13a com.android.printservice.recommendation/10079} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{1b991eb com.android.dialer/10096} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{d3aeb48 com.android.gallery3d/10107} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{7764de1 com.android.wifi.resources/10133} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{61fe706 com.android.theme.font.notoserifsource/10034} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{89d61c7 com.android.internal.display.cutout.emulation.waterfall/10042} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{5b773f4 com.android.nearby.halfsheet/10122} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{728e71d com.android.inputmethod.latin/10109} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{436d92 com.android.internal.systemui.navbar.transparent/10033} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{9045363 org.chromium.webview_shell/10101} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{9d1db60 com.android.systemui.emulation.pixel_3a_xl/10028} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{b71d819 com.android.systemui.emulation.pixel_6_pro/10050} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{ba6d0de com.android.systemui.emulation.pixel_7_pro/10020} BLOCKED
+12-11 23:26:31.727   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{35ec2bf com.android.systemui.emulation.pixel_8_pro/10023} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{d694d8c com.android.dreams.phototable/10098} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{1bedcd5 com.android.providers.partnerbookmarks/10085} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{74b1cea com.android.wallpaper.livepicker/10068} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{4c6cbdb com.android.cellbroadcastreceiver.module/10136} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{123b678 com.android.phone.auto_generated_rro_vendor__/10054} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{69d7151 com.android.apps.tag/10071} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{f361db6 com.android.imsserviceentitlement/10094} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{7dc4ab7 com.android.internal.emulation.pixel_2_xl/10041} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{819c224 com.android.internal.emulation.pixel_3_xl/10007} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{7f6d18d com.android.internal.emulation.pixel_4_xl/10002} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{7fe5f42 com.android.internal.emulation.pixel_fold/10032} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{760db53 com.android.bookmarkprovider/10091} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{c42dc90 com.android.systemui.emulation.pixel_3a/10024} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{f0bf989 com.android.systemui.emulation.pixel_4a/10021} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{7172d8e com.android.systemui.emulation.pixel_6a/10027} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{e93d9af com.android.systemui.emulation.pixel_7a/10015} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{3dc6a8c com.android.cts.ctsshim/10140} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{da131bc com.android.connectivity.resources.goldfish.overlay/10055} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{e31a545 com.android.music/10102} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{3dc949a com.android.hotspot2.osulogin/10135} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{34e61cb com.android.internal.systemui.navbar.gestural/10014} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{82dada8 com.android.deskclock/10106} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{e4c50c1 com.android.bluetoothmidiservice/10088} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{d5f6066 com.android.wallpaperpicker/10100} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{5df4fa7 com.android.captiveportallogin/10080} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{c83fc54 com.android.internal.systemui.navbar.gestural_narrow_back/10005} BLOCKED
+12-11 23:26:31.728   507  2417 I AppsFilter: interaction: PackageSetting{c417334 com.speedsweida.driver/10142} -> PackageSetting{80c37fd android.auto_generated_rro_vendor__/10053} BLOCKED
+12-11 23:26:31.762  2555  2589 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.speedsweida.driver/app_webview/variations_seed_new"
+12-11 23:26:31.762  2555  2589 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.speedsweida.driver/app_webview/variations_seed"
+12-11 23:26:31.792   507   535 I ActivityManager: Start proc 2593:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.speedsweida.driver/org.chromium.content.app.SandboxedProcessService0:0}
+12-11 23:26:31.810   507  1633 D ConnectivityService: requestNetwork for uid/pid:10142/2555 activeRequest: null callbackRequest: 56 [NetworkRequest [ REQUEST id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-11 23:26:31.810   507   721 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:31.810   507   721 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:31.810   507   721 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:31.810   507   721 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:31.838  2555  2555 D Capacitor: Starting BridgeActivity
+12-11 23:26:31.847  2555  2555 D Capacitor: Registering plugin instance: CapacitorCookies
+12-11 23:26:31.849  2555  2555 D Capacitor: Registering plugin instance: WebView
+12-11 23:26:31.850  2555  2555 D Capacitor: Registering plugin instance: CapacitorHttp
+12-11 23:26:31.851  2555  2555 D Capacitor: Registering plugin instance: SystemBars
+12-11 23:26:31.853  2555  2555 D Capacitor: Registering plugin instance: SpeedLocation
+12-11 23:26:31.857  2555  2555 D Capacitor: Registering plugin instance: PushNotifications
+12-11 23:26:31.877  2555  2555 W Capacitor: Unable to read file at path public/plugins
+12-11 23:26:31.880  2555  2555 D Capacitor: Loading app at https://speedsweida.com/?app=driver
+12-11 23:26:31.906  2555  2555 D Capacitor: App started
+12-11 23:26:31.911  2555  2555 D Capacitor: App resumed
+12-11 23:26:31.950   507  2417 D CoreBackPreview: Window{b26f344 u0 com.speedsweida.driver/com.ostransport.speed.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d759eba, mPriority=0, mIsAnimationCallback=false}
+12-11 23:26:31.986   507   527 I ActivityTaskManager: Destroy timeout of remove-task, attempt to kill Task{f2abcc6 #8 type=standard A=10141:com.speedsweida.driver}
+12-11 23:26:32.053   507   524 W ziparchive: Unable to open '/data/app/~~lg0T3I1ZvBlJ6-V_I_0n1w==/com.speedsweida.driver-KmC8lsYC4ZKQyea4vR5QfA==/base.dm': No such file or directory
+12-11 23:26:32.054   507   524 I ActivityTaskManager: Displayed com.speedsweida.driver/com.ostransport.speed.MainActivity for user 0: +642ms
+12-11 23:26:32.066   507   564 W InputManager-JNI: Input channel object '519b47b Splash Screen com.speedsweida.driver (client)' was disposed without first being removed with the input manager!
+12-11 23:26:32.066   507  2417 D CoreBackPreview: Window{519b47b u0 Splash Screen com.speedsweida.driver EXITING}: Setting back callback null
+12-11 23:26:32.072   507  2417 I ImeTracker: com.speedsweida.driver:5d20f001: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-11 23:26:32.072   507  2417 I ImeTracker: com.speedsweida.driver:5d20f001: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-11 23:26:33.137  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:26:33.137  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285800, pluginId: SpeedLocation, methodName: setDriver
+12-11 23:26:33.138  2555  2652 V Capacitor: callback: 73285800, pluginId: SpeedLocation, methodName: setDriver, methodData: {"active":false,"online":false,"lang":"ar"}
+12-11 23:26:33.197  2555  2555 W Capacitor/Console: File: https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092 - Line 1 - Msg: Deprecated API for given entry type.
+12-11 23:26:33.253  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: undefined
+12-11 23:26:33.255  2555  2660 I CapacitorCookies: Getting cookies at: 'https://speedsweida.com/apk/version.json?t=1797031593238'
+12-11 23:26:33.276   507  2417 D ConnectivityService: requestNetwork for uid/pid:10142/2555 activeRequest: null callbackRequest: 61 [NetworkRequest [ REQUEST id=62, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-11 23:26:33.277   507   721 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=62, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:33.277   507   721 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=62, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:33.277   507   721 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=62, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:33.277   507   721 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=62, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10142 RequestorUid: 10142 RequestorPkg: com.speedsweida.driver UnderlyingNetworks: Null] ]
+12-11 23:26:33.385  2555  2578 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=625f5a71-95bb-4b1c-8f8d-9f823beffed2, tags={ com.ostransport.speed.RushWorker } ]
+12-11 23:26:35.054   507  2417 W JobScheduler: Job didn't exist in JobStore: e3137b1 #u0a142/0 com.speedsweida.driver/androidx.work.impl.background.systemjob.SystemJobService
+12-11 23:26:36.099  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285801, pluginId: SpeedLocation, methodName: bgStart
+12-11 23:26:36.099  2555  2652 V Capacitor: callback: 73285801, pluginId: SpeedLocation, methodName: bgStart, methodData: {"lang":"ar"}
+12-11 23:26:36.099  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:26:36.102  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: undefined
+12-11 23:26:37.128  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285802, pluginId: SpeedLocation, methodName: appInfo
+12-11 23:26:37.128  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:26:37.128  2555  2652 V Capacitor: callback: 73285802, pluginId: SpeedLocation, methodName: appInfo, methodData: {}
+12-11 23:26:37.130  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"versionCode":30,"versionName":"1.0.30","id":"com.speedsweida.driver"}
+12-11 23:26:37.827  2555  2690 D ProfileInstaller: Installing profile for com.speedsweida.driver
+12-11 23:26:41.679   994   994 D CarrierSvcBindHelper: onPackageModified: com.speedsweida.driver
+12-11 23:26:41.683   994  1309 D ImsResolver: maybeAddedImsService, packageName: com.speedsweida.driver
+12-11 23:27:01.639  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285803, pluginId: SpeedLocation, methodName: appInfo
+12-11 23:27:01.639  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:27:01.639  2555  2652 V Capacitor: callback: 73285803, pluginId: SpeedLocation, methodName: appInfo, methodData: {}
+12-11 23:27:01.643  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"versionCode":30,"versionName":"1.0.30","id":"com.speedsweida.driver"}
+12-11 23:27:01.646  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:27:01.646  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285804, pluginId: SpeedLocation, methodName: appInfo
+12-11 23:27:01.646  2555  2652 V Capacitor: callback: 73285804, pluginId: SpeedLocation, methodName: appInfo, methodData: {}
+12-11 23:27:01.647  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"versionCode":30,"versionName":"1.0.30","id":"com.speedsweida.driver"}
+12-11 23:27:01.649  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285805, pluginId: SpeedLocation, methodName: getCurrent
+12-11 23:27:01.649  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:27:01.649  2555  2652 V Capacitor: callback: 73285805, pluginId: SpeedLocation, methodName: getCurrent, methodData: {"timeout":15000}
+12-11 23:27:05.179  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.709,"lon":36.566,"acc":5,"speed":0,"heading":0,"at":1797031625171}
+12-11 23:27:05.182  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:27:05.183  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285806, pluginId: SpeedLocation, methodName: addListener
+12-11 23:27:05.183  2555  2652 V Capacitor: callback: 73285806, pluginId: SpeedLocation, methodName: addListener, methodData: {"eventName":"location"}
+12-11 23:27:05.184  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:27:05.184  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285807, pluginId: SpeedLocation, methodName: start
+12-11 23:27:05.184  2555  2652 V Capacitor: callback: 73285807, pluginId: SpeedLocation, methodName: start, methodData: {"title":"Speed","text":"Test GPS"}
+12-11 23:27:05.186   507  1741 I ActivityManager: Background started FGS: Allowed [callingPackage: com.speedsweida.driver; callingUid: 10142; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.speedsweida.driver/com.ostransport.speed.LocationService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:37; callerTargetSdkVersion:37; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-11 23:27:05.197  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"started":true}
+12-11 23:27:09.173  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:09.175  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.709,"lon":36.566,"acc":5,"speed":0,"heading":0,"at":1797031629172}
+12-11 23:27:14.407  2555  2555 D Capacitor: App paused
+12-11 23:27:14.446   507   524 V WindowManager:     info={id=9 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{98c0814 Task{2e99115 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x8ae3a31 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{ad78758 Task{c8eefe4 #9 type=standard A=10142:com.speedsweida.driver}}} m=TO_BACK f=NONE leash=Surface(name=Task=9)/@0x907d06c sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{3dcf3a8 token=android.os.Binder@ab6ffcb})/@0x9f8c00f sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-11 23:27:14.489  2555  2555 D Capacitor: App stopped
+12-11 23:27:14.490  2555  2555 D Capacitor: Saving instance state!
+12-11 23:27:24.175  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:24.177  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.709898333333335,"lon":36.56719833333333,"acc":5,"speed":0,"heading":0,"at":1797031644174}
+12-11 23:27:29.176  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:29.178  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.71079833333334,"lon":36.568398333333334,"acc":5,"speed":0,"heading":0,"at":1797031649175}
+12-11 23:27:34.177  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:34.179  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.7117,"lon":36.5696,"acc":5,"speed":0,"heading":0,"at":1797031654176}
+12-11 23:27:39.178  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:39.179  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.7126,"lon":36.570798333333336,"acc":5,"speed":0,"heading":0,"at":1797031659176}
+12-11 23:27:44.178  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:44.180  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.7135,"lon":36.572,"acc":5,"speed":0,"heading":0,"at":1797031664177}
+12-11 23:27:54.180  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:54.181  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.714398333333335,"lon":36.57319833333333,"acc":5,"speed":0,"heading":0,"at":1797031674179}
+12-11 23:27:59.181  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:27:59.183  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.71529833333334,"lon":36.574398333333335,"acc":5,"speed":0,"heading":0,"at":1797031679179}
+12-11 23:28:04.181  2555  2555 V Capacitor/SpeedLocationPlugin: Notifying listeners for event location
+12-11 23:28:04.183  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"lat":32.7162,"lon":36.5756,"acc":5,"speed":0,"heading":0,"at":1797031684180}
+12-11 23:28:10.531   507   564 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.speedsweida.driver/com.ostransport.speed.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-11 23:28:10.531   796   830 V WindowManagerShell: Transition requested: android.os.BinderProxy@fa609d9 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.speedsweida.driver/com.ostransport.speed.MainActivity } baseActivity=ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity} topActivity=ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity} origActivity=null realActivity=ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity} numActivities=1 lastActiveTime=99699 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@7887f9e} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{e34aa7f com.ostransport.speed.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-11 23:28:10.534   796   830 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity}
+12-11 23:28:10.538  2555  2555 D Capacitor: App restarted
+12-11 23:28:10.540   507   524 V WindowManager: Sent Transition #11 createdAt=12-11 23:28:10.528 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.speedsweida.driver/com.ostransport.speed.MainActivity } baseActivity=ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity} topActivity=ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity} origActivity=null realActivity=ComponentInfo{com.speedsweida.driver/com.ostransport.speed.MainActivity} numActivities=1 lastActiveTime=99699 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{ad78758 Task{c8eefe4 #9 type=standard A=10142:com.speedsweida.driver}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{f11a0b1 com.ostransport.speed.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-11 23:28:10.540   507   524 V WindowManager:     info={id=11 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{ad78758 Task{c8eefe4 #9 type=standard A=10142:com.speedsweida.driver}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x907d06c sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{98c0814 Task{2e99115 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x8ae3a31 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+12-11 23:28:10.541  2555  2555 D Capacitor: App started
+12-11 23:28:10.542  2555  2555 D Capacitor: App resumed
+12-11 23:28:10.568   507   524 W ziparchive: Unable to open '/data/app/~~lg0T3I1ZvBlJ6-V_I_0n1w==/com.speedsweida.driver-KmC8lsYC4ZKQyea4vR5QfA==/base.dm': No such file or directory
+12-11 23:28:10.586   507   564 I ImeTracker: com.speedsweida.driver:f85b8bff: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-11 23:28:10.586   507   564 I ImeTracker: com.speedsweida.driver:f85b8bff: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-11 23:28:10.632  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:28:10.633  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285808, pluginId: SpeedLocation, methodName: appInfo
+12-11 23:28:10.633  2555  2652 V Capacitor: callback: 73285808, pluginId: SpeedLocation, methodName: appInfo, methodData: {}
+12-11 23:28:10.634  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"versionCode":30,"versionName":"1.0.30","id":"com.speedsweida.driver"}
+12-11 23:28:13.539  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285809, pluginId: SpeedLocation, methodName: stop
+12-11 23:28:13.539  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:28:13.539  2555  2652 V Capacitor: callback: 73285809, pluginId: SpeedLocation, methodName: stop, methodData: {}
+12-11 23:28:13.545  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: undefined
+12-11 23:28:13.545  2555  2652 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 73285810, pluginId: SpeedLocation, methodName: isRunning
+12-11 23:28:13.545  2555  2555 I Capacitor/Console: File:  - Line 350 - Msg: [object Object]
+12-11 23:28:13.545  2555  2652 V Capacitor: callback: 73285810, pluginId: SpeedLocation, methodName: isRunning, methodData: {}
+12-11 23:28:13.546  2555  2555 I Capacitor/Console: File:  - Line 334 - Msg: {"running":false}
