@@ -1441,7 +1441,8 @@ function renderResto() {
   renderRStats(mine);
   // Speed Store : accueil, mode cuisine, notifications, outils du catalogue (aucune lecture en plus)
   { const nwAll = orders.filter(o => o.rid === rid0() && o.rstatus === 'new' && o.status === 0).length, onHome = $('#r-home') && $('#r-home').classList.contains('on');
-    if (!SHinit) { SHinit = true; if (!nwAll && !orders.some(o => o.rid === rid0() && o.status >= 0 && o.status < 2 && ['accepted', 'ready'].includes(o.rstatus))) goRTab('r-home'); }
+    // onglet d'ouverture choisi une fois les commandes du restaurant reçues (pas sur une liste encore vide)
+    if (!SHinit && W.restoAt) { SHinit = true; if (!nwAll && !orders.some(o => o.rid === rid0() && o.status >= 0 && o.status <= 2 && o.rstatus !== 'rejected')) goRTab('r-home'); } // commandes en cours → on reste sur Commandes
     else if (onHome && nwAll > SHnew) goRTab('r-orders');
     SHnew = nwAll; setTimeout(() => SH.render(), 0); } // après le reste du rendu (le menu est redessiné plus bas)
   $('#rsales').textContent = eur(mine.filter(o => isToday(o) && o.status >= 0 && ['accepted', 'ready', 'picked'].includes(o.rstatus)).reduce((s, o) => s + (+o.sub || 0), 0));
@@ -2489,7 +2490,7 @@ route_();
   // numéros du client et du chauffeur de ses commandes (lisibles par le restaurant seulement, règles Firebase)
   RW.stop.push(store.watch('contacts', [['rid', '==', rid]], d => { RC = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'resto') renderResto(); }));
   RW.stop.push(store.watch('dphone', [['rid', '==', rid]], d => { RD = Object.fromEntries(d.map(c => [c.id, c])); if (view() === 'resto') renderResto(); }));
-  RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; mergeOrders(); }));
+  RW.stop.push(store.watch('orders', [['rid', '==', rid]], d => { W.resto = d; W.restoAt = Date.now(); mergeOrders(); }));
   if (!STF) { RW.stop.push(store.watch('staff', [['rid', '==', rid]], d => { STAFF = d || []; renderStaff(); })); RW.stop.push(store.watch('sinv', [['rid', '==', rid]], d => { SINV = (d || []).filter(x => !x.used); renderStaff(); })); }
   RW.stop.push(store.watchDoc('restos', rid, d => { restoSt = d ? d.status || 'pending' : null; ls.set('osgo-restost', restoSt || '');
     if (d && !STF && rme.name && (+rme.updatedAt || 0) > (+d.updatedAt || 0) + 1000) setTimeout(() => saveResto(), 0); // modifié hors ligne : on envoie
