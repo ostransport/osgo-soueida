@@ -52,7 +52,8 @@ with sync_playwright() as p:
                     pg.click('#rkit [data-a="rready"][data-id="n1"]'); pg.wait_for_timeout(900)
                     d = json.loads(pg.evaluate("localStorage.getItem('osgo-demo-db')"))['orders']['n1']; chk(d.get('rstatus') == 'ready', f'{tag} : « prête » depuis le mode cuisine')
                     if dev == 'tablette': pg.screenshot(path=f'/tmp/stdev-{ENG}-kitchen.png')
-                    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); chk(not pg.is_visible('#rkit'), f'{tag} : sortie du mode cuisine')
+                    pg.click('#rkit [data-sh="kitx"]'); pg.wait_for_timeout(400); chk(not pg.is_visible('#rkit'), f'{tag} : sortie du mode cuisine (bouton Quitter)')
+                    if pg.is_visible('#rkit'): pg.evaluate("document.querySelector('#rkit [data-sh=kitx]').click()"); pg.wait_for_timeout(300)
                     pg.click('#rbell'); pg.wait_for_timeout(300); chk(pg.is_visible('#rnotif') and len(pg.inner_text('#rnotif')) > 10, f'{tag} : centre de notifications')
                     pg.click('#rnotif [data-sh="bell"]'); pg.wait_for_timeout(200)
                     pg.click('[data-t="r-menu"]'); pg.wait_for_timeout(400)
@@ -61,6 +62,7 @@ with sync_playwright() as p:
                 chk(not E, f'{tag} : erreurs JavaScript {E}'); errs += E
                 ctx.close()
     B.close()
+import sys; print('\n'.join(fails[:30]), file=sys.stderr)
 print(f'\n{ENG} : {"OK" if not fails else str(len(fails)) + " problème(s)"}')
 if fails: print('errs', fails[:20]); raise SystemExit(1)
 print('OK tstoredev')
