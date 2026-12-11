@@ -454,7 +454,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('restaurant cannot dispatch an order it has not accepted', res.doc('orders/rd2').update({ disp: { pid: 'drv', until: Date.now() + 60000 }, tried: [] }), false);
   await t('restaurant cannot assign the driver itself', res.doc('orders/rd1').update({ status: 1, pid: 'drv' }), false);
   await t('another restaurant cannot dispatch the order', thief.doc('orders/rd1').update({ disp: null, tried: [] }), false);
-  await t('rules version marker readable', cli.doc('rulesv/2026-12-22').get(), true);
+  await t('rules version marker readable', cli.doc('rulesv/2026-12-23').get(), true);
   await t('old rules version marker refused', cli.doc('rulesv/2026-12-13').get(), false);
 }
 
@@ -751,6 +751,33 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('photo message still allowed', cli.doc('chats/cx1_res_c/msgs/m8').set({ from: 'cli', txt: '', at: 6, att: { fid: 'f1', kind: 'img' } }), true);
   await t('only the settings team changes Speed Connect settings', cli.doc('config/connect').set({ on: true, max: 999 }), false);
   await W(d => d.doc('config/connect').delete());
+}
+
+// --- sécurité financière (audit décembre 2026) : chaque attaque trouvée doit être refusée ---
+{ const W = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
+  await W(async d => { await d.doc('orders/fx1').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, service: 'taxi', pname: 'Karim A' });
+    await d.doc('orders/fx2').set({ cid: 'cli', status: 0, total: 12.5, km: 10, service: 'taxi', tried: [] });
+    await d.doc('orders/fx3').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 3, rstatus: 'picked', total: 15, sub: 12, fee: 3, service: 'food' });
+    await d.doc('orders/fx4').set({ cid: 'cli', pid: 'drv', rid: 'res', status: 1, total: 15, sub: 12, fee: 3, service: 'food', rstatus: 'ready' });
+    await d.doc('orders/fx5').set({ cid: 'cli', pid: 'drv', status: 1, total: 12.5, km: 10, service: 'taxi', from: 'soueida-centre', fromPos: { lat: 32.70, lon: 36.56 }, to: 'shahba' }); });
+  const neg = { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: 2, total: 1.6, rid: 'sample1', sub: -10000, tried: [] };
+  await t('ATTACK refused: order with a negative sub-total', mko(cli, 'cli', 'fxa', neg), false);
+  await t('ATTACK refused: discount without a promo code', mko(cli, 'cli', 'fxb', { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: 2, total: 0, cdisc: 10, tried: [] }), false);
+  await t('ATTACK refused: negative distance', mko(cli, 'cli', 'fxc', { cid: 'cli', cname: 'C', service: 'taxi', status: 0, km: -50, total: 0.1, tried: [] }), false);
+  await t('ATTACK refused: client takes the driver slot of an accepted order', cli.doc('orders/fx1').update({ pid: 'cli' }), false);
+  await t('ATTACK refused: client renames the driver of an accepted order', cli.doc('orders/fx1').update({ pname: 'X' }), false);
+  await t('ATTACK refused: client lowers the price before acceptance', cli.doc('orders/fx2').update({ total: 0.01 }), false);
+  await t('client may still raise his offer before acceptance', cli.doc('orders/fx2').update({ total: 14 }), true);
+  await t('client may still cancel before acceptance', cli.doc('orders/fx2').update({ status: -1 }), true);
+  await t('ATTACK refused: new destination with a fake distance (km 0)', cli.doc('orders/fx5').update({ to: 'shahba', toPos: { lat: 32.85, lon: 36.63 }, km: 0, total: 1.0, dchg: 1, dchgAt: 1 }), false);
+  await t('new destination with the real distance accepted', cli.doc('orders/fx5').update({ to: 'shahba', toPos: { lat: 32.85, lon: 36.63 }, km: 19, total: 20, dchg: 1, dchgAt: 1 }), true);
+  await t('ATTACK refused: restaurant cancels a delivered order', res.doc('orders/fx3').update({ status: -1 }), false);
+  await t('restaurant may still cancel before pickup', res.doc('orders/fx4').update({ status: -1, rstatus: 'rejected' }), true);
+  await W(d => d.doc('orders/fx4').update({ status: 1, rstatus: 'ready' }));
+  await W(d => d.doc('wallets/cli').set({ bal: 5000 }, { merge: true }));
+  const payX = (oid, amt, sh, fee, bal) => { const b = cli.batch(); b.set(cli.doc('tx/' + oid), { cid: 'cli', oid, amt, sh, to: Object.keys(sh), fee, c: 10, cl: {}, at: 4 }); b.set(cli.doc('wallets/cli'), { bal, op: 'pay', ref: oid, at: 4 }, { merge: true }); b.set(cli.doc('orders/' + oid), { paid: 'wallet' }, { merge: true }); return b.commit(); };
+  await t('ATTACK refused: wallet payment that leaves out the restaurant', payX('fx4', 1500, { drv: 1350 }, 150, 3500), false);
+  await t('ATTACK refused: driver raises his own cash-debt limit', drv.doc('pros/drv').update({ cashMax: 999999 }), false);
 }
 
 // --- photos des plats hors de la fiche restaurant (mimg/{sha256}) ---
