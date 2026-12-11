@@ -1,5 +1,6 @@
 # Comparaison des deux hébergements de Speed (lecture seule, aucun compte, aucune donnée touchée) :
-#   GitHub Pages (speedsweida.com aujourd'hui)  ↔  Cloudflare Pages (speedsweida.pages.dev, pro.speedsweida.com)
+#   domaine speedsweida.com (servi par Cloudflare depuis la migration du domaine)  ↔  Cloudflare Pages direct (speedsweida.pages.dev)
+#   GitHub Pages reste publié en secours : son état est contrôlé par scripts/migration_check.py (section « Secours GitHub Pages »).
 # 1. mêmes fichiers servis (empreinte du contenu), mêmes types, en-têtes de cache et de sécurité ;
 # 2. chaque appli (Go, Driver, Store, Fleet, Pro, Support, Admin) démarre sans erreur sur Cloudflare (base Firebase bloquée : mode démo) ;
 # 3. Firebase accepte le domaine (liste des domaines autorisés, lue sans se connecter) ; services Cloudflare (Worker) joignables depuis ce domaine ;
@@ -25,7 +26,7 @@ def mark(ok, msg):
 # ---------- 1. mêmes fichiers ----------
 st, _, vb, _, _ = get(CF + '/v.json?d=%d' % time.time()); V = json.loads(vb).get('v') if st == 200 else ''
 st2, _, vb2, _, _ = get(GH + '/v.json?d=%d' % time.time()); V2 = json.loads(vb2).get('v') if st2 == 200 else ''
-print(f'Version : GitHub Pages {V2} · Cloudflare {V}'); mark(V and V == V2, 'les deux hébergements servent la même version')
+print(f'Version : speedsweida.com {V2} · speedsweida.pages.dev {V}'); mark(V and V == V2, 'les deux hébergements servent la même version')
 paths = ['/', '/index.html', '/driver/', '/store/', '/fleet/', '/pro/', '/support.html', '/legal.html', '/diag.html', '/share.html', '/rules.html', '/firestore.rules',
          '/sw.js', '/v.json', '/manifest.webmanifest', '/manifest-driver.webmanifest', '/manifest-store.webmanifest', '/manifest-fleet.webmanifest', '/manifest-pro.webmanifest',
          f'/js/app.js?v={V}', f'/js/store.js?v={V}', f'/js/admin.js?v={V}', f'/js/connect.js?v={V}', '/css/app.css', '/icons/icon-192.png', '/apk/version.json', '/js/vendor/firebase/firebase-app.js', '/404.html']
@@ -37,17 +38,19 @@ print(f'\n1. Fichiers comparés : {len(paths)}')
 diff = []
 for p in paths:
     a, b = get(GH + p), get(CF + p)
-    # Cloudflare Web Analytics (gratuit) ajoute son petit script de mesure dans les pages du domaine : ignoré dans la comparaison
-    strip = lambda x: re.sub(rb'\s+', b' ', re.sub(rb'\s*<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*</script>', b'', x))
+    # Cloudflare Web Analytics (gratuit) insère, sur les domaines speedsweida.com seulement (pas sur *.pages.dev), son script de mesure
+    # juste avant </body>, suivi d'UN saut de ligne qu'il ajoute lui-même : on retire exactement ce que Cloudflare ajoute (balise + ce saut
+    # de ligne), rien d'autre, pour que toute vraie différence de code reste visible (cas de share.html, où </script></body> se touchent).
+    strip = lambda x: re.sub(rb'\s+', b' ', re.sub(rb'<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*</script>\n?', b'', x))
     a, b = (a[0], a[1], strip(a[2])) + a[3:], (b[0], b[1], strip(b[2])) + b[3:]
     if a[0] != b[0] or hashlib.sha256(a[2]).hexdigest() != hashlib.sha256(b[2]).hexdigest():
-        diff.append(f'{p} : GitHub {a[0]} ({len(a[2])} o) · Cloudflare {b[0]} ({len(b[2])} o)')
+        diff.append(f'{p} : speedsweida.com {a[0]} ({len(a[2])} o) · pages.dev {b[0]} ({len(b[2])} o)')
         if p == '/':
             import difflib
             d = [l for l in difflib.unified_diff(a[2].decode('utf-8', 'ignore').splitlines(), b[2].decode('utf-8', 'ignore').splitlines(), lineterm='', n=0) if l[:1] in '+-' and l[:3] not in ('+++', '---')]
             diff.extend('   ' + l[:220] for l in d[:8])
     ta, tb = (a[1].get('Content-Type') or '').split(';')[0], (b[1].get('Content-Type') or '').split(';')[0]
-    if ta != tb and not (p.endswith('.rules') or p.endswith('.webmanifest')): diff.append(f'{p} : type GitHub {ta} · Cloudflare {tb}')
+    if ta != tb and not (p.endswith('.rules') or p.endswith('.webmanifest')): diff.append(f'{p} : type speedsweida.com {ta} · pages.dev {tb}')
 mark(not diff, 'contenu identique sur les deux hébergements' if not diff else 'différences :\n      ' + '\n      '.join(diff))
 for p in ['/js/app.js?v=' + V, '/', '/sw.js']:
     h = get(CF + p)[1]; print(f'  Cloudflare {p} → Cache-Control: {h.get("Cache-Control", "—")}')
