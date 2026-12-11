@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['store/factures-hebdo']
-    paths: ['.github/workflows/finances-check.yml', 'scripts/finance_report.py']
+    paths: ['.github/workflows/finances-check.yml', 'scripts/finance_report.py', 'scripts/owner_verify.py']
 permissions:
   contents: read
 concurrency:
@@ -26,6 +26,8 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - name: Propriétaire identifié par son UID (lecture seule)
+        run: python3 scripts/owner_verify.py
       - name: Sauvegarde chiffrée complète (lecture seule)
         env: { BACKUP_ALL: '1' }
         run: python3 scripts/backup_data.py

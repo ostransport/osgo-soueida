@@ -15,7 +15,7 @@ service cloud.firestore {
     // seul un compte explicitement « owner » est propriétaire ; un compte sans rôle ou au rôle inconnu n'a AUCUN droit
     // LE propriétaire est identifié par son identifiant Firebase unique (UID) ET le rôle « owner » sur sa fiche :
     // aucun autre compte ne peut obtenir tous les droits, même avec « owner » écrit sur sa fiche
-    function ownerUid() { return '__OWNER_UID__'; }
+    function ownerUid() { return 'fR2BDxSjx6hP5JDmZs4l9LXd7Ws1'; }
     function isOwner() { return isAdmin() && me() == ownerUid() && adminDoc().get('role', '') == 'owner'; }
     function can(p) { return isAdmin() && (isOwner() || (adminDoc().get('role', '') == 'staff' && adminDoc().get('perms', {}).get(p, false) == true)); }
     // employé d'un restaurant : droit p (« orders », « menu », « stats ») donné par le propriétaire
