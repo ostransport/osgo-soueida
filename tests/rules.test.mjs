@@ -932,8 +932,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
     const L = await f.collection('teamlog').where('uid', '==', 'tm_finance').get(); t2('every role change kept in the history', L.size === 2, L.size); });
   await tw(boss, 'boss', 'tm_finance', { role: 'staff', perms: permsOf('finance'), preset: 'finance' });
   await t('role change without history line refused', tw(boss, 'boss', 'tm_sales', { role: 'staff', perms: permsOf('region'), preset: 'region' }, { nolog: true }), false);
-  await t('history cannot be rewritten', boss.doc('teamlog/tm_finance_1001').set({ uid: 'tm_finance', by: 'boss', at: 1001, act: 'y' }), false);
-  await t('history cannot be deleted', boss.doc('teamlog/tm_finance_1001').delete(), false);
+  await t('history cannot be rewritten', boss.doc('teamlog/tm_region_1001').set({ uid: 'tm_region', by: 'boss', at: 1001, act: 'y' }), false);
+  await t('history cannot be deleted', boss.doc('teamlog/tm_region_1001').delete(), false);
   await t('a member can never be made owner from the app', tw(boss, 'boss', 'tm_x', { role: 'owner', perms: {}, active: true }), false);
   await t('a member without role refused', tw(boss, 'boss', 'tm_y', { name: 'x', perms: { orders: true }, active: true }), false);
   await t('unknown right refused', tw(boss, 'boss', 'tm_z', { role: 'staff', perms: { orders: true, superadmin: true }, active: true }), false);
