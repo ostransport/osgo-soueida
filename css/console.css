@@ -353,6 +353,23 @@
 .sh-st{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.18);font-weight:700;font-size:13px;white-space:nowrap}
 .sh-st i{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.3)}
 .sh-st.closed i{background:#f87171;box-shadow:0 0 0 3px rgba(248,113,113,.3)}.sh-st.busy i{background:#fbbf24}.sh-st.pending i{background:#cbd5e1}
+/* haut de l'accueil (maquette Speed Store) : 3 compteurs, commandes récentes, demander un livreur — couleurs Speed existantes */
+.sh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sh-t{min-height:112px!important;border-radius:16px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px!important;box-shadow:var(--sh);text-align:center;border:1px solid transparent!important}
+.sh-t .sh-ti{font-size:24px;line-height:1}.sh-t .sh-tl{font-size:12.5px;font-weight:700;line-height:1.25}.sh-t b{font-size:28px;line-height:1.1}
+.sh-t.n{background:var(--acc-soft)!important}.sh-t.n b{color:var(--acc)}
+.sh-t.p{background:color-mix(in srgb,var(--warn) 14%,var(--card))!important}.sh-t.p b{color:var(--warn)}
+.sh-t.r{background:color-mix(in srgb,var(--ok) 14%,var(--card))!important}.sh-t.r b{color:var(--ok)}
+.sh-recent{gap:4px}.sh-recent .sh-link{align-self:center}
+.sh-ro{display:flex;align-items:center;gap:10px;width:100%;min-height:62px!important;padding:8px 4px!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;text-align:start}
+.sh-ro:last-child{border-bottom:0!important}
+.sh-roi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--soft)}
+.sh-roi.new{background:var(--acc-soft)}.sh-roi.cur{background:color-mix(in srgb,var(--warn) 14%,var(--card))}.sh-roi.rdy{background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.sh-ron{display:flex;flex-direction:column;min-width:0}.sh-ron b{font-size:15px}.sh-ron small{font-size:12px;color:var(--mut);font-weight:500}
+.sh-chip{flex:none;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut)}
+.sh-chip.new{background:var(--acc-soft);color:var(--acc)}.sh-chip.cur{background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--warn)}.sh-chip.rdy{background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok)}.sh-chip.can{background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad)}
+.sh-rop{margin-inline-start:auto;font-weight:700;font-size:14px;white-space:nowrap}.sh-chev{color:var(--mut);font-size:20px}[dir=rtl] .sh-chev{transform:scaleX(-1)}
+.sh-dlv{width:100%;min-height:54px!important;border-radius:16px!important;font-size:17px;box-shadow:var(--sh2)}
 .sh-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sh-k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh);min-width:0}
 .sh-k b{font-size:22px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-ki{font-size:18px}.sh-kl{font-size:12.5px;color:var(--mut);font-weight:600}
@@ -375,7 +392,7 @@
 .sh-badges{display:flex;flex-wrap:wrap;gap:8px}.sh-badges:empty{display:none}
 .sh-badge{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--acc-soft);font-size:12.5px;font-weight:600}.sh-badge b{font-size:16px}
 @media (min-width:640px){.sh-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sh-quick{grid-template-columns:repeat(4,minmax(0,1fr))}.sh-recs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:1100px){.sh-home{display:grid;grid-template-columns:2fr 1fr;align-items:start}.sh-hero,.sh-kpis,.sh-quick{grid-column:1/-1}.sh-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.sh-recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.sh-home{display:grid;grid-template-columns:2fr 1fr;align-items:start}.sh-hero,.sh-tiles,.sh-recent,.sh-dlv,.sh-kpis,.sh-quick{grid-column:1/-1}.sh-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.sh-recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* félicitations (désactivées si l'appareil demande moins d'animations) */
 .sh-conf{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
 .sh-conf i{position:absolute;top:-12px;left:var(--x);width:9px;height:14px;border-radius:2px;background:var(--c);animation:shfall var(--d) ease-in forwards}
@@ -490,3 +507,43 @@
 .tbanner{padding:10px 14px;border-radius:12px;font-weight:700}.tbanner.ok{background:#dcfce7;color:#166534}.tbanner.err{background:#fee2e2;color:#991b1b}
 .vx-note{margin:0 40px;padding:8px 12px;border-radius:10px;background:#e6fbff;color:#0b4f6c;font-size:12px}
 .vxs tfoot tr.vx-sub td{font-weight:600;border-top:0;color:#4a6378;font-size:11.5px}
+
+/* tableau de bord Speed Admin (maquette) : grille de raccourcis et résumé du jour — couleurs de la console inchangées */
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.dgrid button{min-height:96px!important;border-radius:16px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--card)!important;box-shadow:var(--sh);font-size:15px;font-weight:800}
+.dgrid button .aico{width:30px;height:30px;color:var(--acc)}
+.dsum2{display:flex;align-items:center;gap:14px}.dsum2 svg{flex:1;height:56px;min-width:0}.dsum2 polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dsum2>div{display:flex;flex-direction:column;gap:6px;font-size:14px;white-space:nowrap}
+[dir=rtl] .dsum2 svg{transform:scaleX(-1)}
+@media (min-width:640px){.dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Speed Store version A (maquette) : carte du restaurant avec interrupteur, icônes au trait — couleurs Speed inchangées */
+#v-resto.cx .rsav{width:56px;height:56px;border-radius:16px;font-size:30px}
+#v-resto.cx .rsid b{font-size:18px}
+#v-resto.cx .rstog{position:relative;font-size:0!important;width:58px;min-width:58px;height:34px;min-height:34px!important;padding:0!important;border-radius:99px;border:0!important;background:color-mix(in srgb,var(--mut) 40%,var(--line))!important;box-shadow:none}
+#v-resto.cx .rstog::after{content:"";position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:inset-inline-end .2s}
+#v-resto.cx .rstog.on{background:var(--acc)!important;border:0!important}
+#v-resto.cx .rstog.on::after{inset-inline-end:28px}
+.sh-t .sh-ti{display:grid;place-items:center}.sh-t.n .sh-ti{color:var(--acc)}.sh-t.p .sh-ti{color:var(--warn)}.sh-t.r .sh-ti{color:var(--ok)}
+.sh-roi{color:var(--mut)}.sh-roi.new{color:var(--acc)}.sh-roi.cur{color:var(--warn)}.sh-roi.rdy{color:var(--ok)}.sh-roi svg{width:20px;height:20px}
+/* Speed Fleet version A (maquette) : sur téléphone, les onglets passent en barre du bas (icône + nom), défilable pour atteindre les 8 ; couleurs Fleet inchangées */
+@media (max-width:899px){
+  #v-fleet.cx .fside{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:1000;padding:0 0 env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+  #v-fleet.cx .ftabs{gap:0}
+  #v-fleet.cx .ftabs button{flex:0 0 20%;min-width:68px;height:62px;flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;border-radius:0;font-size:11.5px;font-weight:700;color:var(--mut)!important;background:transparent!important;position:relative}
+  #v-fleet.cx .ftabs button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #v-fleet.cx .ftabs button.on{color:var(--acc)!important;background:transparent!important}
+  #v-fleet.cx .ftabs button.on .fico{color:var(--acc)}
+  #v-fleet.cx .ftabs button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+  #v-fleet.cx .fmain{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+}
+/* Speed Admin version A (maquette) : sur téléphone, le menu des rubriques devient une barre du bas (icône + nom), défilable ; couleurs Admin inchangées */
+@media (max-width:999px){
+  #v-admin.cx .aside{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:1000;padding:0 0 env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+  #v-admin.cx .anav{gap:0}
+  #v-admin.cx .anav button{flex:0 0 20%;min-width:70px;min-height:62px;flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;border-radius:0;font-size:11px;font-weight:700;color:var(--mut)!important;background:transparent!important;position:relative}
+  #v-admin.cx .anav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #v-admin.cx .anav button.on{color:var(--acc)!important;background:transparent!important}
+  #v-admin.cx .anav button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+  #v-admin.cx .anav button i{position:absolute;top:5px;inset-inline-start:calc(50% + 6px);margin:0;min-width:18px;height:18px;line-height:18px;font-size:10.5px;padding:0 5px}
+  #v-admin.cx .amain{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+}

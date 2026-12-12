@@ -98,9 +98,9 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-lega
 for (const [L, v] of Object.entries({ fr: [['Plomberie', 'Plombier'], ['Électricité', 'Électricien'], ['Peinture', 'Peintre'], ['Climatisation', 'Technicien climatisation']], ar: [['سباكة', 'سبّاك'], ['كهرباء', 'كهربائي'], ['دهان', 'دهّان'], ['تكييف', 'فني تكييف']], en: [['Plumbing', 'Plumber'], ['Electricity', 'Electrician'], ['Painting', 'Painter'], ['Air conditioning', 'AC technician']] })) {
   ['plumb', 'elec', 'paint', 'ac'].forEach((k, i) => { T[L].svc = { ...T[L].svc, [k]: v[i][0] }; T[L].sk = { ...T[L].sk, [k]: v[i][1] }; }); }
 Object.assign(T.fr, { spAppt: 'Rendez-vous', spWhen: 'Date proposée' }); Object.assign(T.ar, { spAppt: 'الموعد', spWhen: 'الموعد المقترح' }); Object.assign(T.en, { spAppt: 'Appointment', spWhen: 'Proposed date' });
-Object.assign(T.fr, { gvYes: 'Visible dans Speed Go : les clients peuvent commander.', gvNo: 'Pas visible dans Speed Go', gvPend: 'le restaurant attend la validation de l’équipe Speed (Speed Admin › Restaurants)', gvPlace: 'adresse inconnue : choisissez le quartier ou village dans Paramètres', gvClosed: 'le restaurant est fermé : appuyez sur « Ouvrir »', gvHours: 'en dehors de vos horaires d’ouverture (Paramètres)', gvMenu: 'aucun plat disponible dans le menu' });
-Object.assign(T.ar, { gvYes: 'ظاهر في Speed Go: يمكن للزبائن الطلب.', gvNo: 'غير ظاهر في Speed Go', gvPend: 'المطعم بانتظار موافقة فريق Speed (Speed Admin › المطاعم)', gvPlace: 'العنوان غير معروف: اختر الحي أو القرية في الإعدادات', gvClosed: 'المطعم مغلق: اضغط «فتح»', gvHours: 'خارج أوقات الدوام (الإعدادات)', gvMenu: 'لا يوجد طبق متاح في القائمة' });
-Object.assign(T.en, { gvYes: 'Visible in Speed Go: customers can order.', gvNo: 'Not visible in Speed Go', gvPend: 'the restaurant is waiting for Speed team approval (Speed Admin › Restaurants)', gvPlace: 'unknown address: choose the area or village in Settings', gvClosed: 'the restaurant is closed: tap “Open”', gvHours: 'outside your opening hours (Settings)', gvMenu: 'no dish available in the menu' });
+Object.assign(T.fr, { gvYes: 'Visible dans Speed Go : les clients peuvent commander.', gvNo: 'Pas visible dans Speed Go', gvPend: 'le restaurant attend la validation de l’équipe Speed (Speed Admin › Restaurants)', gvPlace: 'adresse inconnue : choisissez le quartier ou village dans Paramètres', gvClosed: 'le restaurant est fermé : activez l’interrupteur d’ouverture', gvHours: 'en dehors de vos horaires d’ouverture (Paramètres)', gvMenu: 'aucun plat disponible dans le menu' });
+Object.assign(T.ar, { gvYes: 'ظاهر في Speed Go: يمكن للزبائن الطلب.', gvNo: 'غير ظاهر في Speed Go', gvPend: 'المطعم بانتظار موافقة فريق Speed (Speed Admin › المطاعم)', gvPlace: 'العنوان غير معروف: اختر الحي أو القرية في الإعدادات', gvClosed: 'المطعم مغلق: شغّل زر الفتح', gvHours: 'خارج أوقات الدوام (الإعدادات)', gvMenu: 'لا يوجد طبق متاح في القائمة' });
+Object.assign(T.en, { gvYes: 'Visible in Speed Go: customers can order.', gvNo: 'Not visible in Speed Go', gvPend: 'the restaurant is waiting for Speed team approval (Speed Admin › Restaurants)', gvPlace: 'unknown address: choose the area or village in Settings', gvClosed: 'the restaurant is closed: turn on the open switch', gvHours: 'outside your opening hours (Settings)', gvMenu: 'no dish available in the menu' });
 Object.assign(T.fr, { mntT: 'Maintenance en cours', mntS: 'Speed revient dans quelques minutes. Merci de votre patience.' });
 Object.assign(T.ar, { mntT: 'صيانة جارية', mntS: 'يعود Speed خلال دقائق. شكراً لصبركم.' });
 Object.assign(T.en, { mntT: 'Maintenance in progress', mntS: 'Speed will be back in a few minutes. Thank you for your patience.' });
@@ -710,11 +710,18 @@ function banHtml() {
 function renderHome() {
   const fn = acct && acct.client && acct.client.fn;
   const tile = k => `<button data-s="${k}" class="st"><span class="se" style="background:${SVG_BG[k]}">${EMO[k]}</span><b>${esc(T[lang].svc[k])}</b></button>`;
-  $('#cgrid').innerHTML = `<div class="chi"><b>${esc(t('hHi', fn))}</b></div>
-  <button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
-  <div class="cbig"><button data-s="taxi" class="bt taxi"><b>${esc(T[lang].svc.taxi)}</b><span>${esc(t('hTaxiS'))}</span><i>🚕</i></button><button data-s="food" class="bt food"><b>${esc(T[lang].svc.food)}</b><span>${esc(t('hFoodS'))}</span><i>🍔</i></button></div>
+  const hr = new Date().getHours(), vil = acct && acct.client && acct.client.vil;
+  const chip = k => `<button type="button" data-s="${k}" class="gch"><span class="gce">${EMO[k]}</span><b>${esc(T[lang].svc[k])}</b></button>`;
+  let gh = $('#ghead'); if (!gh) { gh = document.createElement('div'); gh.id = 'ghead'; const w = $('#cwal'); w.parentNode.insertBefore(gh, w); }
+  gh.innerHTML = `<div class="chi gchi"><div><b>${esc(t(hr < 12 ? 'gMorn' : 'gEve', fn))}</b><span class="gsub">${esc(t('gSub'))}</span></div>${vil ? `<span class="gcity">📍 ${esc(short(vil))}</span>` : ''}</div>`;
+  $('#cgrid').innerHTML = `<button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
+  <div class="gchips">${['taxi', 'food', 'parcel', 'handy', 'clean', 'garden'].filter(k => SV[k]).map(chip).join('')}<button type="button" class="gch" data-gall><span class="gce">➕</span><b>${esc(t('hAll'))}</b></button></div>
+  <button type="button" data-s="food" class="gban"><span class="gbt"><b>${esc(t('gFeat'))}</b><small>${esc(t('hFoodS'))}</small><em>${esc(t('gNow'))}</em></span><i>🍔</i></button>
+  <button type="button" data-s="taxi" class="gban taxi"><span class="gbt"><b>${esc(T[lang].svc.taxi)}</b><small>${esc(t('hTaxiS'))}</small><em>${esc(t('gNow'))}</em></span><i>🚕</i></button>
   ${banHtml()}<div class="cpromo">${esc(t('hPromo'))}</div>
-  <h3 class="fh3">${esc(t('hMore'))}</h3>
+  ${(() => { const R = restoCards().filter(r => r.open && !r.sample).slice(0, 8), cuiN = k => (T[lang].cui || T.fr.cui)[k] || ''; return R.length ? `<div class="hsec"><h3 class="fh3">🍽️ ${esc(t('hFoodT'))}</h3><button type="button" class="hall" data-s="food">${esc(t('hAll'))}</button></div>
+  <div class="hrow">${R.map(r => `<button type="button" class="hrc" data-hfr="${esc(r.id)}"><span class="hrb" style="background:${grad(r.name)}">${CUIS[r.cui] || '🥘'}</span><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span></button>`).join('')}</div>` : ''; })()}
+  <h3 class="fh3" id="gmore">${esc(t('hMore'))}</h3>
   <div class="cmini">${Object.keys(SV).filter(k => k !== 'taxi' && k !== 'food').map(tile).join('')}</div>`;
 }
 function info(o, noNo) {
@@ -858,6 +865,8 @@ function offerHtml(inc, here, grp) {
   const btn = stk ? t('ofAddBtn') : t('accept');
   return `<div class="offer sheetoff simple">
     <div class="ofbar"><i id="cdr2"></i><span id="cdn" data-until="${inc.disp.until}" data-tot="${inc.disp.off ? 1200 : OFFER_MS / 1000}"></span></div>
+    ${(() => { const E = etaOf(grp, here), kt = E.kp + E.kd, ic = { food: '🍔', taxi: '🚕', parcel: '📦' }[inc.service] || EMO[inc.service] || '🛵';
+      return `<div class="ofhd"><span class="ofic" aria-hidden="true">${ic}</span><b>${esc(grp.length > 1 ? t('ofFromN', grp.length) : sname(inc))}</b><span class="ofchips"><span>📍 ${esc(kmf(kt) + (lang === 'ar' ? ' كم' : ' km'))}</span><span>⏱ ${esc(t('etaMin', E.tot))}</span></span></div>`; })()}
     <b class="ofamt">${stk ? '+' : ''}${eur(total)}</b><p class="ofsub">${esc(title)}</p>
     ${(() => { const E = etaOf(grp, here); return `<div class="ofeta"><span><small>${esc(t('etaPick'))}</small><b>${esc(t('etaMin', E.pick))}</b></span><span><small>${esc(grp.length > 1 ? t('etaDropN', grp.length) : t('etaDrop'))}</small><b>${esc(t('etaMin', E.drop))}</b></span><span class="tot"><small>${esc(t('etaTot'))}</small><b>${esc(t('etaMin', E.tot))}</b></span></div>`; })()}
     ${(() => { const E = etaOf(grp, here), gross = grp.reduce((a, o) => a + ofBase(o) * stackF(o) + tipOf(o), 0), tips = grp.reduce((a, o) => a + tipOf(o), 0), kt = E.kp + E.kd, K = v => kmf(v) + (lang === 'ar' ? ' كم' : ' km');
@@ -868,7 +877,7 @@ function offerHtml(inc, here, grp) {
     <div class="ofline"><span>${esc(from)}</span><b>${esc(rn)}</b></div>
     ${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}
     ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><div class="ofbtns"><button class="txtb" data-a="refNo">${esc(t('refNo'))}</button><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button></div></div>`
-      : `<button type="button" class="pri ofacc big" data-a="take" data-id="${esc(inc.id)}" data-grp="${esc(grp.map(o => o.id).join(','))}">${esc(btn)}</button>`}</div>`;
+      : `<div class="ofrow"><button type="button" class="pri ofacc big" data-a="take" data-id="${esc(inc.id)}" data-grp="${esc(grp.map(o => o.id).join(','))}">${esc(btn)}</button><button type="button" class="ofno" data-a="refuse" data-id="${esc(inc.id)}" aria-label="${esc(t('refuse'))}">✕</button></div>`}</div>`;
 }
 let sheetTouched = false;
 // panneau du bas : le chauffeur peut le glisser vers le bas (carte plus grande) ou vers le haut ; une offre l'ouvre toujours
@@ -921,7 +930,7 @@ function renderPro() {
   if (isReg('pro')) { const sk = 's' + lang + STM.key() + orders.filter(o => o.pid === UID && o.status === 3).length; walBox('#pstm', STM.listHtml(UID, 'pro'), sk); walBox('#pstm2', STM.listHtml(UID, 'pro'), sk); }
   if (isReg('pro')) walBox('#pwal', WAL.proCard(), 'p' + lang + WAL.bal() + JSON.stringify(WALk()));
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
-  if (isReg('pro')) { const L = lockedId('pro'); if (L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
+  if (isReg('pro')) { const L = lockedId('pro'); if (L && L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
   const ready = me.name && me.skills.length, here = proPos();
   const cur = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
@@ -946,7 +955,7 @@ function renderPro() {
   const av = orders.filter(o => o.status === 0 && o.cid !== UID && SV[o.service]?.k === 'job' && vehOk(me, o) && (o.service !== 'food' || !o.rstatus || ['accepted', 'ready'].includes(o.rstatus)) && (SV[o.service]?.s || []).some(s => me.skills.includes(s))).map(o => ({ o, d: haversine(here, pt(o, 'from')) })).filter(x => x.d <= me.rad).sort((a, b) => a.d - b.d);
   const done = orders.filter(o => o.pid === UID && o.status === 3);
   const today = new Date().toDateString(), dayE = done.filter(o => new Date(o.doneAt || 0).toDateString() === today).reduce((s, o) => s + net(o), 0);
-  $('#ponl').textContent = me.online ? t('online') : t('offline'); $('#pdot').className = 'sdot' + (me.online ? ' on' : '');
+  $('#ponl').textContent = me.online ? t('online') : t('offline'); $('#pdot').className = 'sdot' + (me.online ? ' on' : ''); { const pl = document.querySelector('#v-pro .drive>.pill'); if (pl) pl.classList.toggle('onl', !!me.online); }
   $('#pav').innerHTML = avImg(myAv, me.name);
   $('#pzone').innerHTML = esc(ready ? `${live ? t('gpsOn') : nm(me.at)} · ${t('radius', me.rad)}` : t('completeProfile'));
   $('#pday').textContent = eur(dayE);
@@ -1156,6 +1165,15 @@ function renderAdmin() {
 // ---------- restaurant ----------
 Object.assign(T.fr, { rsCan: 'Annulées', rqPh: '🔎 N° de commande' }); Object.assign(T.ar, { rsCan: 'الملغاة', rqPh: '🔎 رقم الطلب' }); Object.assign(T.en, { rsCan: 'Cancelled', rqPh: '🔎 Order number' });
 Object.assign(T.fr, { rHome: 'Accueil' }); Object.assign(T.ar, { rHome: 'الرئيسية' }); Object.assign(T.en, { rHome: 'Home' });
+Object.assign(T.fr, { gMorn: n => n ? `Bonjour ${n}` : 'Bonjour', gEve: n => n ? `Bonsoir ${n}` : 'Bonsoir', gSub: 'Que voulez-vous aujourd’hui ?', gFeat: 'Restaurants à la une', gNow: 'Commander' });
+Object.assign(T.ar, { gMorn: n => n ? `صباح الخير، ${n}` : 'صباح الخير', gEve: n => n ? `مساء الخير، ${n}` : 'مساء الخير', gSub: 'ماذا تريد اليوم؟', gFeat: 'مطاعم مميزة', gNow: 'اطلب الآن' });
+Object.assign(T.en, { gMorn: n => n ? `Good morning, ${n}` : 'Good morning', gEve: n => n ? `Good evening, ${n}` : 'Good evening', gSub: 'What do you need today?', gFeat: 'Featured restaurants', gNow: 'Order now' });
+Object.assign(T.fr, { pbHome: 'Accueil', pbEarn: 'Gains', pbMore: 'Plus' });
+Object.assign(T.ar, { pbHome: 'الرئيسية', pbEarn: 'الأرباح', pbMore: 'المزيد' });
+Object.assign(T.en, { pbHome: 'Home', pbEarn: 'Earnings', pbMore: 'More' });
+Object.assign(T.fr, { hFoodT: 'Livraison de repas', hAll: 'Voir tout' });
+Object.assign(T.ar, { hFoodT: 'توصيل الطعام', hAll: 'عرض الكل' });
+Object.assign(T.en, { hFoodT: 'Food delivery', hAll: 'See all' });
 Object.assign(T.fr, { rMinAgo: m => `il y a ${m} min`, rsNew: "Nouvelles", rsCur: "Préparation", rsWait: "Prêtes", rsDone: "Terminées", rStats: "Statistiques", rStatsT: "Statistiques", rP1: "Aujourd’hui", rP7: "7 jours", rP30: "30 jours", rJustNow: "à l’instant", rSub: "Sous-total", rDrvRole: "Livreur Speed", rPrepQ: "Accepter — prête dans :", rMin: "min", rkSales: "Ventes", rkOrders: "Commandes", rkAvg: "Panier moyen", rkPrep: "Préparation moy.", rkCom: "Commission Speed", rTop: "Plats les plus vendus", rHours: "Commandes par heure", rNoData: "Pas encore de ventes sur cette période." });
 Object.assign(T.ar, { rMinAgo: m => `قبل ${m} د`, rsNew: "جديدة", rsCur: "تحضير", rsWait: "جاهزة", rsDone: "منجزة", rStats: "الإحصائيات", rStatsT: "الإحصائيات", rP1: "اليوم", rP7: "7 أيام", rP30: "30 يوماً", rJustNow: "الآن", rSub: "المجموع الفرعي", rDrvRole: "موصّل Speed", rPrepQ: "قبول — جاهز خلال:", rMin: "د", rkSales: "المبيعات", rkOrders: "الطلبات", rkAvg: "متوسط الطلب", rkPrep: "متوسط التحضير", rkCom: "عمولة Speed", rTop: "الأطباق الأكثر مبيعاً", rHours: "الطلبات حسب الساعة", rNoData: "لا مبيعات بعد في هذه الفترة." });
 Object.assign(T.en, { rMinAgo: m => `${m} min ago`, rsNew: "New", rsCur: "Preparing", rsWait: "Ready", rsDone: "Done", rStats: "Statistics", rStatsT: "Statistics", rP1: "Today", rP7: "7 days", rP30: "30 days", rJustNow: "just now", rSub: "Subtotal", rDrvRole: "Speed courier", rPrepQ: "Accept — ready in:", rMin: "min", rkSales: "Sales", rkOrders: "Orders", rkAvg: "Average order", rkPrep: "Avg. preparation", rkCom: "Speed commission", rTop: "Best-selling dishes", rHours: "Orders by hour", rNoData: "No sales in this period yet." });
@@ -1398,7 +1416,7 @@ function renderResto() {
     walBox('#rwal', INVC.storeHtml(rid0()) + (W.length ? `<details class="card"><summary>${esc(INVC.t('oldWd'))}</summary><div class="note">${W.slice(0, 12).map(x => `${new Date(x.at).toLocaleDateString(LOC[lang])} · ${esc(eur2(x.amt / 100))} · ${esc(x.status)}`).join('<br>')}</div></details>` : ''),
       'r' + lang + WAL.bal() + JSON.stringify(WALk()) + INVC.key() + orders.filter(o => o.rid === rid0() && o.status === 3).length + rcomm(rid0())); }
   renderStaff();
-  if (isReg('resto') && !STF) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
+  if (isReg('resto') && !STF) { const L = lockedId('resto'); if (L && L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
@@ -1408,7 +1426,7 @@ function renderResto() {
   if (restoSt !== null) { const why = !okRs ? 'gvPend' : !P[rme.at] ? 'gvPlace' : !rme.open ? 'gvClosed' : !inHours(rme) ? 'gvHours' : !(rme.menu || []).some(m => m.av !== false) ? 'gvMenu' : '';
     let el = $('#rgovis'); if (!el) { el = document.createElement('div'); el.id = 'rgovis'; const v = $('#rvenue'); if (v) v.after(el); }
     el.className = 'rgovis ' + (why ? 'no' : 'ok'); el.textContent = why ? '👁️ ' + t('gvNo') + ' — ' + t(why) : '👁️ ' + t('gvYes'); } $('#rname2').textContent = rme.name ? `${rme.name} · ${nm(rme.at)}` : '';
-  $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#rneed').hidden = !!ready;
+  $('#ropen').hidden = !okRs; $('#ropen').textContent = rme.open ? t('rCloseBtn') : t('rOpenBtn'); $('#ropen').className = 'rstog' + (rme.open ? ' on' : ''); $('#ropen').setAttribute('role', 'switch'); $('#ropen').setAttribute('aria-checked', String(!!rme.open)); $('#rneed').hidden = !!ready;
   const rq = (($('#rq') || {}).value || '').trim().replace(/^(#|n°|رقم)\s*/i, ''), mine = orders.filter(o => o.rid === rid0() && (!rq || String(o.no ?? '').includes(rq))), today = new Date().toDateString(), isToday = o => new Date(o.createdAt || 0).toDateString() === today;
   const hand = o => o.pid && o.status === 1 && ['accepted', 'ready'].includes(o.rstatus) ? (hcEnsure(o.id), HC[o.id] ? `<div class="hqr"><div class="qrbox">${qrSvg('SPD:' + o.id + ':' + HC[o.id])}</div><div><b>${esc(t('hqrT'))}</b><small>${esc(t('hqrS'))}</small><span class="hqc">${esc(HC[o.id])}</span></div></div>` : `<p class="note">…</p>`) : o.rstatus === 'picked' ? `<div class="note"><b>${esc(t('handed'))}</b></div>` : '';
   const ago = o => { const m = Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60e3)); return m < 1 ? t('rJustNow') : m < 60 ? t('rMinAgo', m) : new Date(o.createdAt).toLocaleTimeString(LOC[lang], { hour: '2-digit', minute: '2-digit' }); };
@@ -1832,8 +1850,11 @@ document.addEventListener('click', async e => {
   if (b.dataset.gt) { const tb = document.querySelector(`#v-resto .tabs [data-t="${b.dataset.gt}"]`); if (tb) tb.click(); return; }
   if (b.dataset.t) { const nav = b.closest('.tabs'); nav.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); nav.parentElement.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.t)); window.scrollTo(0, 0); render(); return; }
   if ('fa' in b.dataset) { openPicker('to'); return; }
+  if ('gall' in b.dataset) { const m = document.getElementById('gmore'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if ('where' in b.dataset) { svc = 'taxi'; cstep = 'form'; toPin = null; myPos = null; pinFrozen = false; renderClientForm(); openPicker('to'); return; }
   if (b.dataset.fcat) { fcat = b.dataset.fcat; renderClientForm(); return; }
+  // accueil Speed Go : un restaurant de la rangée « Livraison de repas » ouvre directement son menu (même parcours qu'avant : service Repas, puis le restaurant)
+  if (b.dataset.hfr) { const id = b.dataset.hfr, f = document.querySelector('#cgrid [data-s="food"]'); if (f) f.click(); setTimeout(() => { const x = document.querySelector(`[data-fr="${CSS.escape(id)}"]`); if (x) x.click(); }, 60); return; }
   if (b.dataset.fr) { $('#resto').value = b.dataset.fr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.fr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
   if ('fc' in b.dataset) { fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
   if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; toPin = null; myPos = null; fstep = 'list'; fq = ''; if (svc === 'food' && acct && acct.client && P[acct.client.vil]) $('#to').value = acct.client.vil; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
@@ -2153,7 +2174,7 @@ const PDI = {
   'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'
 };
 const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${PDI[k] || ''}</svg>`;
-const goPage = id => { const tb = $(`#v-pro .tabs [data-t="${id}"]`); if (tb) tb.click(); try { document.querySelector('#v-pro .body').scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} if (id !== 'p-map') renderDrvPages(); };
+const goPage = id => { const tb = $(`#v-pro .tabs [data-t="${id}"]`); if (tb) tb.click(); try { renderPbn(); } catch (e) {} try { document.querySelector('#v-pro .body').scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} if (id !== 'p-map') renderDrvPages(); };
 function pdOpen() {
   const jobs = ($('#tjobsn') || {}).textContent || '';
   $('#pdhead').innerHTML = `<button type="button" class="pdme" data-pd="p-prof">${svgI('user')}<div><b>${esc(me.name || 'Speed Driver')}</b><small class="${me.online ? 'on' : ''}">${esc(me.online ? t('online') : t('offline'))}</small></div></button>`;
@@ -2174,6 +2195,15 @@ $('#pdem').addEventListener('click', () => { sheetMin = false; const sh = $('#ps
   sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', () => { y0 = null; });
   sh.addEventListener('touchmove', e => { if (y0 != null) e.preventDefault(); }, { passive: false });
 }
+// barre d'onglets en bas de Speed Driver (version A) : mêmes pages que le menu ; « Plus » ouvre le menu complet
+const PBN = [['p-map', 'pbHome', '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>'], ['p-jobs', 'tJobs', PDI['p-jobs']], ['p-earn', 'pbEarn', PDI['p-earn']], ['p-stats', 'dStats', PDI['p-stats']], ['more', 'pbMore', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
+function renderPbn() {
+  let n = $('#pbn'); if (!n) { n = document.createElement('nav'); n.id = 'pbn'; n.className = 'pbn'; const tb = $('#v-pro>.tabs'); tb.parentNode.insertBefore(n, tb); n.addEventListener('click', e => { const b = e.target.closest('[data-pbn]'); if (!b) return; if (b.dataset.pbn === 'more') pdOpen(); else goPage(b.dataset.pbn); renderPbn(); }); }
+  const cur = (document.querySelector('#v-pro .tabs [aria-selected="true"]') || {}).dataset?.t || 'p-map';
+  const h = PBN.map(([id, k, ic]) => `<button type="button" data-pbn="${id}" class="${id === cur ? 'on' : ''}" ${id === cur ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${esc(t(k))}</span>${id === 'p-jobs' && ($('#tjobsn') || {}).textContent ? `<em>${esc($('#tjobsn').textContent)}</em>` : ''}</button>`).join('');
+  if (n.dataset.h !== h) { n.innerHTML = h; n.dataset.h = h; }
+}
+setInterval(() => { try { if (view() === 'pro') renderPbn(); } catch (e) {} }, 1500);
 $('#pdrawer').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b) { pdClose(); goPage(b.dataset.pd); } else if (e.target.closest('[data-pdx]')) pdClose(); });
 $('#v-pro').addEventListener('click', e => { if (e.target.closest('[data-pback]')) goPage('p-map'); const q = e.target.closest('[data-ql]'); if (q) goPage(q.dataset.ql);  });
 setInterval(() => { const h = $('#phmb'); if (h) h.classList.toggle('dotn', !!($('#tjobsn') || {}).textContent); }, 2000);

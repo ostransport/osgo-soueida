@@ -3,7 +3,7 @@
 // Préférences (objectif du jour, motivation, notifications) : gardées sur l'appareil (localStorage), jamais dans la base.
 // Aucune récompense financière : les badges et records sont seulement affichés.
 const S = {
-  fr: { hi: ['Bonne nuit', 'Bonjour', 'Bon après-midi', 'Bonsoir'], open: 'Ouvert', closed: 'Fermé', busy: 'Très demandé', pending: 'En attente de validation',
+  fr: { tNew: 'Nouvelles commandes', tPrep: 'En préparation', tRdy: 'Prêtes à remettre', recent: 'Commandes récentes', seeAll: 'Voir tout', noRecent: 'Aucune commande aujourd’hui pour le moment.', sw: 'Ouvrir ou fermer le restaurant', chip: { new: 'Nouvelle', cur: 'En préparation', rdy: 'Prête', out: 'Remise', can: 'Annulée' }, hi: ['Bonne nuit', 'Bonjour', 'Bon après-midi', 'Bonsoir'], open: 'Ouvert', closed: 'Fermé', busy: 'Très demandé', pending: 'En attente de validation',
     today: 'Aujourd’hui', vsY: d => d == null ? 'hier : —' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' % vs hier', kOrders: 'Commandes', kSales: 'Ventes', kNet: 'Revenus nets', kNetS: c => `après commission Speed (${c} %)`,
     kPrep: 'En préparation', kDone: 'Terminées', kAvg: 'Préparation moyenne', min: 'min', chart: 'Commandes par heure', chartL: ['Aujourd’hui', 'Hier'],
     quick: 'Accès rapide', qOrders: 'Commandes', qKitchen: 'Mode cuisine', qMenu: 'Catalogue', qFin: 'Finances', qDlv: 'Demander un livreur', qOut: n => `${n} plat(s) en rupture`,
@@ -15,7 +15,7 @@ const S = {
     nAll: 'Tout marquer comme lu', nDelAll: 'Supprimer toutes les notifications', nDelAsk: 'Supprimer toutes les notifications ? Les commandes et leur historique ne sont pas touchés.', nDel: 'Supprimer cette notification', nUnr: n => n ? `${n} non lue(s)` : 'Tout est lu', nCanP: n => `Commande n° ${n} annulée après remise au livreur`, nRej: n => `Commande n° ${n} refusée par le restaurant`, nKeep: 'Supprimer une notification ne supprime jamais la commande ni son historique.', nInv: 'Factures', notif: 'Notifications', nNone: 'Aucune notification', nNew: n => `Nouvelle commande n° ${n}`, nArr: n => `Le livreur est arrivé (n° ${n})`, nPick: n => `Commande n° ${n} remise au livreur`, nCan: n => `Commande n° ${n} annulée`,
     nAnn: 'Annonce Speed', nSet: 'Notifications facultatives', nKinds: { arr: 'Arrivée du livreur', pick: 'Commande remise', can: 'Annulations', ann: 'Annonces Speed', inv: 'Factures' },
     search: 'Rechercher un plat', dup: 'Dupliquer', copy: ' (copie)', price: 'Prix', save: 'OK', preview: 'Aperçu dans Speed Go', previewT: 'Votre menu tel que le voient les clients', close: 'Fermer', soldOut: 'Rupture', top: 'Plus vendus (30 jours)' },
-  ar: { hi: ['تصبح على خير', 'صباح الخير', 'نهارك سعيد', 'مساء الخير'], open: 'مفتوح', closed: 'مغلق', busy: 'ضغط طلبات', pending: 'بانتظار الموافقة',
+  ar: { tNew: 'طلبات جديدة', tPrep: 'قيد التحضير', tRdy: 'جاهزة للتسليم', recent: 'الطلبات الأخيرة', seeAll: 'عرض الكل', noRecent: 'لا طلبات اليوم حتى الآن.', sw: 'فتح المطعم أو إغلاقه', chip: { new: 'جديد', cur: 'قيد التحضير', rdy: 'جاهزة', out: 'تم التسليم', can: 'ملغاة' }, hi: ['تصبح على خير', 'صباح الخير', 'نهارك سعيد', 'مساء الخير'], open: 'مفتوح', closed: 'مغلق', busy: 'ضغط طلبات', pending: 'بانتظار الموافقة',
     today: 'اليوم', vsY: d => d == null ? 'أمس: —' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' % مقارنة بأمس', kOrders: 'الطلبات', kSales: 'المبيعات', kNet: 'صافي الدخل', kNetS: c => `بعد عمولة Speed (${c} %)`,
     kPrep: 'قيد التحضير', kDone: 'المنجزة', kAvg: 'متوسط التحضير', min: 'د', chart: 'الطلبات حسب الساعة', chartL: ['اليوم', 'أمس'],
     quick: 'وصول سريع', qOrders: 'الطلبات', qKitchen: 'وضع المطبخ', qMenu: 'القائمة', qFin: 'المالية', qDlv: 'اطلب سائق', qOut: n => `${n} طبق نفد`,
@@ -27,7 +27,7 @@ const S = {
     nAll: 'تعليم الكل كمقروء', nDelAll: 'حذف كل الإشعارات', nDelAsk: 'حذف كل الإشعارات؟ الطلبات وسجلّها لا تتأثر.', nDel: 'حذف هذا الإشعار', nUnr: n => n ? `${n} غير مقروء` : 'كل شيء مقروء', nCanP: n => `أُلغي الطلب رقم ${n} بعد تسليمه للسائق`, nRej: n => `رفض المطعم الطلب رقم ${n}`, nKeep: 'حذف الإشعار لا يحذف الطلب ولا سجلّه أبداً.', nInv: 'الفواتير', notif: 'الإشعارات', nNone: 'لا إشعارات', nNew: n => `طلب جديد رقم ${n}`, nArr: n => `وصل السائق (رقم ${n})`, nPick: n => `تم تسليم الطلب رقم ${n} للسائق`, nCan: n => `أُلغي الطلب رقم ${n}`,
     nAnn: 'إعلان من Speed', nSet: 'إشعارات اختيارية', nKinds: { arr: 'وصول السائق', pick: 'تسليم الطلب', can: 'الإلغاءات', ann: 'إعلانات Speed', inv: 'الفواتير' },
     search: 'ابحث عن طبق', dup: 'نسخ', copy: ' (نسخة)', price: 'السعر', save: 'تم', preview: 'معاينة في Speed Go', previewT: 'قائمتك كما يراها الزبائن', close: 'إغلاق', soldOut: 'نفد', top: 'الأكثر مبيعاً (30 يوماً)' },
-  en: { hi: ['Good night', 'Good morning', 'Good afternoon', 'Good evening'], open: 'Open', closed: 'Closed', busy: 'Busy', pending: 'Awaiting approval',
+  en: { tNew: 'New orders', tPrep: 'Preparing', tRdy: 'Ready for pickup', recent: 'Recent orders', seeAll: 'See all', noRecent: 'No orders yet today.', sw: 'Open or close the restaurant', chip: { new: 'New', cur: 'Preparing', rdy: 'Ready', out: 'Handed over', can: 'Cancelled' }, hi: ['Good night', 'Good morning', 'Good afternoon', 'Good evening'], open: 'Open', closed: 'Closed', busy: 'Busy', pending: 'Awaiting approval',
     today: 'Today', vsY: d => d == null ? 'yesterday: —' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' % vs yesterday', kOrders: 'Orders', kSales: 'Sales', kNet: 'Net revenue', kNetS: c => `after Speed commission (${c} %)`,
     kPrep: 'Preparing', kDone: 'Completed', kAvg: 'Avg. preparation', min: 'min', chart: 'Orders by hour', chartL: ['Today', 'Yesterday'],
     quick: 'Quick access', qOrders: 'Orders', qKitchen: 'Kitchen mode', qMenu: 'Catalogue', qFin: 'Finances', qDlv: 'Request a courier', qOut: n => `${n} dish(es) sold out`,
@@ -41,6 +41,7 @@ const S = {
     search: 'Search a dish', dup: 'Duplicate', copy: ' (copy)', price: 'Price', save: 'OK', preview: 'Preview in Speed Go', previewT: 'Your menu as customers see it', close: 'Close', soldOut: 'Sold out', top: 'Best sellers (30 days)' } };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('speed-store-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('speed-store-' + k, JSON.stringify(v)); } catch (e) {} } };
 const DAY = 864e5, dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const SVI = {"bag": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>', "chef": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 14h10v5H7z"/><path d="M7 14a4 4 0 1 1 2-7.5 4 4 0 0 1 6 0A4 4 0 1 1 17 14"/></svg>', "box": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>', "ok": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>', "x": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 export function initStoreHome(ctx) {
@@ -89,8 +90,17 @@ export function initStoreHome(ctx) {
     const st = ctx.status() !== 'approved' ? ['pending', T.pending] : !r.open ? ['closed', T.closed] : r.busy && r.busy.until > Date.now() ? ['busy', T.busy] : ['open', T.open];
     const goal = LS.get('goal', 20), fun = LS.get('fun', true), pr = Math.min(100, Math.round(s.td.length / Math.max(1, goal) * 100)), out = (r.menu || []).filter(m => m.av === false).length, nw = list.filter(o => o.rstatus === 'new' && o.status === 0).length;
     const k = (ic, lab, val, sub) => `<div class="sh-k"><span class="sh-ki">${ic}</span><span class="sh-kl">${esc(lab)}</span><b>${esc(val)}</b>${sub || ''}</div>`;
-    const html = `<section class="sh-hero"><div><h2>${esc(hi)}${ctx.owner() ? ', ' + esc(ctx.owner()) : ''} 👋</h2><p>${esc(new Date().toLocaleDateString(ctx.loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
-        <span class="sh-st ${st[0]}"><i></i>${esc(st[1])}</span></section>
+    // haut de l'accueil (la carte du restaurant, ouvrir / fermer et la cloche restent dans l'en-tête de Speed Store) : 3 compteurs, commandes récentes, demander un livreur
+    const T0 = new Date().setHours(0, 0, 0, 0), live = o => o.status >= 0 && o.status < 2;
+    const cN = list.filter(o => o.rstatus === 'new' && o.status === 0).length, cP = list.filter(o => o.rstatus === 'accepted' && live(o)).length, cR = list.filter(o => o.rstatus === 'ready' && live(o)).length;
+    const chipOf = o => o.status < 0 || o.rstatus === 'rejected' ? 'can' : o.rstatus === 'new' ? 'new' : o.rstatus === 'accepted' && live(o) ? 'cur' : o.rstatus === 'ready' && live(o) ? 'rdy' : 'out';
+    const recent = list.filter(o => (o.createdAt || 0) >= T0).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
+    const ico = { new: SVI.bag, cur: SVI.chef, rdy: SVI.box, out: SVI.ok, can: SVI.x }, rf = { new: 'new', cur: 'cur', rdy: 'wait', out: 'done', can: 'done' };
+    const tile = (cls, ic, lab, n, f) => `<button class="sh-t ${cls}" data-sh="of" data-shf="${f}"><span class="sh-ti" aria-hidden="true">${ic}</span><span class="sh-tl">${esc(lab)}</span><b>${n}</b></button>`;
+    const html = `<section class="sh-tiles">${tile('n', SVI.bag, T.tNew, cN, 'new')}${tile('p', SVI.chef, T.tPrep, cP, 'cur')}${tile('r', SVI.box, T.tRdy, cR, 'wait')}</section>
+      <section class="sh-card sh-recent"><header><h3>${esc(T.recent)}</h3><button class="sh-link" data-sh="orders">${esc(T.seeAll)}</button></header>
+        ${recent.length ? recent.map(o => { const c = chipOf(o); return `<button class="sh-ro" data-sh="of" data-shf="${rf[c]}"><span class="sh-roi ${c}" aria-hidden="true">${ico[c]}</span><span class="sh-ron"><b>#${esc(String(o.no || o.id.slice(-4)))}</b><small>${esc(new Date(o.createdAt || 0).toLocaleTimeString(ctx.loc(), { hour: '2-digit', minute: '2-digit' }))}</small></span><span class="sh-chip ${c}">${esc(T.chip[c])}</span><span class="sh-rop">${esc(eur(+o.sub || 0))}</span><span class="sh-chev" aria-hidden="true">›</span></button>`; }).join('') : `<p class="note">${esc(T.noRecent)}</p>`}</section>
+      ${document.querySelector('[data-a="rd-open"]') ? `<button class="pri sh-dlv" data-sh="dlv">＋ ${esc(T.qDlv)}</button>` : ''}
       <section class="sh-kpis">${k('🧾', T.kOrders, String(s.td.length), delta(s.dOrders))}${k('💵', T.kSales, eur(s.sales), delta(s.dSales))}${k('💰', T.kNet, eur(s.net), `<small class="sh-d">${esc(T.kNetS(s.comm))}</small>`)}
         ${k('👨‍🍳', T.kPrep, String(s.prep))}${k('✅', T.kDone, String(s.done))}${k('⏱️', T.kAvg, s.avg != null ? s.avg + ' ' + T.min : '—')}</section>
       <section class="sh-quick" aria-label="${esc(T.quick)}"><button data-sh="orders" class="${nw ? 'hot' : ''}">🧾 <span>${esc(T.qOrders)}</span>${nw ? `<em>${nw}</em>` : ''}</button><button data-sh="kitchen">👨‍🍳 <span>${esc(T.qKitchen)}</span></button>
@@ -196,6 +206,7 @@ export function initStoreHome(ctx) {
   // ---------- actions ----------
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-sh]'); if (!b) return; const a = b.dataset.sh, T = L();
+    if (a === 'of') { ctx.go('r-orders'); const f = b.dataset.shf; setTimeout(() => { const x = document.querySelector(`#rseg [data-rf="${f}"]`); if (x) x.click(); }, 50); return; }
     if (a === 'orders') ctx.go('r-orders'); else if (a === 'menu') ctx.go('r-menu'); else if (a === 'fin') ctx.go('r-fin');
     else if (a === 'dlv') { ctx.go('r-orders'); setTimeout(() => { const d = document.querySelector('[data-a="rd-open"]'); if (d) d.click(); }, 50); }
     else if (a === 'kitchen') { kitOpen = true; kitchen(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (x) {} }
