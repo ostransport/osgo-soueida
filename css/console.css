@@ -353,6 +353,23 @@
 .sh-st{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.18);font-weight:700;font-size:13px;white-space:nowrap}
 .sh-st i{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.3)}
 .sh-st.closed i{background:#f87171;box-shadow:0 0 0 3px rgba(248,113,113,.3)}.sh-st.busy i{background:#fbbf24}.sh-st.pending i{background:#cbd5e1}
+/* haut de l'accueil (maquette Speed Store) : 3 compteurs, commandes récentes, demander un livreur — couleurs Speed existantes */
+.sh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sh-t{min-height:112px!important;border-radius:16px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px!important;box-shadow:var(--sh);text-align:center;border:1px solid transparent!important}
+.sh-t .sh-ti{font-size:24px;line-height:1}.sh-t .sh-tl{font-size:12.5px;font-weight:700;line-height:1.25}.sh-t b{font-size:28px;line-height:1.1}
+.sh-t.n{background:var(--acc-soft)!important}.sh-t.n b{color:var(--acc)}
+.sh-t.p{background:color-mix(in srgb,var(--warn) 14%,var(--card))!important}.sh-t.p b{color:var(--warn)}
+.sh-t.r{background:color-mix(in srgb,var(--ok) 14%,var(--card))!important}.sh-t.r b{color:var(--ok)}
+.sh-recent{gap:4px}.sh-recent .sh-link{align-self:center}
+.sh-ro{display:flex;align-items:center;gap:10px;width:100%;min-height:62px!important;padding:8px 4px!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;text-align:start}
+.sh-ro:last-child{border-bottom:0!important}
+.sh-roi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--soft)}
+.sh-roi.new{background:var(--acc-soft)}.sh-roi.cur{background:color-mix(in srgb,var(--warn) 14%,var(--card))}.sh-roi.rdy{background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.sh-ron{display:flex;flex-direction:column;min-width:0}.sh-ron b{font-size:15px}.sh-ron small{font-size:12px;color:var(--mut);font-weight:500}
+.sh-chip{flex:none;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut)}
+.sh-chip.new{background:var(--acc-soft);color:var(--acc)}.sh-chip.cur{background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--warn)}.sh-chip.rdy{background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok)}.sh-chip.can{background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad)}
+.sh-rop{margin-inline-start:auto;font-weight:700;font-size:14px;white-space:nowrap}.sh-chev{color:var(--mut);font-size:20px}[dir=rtl] .sh-chev{transform:scaleX(-1)}
+.sh-dlv{width:100%;min-height:54px!important;border-radius:16px!important;font-size:17px;box-shadow:var(--sh2)}
 .sh-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sh-k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh);min-width:0}
 .sh-k b{font-size:22px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-ki{font-size:18px}.sh-kl{font-size:12.5px;color:var(--mut);font-weight:600}
@@ -375,7 +392,7 @@
 .sh-badges{display:flex;flex-wrap:wrap;gap:8px}.sh-badges:empty{display:none}
 .sh-badge{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--acc-soft);font-size:12.5px;font-weight:600}.sh-badge b{font-size:16px}
 @media (min-width:640px){.sh-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sh-quick{grid-template-columns:repeat(4,minmax(0,1fr))}.sh-recs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:1100px){.sh-home{display:grid;grid-template-columns:2fr 1fr;align-items:start}.sh-hero,.sh-kpis,.sh-quick{grid-column:1/-1}.sh-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.sh-recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.sh-home{display:grid;grid-template-columns:2fr 1fr;align-items:start}.sh-hero,.sh-tiles,.sh-recent,.sh-dlv,.sh-kpis,.sh-quick{grid-column:1/-1}.sh-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.sh-recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* félicitations (désactivées si l'appareil demande moins d'animations) */
 .sh-conf{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
 .sh-conf i{position:absolute;top:-12px;left:var(--x);width:9px;height:14px;border-radius:2px;background:var(--c);animation:shfall var(--d) ease-in forwards}
