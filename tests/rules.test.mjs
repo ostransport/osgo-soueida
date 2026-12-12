@@ -3,10 +3,14 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { selfTest as snapshotSelfTest } from '../scripts/fleet_snapshot_core.mjs';
 const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8').replace(/function ownerUid\(\) \{ return '[^']*'; \}/, "function ownerUid() { return 'boss'; }"), host: '127.0.0.1', port: 8080 } });
 let pass = 0, fail = 0;
 function t2(name, c, x) { c ? pass++ : fail++; console.log(c ? '✓' : '✗', name, c ? '' : JSON.stringify(x)); }
 async function t(name, p, ok) { try { await (ok ? assertSucceeds(p) : assertFails(p)); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n')[0]); } }
+// Offline typed snapshot fixture checks; no production access.
+try { t2('fleet snapshot: all 15 offline fixture assertions pass', (await snapshotSelfTest()) === 15); }
+catch { t2('fleet snapshot: offline fixture checks failed', false); }
 await env.withSecurityRulesDisabled(async c => {
   const d = c.firestore();
   await d.doc('admins/boss').set({ role: 'owner', active: true });
