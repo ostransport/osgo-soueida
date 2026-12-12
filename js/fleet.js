@@ -118,6 +118,7 @@ export function initFleet(ctx) {
   const financeAllowed = () => ctx.state() === 'ok' && !!uid && !!st() &&
     (st().uid === uid || (verifiedStaff && verifiedStaff.fleet === uid && (verifiedStaff.perms || []).includes('accounts')));
   const financialReady = () => !!F && !legacyFinance && financeAllowed() && A !== null;
+  const operationalReportsAllowed = () => ctx.state() === 'ok' && !!F && F.status === 'approved' && !!verifiedStaff && verifiedStaff.fleet === uid && (verifiedStaff.perms || []).includes('drivers');
   const clearPrivate = () => {
     if (A !== null) { A = null; const b = $('#fleetbody'); if (b) { b.dataset.k = ''; b.innerHTML = ''; } }
   };
@@ -348,8 +349,7 @@ export function initFleet(ctx) {
     if (tab === 2) { pane.innerHTML = ''; drawMap(); return; }
     if (typing) return;
     if (tab === 6 && own() && !logW) { logW = true; st().watch('fleetlog', [['fleet', '==', uid]], d => { LOG = (d || []).sort((a, b) => b.at - a.at); if (tab === 6) render(); }, 100); }
-    // Until the operational-only report is implemented, a driver-only account must not see misleading accounting totals.
-    pane.innerHTML = ((tab === 4 || tab === 5 || tab === 6) && !financialReady()) ? privateUnavailable() : tab === 0 ? kpis() : tab === 1 ? driverList() : tab === 3 ? vehicles() : tab === 5 ? accounts() : tab === 6 ? reports() : tab === 7 ? team() : ctx.stmHtml(drivers.map(d => ({ id: d.id, role: 'pro', name: d.name || '', phone: '' })), myOrders());
+    pane.innerHTML = ((tab === 4 || tab === 5) && !financialReady()) ? privateUnavailable() : tab === 0 ? kpis() : tab === 1 ? driverList() : tab === 3 ? vehicles() : tab === 5 ? accounts() : tab === 6 ? (financialReady() ? reports() : operationalReportsAllowed() && !financeAllowed() ? operationalReports() : privateUnavailable()) : tab === 7 ? team() : ctx.stmHtml(drivers.map(d => ({ id: d.id, role: 'pro', name: d.name || '', phone: '' })), myOrders());
   }
 
   async function register(b) {
@@ -395,7 +395,8 @@ export function initFleet(ctx) {
   });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-fac]'); if (!b || !F) return; const a = b.dataset.fac, R = ctx.rate ? ctx.rate() : 1;
-    if (['hcsv','hmax','share','csv','eadd','edel','rpdf','rcsv'].includes(a) && !financialReady()) return;
+    if (['hcsv','hmax','share','csv','eadd','edel'].includes(a) && !financialReady()) return;
+    if (['rpdf','rcsv'].includes(a) && !financialReady() && (!operationalReportsAllowed() || financeAllowed())) return;
     if (a === 'per') { aper = +b.dataset.v; render(); }
     if (a === 'hcsv') { hoursCsv(); return; }
     if (a === 'hmax') { const v = Math.min(24, Math.max(0, Math.round(+$('#fhmax').value || 0))); await saveFinance({ hmax: v }).then(() => log('hmax', v)).catch(x => console.warn(x)); return; }
@@ -454,8 +455,30 @@ export function initFleet(ctx) {
     });
   }
   function perfLine(d) {
-    const x = perfData().find(y => y.d.id === d.id); if (!x) return '';
-    return `<div class="fperf note">📊 ${esc(px('per')[aper] || '')} : ${x.n} ${esc(g('trips'))} · ${x.stars != null ? '★ ' + x.stars.toFixed(1) + ' · ' : ''}${esc(hrs(x.mins))} h · ${esc(px('cashL'))} ${esc(financeMoney(x.cashIn))}</div>`;
+    const x = (financialReady() ? perfData() : operationalData()).find(y => y.d.id === d.id); if (!x) return '';
+    return `<div class="fperf note">📊 ${esc(px('per')[aper] || '')} : ${x.n} ${esc(g('trips'))} · ${x.stars != null ? '★ ' + x.stars.toFixed(1) + ' · ' : ''}${esc(hrs(x.mins))} h${financialReady() ? ' · ' + esc(px('cashL')) + ' ' + esc(ctx.money(x.cashIn)) : ''}</div>`;
+  }
+  // Operational reports do not depend on private accounting fields or calculate earnings.
+  function operationalData() {
+    const now = Date.now(), from = perFrom(), O = myOrders();
+    return drivers.map(d => {
+      const mine = O.filter(o => o.pid === d.id);
+      const done = mine.filter(o => o.status === 3 && (o.doneAt || 0) >= from);
+      const rv = revs.filter(r => r.pid === d.id && (r.at || 0) >= from);
+      return { d, n: done.length, canc: mine.filter(o => o.status === -1 && (o.createdAt || 0) >= from).length,
+        stars: rv.length ? rv.reduce((a, r) => a + (+r.stars || 0), 0) / rv.length : null, nrev: rv.length,
+        mins: wkMin(d, Math.max(from, now - 400 * DAY) - (Math.max(from, now - 400 * DAY) % DAY), now + DAY),
+        km: done.reduce((a, o) => a + (+o.km || 0), 0) };
+    });
+  }
+  const opColumns = () => [0,1,2,3,4,6,11].map(i => px('cols')[i]);
+  const opRows = () => operationalData().map(x => [x.d.name || '', x.n, x.canc, x.stars == null ? '—' : '★ ' + x.stars.toFixed(1) + ' (' + x.nrev + ')', hrs(x.mins), x.km.toFixed(0), f('st')[x.d.status] || x.d.status || '']);
+  function operationalReports() {
+    const L = operationalData();
+    return `<section class="fpanel"><b>📊 ${esc(px('rT'))}</b><div class="fchips">${g('per').map((x,i) => `<button data-fac="per" data-v="${i}" class="${i === aper ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
+      <div class="ftiles">${[[px('kTrips'), L.reduce((a,x) => a+x.n,0)], [px('kCanc'), L.reduce((a,x) => a+x.canc,0)]].map(([l,v]) => `<div class="ftile"><span>${esc(l)}</span><strong>${v}</strong></div>`).join('')}</div>
+      <div class="fbtns"><button class="pri" data-fac="rpdf">🖨️ ${esc(px('pdf'))}</button><button data-fac="rcsv">⬇️ ${esc(px('xls'))}</button></div></section>
+      <section class="fpanel"><b>${esc(px('pT'))}</b><div class="ftw"><table class="ftab"><thead><tr>${opColumns().map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${opRows().map(r => `<tr>${r.map(c => `<td>${esc(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
   }
   const lbl = k => px('ev')[k] || k;
   function reports() {
@@ -469,6 +492,7 @@ export function initFleet(ctx) {
       ${own() ? `<section class="fpanel"><b>🗒️ ${esc(px('lT'))}</b><p class="note">${esc(px('lS'))}</p>${logs.length ? `<div class="alog">${logs.map(x => `<div class="alr"><span class="note">${esc(new Date(x.at).toLocaleString())} · ${esc(x.bn || '')}</span> <b>${esc(lbl(x.a))}</b> ${esc(x.d || '')}</div>`).join('')}</div>${LOGM !== false && logs.length >= 50 ? `<button data-fac="lmore">${esc(px('lMore'))}</button>` : ''}` : `<p class="note">${esc(px('lNone'))}</p>`}</section>` : ''}`;
   }
   function reportCsv() {
+    if (!financialReady()) { if (operationalReportsAllowed() && !financeAllowed()) exportReportCsv([opColumns(), ...opRows()]); return; }
     const L = perfData(), r2 = n => (+n || 0).toFixed(2), D = accData();
     const rows = [['rapport', 'Speed Fleet', F.name || '', g('per')[aper], new Date().toISOString().slice(0, 10)], [], ['chauffeur', 'contrat', 'courses', 'annulees', 'note', 'avis', 'heures', 'gains_par_heure_usd', 'km', 'gains_nets_usd', 'part_proprietaire_usd', 'especes_encaissees_usd', 'commission_speed_due_usd', 'statut']];
     L.forEach(x => rows.push([x.d.name || '', (x.ctr && x.ctr.t) || 'com', x.n, x.canc, x.stars != null ? x.stars.toFixed(2) : '', x.nrev, (x.mins / 60).toFixed(2), r2(x.perH), x.km.toFixed(1), r2(x.rev), r2(x.own), r2(x.cashIn), r2(x.due), x.d.status || '']));
@@ -476,11 +500,20 @@ export function initFleet(ctx) {
     D.veh.forEach(x => rows.push([x.v.plate, x.v.model || '', x.n, x.km.toFixed(1), r2(x.own), r2(x.e), r2(x.prof), x.v.ins || '', x.v.reg || '']));
     rows.push([], ['depense', 'vehicule', 'montant_usd', 'date', 'note']); D.ex.forEach(x => rows.push([['carburant', 'entretien', 'autre'][+x.k] || '', ((F.vehicles || []).find(v => v.id === x.vid) || {}).plate || '', r2(x.amt), new Date(x.at).toISOString().slice(0, 10), x.n || '']));
     rows.push([], ['total', '', '', '', '', '', '', '', '', r2(D.rev), r2(D.own), '', '', ''], ['depenses', r2(D.e)], ['benefice_proprietaire', r2(D.prof)]);
+    exportReportCsv(rows);
+  }
+  function exportReportCsv(rows) {
     const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `speed-fleet-rapport-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
   }
   // rapport PDF : page imprimable (Imprimer › Enregistrer en PDF), en arabe de droite à gauche si besoin
   function reportPdf() {
+    if (!financialReady()) {
+      if (!operationalReportsAllowed() || financeAllowed()) return;
+      const e2 = x => esc(String(x));
+      printFleetReport(`<!doctype html><html lang="${ctx.lang()}" dir="${ctx.lang() === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Speed Fleet</title><style>body{font-family:system-ui,Arial,sans-serif;margin:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px;text-align:start}th{background:#f3f3f3}</style></head><body><h1>Speed Fleet · ${e2(F.name || '')}</h1><p>${e2(g('per')[aper])}</p><table><thead><tr>${opColumns().map(c => `<th>${e2(c)}</th>`).join('')}</tr></thead><tbody>${opRows().map(r => `<tr>${r.map(c => `<td>${e2(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
+      return;
+    }
     const L = perfData(), D = accData(), m = ctx.money, rtl = ctx.lang() === 'ar', e2 = x => esc(String(x));
     const html = `<!doctype html><html lang="${ctx.lang()}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Speed Fleet</title><style>body{font-family:system-ui,Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0}h2{font-size:15px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:start}th{background:#f3f3f3}.k{display:flex;gap:10px;flex-wrap:wrap}.k div{border:1px solid #ddd;border-radius:8px;padding:6px 10px}.k b{display:block;font-size:14px}.n{color:#666;font-size:11px}</style></head><body>
       <h1>Speed Fleet · ${e2(F.name || '')}</h1><p class="n">${e2(px('rT'))} · ${e2(g('per')[aper])} · ${e2(new Date().toLocaleString())}</p>
@@ -488,6 +521,9 @@ export function initFleet(ctx) {
       <h2>${e2(px('pT'))}</h2><table><thead><tr>${px('cols').map(c => `<th>${e2(c)}</th>`).join('')}</tr></thead><tbody>${L.map(x => `<tr><td>${e2(x.d.name || '')}</td><td>${x.n}</td><td>${x.canc}</td><td>${x.stars != null ? x.stars.toFixed(1) : '—'}</td><td>${e2(hrs(x.mins))}</td><td>${e2(m(x.perH))}</td><td>${x.km.toFixed(0)}</td><td>${e2(m(x.rev))}</td><td>${e2(m(x.own))}</td><td>${e2(m(x.cashIn))}</td><td>${e2(m(x.due))}</td><td>${e2(f('st')[x.d.status] || '')}</td></tr>`).join('')}</tbody></table>
       <h2>${e2(g('byVeh'))}</h2><table><thead><tr><th>${e2(f('vPlate'))}</th><th>${e2(f('vModel'))}</th><th>${e2(g('trips'))}</th><th>km</th><th>${e2(g('own'))}</th><th>${e2(g('exp'))}</th><th>${e2(g('prof'))}</th></tr></thead><tbody>${D.veh.map(x => `<tr><td>${e2(x.v.plate)}</td><td>${e2(x.v.model || '')}</td><td>${x.n}</td><td>${x.km.toFixed(0)}</td><td>${e2(m(x.own))}</td><td>${e2(m(x.e))}</td><td>${e2(m(x.prof))}</td></tr>`).join('')}</tbody></table>
       <p class="n">${e2(px('dueN'))}</p></body></html>`;
+    printFleetReport(html);
+  }
+  function printFleetReport(html) {
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
     fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
     setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (x) { console.warn(x); } setTimeout(() => fr.remove(), 60000); }, 300);
