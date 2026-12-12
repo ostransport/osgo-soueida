@@ -230,6 +230,9 @@ Object.assign(ADM.en, { tp_code: a => `Approve and e-mail the code (${a})`, tp_d
   tp_title: 'Top-up codes sent by e-mail', tp_client: 'Client', tp_amt: 'Amount', tp_mail: 'E-mail', tp_use: 'Use', tp_sent: 'sent', tp_failed: 'delivery failed', tp_sending: 'sending',
   tp_cancel: 'code cancelled', tp_resend: 'Resend the same code', tp_log: 'Top-up history', tp_by: w => `by ${w}`, tp_net: 'Top-up service unreachable, try again.', tp_new: 'New top-up request',
   tp_demo: 'Demo mode: no e-mail sent. Code created:', tp_op: { notify: '🔔 new request', code: '🔑 code created', mail: '✉️ e-mail', resend: '↻ resend', test: '🧪 test' } });
+Object.assign(ADM.fr, { tp_tcard: 'Tester l’e-mail des recharges', tp_tnote: 'Envoie le vrai modèle d’e-mail, avec un faux code marqué TEST, à topup@speedsweida.com. Aucune recharge n’est créée et aucun solde ne change.' });
+Object.assign(ADM.ar, { tp_tcard: 'اختبار بريد الشحن', tp_tnote: 'يرسل نموذج البريد الحقيقي، برمز وهمي مكتوب عليه TEST، إلى topup@speedsweida.com. لا يُنشأ أي شحن ولا يتغيّر أي رصيد.' });
+Object.assign(ADM.en, { tp_tcard: 'Test the top-up e-mail', tp_tnote: 'Sends the real e-mail template, with a fake code marked TEST, to topup@speedsweida.com. No top-up is created and no balance changes.' });
 Object.assign(ADM.fr, { tp_test: 'Envoyer un e-mail de test à topup@speedsweida.com', tp_testok: 'E-mail de test envoyé : vérifiez la boîte topup@speedsweida.com (et les indésirables).' });
 Object.assign(ADM.ar, { tp_test: 'إرسال بريد تجريبي إلى topup@speedsweida.com', tp_testok: 'أُرسل البريد التجريبي: تحقّق من صندوق topup@speedsweida.com (والبريد غير المرغوب).' });
 Object.assign(ADM.en, { tp_test: 'Send a test e-mail to topup@speedsweida.com', tp_testok: 'Test e-mail sent: check the topup@speedsweida.com inbox (and spam).' });

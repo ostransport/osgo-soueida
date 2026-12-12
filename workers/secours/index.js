@@ -24,7 +24,9 @@ export async function handle(req) {
     method: req.method,
     headers: { 'User-Agent': req.headers.get('User-Agent') || 'speed-secours', Accept: req.headers.get('Accept') || '*/*' },
     redirect: 'manual',
-    cf: longCache ? { cacheEverything: true, cacheTtl: 3600 } : { cacheTtl: 0 },
+    // fichiers versionnés : gardés 1 h au bord de Cloudflare, jamais une redirection ni une erreur ;
+    // tout le reste (pages, v.json…) : jamais mis en cache, pour toujours servir la copie GitHub actuelle
+    ...(longCache ? { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '300-599': 0 } } } : { cache: 'no-store' }),
   });
   const h = new Headers(r.headers);
   const loc = h.get('Location');
