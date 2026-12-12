@@ -716,8 +716,8 @@ function renderHome() {
   gh.innerHTML = `<div class="chi gchi"><div><b>${esc(t(hr < 12 ? 'gMorn' : 'gEve', fn))}</b><span class="gsub">${esc(t('gSub'))}</span></div>${vil ? `<span class="gcity">📍 ${esc(short(vil))}</span>` : ''}</div>`;
   $('#cgrid').innerHTML = `<button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
   <div class="gchips">${['taxi', 'food', 'parcel', 'handy', 'clean', 'garden'].filter(k => SV[k]).map(chip).join('')}<button type="button" class="gch" data-gall><span class="gce">➕</span><b>${esc(t('hAll'))}</b></button></div>
-  <button type="button" data-s="food" class="gban"><span class="gbt"><b>${esc(t('gFeat'))}</b><small>${esc(t('hFoodS'))}</small><em>${esc(t('gNow'))}</em></span><i>🍔</i></button>
-  <button type="button" data-s="taxi" class="gban taxi"><span class="gbt"><b>${esc(T[lang].svc.taxi)}</b><small>${esc(t('hTaxiS'))}</small><em>${esc(t('gNow'))}</em></span><i>🚕</i></button>
+  <div class="gduo"><button type="button" data-s="food" class="gban"><span class="gbt"><b>${esc(t('gFeat'))}</b><small>${esc(t('hFoodS'))}</small><em>${esc(t('gNow'))}</em></span><i>🍔</i></button>
+  <button type="button" data-s="taxi" class="gban taxi"><span class="gbt"><b>${esc(T[lang].svc.taxi)}</b><small>${esc(t('hTaxiS'))}</small><em>${esc(t('gNow'))}</em></span><i>🚕</i></button></div>
   ${banHtml()}<div class="cpromo">${esc(t('hPromo'))}</div>
   ${(() => { const R = restoCards().filter(r => r.open && !r.sample).slice(0, 8), cuiN = k => (T[lang].cui || T.fr.cui)[k] || ''; return R.length ? `<div class="hsec"><h3 class="fh3">🍽️ ${esc(t('hFoodT'))}</h3><button type="button" class="hall" data-s="food">${esc(t('hAll'))}</button></div>
   <div class="hrow">${R.map(r => `<button type="button" class="hrc" data-hfr="${esc(r.id)}"><span class="hrb" style="background:${grad(r.name)}">${CUIS[r.cui] || '🥘'}</span><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span></button>`).join('')}</div>` : ''; })()}
