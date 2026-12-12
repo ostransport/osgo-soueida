@@ -150,7 +150,7 @@ export function initFleet(ctx) {
   let LOG = [], LOGX = [], LOGM = null, STAFF = [], INV = [], logW = false;
   // journal d'activité : identifiants décroissants dans le temps (les plus récents d'abord, sans index composite)
   const lid = () => String(9e14 - Date.now()).padStart(15, '0') + '_' + Math.random().toString(36).slice(2, 6);
-  const log = (a, d) => st().put('fleetlog', lid(), { fleet: uid, by: st().uid, bn: String((ctx.fstaff() || {}).name || (F && F.owner) || '').slice(0, 40), a, d: String(d || '').slice(0, 200), at: Date.now() }).catch(x => console.warn(x));
+  const log = (a, d) => st().put('fleetlog', lid(), { scope: ['hmax', 'share', 'exp-add', 'exp-del', 'contract'].includes(a) ? 'finance' : 'ops', fleet: uid, by: st().uid, bn: String((ctx.fstaff() || {}).name || (F && F.owner) || '').slice(0, 40), a, d: String(d || '').slice(0, 200), at: Date.now() }).catch(x => console.warn(x));
   function start(id) {
     stopFinance();
     if (fleetStop) fleetStop(); if (staffStop) staffStop();
