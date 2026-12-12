@@ -355,13 +355,24 @@ export function initAdmin(ctx) {
     const list = sortOrders(base.filter(FS[f] || FS.all)), nb = k => base.filter(FS[k]).length;
     return archiveHtml() + `<div class="fbar">${chips('orders', [['all', t('all') + ' · ' + nb('all')], ['pending', t('f_pending') + ' · ' + nb('pending')], ['live', t('f_live') + ' · ' + nb('live')], ['done', t('f_done') + ' · ' + nb('done')], ['cancel', t('f_cancel') + ' · ' + nb('cancel')]])}<div class="frow"><select data-afs="svc"><option value="all">${esc(t('allSvc'))}</option>${Object.keys(SV).map(k => `<option value="${k}" ${sv === k ? 'selected' : ''}>${esc(T[lang()].svc[k])}</option>`).join('')}</select>${searchBox('orders')}</div></div>` + `<p class="note cntl">${(window.__werr || {}).orders ? `<b class="err">⚠️ ${esc(t('o_werr', window.__werr.orders))}</b><br>` : ''}${esc(t('s_orders'))} : ${list.length} <span class="note">(${esc(t('o_tot', ctx.orders().length))}${window.__admOrdAt ? ' · ' + esc(new Date(window.__admOrdAt).toLocaleTimeString()) : ''})</span>${sv !== 'all' || f !== 'all' || S.q.orders ? ` · <b>${esc(t('o_fil', ctx.orders().length))}</b> <button data-aa="o-clr">✕ ${esc(t('o_clr'))}</button>` : ''}</p>` + orderTable(list, true);
   }
+  // dossier complet d'un compte (lecture) : toutes les infos d'inscription, liens e-mail / téléphone, identifiant, date ; visible par l'équipe qui a déjà le droit de lire ces comptes
+  const okPic = im => typeof im === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(im);
+  function fullFile(uid, role, extra) {
+    const pv = priv(uid), d = Object.assign({}, (extra || {}), pv[role] || {}), L = [];
+    const add = (k, v, href) => { if (v == null || v === '') return; L.push(`<div class="ffr"><span>${esc(t('ff_' + k))}</span><b>${href ? `<a href="${esc(href)}" dir="ltr">${esc(v)}</a>` : esc(v)}</b></div>`); };
+    add('name', [d.fn, d.ln].filter(Boolean).join(' ')); add('rn', d.rn || d.name_r); add('co', d.co); add('em', d.em, d.em ? 'mailto:' + d.em : ''); add('ph', d.ph, d.ph ? 'tel:' + String(d.ph).replace(/[^0-9+]/g, '') : '');
+    add('plate', d.plate); add('vil', d.vil ? nm(d.vil) : ''); add('ra', d.ra ? nm(d.ra) : ''); add('nv', d.nv); add('at', d.at ? fdt(d.at) : ''); add('id', spid(uid));
+    return `<div class="ffile"><h4>📁 ${esc(t('ff_title'))}</h4><div class="ffg">${L.join('')}</div>${(extra && extra.pics) || ''}</div>`;
+  }
   function dossier(kind, x) {
     const o = S.open && S.open.id === x.id ? S.open : null;
     if (!o) return '';
     const p = o.priv ? o.priv[kind === 'd' ? 'pro' : 'resto'] : null;
     const F = kind === 'd' ? ['fn', 'ln', 'ph', 'em', 'plate'] : ['rn', 'fn', 'ln', 'ph', 'em'];
+    const pub = kind === 'd' ? { fn: x.name, ph: x.phone } : { rn: x.name, fn: x.owner, ph: x.phone };
+    const pics = kind === 'd' && okPic(x.av) ? `<div class="gal"><figure><img src="${esc(x.av)}" alt=""><figcaption>${esc(t('ff_av'))}</figcaption></figure></div>` : kind === 'r' ? (() => { const m = (x.menu || []).filter(y => okPic(y.ph)).slice(0, 12); return m.length ? `<div class="gal">${m.map(y => `<figure><img src="${esc(y.ph)}" alt=""><figcaption>${esc(y.n || '')}</figcaption></figure>`).join('')}</div>` : ''; })() : '';
     let h = p ? (o.ed ? `<div class="edbox">${F.map(f => `<label><span>${esc(t('ed_' + f))}</span><input data-ed="${f}" value="${esc(p[f] || '')}" maxlength="60"></label>`).join('')}<div class="acts"><button class="pri" data-aa="x-save" data-k="${kind}" data-id="${esc(x.id)}">${esc(t('ed_save'))}</button><button data-aa="x-edit" data-id="${esc(x.id)}">${esc(t('cancel'))}</button></div><p class="note" id="ederr"></p></div>`
-      : `<div class="note">${p.rn ? esc(p.rn) + ' · ' : ''}${esc(p.fn + ' ' + p.ln)} · ${esc(p.em)} · ${esc(p.ph)}${p.plate ? ' · ' + esc(p.plate) : ''} <button data-aa="x-edit" data-id="${esc(x.id)}">✏️ ${esc(t('ed_btn'))}</button></div>`) : '';
+      : `${fullFile(x.id, kind === 'd' ? 'pro' : 'resto', { ...pub, ...p, pics })}<div class="acts"><button data-aa="x-edit" data-id="${esc(x.id)}">✏️ ${esc(t('ed_btn'))}</button></div>`) : fullFile(x.id, kind === 'd' ? 'pro' : 'resto', { ...pub, pics });
     if (kind === 'd') h += `<div class="gal">${o.photos.map(([k, im]) => `<figure>${im && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(im) ? `<img src="${esc(im)}" alt="">` : `<div class="empty">${esc(t('noId'))}</div>`}<figcaption>${esc(t('ph_' + k))}${k === 'check' && o.chkAt ? '<br>' + esc(new Date(o.chkAt).toLocaleString()) : ''}</figcaption></figure>`).join('')}</div>`;
     if (kind === 'r') h += `<div class="note">${(x.menu || []).map(m => esc(m.n) + ' · ' + eur(m.p)).join('<br>')}</div>`;
     return h;
@@ -382,7 +393,7 @@ export function initAdmin(ctx) {
     return S.fleets.slice().sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1)).map(x => {
       const dr = S.allPros.filter(p => p.fleet === x.id), ord = done.filter(o => o.fleet === x.id);
       return `<div class="card fleetadm"><div class="rq"><div><b>🚖 ${esc(x.name || '')}</b> · ${esc(stLabel(x.status))}<div class="note">${esc(x.owner || '')} · ${esc(x.phone || '')}${x.em ? ' · ' + esc(x.em) : ''}</div><div class="note">${esc(t('fl_n', x.nv || 0, dr.length))} · ${esc(t('fl_trips', ord.length, eur(ord.reduce((s, o) => s + (+o.total || 0), 0))))}</div></div>
-        <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}${isOwner() ? del2('f', x.id) : ''}</div></div>
+        <div class="acts">${x.status !== 'approved' ? `<button class="pri" data-aa="f-ok" data-id="${esc(x.id)}">${esc(t('a_ok'))}</button>` : ''}${x.status !== 'suspended' ? `<button data-aa="f-no" data-id="${esc(x.id)}">${esc(t('a_suspend'))}</button>` : ''}<button data-aa="f-file" data-id="${esc(x.id)}">${esc(S.open && S.open.id === x.id ? t('a_hide') : t('a_dossier'))}</button>${isOwner() ? del2('f', x.id) : ''}</div></div>${S.open && S.open.id === x.id ? fullFile(x.id, 'fleet', { em: x.em, co: x.name, ph: x.phone, nv: x.nv }) : ''}
         <details><summary>${esc(t('fl_drv'))} (${dr.length})</summary>${dr.length ? `<ul class="fldrv">${dr.map(p => `<li>${esc(p.name || '')} · <span class="note">${esc(stLabel(p.status || 'pending'))}${p.online ? ' · 🟢' : ''}</span></li>`).join('')}</ul>` : `<p class="note">${esc(t('fl_nodrv'))}</p>`}</details></div>`;
     }).join('');
   }
@@ -425,7 +436,7 @@ export function initAdmin(ctx) {
     const list = S.privs.filter(p => p.client && qmatch('clients', p.client.fn, p.client.ln, p.client.em, p.client.ph));
     return `<div class="fbar">${searchBox('clients')}</div>` + (list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('team_name'))}</th><th>${esc(t('em'))}</th><th>${esc(t('ph'))}</th><th>${esc(t('vil'))}</th><th>${esc(t('s_orders'))}</th><th>${esc(t('lastOrder'))}</th></tr></thead><tbody>${list.map(p => {
       const c = p.client, mine = o.filter(x => x.cid === p.id);
-      return `<tr><td data-l="${esc(t('team_name'))}">${esc(c.fn + ' ' + c.ln)}</td><td data-l="${esc(t('em'))}">${esc(c.em)}</td><td data-l="${esc(t('ph'))}">${esc(c.ph)}</td><td data-l="${esc(t('vil'))}">${esc(nm(c.vil))}</td><td class="n" data-l="${esc(t('s_orders'))}">${mine.length}${(() => { const r = mine.filter(x => x.crate); return r.length ? ' · ' + (r.reduce((a, x) => a + x.crate, 0) / r.length).toFixed(1) + '★' : ''; })()}</td><td data-l="${esc(t('lastOrder'))}">${esc(fdt(mine[0] && mine[0].createdAt))}</td>${isOwner() ? `<td>${del2('c', p.id)}</td>` : ''}</tr>`;
+      return `<tr><td data-l="${esc(t('team_name'))}">${esc(c.fn + ' ' + c.ln)}</td><td data-l="${esc(t('em'))}">${esc(c.em)}</td><td data-l="${esc(t('ph'))}">${esc(c.ph)}</td><td data-l="${esc(t('vil'))}">${esc(nm(c.vil))}</td><td class="n" data-l="${esc(t('s_orders'))}">${mine.length}${(() => { const r = mine.filter(x => x.crate); return r.length ? ' · ' + (r.reduce((a, x) => a + x.crate, 0) / r.length).toFixed(1) + '★' : ''; })()}</td><td data-l="${esc(t('lastOrder'))}">${esc(fdt(mine[0] && mine[0].createdAt))}</td><td><button data-aa="c-file" data-id="${esc(p.id)}">${esc(S.open && S.open.id === p.id ? t('a_hide') : t('a_dossier'))}</button></td>${isOwner() ? `<td>${del2('c', p.id)}</td>` : ''}</tr>${S.open && S.open.id === p.id ? `<tr class="ffrow"><td colspan="8">${fullFile(p.id, 'client')}<p class="note">${esc(t('ff_nopic'))}</p></td></tr>` : ''}`;
     }).join('')}</tbody></table></div>` : `<div class="empty">${esc(t('none'))}</div>`);
   }
   function periodOrders() {
@@ -806,6 +817,7 @@ export function initAdmin(ctx) {
         S.open.priv = { ...(S.open.priv || {}), [role]: nv }; S.open.ed = false; S.msg = t('ed_ok');
       } catch (x) { console.warn(x); b.disabled = false; $('#ederr').textContent = t('refused') + (x && x.code ? ' (' + x.code + ')' : ''); return; }
     }
+    if (a === 'c-file' || a === 'f-file') { S.open = S.open && S.open.id === id ? null : { id }; render(); return; }
     if (a === 'd-file' || a === 'r-file') {
       if (S.open && S.open.id === id) { S.open = null; render(); return; }
       if (b.dataset.rq != null) { const k = a === 'd-file' ? 'drivers' : 'restos'; S.f[k] = 'all'; S.q[k] = b.dataset.rq; }
