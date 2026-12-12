@@ -5,6 +5,7 @@ import { baseLayers, carIcon } from './maps.js?v=__V__';
 // - tableau de bord : chauffeurs (en ligne, position, course en cours), gains, véhicules, relevés hebdomadaires PDF
 const TX = {
   fr: {
+    hdWk: 'Cette semaine', hdTrips: 'Total des courses', hdRev: 'Revenus', hdDaily: 'Courses par jour', hdBest: 'Meilleur chauffeur', hdDays: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'], 
     kick: 'Speed Fleet · Propriétaires de flotte', h1: 'Gérez votre flotte avec Speed', lead: 'Vous avez plusieurs véhicules ? Inscrivez votre flotte, invitez vos chauffeurs et suivez leurs courses, leurs gains et leurs véhicules en direct.',
     p1: ['👥', 'Vos chauffeurs', 'Invitez-les avec votre code : ils rejoignent votre flotte depuis Speed Driver.'], p2: ['📍', 'En direct', 'Qui est en ligne, où, et quelle course est en cours.'], p3: ['🚗', 'Vos véhicules', 'Ajoutez vos véhicules et attribuez-les à vos chauffeurs.'], p4: ['📄', 'Relevés', 'Chaque semaine, les gains de chaque chauffeur et de toute la flotte, en PDF.'],
     regT: 'Inscrire ma flotte', fn: 'Prénom', ln: 'Nom', co: 'Nom de la flotte / entreprise', ph: 'Téléphone', nv: 'Nombre de véhicules', go: 'Envoyer ma demande', req: 'Remplissez tous les champs.', errAcc: 'ce compte est peut-être déjà utilisé sur une autre plateforme Speed : déconnectez-vous et créez un compte avec un autre e-mail ou numéro.',
@@ -18,6 +19,7 @@ const TX = {
     mapNone: 'Aucun chauffeur en ligne avec une position.', out: 'Se déconnecter', dl: 'Télécharger Speed Fleet', dlN: 'Android, Huawei compris · ou utilisez cette page directement'
   },
   ar: {
+    hdWk: 'هذا الأسبوع', hdTrips: 'إجمالي الرحلات', hdRev: 'الإيرادات', hdDaily: 'الرحلات اليومية', hdBest: 'أفضل السائقين', hdDays: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], 
     kick: 'Speed Fleet · أصحاب الأساطيل', h1: 'أدر أسطولك مع Speed', lead: 'لديك عدة مركبات؟ سجّل أسطولك، ادعُ سائقيك وتابع رحلاتهم وأرباحهم ومركباتهم مباشرة.',
     p1: ['👥', 'سائقوك', 'ادعُهم برمزك: ينضمون إلى أسطولك من تطبيق Speed Driver.'], p2: ['📍', 'مباشرة', 'من المتصل، أين، وما الرحلة الجارية.'], p3: ['🚗', 'مركباتك', 'أضف مركباتك ووزّعها على سائقيك.'], p4: ['📄', 'كشوف', 'كل أسبوع أرباح كل سائق وكل الأسطول في PDF.'],
     regT: 'تسجيل أسطولي', fn: 'الاسم', ln: 'الكنية', co: 'اسم الأسطول / الشركة', ph: 'الهاتف', nv: 'عدد المركبات', go: 'إرسال الطلب', req: 'املأ كل الحقول.', errAcc: 'ربما هذا الحساب مستخدم في منصة Speed أخرى: سجّل الخروج وأنشئ حساباً ببريد أو رقم آخر.',
@@ -31,6 +33,7 @@ const TX = {
     mapNone: 'لا يوجد سائق متصل مع موقع.', out: 'تسجيل الخروج', dl: 'تحميل Speed Fleet', dlN: 'أندرويد، يعمل على هواوي · أو استخدم هذه الصفحة مباشرة'
   },
   en: {
+    hdWk: 'This week', hdTrips: 'Total trips', hdRev: 'Revenue', hdDaily: 'Daily trips', hdBest: 'Top driver', hdDays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], 
     kick: 'Speed Fleet · Fleet owners', h1: 'Manage your fleet with Speed', lead: 'Several vehicles? Register your fleet, invite your drivers and follow their trips, earnings and vehicles live.',
     p1: ['👥', 'Your drivers', 'Invite them with your code: they join your fleet from Speed Driver.'], p2: ['📍', 'Live', 'Who is online, where, and which trip is in progress.'], p3: ['🚗', 'Your vehicles', 'Add your vehicles and assign them to your drivers.'], p4: ['📄', 'Statements', 'Every week, earnings per driver and for the whole fleet, as PDF.'],
     regT: 'Register my fleet', fn: 'First name', ln: 'Last name', co: 'Fleet / company name', ph: 'Phone', nv: 'Number of vehicles', go: 'Send my request', req: 'Fill in all fields.', errAcc: 'this account may already be used on another Speed platform: sign out and create an account with another e-mail or number.',
@@ -155,7 +158,15 @@ export function initFleet(ctx) {
     const tile = (l, v, cls) => `<div class="ftile ${cls || ''}"><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`;
     const per = drivers.map(d => { const l = td.filter(o => o.pid === d.id); return { d, n: l.length, e: sum(l) }; }).filter(x => x.n).sort((a, b) => b.e - a.e);
     const msg = F.code ? f('shareMsg', F.name || '', F.code) : '';
-    return `<div class="ftiles">${tile(f('kOn'), on + ' / ' + drivers.length)}${tile(f('kTd'), td.length)}${tile(f('kTdE'), ctx.money(sum(td)))}${tile(f('kWk'), ctx.money(sum(wk)), 'hi')}</div>
+    // haut de l'accueil (maquette Speed Fleet) : courses de la semaine, revenus, chauffeurs, véhicules, courses par jour, meilleur chauffeur
+    const days = Array.from({ length: 7 }, (_, i) => { const a = +d0 - (6 - i) * DAY; return { a, n: done.filter(o => (o.doneAt || 0) >= a && (o.doneAt || 0) < a + DAY).length }; });
+    const mx = Math.max(1, ...days.map(x => x.n)), W = 300, H = 60, pts = days.map((x, i) => `${(i * W / 6).toFixed(1)},${(H - 6 - x.n / mx * (H - 14)).toFixed(1)}`).join(' ');
+    const best = drivers.map(d => ({ d, n: wk.filter(o => o.pid === d.id).length })).sort((a, b) => b.n - a.n)[0];
+    const hd = `<section class="fhero"><div><span>${esc(f('hdTrips'))} · ${esc(f('hdWk'))}</span><strong>${wk.length}</strong></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg></section>
+      <div class="ftri">${tile(f('hdRev'), ctx.money(sum(wk)))}${tile(f('kDr'), String(drivers.length))}${tile(f('kVeh'), String((F.vehicles || []).length))}</div>
+      <section class="fpanel"><b>${esc(f('hdDaily'))}</b><div class="fbars">${days.map(x => `<span><i style="height:${Math.max(4, Math.round(x.n / mx * 100))}%" title="${x.n}"></i><small>${esc(f('hdDays')[new Date(x.a).getDay()])}</small></span>`).join('')}</div></section>
+      ${best && best.n ? `<section class="fpanel fbest"><b>⭐ ${esc(f('hdBest'))}</b><div class="frow2"><span class="fav">${esc((best.d.name || '?').trim().charAt(0).toUpperCase())}</span><span class="fnm">${esc(best.d.name || '')}</span><b>${esc(f('trips', best.n))}</b></div></section>` : ''}`;
+    return hd + `<div class="ftiles">${tile(f('kOn'), on + ' / ' + drivers.length)}${tile(f('kTd'), td.length)}${tile(f('kTdE'), ctx.money(sum(td)))}${tile(f('kWk'), ctx.money(sum(wk)), 'hi')}</div>
       <section class="fpanel fcodep"><div class="fph">${fi('key')}<div><b>${esc(f('code'))}</b><p class="note">${esc(f('codeS'))}</p></div></div>
       ${!own() ? `<p class="note">${esc(px('staffNo'))}</p>` : F.code ? `<div class="fcode">${esc(F.code)}</div><div class="fbtns"><button data-fl="copy">${esc(f('copy'))}</button><button data-fl="share">${esc(f('share'))}</button><button class="fghost" data-fl="code">${esc(f('codeRe'))}</button></div><p class="err" id="fcmsg"></p>` : `<button class="pri" data-fl="code">${esc(f('codeNew'))}</button>`}</section>
       <section class="fpanel"><b>${esc(f('topT'))}</b>${per.length ? `<div class="frows">${per.map(x => `<div class="frow2"><span class="fav">${esc((x.d.name || '?').trim().charAt(0).toUpperCase())}</span><span class="fnm">${esc(x.d.name || '')}</span><span class="note">${esc(f('trips', x.n))}</span><b>${esc(ctx.money(x.e))}</b></div>`).join('')}</div>` : `<p class="note">${esc(f('noTrip'))}</p>`}</section>`;

@@ -507,3 +507,12 @@
 .tbanner{padding:10px 14px;border-radius:12px;font-weight:700}.tbanner.ok{background:#dcfce7;color:#166534}.tbanner.err{background:#fee2e2;color:#991b1b}
 .vx-note{margin:0 40px;padding:8px 12px;border-radius:10px;background:#e6fbff;color:#0b4f6c;font-size:12px}
 .vxs tfoot tr.vx-sub td{font-weight:600;border-top:0;color:#4a6378;font-size:11.5px}
+
+/* tableau de bord Speed Admin (maquette) : grille de raccourcis et résumé du jour — couleurs de la console inchangées */
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.dgrid button{min-height:96px!important;border-radius:16px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--card)!important;box-shadow:var(--sh);font-size:15px;font-weight:800}
+.dgrid button .aico{width:30px;height:30px;color:var(--acc)}
+.dsum2{display:flex;align-items:center;gap:14px}.dsum2 svg{flex:1;height:56px;min-width:0}.dsum2 polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dsum2>div{display:flex;flex-direction:column;gap:6px;font-size:14px;white-space:nowrap}
+[dir=rtl] .dsum2 svg{transform:scaleX(-1)}
+@media (min-width:640px){.dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}

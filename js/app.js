@@ -714,6 +714,8 @@ function renderHome() {
   <button type="button" class="cwhere" data-where><span>🔍</span>${esc(t('hWhere'))}</button>
   <div class="cbig"><button data-s="taxi" class="bt taxi"><b>${esc(T[lang].svc.taxi)}</b><span>${esc(t('hTaxiS'))}</span><i>🚕</i></button><button data-s="food" class="bt food"><b>${esc(T[lang].svc.food)}</b><span>${esc(t('hFoodS'))}</span><i>🍔</i></button></div>
   ${banHtml()}<div class="cpromo">${esc(t('hPromo'))}</div>
+  ${(() => { const R = restoCards().filter(r => r.open && !r.sample).slice(0, 8), cuiN = k => (T[lang].cui || T.fr.cui)[k] || ''; return R.length ? `<div class="hsec"><h3 class="fh3">🍽️ ${esc(t('hFoodT'))}</h3><button type="button" class="hall" data-s="food">${esc(t('hAll'))}</button></div>
+  <div class="hrow">${R.map(r => `<button type="button" class="hrc" data-hfr="${esc(r.id)}"><span class="hrb" style="background:${grad(r.name)}">${CUIS[r.cui] || '🥘'}</span><b>${esc(r.name)}</b><span class="note">${esc(cuiN(r.cui))} · ${esc(short(r.at))}</span></button>`).join('')}</div>` : ''; })()}
   <h3 class="fh3">${esc(t('hMore'))}</h3>
   <div class="cmini">${Object.keys(SV).filter(k => k !== 'taxi' && k !== 'food').map(tile).join('')}</div>`;
 }
@@ -1158,6 +1160,9 @@ function renderAdmin() {
 // ---------- restaurant ----------
 Object.assign(T.fr, { rsCan: 'Annulées', rqPh: '🔎 N° de commande' }); Object.assign(T.ar, { rsCan: 'الملغاة', rqPh: '🔎 رقم الطلب' }); Object.assign(T.en, { rsCan: 'Cancelled', rqPh: '🔎 Order number' });
 Object.assign(T.fr, { rHome: 'Accueil' }); Object.assign(T.ar, { rHome: 'الرئيسية' }); Object.assign(T.en, { rHome: 'Home' });
+Object.assign(T.fr, { hFoodT: 'Livraison de repas', hAll: 'Voir tout' });
+Object.assign(T.ar, { hFoodT: 'توصيل الطعام', hAll: 'عرض الكل' });
+Object.assign(T.en, { hFoodT: 'Food delivery', hAll: 'See all' });
 Object.assign(T.fr, { rMinAgo: m => `il y a ${m} min`, rsNew: "Nouvelles", rsCur: "Préparation", rsWait: "Prêtes", rsDone: "Terminées", rStats: "Statistiques", rStatsT: "Statistiques", rP1: "Aujourd’hui", rP7: "7 jours", rP30: "30 jours", rJustNow: "à l’instant", rSub: "Sous-total", rDrvRole: "Livreur Speed", rPrepQ: "Accepter — prête dans :", rMin: "min", rkSales: "Ventes", rkOrders: "Commandes", rkAvg: "Panier moyen", rkPrep: "Préparation moy.", rkCom: "Commission Speed", rTop: "Plats les plus vendus", rHours: "Commandes par heure", rNoData: "Pas encore de ventes sur cette période." });
 Object.assign(T.ar, { rMinAgo: m => `قبل ${m} د`, rsNew: "جديدة", rsCur: "تحضير", rsWait: "جاهزة", rsDone: "منجزة", rStats: "الإحصائيات", rStatsT: "الإحصائيات", rP1: "اليوم", rP7: "7 أيام", rP30: "30 يوماً", rJustNow: "الآن", rSub: "المجموع الفرعي", rDrvRole: "موصّل Speed", rPrepQ: "قبول — جاهز خلال:", rMin: "د", rkSales: "المبيعات", rkOrders: "الطلبات", rkAvg: "متوسط الطلب", rkPrep: "متوسط التحضير", rkCom: "عمولة Speed", rTop: "الأطباق الأكثر مبيعاً", rHours: "الطلبات حسب الساعة", rNoData: "لا مبيعات بعد في هذه الفترة." });
 Object.assign(T.en, { rMinAgo: m => `${m} min ago`, rsNew: "New", rsCur: "Preparing", rsWait: "Ready", rsDone: "Done", rStats: "Statistics", rStatsT: "Statistics", rP1: "Today", rP7: "7 days", rP30: "30 days", rJustNow: "just now", rSub: "Subtotal", rDrvRole: "Speed courier", rPrepQ: "Accept — ready in:", rMin: "min", rkSales: "Sales", rkOrders: "Orders", rkAvg: "Average order", rkPrep: "Avg. preparation", rkCom: "Speed commission", rTop: "Best-selling dishes", rHours: "Orders by hour", rNoData: "No sales in this period yet." });
@@ -1836,6 +1841,8 @@ document.addEventListener('click', async e => {
   if ('fa' in b.dataset) { openPicker('to'); return; }
   if ('where' in b.dataset) { svc = 'taxi'; cstep = 'form'; toPin = null; myPos = null; pinFrozen = false; renderClientForm(); openPicker('to'); return; }
   if (b.dataset.fcat) { fcat = b.dataset.fcat; renderClientForm(); return; }
+  // accueil Speed Go : un restaurant de la rangée « Livraison de repas » ouvre directement son menu (même parcours qu'avant : service Repas, puis le restaurant)
+  if (b.dataset.hfr) { const id = b.dataset.hfr, f = document.querySelector('#cgrid [data-s="food"]'); if (f) f.click(); setTimeout(() => { const x = document.querySelector(`[data-fr="${CSS.escape(id)}"]`); if (x) x.click(); }, 60); return; }
   if (b.dataset.fr) { $('#resto').value = b.dataset.fr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.fr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
   if ('fc' in b.dataset) { fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
   if (b.dataset.s) { svc = b.dataset.s; pinFrozen = false; cstep = 'form'; toPin = null; myPos = null; fstep = 'list'; fq = ''; if (svc === 'food' && acct && acct.client && P[acct.client.vil]) $('#to').value = acct.client.vil; renderClientForm(); window.scrollTo(0, 0); const bd = b.closest('.body'); if (bd) bd.scrollTop = 0; return; }
