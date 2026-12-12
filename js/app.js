@@ -858,6 +858,8 @@ function offerHtml(inc, here, grp) {
   const btn = stk ? t('ofAddBtn') : t('accept');
   return `<div class="offer sheetoff simple">
     <div class="ofbar"><i id="cdr2"></i><span id="cdn" data-until="${inc.disp.until}" data-tot="${inc.disp.off ? 1200 : OFFER_MS / 1000}"></span></div>
+    ${(() => { const E = etaOf(grp, here), kt = E.kp + E.kd, ic = { food: '🍔', taxi: '🚕', parcel: '📦' }[inc.service] || EMO[inc.service] || '🛵';
+      return `<div class="ofhd"><span class="ofic" aria-hidden="true">${ic}</span><b>${esc(grp.length > 1 ? t('ofFromN', grp.length) : sname(inc))}</b><span class="ofchips"><span>📍 ${esc(kmf(kt) + (lang === 'ar' ? ' كم' : ' km'))}</span><span>⏱ ${esc(t('etaMin', E.tot))}</span></span></div>`; })()}
     <b class="ofamt">${stk ? '+' : ''}${eur(total)}</b><p class="ofsub">${esc(title)}</p>
     ${(() => { const E = etaOf(grp, here); return `<div class="ofeta"><span><small>${esc(t('etaPick'))}</small><b>${esc(t('etaMin', E.pick))}</b></span><span><small>${esc(grp.length > 1 ? t('etaDropN', grp.length) : t('etaDrop'))}</small><b>${esc(t('etaMin', E.drop))}</b></span><span class="tot"><small>${esc(t('etaTot'))}</small><b>${esc(t('etaMin', E.tot))}</b></span></div>`; })()}
     ${(() => { const E = etaOf(grp, here), gross = grp.reduce((a, o) => a + ofBase(o) * stackF(o) + tipOf(o), 0), tips = grp.reduce((a, o) => a + tipOf(o), 0), kt = E.kp + E.kd, K = v => kmf(v) + (lang === 'ar' ? ' كم' : ' km');
@@ -868,7 +870,7 @@ function offerHtml(inc, here, grp) {
     <div class="ofline"><span>${esc(from)}</span><b>${esc(rn)}</b></div>
     ${inc.disp && inc.disp.adm ? `<div class="admoff">${esc(t('admOffer'))}</div>` : ''}
     ${refAsk === inc.id ? `<div class="refwarn"><p>⚠️ ${esc(t('refWarn'))}</p><div class="ofbtns"><button class="txtb" data-a="refNo">${esc(t('refNo'))}</button><button class="danger" data-a="refuse2" data-id="${esc(inc.id)}">${esc(t('refYes'))}</button></div></div>`
-      : `<button type="button" class="pri ofacc big" data-a="take" data-id="${esc(inc.id)}" data-grp="${esc(grp.map(o => o.id).join(','))}">${esc(btn)}</button>`}</div>`;
+      : `<div class="ofrow"><button type="button" class="pri ofacc big" data-a="take" data-id="${esc(inc.id)}" data-grp="${esc(grp.map(o => o.id).join(','))}">${esc(btn)}</button><button type="button" class="ofno" data-a="refuse" data-id="${esc(inc.id)}" aria-label="${esc(t('refuse'))}">✕</button></div>`}</div>`;
 }
 let sheetTouched = false;
 // panneau du bas : le chauffeur peut le glisser vers le bas (carte plus grande) ou vers le haut ; une offre l'ouvre toujours

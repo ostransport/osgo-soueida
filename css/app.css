@@ -1038,6 +1038,12 @@ html.native .fcode,html.native .vcode b{-webkit-user-select:all;user-select:all}
 .ofsub{margin:0 0 6px;color:var(--mut);font-size:15px}
 .ofline{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line);font-size:17px}.ofline b{color:#3ddcff;font-size:19px}
 .ofacc.big{width:100%;min-height:62px;border-radius:16px;font-size:20px;margin-top:6px}
+/* offre chauffeur (maquette) : type de course, distance et durée, puis Accepter + ✕ côte à côte — couleurs Speed inchangées */
+.ofhd{display:flex;align-items:center;gap:10px;margin:2px 0 8px;flex-wrap:wrap}.ofhd>b{font-size:17px;font-weight:800}
+.ofic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--card);border:1px solid var(--line)}
+.ofchips{display:flex;gap:6px;margin-inline-start:auto}.ofchips span{padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;white-space:nowrap}
+.ofrow{display:flex;gap:10px;align-items:stretch;margin-top:6px}.ofrow .ofacc.big{flex:1;margin-top:0}
+.ofno{flex:none;width:62px;min-height:62px;border-radius:16px;border:2px solid #ff4d4d;background:transparent;color:#ff4d4d;font-size:24px;font-weight:800;padding:0}
 .stk.seq{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--card)}
 .sq{display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:center;font-size:14px}.sq i{font-style:normal;grid-row:span 2;text-align:center}.sq small{color:var(--mut);font-size:12px}
 .sq.on span{font-weight:800;color:#3ddcff}.sq.lock{opacity:.55}
