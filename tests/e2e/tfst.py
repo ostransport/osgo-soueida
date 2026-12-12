@@ -49,8 +49,12 @@ with sync_playwright() as p:
     assert len(S.query_selector_all('.ftab thead th'))==7
     assert S.query_selector('[data-fac="rpdf"]') and S.query_selector('[data-fac="rcsv"]')
     # Grant and revoke via the owner's existing team controls, not by editing real data.
-    F.reload(); F.wait_for_timeout(2200); F.click('[data-ft="7"]')
+    # Keep the owner tab alive: the demo shares localStorage between simulated
+    # identities. Reloading it would clear the employee's cached identity.
+    F.click('[data-ft="7"]')
+    F.wait_for_selector('[data-fsp="fsX"][data-p="accounts"]')
     F.check('[data-fsp="fsX"][data-p="accounts"]')
+    F.wait_for_function("JSON.parse(localStorage.getItem('osgo-demo-db')).fstaff.fsX.perms.includes('accounts')")
     S.wait_for_selector('[data-ft="5"]', timeout=15000)
     S.click('[data-ft="5"]'); S.wait_for_selector('[data-fct="d0"][data-k="v"]', timeout=10000)
     assert float(S.input_value('[data-fct="d0"][data-k="v"]'))>0
