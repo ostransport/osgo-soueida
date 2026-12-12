@@ -274,7 +274,7 @@ export function initFleet(ctx) {
     let html, key;
     if (S === 'auth' || S === 'wrong') {
       const am = (($('#reg-fleet') || {}).dataset || {}).amode || 'up'; key = S + ctx.lang() + am;
-      if (box.dataset.k !== key) { box.innerHTML = pitch() + `<section class="fpanel fauth" id="freg">${S === 'auth' ? `<p class="note fstp">${esc(f('authS'))}</p>` : ''}<div class="reg" id="reg-fleet" data-amode="${am}">${S === 'auth' ? ctx.authHtml(am) : ctx.wrongHtml()}</div></section>`; box.dataset.k = key; }
+      if (box.dataset.k !== key) { box.innerHTML = (ctx.native ? '' : pitch()) + `<section class="fpanel fauth" id="freg">${S === 'auth' ? `<p class="note fstp">${esc(f('authS'))}</p>` : ''}<div class="reg" id="reg-fleet" data-amode="${am}">${S === 'auth' ? ctx.authHtml(am) : ctx.wrongHtml()}</div></section>`; box.dataset.k = key; }
       return;
     }
     if (!F || !ctx.reg()) { key = 'form' + ctx.lang() + (F ? F.status : ''); if (box.dataset.k !== key) { box.innerHTML = F ? pend(f('pendT'), f('pendS')) : regForm(); box.dataset.k = key; } return; }
