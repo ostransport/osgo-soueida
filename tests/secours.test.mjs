@@ -11,10 +11,11 @@ globalThis.fetch = async (url, init) => {
 let r = await handle(new Request('https://speedsweida.com/?app=store'));
 assert.equal(calls.at(-1)[0], ORIGIN + '/?app=store'); assert.equal(r.status, 200);
 assert.equal(r.headers.get('Cache-Control'), 'no-cache'); assert.equal(r.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+assert.equal(calls.at(-1)[1].cache, 'no-store'); assert.equal(calls.at(-1)[1].cf, undefined);
 assert.equal(r.headers.get('x-github-request-id'), null); assert.equal(r.headers.get('X-Speed-Secours'), '1');
 r = await handle(new Request('https://driver.speedsweida.com/js/app.js?v=abc'));
 assert.equal(calls.at(-1)[0], ORIGIN + '/js/app.js?v=abc'); assert.match(r.headers.get('Cache-Control'), /immutable/);
-assert.equal(calls.at(-1)[1].cf.cacheEverything, true);
+assert.equal(calls.at(-1)[1].cf.cacheEverything, true); assert.equal(calls.at(-1)[1].cf.cacheTtlByStatus['300-599'], 0);
 r = await handle(new Request('https://speedsweida.com/store'));
 assert.equal(r.status, 301); assert.equal(r.headers.get('Location'), '/store/?x=1');
 r = await handle(new Request('https://speedsweida.com/ailleurs'));
