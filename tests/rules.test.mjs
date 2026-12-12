@@ -414,6 +414,58 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('outsider cannot write in the fleet log', fx.doc('fleetlog/000000000000003_abcd').set({ fleet: 'fo', by: 'fx', a: 'x', d: '', at: Date.now() }), false);
 }
 
+// --- confidentialité du document financier Fleet : données entièrement fictives ---
+{
+  await env.withSecurityRulesDisabled(async c => {
+    const db = c.firestore();
+    await db.doc('fleets/fp-owner').set({ name: 'F Privacy', status: 'approved', vehicles: [], exp: [{ amt: 42 }], share: 0, shares: {}, hmax: 8, contracts: { d: { t: 'sal', v: 900 } } });
+    await db.doc('fleets/fp-other').set({ name: 'Other', status: 'approved', vehicles: [] });
+    for (const [u, fleet, perms] of [['fp-dr', 'fp-owner', ['drivers']], ['fp-map', 'fp-owner', ['map']], ['fp-veh', 'fp-owner', ['vehicles']], ['fp-acc', 'fp-owner', ['accounts']], ['fp-out', 'fp-other', ['accounts']]]) {
+      await db.doc('fstaff/' + u).set({ fleet, perms });
+    }
+    await db.doc('admins/fp-admin-dr').set({ role: 'staff', active: true, perms: { drivers: true } });
+  });
+  const owner = as('fp-owner'), acc = as('fp-acc'), dr = as('fp-dr'), map = as('fp-map'), veh = as('fp-veh'), out = as('fp-out'), adm = as('fp-admin-dr');
+  const publicDoc = d => d.doc('fleets/fp-owner'), privateDoc = d => d.doc('fleetaccounts/fp-owner');
+  for (const d of [dr, map, veh, out, adm]) await t('fleet privacy: legacy financial document denied', publicDoc(d).get(), false);
+  await t('fleet privacy: owner can read legacy', publicDoc(owner).get(), true);
+  await t('fleet privacy: accounts can read legacy', publicDoc(acc).get(), true);
+  await t('fleet privacy: old client cannot change legacy share', publicDoc(owner).update({ share: 20 }), false);
+  await t('fleet privacy: cannot create split finance while legacy remains', privateDoc(acc).set({ share: 20 }), false);
+  await t('fleet privacy: drivers admin cannot list before migration', adm.collection('fleets').get(), false);
+  await t('fleet privacy: no client can mark migration complete', owner.doc('fleetPrivacy/state').set({ complete: true }), false);
+  // Simule la migration privilégiée, en un seul lot : l'outil de migration sera testé séparément.
+  await env.withSecurityRulesDisabled(async c => {
+    const db = c.firestore(), pub = publicDoc(db), b = db.batch(), raw = (await pub.get()).data();
+    const keys = ['exp', 'share', 'shares', 'hmax', 'contracts'], data = {}, rest = { ...raw };
+    for (const k of keys) { data[k] = raw[k]; delete rest[k]; }
+    b.set(privateDoc(db), data); b.set(pub, rest); await b.commit();
+  });
+  for (const d of [dr, map, veh, adm]) await t('fleet privacy: clean operational document allowed', publicDoc(d).get(), true);
+  for (const d of [dr, map, veh, out, adm]) {
+    await t('fleet privacy: private read denied', privateDoc(d).get(), false);
+    await t('fleet privacy: private write denied', privateDoc(d).update({ share: 77 }), false);
+  }
+  await t('fleet privacy: other fleet public read denied', publicDoc(out).get(), false);
+  await t('fleet privacy: owner reads split finance', privateDoc(owner).get(), true);
+  await t('fleet privacy: accounts reads split finance', privateDoc(acc).get(), true);
+  await t('fleet privacy: accounts updates split finance', privateDoc(acc).update({ share: 12 }), true);
+  await t('fleet privacy: owner updates split finance', privateDoc(owner).update({ hmax: 9 }), true);
+  await t('fleet privacy: cannot put arbitrary fields in finance', privateDoc(acc).update({ name: 'X' }), false);
+  await t('fleet privacy: owner cannot reintroduce finance in public', publicDoc(owner).update({ exp: [] }), false);
+  await t('fleet privacy: accounts cannot reintroduce finance in public', publicDoc(acc).update({ contracts: {} }), false);
+  await t('fleet privacy: vehicles permission still works', publicDoc(veh).update({ vehicles: [{ id: 'v' }] }), true);
+  await t('fleet privacy: owner changes employee permission', owner.doc('fstaff/fp-acc').update({ perms: ['drivers'] }), true);
+  await t('fleet privacy: revoked accounts read denied', privateDoc(acc).get(), false);
+  await t('fleet privacy: revoked accounts write denied', privateDoc(acc).update({ share: 1 }), false);
+  await t('fleet privacy: revoked accounts operational read remains', publicDoc(acc).get(), true);
+  await t('fleet privacy: owner removes employee', owner.doc('fstaff/fp-acc').delete(), true);
+  await t('fleet privacy: removed employee operational read denied', publicDoc(acc).get(), false);
+  await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('fleetPrivacy/state').set({ complete: true }); });
+  await t('fleet privacy: drivers admin list after verified migration', adm.collection('fleets').get(), true);
+  await t('fleet privacy: drivers admin still cannot list finance', adm.collection('fleetaccounts').get(), false);
+}
+
 // --- villes, tarifs par ville, maintenance ---
 { await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await f.doc('admins/setx').set({ role: 'staff', active: true, perms: { settings: true } }); });
   const setx = as('setx');
