@@ -498,6 +498,23 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('fleetPrivacy/state').set({ complete: true }); });
   await t('fleet privacy: drivers admin list after verified migration', adm.collection('fleets').get(), true);
   await t('fleet privacy: drivers admin still cannot list finance', adm.collection('fleetaccounts').get(), false);
+  // Journaux : anciens événements non classés privés ; le propriétaire conserve tout l'historique.
+  const event = (by, a, scope) => ({ fleet: 'fp-owner', by, bn: 'Test', a, d: 'synthetic', at: Date.now(), ...(scope ? { scope } : {}) });
+  const ld = (db, id) => db.doc('fleetlog/' + id);
+  await t('fleet log: operational staff can add an operational event', ld(dr, 'fp-ops').set(event('fp-dr', 'veh-set', 'ops')), true);
+  await t('fleet log: operational staff cannot add financial event', ld(dr, 'fp-forged').set(event('fp-dr', 'share', 'finance')), false);
+  await t('fleet log: owner cannot misclassify a financial event', ld(owner, 'fp-forged').set(event('fp-owner', 'contract', 'ops')), false);
+  await t('fleet log: owner can add a financial event', ld(owner, 'fp-fin').set(event('fp-owner', 'contract', 'finance')), true);
+  await t('fleet log: old client can add a private unclassified event', ld(owner, 'fp-old').set(event('fp-owner', 'share')), true);
+  await t('fleet log: drivers admin can read operational event', ld(adm, 'fp-ops').get(), true);
+  await t('fleet log: drivers admin cannot read financial event', ld(adm, 'fp-fin').get(), false);
+  await t('fleet log: drivers admin cannot read unclassified historical event', ld(adm, 'fp-old').get(), false);
+  await t('fleet log: drivers admin may query only operational scope', adm.collection('fleetlog').where('scope','==','ops').get(), true);
+  await t('fleet log: drivers admin unrestricted query denied', adm.collection('fleetlog').get(), false);
+  await t('fleet log: owner retains full history', owner.collection('fleetlog').where('fleet','==','fp-owner').get(), true);
+  await t('fleet log: other fleet cannot read financial event', ld(out, 'fp-fin').get(), false);
+  await t('fleet log: other fleet cannot read operational event', ld(out, 'fp-ops').get(), false);
+  await t('fleet log: immutable classification', ld(owner, 'fp-fin').update({ scope: 'ops' }), false);
 }
 
 // --- villes, tarifs par ville, maintenance ---
