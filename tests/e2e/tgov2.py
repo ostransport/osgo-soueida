@@ -12,7 +12,7 @@ with sync_playwright() as p:
     C.click('#cgrid .gsearch'); C.wait_for_timeout(500)
     assert C.evaluate("document.activeElement && document.activeElement.id")=='fq', 'recherche active'
     C.goto('http://localhost:8766/?app=go'); C.wait_for_timeout(2000)
-    C.click('#cgrid .gban.taxi'); C.wait_for_timeout(700); assert C.evaluate("svc")=='taxi' if C.evaluate("typeof svc")!='undefined' else True
+    C.click('#cgrid .gsv.taxi'); C.wait_for_timeout(700); assert C.evaluate("svc")=='taxi' if C.evaluate("typeof svc")!='undefined' else True
     C.goto('http://localhost:8766/?app=go'); C.wait_for_timeout(2000)
     C.click('#cgrid .gwhere'); C.wait_for_timeout(700)
     assert C.is_visible('#v-client'), 'formulaire taxi'

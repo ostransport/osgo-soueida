@@ -16,7 +16,7 @@ with sync_playwright() as p:
     C=page("sessionStorage.setItem('osgo-demo-uid','cliX');sessionStorage.setItem('osgo-demo-user','cliX@t')",'http://localhost:8766/?app=go')
     assert C.query_selector('.glist .grc'), 'liste des restaurants ouverts'
     # Speed Go V2 : seulement Repas et Taxi visibles ; les autres services sont masqués
-    assert [b.get_attribute('data-s') for b in C.query_selector_all('.gbig .gban')]==['food','taxi'], 'Repas + Taxi'
+    assert [b.get_attribute('data-s') for b in C.query_selector_all('.gsvc .gsv')]==['food','taxi'], 'Repas + Taxi'
     assert not C.query_selector('#cgrid [data-s="parcel"]') and not C.query_selector('#cgrid .cmini'), 'autres services masqués'
     assert len(C.query_selector_all('.gcats .gcat'))>=6 and C.query_selector('#ghead .gtop'), 'accueil Go V2'
     C.click('.glist .grc'); C.wait_for_timeout(900); assert C.query_selector('[data-q^="resX:"]'), 'menu du restaurant ouvert'
