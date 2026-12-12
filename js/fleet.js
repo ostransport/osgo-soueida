@@ -162,7 +162,7 @@ export function initFleet(ctx) {
     const days = Array.from({ length: 7 }, (_, i) => { const a = +d0 - (6 - i) * DAY; return { a, n: done.filter(o => (o.doneAt || 0) >= a && (o.doneAt || 0) < a + DAY).length }; });
     const mx = Math.max(1, ...days.map(x => x.n)), W = 300, H = 60, pts = days.map((x, i) => `${(i * W / 6).toFixed(1)},${(H - 6 - x.n / mx * (H - 14)).toFixed(1)}`).join(' ');
     const best = drivers.map(d => ({ d, n: wk.filter(o => o.pid === d.id).length })).sort((a, b) => b.n - a.n)[0];
-    const hd = `<section class="fhero"><div><span>${esc(f('hdTrips'))} · ${esc(f('hdWk'))}</span><strong>${wk.length}</strong></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg></section>
+    const hd = `<section class="fhero"><div><span>${esc(f('hdTrips'))} <em class="fchip">${esc(f('hdWk'))}</em></span><strong>${wk.length}</strong></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg></section>
       <div class="ftri">${tile(f('hdRev'), ctx.money(sum(wk)))}${tile(f('kDr'), String(drivers.length))}${tile(f('kVeh'), String((F.vehicles || []).length))}</div>
       <section class="fpanel"><b>${esc(f('hdDaily'))}</b><div class="fbars">${days.map(x => `<span><i style="height:${Math.max(4, Math.round(x.n / mx * 100))}%" title="${x.n}"></i><small>${esc(f('hdDays')[new Date(x.a).getDay()])}</small></span>`).join('')}</div></section>
       ${best && best.n ? `<section class="fpanel fbest"><b>⭐ ${esc(f('hdBest'))}</b><div class="frow2"><span class="fav">${esc((best.d.name || '?').trim().charAt(0).toUpperCase())}</span><span class="fnm">${esc(best.d.name || '')}</span><b>${esc(f('trips', best.n))}</b></div></section>` : ''}`;
