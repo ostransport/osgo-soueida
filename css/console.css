@@ -490,3 +490,15 @@
 .tbanner{padding:10px 14px;border-radius:12px;font-weight:700}.tbanner.ok{background:#dcfce7;color:#166534}.tbanner.err{background:#fee2e2;color:#991b1b}
 .vx-note{margin:0 40px;padding:8px 12px;border-radius:10px;background:#e6fbff;color:#0b4f6c;font-size:12px}
 .vxs tfoot tr.vx-sub td{font-weight:600;border-top:0;color:#4a6378;font-size:11.5px}
+
+/* UX polish phase 1: touch targets and narrow-screen readability; no business logic. */
+@media (max-width: 760px) {
+  #v-admin.cx .anav button { min-height: 48px; }
+  #v-admin.cx .ahead { align-items: flex-start; }
+  #v-admin.cx .ahead > * { min-width: 0; max-width: 100%; }
+  :is(#v-fleet,#v-spro).cx .fdash { flex-wrap: wrap; }
+  :is(#v-fleet,#v-spro).cx .fdash > * { min-width: 0; max-width: 100%; }
+  .sh-mtools input { min-width: 0; flex-basis: 100%; }
+  .sh-mi input, .sh-mi button, .sh-nact button { min-height: 44px; }
+  .sh-mi label { font-size: 13px; }
+}
