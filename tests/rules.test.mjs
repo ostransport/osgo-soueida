@@ -425,6 +425,8 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
       await db.doc('fstaff/' + u).set({ fleet, perms });
     }
     await db.doc('admins/fp-admin-dr').set({ role: 'staff', active: true, perms: { drivers: true } });
+    await db.doc('admins/fp-auditor').set({ role: 'staff', active: true, perms: { audit: true } });
+    await db.doc('admins/fp-fin-only').set({ role: 'staff', active: true, perms: { finance: true } });
   });
   const owner = as('fp-owner'), acc = as('fp-acc'), dr = as('fp-dr'), map = as('fp-map'), veh = as('fp-veh'), out = as('fp-out'), adm = as('fp-admin-dr');
   const publicDoc = d => d.doc('fleets/fp-owner'), privateDoc = d => d.doc('fleetaccounts/fp-owner');
@@ -511,6 +513,19 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await env.withSecurityRulesDisabled(async c => { await c.firestore().doc('fleetPrivacy/state').set({ complete: true }); });
   await t('fleet privacy: drivers admin list after verified migration', adm.collection('fleets').get(), true);
   await t('fleet privacy: drivers admin still cannot list finance', adm.collection('fleetaccounts').get(), false);
+  // Collection queries must be tested separately from direct document reads.
+  const auditor = as('fp-auditor'), finOnly = as('fp-fin-only');
+  for (const [label, client] of [['driver', dr], ['map', map], ['vehicles', veh], ['other fleet', out], ['removed employee', acc], ['finance-only admin', finOnly]]) {
+    await t('fleet privacy: ' + label + ' cannot query private collection', client.collection('fleetaccounts').get(), false);
+    await t('fleet privacy: ' + label + ' cannot query a private document by id', client.collection('fleetaccounts').where('__name__', '==', 'fp-owner').get(), false);
+  }
+  await t('fleet privacy: finance-only admin cannot directly read private fleet', privateDoc(finOnly).get(), false);
+  await t('fleet privacy: read-only audit can read a private fleet for backup', privateDoc(auditor).get(), true);
+  await t('fleet privacy: read-only audit can list private fleets for backup', auditor.collection('fleetaccounts').get(), true);
+  await t('fleet privacy: audit cannot alter private fleet balances or shares', privateDoc(auditor).update({ share: 11 }), false);
+  await t('fleet privacy: even owner cannot delete private accounting history', privateDoc(owner).delete(), false);
+  await t('fleet privacy: even audit cannot delete private accounting history', privateDoc(auditor).delete(), false);
+
   // Journaux : anciens événements non classés privés ; le propriétaire conserve tout l'historique.
   const event = (by, a, scope) => ({ fleet: 'fp-owner', by, bn: 'Test', a, d: 'synthetic', at: Date.now(), ...(scope ? { scope } : {}) });
   const ld = (db, id) => db.doc('fleetlog/' + id);
