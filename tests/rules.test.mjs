@@ -2,6 +2,7 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 const env = await initializeTestEnvironment({ projectId: 'speed-test', firestore: { rules: readFileSync('../firestore.rules', 'utf8').replace(/function ownerUid\(\) \{ return '[^']*'; \}/, "function ownerUid() { return 'boss'; }"), host: '127.0.0.1', port: 8080 } });
 let pass = 0, fail = 0;
 function t2(name, c, x) { c ? pass++ : fail++; console.log(c ? '✓' : '✗', name, c ? '' : JSON.stringify(x)); }
@@ -434,12 +435,45 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   await t('fleet privacy: cannot create split finance while legacy remains', privateDoc(acc).set({ share: 20 }), false);
   await t('fleet privacy: drivers admin cannot list before migration', adm.collection('fleets').get(), false);
   await t('fleet privacy: no client can mark migration complete', owner.doc('fleetPrivacy/state').set({ complete: true }), false);
-  // Simule la migration privilégiée, en un seul lot : l'outil de migration sera testé séparément.
+  // Prototype de migration : uniquement dans l'émulateur explicitement initialisé en début de fichier.
+  // Aucun export, aucune connexion à la production, aucun changement de soldes.
   await env.withSecurityRulesDisabled(async c => {
-    const db = c.firestore(), pub = publicDoc(db), b = db.batch(), raw = (await pub.get()).data();
-    const keys = ['exp', 'share', 'shares', 'hmax', 'contracts'], data = {}, rest = { ...raw };
-    for (const k of keys) { data[k] = raw[k]; delete rest[k]; }
-    b.set(privateDoc(db), data); b.set(pub, rest); await b.commit();
+    const db = c.firestore(), keys = ['exp', 'share', 'shares', 'hmax', 'contracts'];
+    const split = id => db.runTransaction(async tx => {
+      const pub = db.doc('fleets/' + id), priv = db.doc('fleetaccounts/' + id);
+      const a = await tx.get(pub), b = await tx.get(priv);
+      if (!a.exists) return 'missing';
+      const original = a.data(), privatePart = {}, operational = { ...original };
+      for (const k of keys) if (Object.prototype.hasOwnProperty.call(original, k)) {
+        privatePart[k] = original[k]; delete operational[k];
+      }
+      if (!Object.keys(privatePart).length) return 'clean';
+      if (b.exists && !isDeepStrictEqual(b.data(), privatePart)) throw new Error('conflicting private document');
+      // Both versions were read in the transaction; concurrent edits cause retry, never a partial move.
+      tx.set(priv, privatePart); tx.set(pub, operational);
+      return 'moved';
+    });
+    const before = (await publicDoc(db).get()).data();
+    const expected = Object.fromEntries(keys.map(k => [k, before[k]]));
+    t2('fleet migration: atomic move', await split('fp-owner') === 'moved');
+    const after = (await publicDoc(db).get()).data(), financial = (await privateDoc(db).get()).data();
+    t2('fleet migration: exact financial values preserved', isDeepStrictEqual(financial, expected));
+    t2('fleet migration: no finance in public; other fields identical', !keys.some(k => k in after) && isDeepStrictEqual({ ...after, ...financial }, before));
+    t2('fleet migration: idempotent second run', await split('fp-owner') === 'clean');
+    t2('fleet migration: no private data for clean empty fleet', await split('fp-other') === 'clean' && !(await db.doc('fleetaccounts/fp-other').get()).exists);
+    t2('fleet migration: missing fleet safely skipped', await split('fp-absent') === 'missing');
+    const collision = { status: 'approved', share: 0, exp: [{ amt: 0, note: null }], contracts: { d: { v: 0, t: 'com' } } };
+    await db.doc('fleets/fp-collision').set(collision);
+    await db.doc('fleetaccounts/fp-collision').set({ share: 88 });
+    let refused = false;
+    try { await split('fp-collision'); } catch (e) { refused = e.message === 'conflicting private document'; }
+    t2('fleet migration: conflicting destination stops without changes', refused && isDeepStrictEqual((await db.doc('fleets/fp-collision').get()).data(), collision) && isDeepStrictEqual((await db.doc('fleetaccounts/fp-collision').get()).data(), { share: 88 }));
+    await db.doc('fleetaccounts/fp-collision').set({ share: 0, exp: collision.exp, contracts: collision.contracts });
+    t2('fleet migration: identical pre-existing destination is safe', await split('fp-collision') === 'moved' && isDeepStrictEqual((await db.doc('fleetaccounts/fp-collision').get()).data(), { share: 0, exp: collision.exp, contracts: collision.contracts }));
+    const concurrent = { status: 'approved', shares: { a: 12, b: 0 }, hmax: 0, exp: [] };
+    await db.doc('fleets/fp-race').set(concurrent);
+    const outcomes = await Promise.all([split('fp-race'), split('fp-race')]);
+    t2('fleet migration: concurrent runs do not duplicate or lose values', outcomes.includes('moved') && outcomes.includes('clean') && isDeepStrictEqual((await db.doc('fleetaccounts/fp-race').get()).data(), { shares: concurrent.shares, hmax: 0, exp: [] }) && isDeepStrictEqual((await db.doc('fleets/fp-race').get()).data(), { status: 'approved' }));
   });
   for (const d of [dr, map, veh, adm]) await t('fleet privacy: clean operational document allowed', publicDoc(d).get(), true);
   for (const d of [dr, map, veh, out, adm]) {

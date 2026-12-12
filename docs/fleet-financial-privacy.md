@@ -18,3 +18,6 @@ Collection privée `fleetaccounts/{uid}`, cinq champs financiers uniquement, pro
 4. CI complète, tests de régression et d'appareils, vérification des règles effectivement publiées. Demander accord groupé AVANT fusion/publication/migration réelle. Ne rien modifier dans Cloudflare/OVH ni dans les travaux UX de Claude.
 
 Le premier commit ne constitue pas un correctif complet ni une migration exécutée. Le marqueur est un invariant opérationnel de sécurité: seuls les opérateurs de confiance peuvent le poser; tous les writers administratifs doivent être audités et une vérification d'intégrité est nécessaire.
+
+## Deuxième commit
+Prototype de transaction de migration dans tests/rules.test.mjs : uniquement émulateur, contrôle de destination déjà présente, conservation de valeurs zéro/null et structures imbriquées, double exécution et concurrence. Ajout de fleetaccounts à la liste de sauvegarde chiffrée (l'exhaustivité et la restauration doivent encore être vérifiées; le script existant avertit sans échouer lors d'une lecture refusée). Aucun script de migration production, aucun accès aux données réelles.
