@@ -930,7 +930,7 @@ function renderPro() {
   if (isReg('pro')) { const sk = 's' + lang + STM.key() + orders.filter(o => o.pid === UID && o.status === 3).length; walBox('#pstm', STM.listHtml(UID, 'pro'), sk); walBox('#pstm2', STM.listHtml(UID, 'pro'), sk); }
   if (isReg('pro')) walBox('#pwal', WAL.proCard(), 'p' + lang + WAL.bal() + JSON.stringify(WALk()));
   const locked = isReg('pro'); $('#pskills').parentElement.hidden = locked; $('#pveh').closest('label').hidden = locked; let pl = $('#plock'); if (!pl) { pl = document.createElement('p'); pl.id = 'plock'; pl.className = 'note'; $('#pveh').closest('label').after(pl); } pl.hidden = !locked; pl.textContent = locked ? `${(me.skills || []).map(k => T[lang].sk[k]).join(', ')} · ${T[lang].vehs[me.veh] ?? ''}. ${t('vehLocked')}` : '';
-  if (isReg('pro')) { const L = lockedId('pro'); if (L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
+  if (isReg('pro')) { const L = lockedId('pro'); if (L && L.name && (me.name !== L.name || me.phone !== L.phone)) { me.name = L.name; me.phone = L.phone; ls.set('osgo-pro', JSON.stringify(me)); } } lockBox('pro');
   if (!$('#pname').value) $('#pname').value = me.name; if (!$('#pphone').value) $('#pphone').value = me.phone; $('#pat').value = me.at; $('#prad').value = String(me.rad);
   const ready = me.name && me.skills.length, here = proPos();
   const cur = orders.filter(o => o.pid === UID && (o.status === 1 || o.status === 2));
@@ -1416,7 +1416,7 @@ function renderResto() {
     walBox('#rwal', INVC.storeHtml(rid0()) + (W.length ? `<details class="card"><summary>${esc(INVC.t('oldWd'))}</summary><div class="note">${W.slice(0, 12).map(x => `${new Date(x.at).toLocaleDateString(LOC[lang])} · ${esc(eur2(x.amt / 100))} · ${esc(x.status)}`).join('<br>')}</div></details>` : ''),
       'r' + lang + WAL.bal() + JSON.stringify(WALk()) + INVC.key() + orders.filter(o => o.rid === rid0() && o.status === 3).length + rcomm(rid0())); }
   renderStaff();
-  if (isReg('resto') && !STF) { const L = lockedId('resto'); if (L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
+  if (isReg('resto') && !STF) { const L = lockedId('resto'); if (L && L.name && (rme.name !== L.name || rme.phone !== L.phone)) { rme.name = L.name; rme.phone = L.phone; ls.set('osgo-resto', JSON.stringify(rme)); } } lockBox('resto');
   if (!$('#rnm').value) $('#rnm').value = rme.name; if (!$('#rph').value) $('#rph').value = rme.phone; $('#rat').value = rme.at;
   const ready = rme.name && rme.menu.length;
   const okRs = restoSt === 'approved'; if (restoSt && !okRs) rme.open = false; // seulement si le statut est connu
