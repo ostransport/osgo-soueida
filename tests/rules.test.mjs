@@ -439,10 +439,10 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
   // Aucun export, aucune connexion à la production, aucun changement de soldes.
   await env.withSecurityRulesDisabled(async c => {
     const db = c.firestore(), keys = ['exp', 'share', 'shares', 'hmax', 'contracts'];
-    const split = id => db.runTransaction(async tx => {
+    const split = (id, interrupt = false) => db.runTransaction(async tx => {
       const pub = db.doc('fleets/' + id), priv = db.doc('fleetaccounts/' + id);
       const a = await tx.get(pub), b = await tx.get(priv);
-      if (!a.exists) return 'missing';
+      if (!a.exists) { if (b.exists) throw new Error('orphan private document'); return 'missing'; }
       const original = a.data(), privatePart = {}, operational = { ...original };
       for (const k of keys) if (Object.prototype.hasOwnProperty.call(original, k)) {
         privatePart[k] = original[k]; delete operational[k];
@@ -451,6 +451,7 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
       if (b.exists && !isDeepStrictEqual(b.data(), privatePart)) throw new Error('conflicting private document');
       // Both versions were read in the transaction; concurrent edits cause retry, never a partial move.
       tx.set(priv, privatePart); tx.set(pub, operational);
+      if (interrupt) throw new Error('simulated interruption');
       return 'moved';
     });
     const before = (await publicDoc(db).get()).data();
@@ -462,6 +463,18 @@ await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await 
     t2('fleet migration: idempotent second run', await split('fp-owner') === 'clean');
     t2('fleet migration: no private data for clean empty fleet', await split('fp-other') === 'clean' && !(await db.doc('fleetaccounts/fp-other').get()).exists);
     t2('fleet migration: missing fleet safely skipped', await split('fp-absent') === 'missing');
+    // Une destination orpheline n'est jamais effacée ni déclarée migrée.
+    await db.doc('fleetaccounts/fp-orphan').set({ share: 0, contracts: {} });
+    let orphanRejected = false;
+    try { await split('fp-orphan'); } catch (e) { orphanRejected = e.message === 'orphan private document'; }
+    t2('fleet migration: orphan destination requires operator reconciliation', orphanRejected && !(await db.doc('fleets/fp-orphan').get()).exists && isDeepStrictEqual((await db.doc('fleetaccounts/fp-orphan').get()).data(), { share: 0, contracts: {} }));
+    // Interruption après les deux écritures préparées mais avant commit : aucun déplacement partiel.
+    const interrupted = { status: 'approved', share: 0, hmax: null, exp: [{ amt: 0, note: '' }], contracts: {} };
+    await db.doc('fleets/fp-interrupt').set(interrupted);
+    let interruptionRejected = false;
+    try { await split('fp-interrupt', true); } catch (e) { interruptionRejected = e.message === 'simulated interruption'; }
+    t2('fleet migration: interrupted transaction leaves source intact and no destination', interruptionRejected && isDeepStrictEqual((await db.doc('fleets/fp-interrupt').get()).data(), interrupted) && !(await db.doc('fleetaccounts/fp-interrupt').get()).exists);
+    t2('fleet migration: safe retry after interruption', await split('fp-interrupt') === 'moved' && isDeepStrictEqual((await db.doc('fleets/fp-interrupt').get()).data(), { status: 'approved' }) && isDeepStrictEqual((await db.doc('fleetaccounts/fp-interrupt').get()).data(), { share: 0, hmax: null, exp: interrupted.exp, contracts: {} }));
     const collision = { status: 'approved', share: 0, exp: [{ amt: 0, note: null }], contracts: { d: { v: 0, t: 'com' } } };
     await db.doc('fleets/fp-collision').set(collision);
     await db.doc('fleetaccounts/fp-collision').set({ share: 88 });
