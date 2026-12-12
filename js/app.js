@@ -741,7 +741,7 @@ function renderHome() {
   const R = restoCards().filter(r => r.open && !r.sample).slice(0, 8);
   $('#cgrid').innerHTML = `<h1 class="gq">${esc(t('gQ'))}</h1>
   <button type="button" class="gsearch" data-s="food" data-hsearch>${gi('search', 20)}<span>${esc(t('gFind'))}</span></button>
-  <div class="gsvc">${GO_SVC.filter(k => SV[k]).map(k => `<button type="button" data-s="${k}" class="gsv ${k}"><span class="gil">${ILL(k === 'food' ? 'burger' : 'taxi')}</span><span class="gst"><b>${esc(T[lang].svc[k])}</b><small>${esc(t(k === 'food' ? 'gFoodS' : 'hTaxiS'))}</small></span></button>`).join('')}</div>
+  <div class="gbig">${GO_SVC.includes('food') ? `<button type="button" data-s="food" class="gban"><span class="gbt"><b>${esc(t('gFeat'))}</b><small>${esc(t('hFoodS'))}</small><em>${esc(t('gNow'))}</em></span><i>🍔</i></button>` : ''}${GO_SVC.includes('taxi') ? `<button type="button" data-s="taxi" class="gban taxi"><span class="gbt"><b>${esc(T[lang].svc.taxi)}</b><small>${esc(t('hTaxiS'))}</small><em>${esc(t('gNow'))}</em></span><i>🚕</i></button>` : ''}</div>
   <button type="button" class="cwhere gwhere" data-where>${gi('nav', 18)}<span>${esc(t('hWhere'))}</span>${gi('chev', 16)}</button>
   ${cn ? `<button type="button" class="gcart" data-hcart>${gi('cart', 20)}<b>${esc(t('fCart', t('fItems', cn), ''))}</b></button>` : ''}
   <div class="gcats">${Object.keys(CUIS).map(k => `<button type="button" class="gcat" data-s="food" data-hcat="${k}"><span class="gil">${ILL(k)}</span>${esc(cuiN(k))}</button>`).join('')}</div>
@@ -1883,7 +1883,7 @@ document.addEventListener('click', async e => {
   if ('where' in b.dataset) { svc = 'taxi'; cstep = 'form'; toPin = null; myPos = null; pinFrozen = false; renderClientForm(); openPicker('to'); return; }
   if (b.dataset.fcat) { fcat = b.dataset.fcat; renderClientForm(); return; }
   // accueil Speed Go : un restaurant de la rangée « Livraison de repas » ouvre directement son menu (même parcours qu'avant : service Repas, puis le restaurant)
-  if (b.dataset.hfr) { const id = b.dataset.hfr, f = document.querySelector('#cgrid .gsv.food'); if (f) f.click(); setTimeout(() => { const x = document.querySelector(`[data-fr="${CSS.escape(id)}"]`); if (x) x.click(); }, 60); return; }
+  if (b.dataset.hfr) { const id = b.dataset.hfr, f = document.querySelector('#cgrid .gban[data-s="food"]'); if (f) f.click(); setTimeout(() => { const x = document.querySelector(`[data-fr="${CSS.escape(id)}"]`); if (x) x.click(); }, 60); return; }
   if (b.dataset.fr) { $('#resto').value = b.dataset.fr; Object.keys(cart).forEach(k => { if (!k.startsWith(b.dataset.fr + ':')) delete cart[k]; }); fstep = 'menu'; renderMenu(); renderClientForm(); window.scrollTo(0, 0); return; }
   if ('fc' in b.dataset) { fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
   if ('hcart' in b.dataset) { svc = 'food'; cstep = 'form'; fstep = 'cart'; renderClientForm(); window.scrollTo(0, 0); return; }
